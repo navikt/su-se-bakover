@@ -5,11 +5,12 @@ import dokument.domain.generer.BrevmalCommand
 import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import java.time.LocalDate
 
 sealed interface KlageDokumentCommand : BrevmalCommand {
@@ -31,10 +32,16 @@ sealed interface KlageDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_ANNET
         override val brevtype: Brevtype = Brevtype.OVERSENDELSE_KA
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+        override fun lagInnhold(felles: Felles): PdfInnhold = KlagePdfInnhold.Oppretthold(
+            sakstype = sakstype,
             personalia = felles.personalia,
             saksbehandlerNavn = felles.saksbehandlerNavn,
             attestantNavn = felles.attestantNavn ?: "-",
+            fritekst = fritekst,
+            klageDato = klageDato.ddMMyyyy(),
+            vedtakDato = vedtaksbrevDato?.ddMMyyyy(),
+            saksnummer = saksnummer.nummer,
+            dødsbo = dødsbo,
         )
     }
 
@@ -53,10 +60,14 @@ sealed interface KlageDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+        override fun lagInnhold(felles: Felles): PdfInnhold = KlagePdfInnhold.Avvist(
+            sakstype = sakstype,
             personalia = felles.personalia,
             saksbehandlerNavn = felles.saksbehandlerNavn,
             attestantNavn = felles.attestantNavn ?: "-",
+            fritekst = fritekst,
+            saksnummer = saksnummer.nummer,
+            dødsbo = dødsbo,
         )
     }
 }

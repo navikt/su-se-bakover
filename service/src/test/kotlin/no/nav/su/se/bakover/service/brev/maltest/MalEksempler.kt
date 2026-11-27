@@ -1,6 +1,7 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
 import arrow.core.nonEmptyListOf
+import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
@@ -11,7 +12,6 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.avsluttRevurderingPdf
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.avvistSøknadVedtakPdf
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.forhåndsvarselPdf
@@ -80,6 +80,14 @@ private val personalia = PersonaliaPdfInnhold(
     saksnummer = 2021L,
 )
 
+private val klageFelles = Felles(
+    sakstype = Sakstype.ALDER,
+    personalia = personalia,
+    saksbehandlerNavn = SAKSBEHANDLER,
+    attestantNavn = ATTESTANT,
+    idag = LocalDate.of(2021, 1, 1),
+)
+
 private fun klageOversendt(): PdfInnhold = KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
     fødselsnummer = Fnr(personalia.fødselsnummer),
     saksnummer = Saksnummer(personalia.saksnummer),
@@ -90,11 +98,7 @@ private fun klageOversendt(): PdfInnhold = KlageDokumentCommand.OpprettholdEller
     klageDato = LocalDate.of(2021, 12, 20),
     vedtaksbrevDato = LocalDate.of(2021, 12, 1),
     dødsbo = false,
-).fromBrevCommand(
-    personalia = personalia,
-    saksbehandlerNavn = SAKSBEHANDLER,
-    attestantNavn = ATTESTANT,
-)
+).lagInnhold(klageFelles)
 
 private fun klageAvvist(): PdfInnhold = KlageDokumentCommand.Avvist(
     fødselsnummer = Fnr(personalia.fødselsnummer),
@@ -104,11 +108,7 @@ private fun klageAvvist(): PdfInnhold = KlageDokumentCommand.Avvist(
     attestant = null,
     fritekst = "Klagen er avvist.",
     dødsbo = false,
-).fromBrevCommand(
-    personalia = personalia,
-    saksbehandlerNavn = SAKSBEHANDLER,
-    attestantNavn = ATTESTANT,
-)
+).lagInnhold(klageFelles)
 
 private fun vedtaksbrevTilbakekreving(dødsbo: Boolean): PdfInnhold = VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
     fødselsnummer = Fnr(personalia.fødselsnummer),

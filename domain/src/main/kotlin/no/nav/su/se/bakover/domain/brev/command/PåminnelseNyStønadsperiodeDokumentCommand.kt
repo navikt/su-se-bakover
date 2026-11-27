@@ -8,13 +8,14 @@ import dokument.domain.generer.BrevmalCommand
 import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.domain.tid.endOfMonth
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import no.nav.su.se.bakover.domain.jobcontext.SendPåminnelseNyStønadsperiodeContext.KunneIkkeSendePåminnelse
 import person.domain.Person
 import java.time.LocalDate
@@ -35,7 +36,12 @@ data class PåminnelseNyStønadsperiodeDokumentCommand(
     override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_VIKTIG
     override val brevtype: Brevtype = Brevtype.PÅMINNELSE_NY_STØNADSPERIODE
 
-    override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(personalia = felles.personalia)
+    override fun lagInnhold(felles: Felles): PdfInnhold = PåminnelseNyStønadsperiodePdfInnhold(
+        sakstype = sakstype,
+        personalia = felles.personalia,
+        utløpsdato = utløpsdato.ddMMyyyy(),
+        uføreSomFyller67 = uføreSomFyller67,
+    )
 
     companion object {
         fun ny(sak: Sak, person: Person, utløpsdato: LocalDate): Either<KunneIkkeSendePåminnelse, PåminnelseNyStønadsperiodeDokumentCommand> {

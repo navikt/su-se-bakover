@@ -1,19 +1,28 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import behandling.revurdering.domain.Opphørsgrunn
+import behandling.revurdering.domain.getDistinkteParagrafer
+import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import beregning.domain.Beregning
 import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
 import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.harFradrag
+import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
+import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
+import dokument.domain.generer.bygger.tilBrevperiode
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
+import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
+import no.nav.su.se.bakover.domain.brev.jsonRequest.tilBrev
+import no.nav.su.se.bakover.domain.brev.toBrev
 
 sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
 
@@ -44,11 +53,21 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
-            personalia = felles.personalia,
-            saksbehandlerNavn = felles.saksbehandlerNavn,
-            attestantNavn = felles.attestantNavn ?: "-",
-        )
+        override fun lagInnhold(felles: Felles): PdfInnhold {
+            val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
+            return RevurderingAvInntektPdfInnhold(
+                sakstype = sakstype,
+                personalia = felles.personalia,
+                saksbehandlerNavn = felles.saksbehandlerNavn,
+                attestantNavn = felles.attestantNavn ?: "-",
+                beregningsperioder = beregningsperioder,
+                fritekst = fritekst,
+                harEktefelle = harEktefelle,
+                forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
+                satsoversikt = satsoversikt.toBrev(),
+                harFradrag = beregningsperioder.harFradrag(),
+            )
+        }
     }
 
     data class Opphør(
@@ -69,10 +88,50 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
-            personalia = felles.personalia,
-            saksbehandlerNavn = felles.saksbehandlerNavn,
-            attestantNavn = felles.attestantNavn ?: "-",
-        )
+        override fun lagInnhold(felles: Felles): PdfInnhold {
+            val beregningsperioder = if (
+                opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
+                opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
+            ) {
+                LagBrevinnholdForBeregning(beregning).brevInnhold
+            } else {
+                emptyList()
+            }
+            return OpphørsvedtakPdfInnhold(
+                sakstype = sakstype,
+                personalia = felles.personalia,
+                // Hvis både FOR_HØY_INNTEKT og SU_UNDER_MINSTEGRENSE, ønsker vi kun FOR_HØY_INNTEKT
+                opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense().map { it.tilBrev() },
+                avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
+                harEktefelle = harEktefelle,
+                beregningsperioder = beregningsperioder,
+                harFradrag = beregningsperioder.harFradrag(),
+                saksbehandlerNavn = felles.saksbehandlerNavn,
+                attestantNavn = felles.attestantNavn ?: "-",
+                fritekst = fritekst,
+                forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
+                halvGrunnbeløp = halvtGrunnbeløp,
+                opphørsperiode = opphørsperiode.tilBrevperiode(),
+                satsoversikt = satsoversikt.toBrev(),
+            )
+        }
+    }
+}
+
+fun Opphørsgrunn.tilBrev(): OpphørsgrunnBrev {
+    return when (this) {
+        Opphørsgrunn.FOR_HØY_INNTEKT -> OpphørsgrunnBrev.FOR_HØY_INNTEKT
+        Opphørsgrunn.SU_UNDER_MINSTEGRENSE -> OpphørsgrunnBrev.SU_UNDER_MINSTEGRENSE
+        Opphørsgrunn.UTENLANDSOPPHOLD -> OpphørsgrunnBrev.UTENLANDSOPPHOLD
+        Opphørsgrunn.MANGLENDE_DOKUMENTASJON -> OpphørsgrunnBrev.MANGLENDE_DOKUMENTASJON
+        Opphørsgrunn.OPPHOLDSTILLATELSE -> OpphørsgrunnBrev.OPPHOLDSTILLATELSE
+        Opphørsgrunn.FLYKTNING -> OpphørsgrunnBrev.FLYKTNING
+        Opphørsgrunn.BOR_OG_OPPHOLDER_SEG_I_NORGE -> OpphørsgrunnBrev.BOR_OG_OPPHOLDER_SEG_I_NORGE
+        Opphørsgrunn.PERSONLIG_OPPMØTE -> OpphørsgrunnBrev.PERSONLIG_OPPMØTE
+        Opphørsgrunn.INNLAGT_PÅ_INSTITUSJON -> OpphørsgrunnBrev.INNLAGT_PÅ_INSTITUSJON
+        Opphørsgrunn.ALDERSPENSJON -> OpphørsgrunnBrev.ALDERSPENSJON
+        Opphørsgrunn.FAMILIEGJENFORENING -> OpphørsgrunnBrev.FAMILIEGJENFORENING
+        Opphørsgrunn.UFØRHET -> OpphørsgrunnBrev.UFØRHET
+        Opphørsgrunn.FORMUE -> OpphørsgrunnBrev.FORMUE
     }
 }
