@@ -21,6 +21,7 @@ import java.util.UUID
  * @property attestantNavn `null` når kommandoen ikke har attestant. Malen bestemmer hva som vises da.
  * @property idag datoen brevet lages.
  */
+// TODO rename og fjern felter
 data class Felles(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
@@ -31,11 +32,25 @@ data class Felles(
 
 enum class Dokumenttype { VEDTAK, INFORMASJON_VIKTIG, INFORMASJON_ANNET }
 
-class Brevmal<F>(
-    val dokumenttype: Dokumenttype,
-    val brevtype: Brevtype,
-    val lagInnhold: (Felles, F) -> PdfInnhold,
-) {
+/**
+ * En kommando om å lage et brev. Eies av domenet og bærer domenedataene malen trenger (typisk det vi har
+ * i databasen). Personnavn og navn på saksbehandler og attestant hentes utenfor, i [Felles].
+ *
+ * Hver kommandoklasse oppgir selv [dokumenttype] og [brevtype], og lager innholdet i [lagInnhold].
+ * Ingen sentral `when` trenger å kjenne kommandotypene.
+ */
+interface BrevmalCommand {
+    val fødselsnummer: Fnr
+    val saksnummer: Saksnummer
+    val sakstype: Sakstype
+    val saksbehandler: NavIdentBruker?
+    val attestant: NavIdentBruker?
+
+    val dokumenttype: Dokumenttype
+    val brevtype: Brevtype
+
+    fun lagInnhold(felles: Felles): PdfInnhold
+
     fun tilDokument(
         pdf: PdfA,
         innhold: PdfInnhold,
@@ -76,25 +91,6 @@ class Brevmal<F>(
 }
 
 /**
- * En kommando om å lage et brev. Eies av domenet og bærer domenedataene malen trenger (typisk det vi har
- * i databasen). Personnavn og navn på saksbehandler og attestant hentes utenfor, i [Felles].
- *
- * Kommandoen peker på malen med [mal]. Hver kommandoklasse implementerer [lagInnhold] som
- * `mal.lagInnhold(felles, this)`. Det er den eneste koblingen mellom kommando og mal; ingen sentral `when`
- * trenger å kjenne kommandotypene.
- */
-interface BrevmalCommand {
-    val fødselsnummer: Fnr
-    val saksnummer: Saksnummer
-    val sakstype: Sakstype
-    val saksbehandler: NavIdentBruker?
-    val attestant: NavIdentBruker?
-    val mal: Brevmal<*>
-
-    fun lagInnhold(felles: Felles): PdfInnhold
-}
-
-/**
  * Hele kjeden fra kommando til dokument. Ren funksjon: effektene (personoppslag, navneoppslag og
  * PDF-generering) sendes inn som parametre, og id og tidspunkt kommer utenfra.
  */
@@ -108,5 +104,5 @@ fun lagBrev(
     val felles = hentFelles(command).bind()
     val innhold = command.lagInnhold(felles)
     val pdf = lagPdf(innhold).bind()
-    command.mal.tilDokument(pdf, innhold, id, opprettet)
+    command.tilDokument(pdf, innhold, id, opprettet)
 }

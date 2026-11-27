@@ -78,7 +78,7 @@ internal class BrevmalTilDokumentTest {
         distribusjonstype = distribusjonstype,
     )
 
-    private fun tilDokument(command: BrevmalCommand): Dokument.UtenMetadata = command.mal.tilDokument(
+    private fun tilDokument(command: BrevmalCommand): Dokument.UtenMetadata = command.tilDokument(
         pdf = PdfA("".toByteArray()),
         innhold = pdfInnholdInnvilgetVedtak(),
         id = UUID.randomUUID(),

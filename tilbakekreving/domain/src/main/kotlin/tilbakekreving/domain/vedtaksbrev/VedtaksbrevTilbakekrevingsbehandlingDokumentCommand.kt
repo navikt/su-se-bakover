@@ -1,7 +1,8 @@
 package tilbakekreving.domain.vedtaksbrev
 
-import dokument.domain.generer.Brevmal
+import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.CorrelationId
@@ -31,8 +32,15 @@ data class VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
     val dødsbo: Boolean,
 ) : BrevmalCommand,
     SakshendelseCommand {
-    override val mal: Brevmal<VedtaksbrevTilbakekrevingsbehandlingDokumentCommand> get() = vedtaksbrevTilbakekrevingBrev
-    override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+    override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+    override val brevtype: Brevtype = Brevtype.VEDTAK
+
+    override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+        personalia = felles.personalia,
+        saksbehandlerNavn = felles.saksbehandlerNavn,
+        attestantNavn = felles.attestantNavn,
+        idag = felles.idag,
+    )
     override val utførtAv: NavIdentBruker = saksbehandler
     override val brukerroller: List<Brukerrolle> = emptyList()
 }

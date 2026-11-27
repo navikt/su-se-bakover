@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.Brevtype
-import dokument.domain.generer.Brevmal
 import dokument.domain.generer.BrevmalCommand
 import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
@@ -22,13 +21,11 @@ data class InnkallingTilKontrollsamtaleDokumentCommand(
 ) : BrevmalCommand {
     override val saksbehandler: NavIdentBruker? get() = null
     override val attestant: NavIdentBruker? get() = null
-    override val mal: Brevmal<InnkallingTilKontrollsamtaleDokumentCommand> get() = innkallingTilKontrollsamtaleBrev
-    override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
-}
+    override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_VIKTIG
+    override val brevtype: Brevtype = Brevtype.INNKALLING_KONTROLLSAMTALE
 
-val innkallingTilKontrollsamtaleBrev = Brevmal<InnkallingTilKontrollsamtaleDokumentCommand>(
-    dokumenttype = Dokumenttype.INFORMASJON_VIKTIG,
-    brevtype = Brevtype.INNKALLING_KONTROLLSAMTALE,
-) { felles, _ ->
-    InnkallingTilKontrollsamtalePdfInnhold(personalia = felles.personalia, sakstype = felles.sakstype)
+    override fun lagInnhold(felles: Felles): PdfInnhold = InnkallingTilKontrollsamtalePdfInnhold(
+        personalia = felles.personalia,
+        sakstype = felles.sakstype,
+    )
 }

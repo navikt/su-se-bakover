@@ -1,8 +1,9 @@
 package no.nav.su.se.bakover.domain.historisk.revurdering.brev
 
 import behandling.revurdering.domain.Opphørsgrunn
-import dokument.domain.generer.Brevmal
+import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
@@ -12,8 +13,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.jsonRequest.historiskOpphørsvedtakBrev
-import no.nav.su.se.bakover.domain.brev.jsonRequest.historiskRevurderingAvInntektBrev
+import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 
 /**
  * Vedtaksbrev for historisk Infotrygd-revurdering. Holdes adskilt fra IverksettRevurderingDokumentCommand,
@@ -38,8 +38,14 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevmalCommand {
         override val satsoversikt: Satsoversikt,
     ) : HistoriskInfotrygdRevurderingDokumentCommand {
         override val sakstype: Sakstype = Sakstype.ALDER
-        override val mal: Brevmal<Inntekt> get() = historiskRevurderingAvInntektBrev
-        override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+        override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+        override val brevtype: Brevtype = Brevtype.VEDTAK
+
+        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+            personalia = felles.personalia,
+            saksbehandlerNavn = felles.saksbehandlerNavn,
+            attestantNavn = felles.attestantNavn ?: "-",
+        )
     }
 
     data class Opphør(
@@ -56,7 +62,13 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevmalCommand {
         val halvtGrunnbeløp: Int,
     ) : HistoriskInfotrygdRevurderingDokumentCommand {
         override val sakstype: Sakstype = Sakstype.ALDER
-        override val mal: Brevmal<Opphør> get() = historiskOpphørsvedtakBrev
-        override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+        override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+        override val brevtype: Brevtype = Brevtype.VEDTAK
+
+        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+            personalia = felles.personalia,
+            saksbehandlerNavn = felles.saksbehandlerNavn,
+            attestantNavn = felles.attestantNavn ?: "-",
+        )
     }
 }

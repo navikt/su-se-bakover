@@ -1,14 +1,15 @@
 package no.nav.su.se.bakover.domain.brev.command
 
-import dokument.domain.generer.Brevmal
+import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.domain.brev.jsonRequest.forhåndsvarselBrev
 
 /**
  * Viktig informasjonsbrev for å innhente informasjon fra bruker før vi tar en beslutning (revurdering).
@@ -21,6 +22,13 @@ data class ForhåndsvarselDokumentCommand(
     val fritekst: String,
 ) : BrevmalCommand {
     override val attestant: NavIdentBruker? get() = null
-    override val mal: Brevmal<ForhåndsvarselDokumentCommand> get() = forhåndsvarselBrev
-    override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+    override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_VIKTIG
+    override val brevtype: Brevtype = Brevtype.FORHANDSVARSEL
+
+    override fun lagInnhold(felles: Felles): PdfInnhold = ForhåndsvarselPdfInnhold(
+        sakstype = sakstype,
+        personalia = felles.personalia,
+        saksbehandlerNavn = felles.saksbehandlerNavn,
+        fritekst = fritekst,
+    )
 }

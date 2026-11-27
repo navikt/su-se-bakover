@@ -1,8 +1,9 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
-import dokument.domain.generer.Brevmal
+import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -10,8 +11,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.jsonRequest.avslåttSøknadsbehandlingBrev
-import no.nav.su.se.bakover.domain.brev.jsonRequest.innvilgetSøknadsbehandlingBrev
+import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 
 sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
     /**
@@ -29,8 +29,14 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
         val satsoversikt: Satsoversikt,
         val fritekst: String,
     ) : IverksettSøknadsbehandlingDokumentCommand {
-        override val mal: Brevmal<Innvilgelse> get() = innvilgetSøknadsbehandlingBrev
-        override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+        override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+        override val brevtype: Brevtype = Brevtype.VEDTAK
+
+        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+            personalia = felles.personalia,
+            saksbehandlerNavn = felles.saksbehandlerNavn,
+            attestantNavn = felles.attestantNavn ?: "-",
+        )
     }
 
     /**
@@ -48,7 +54,13 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
         val satsoversikt: Satsoversikt?,
         val fritekst: String,
     ) : IverksettSøknadsbehandlingDokumentCommand {
-        override val mal: Brevmal<Avslag> get() = avslåttSøknadsbehandlingBrev
-        override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+        override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+        override val brevtype: Brevtype = Brevtype.VEDTAK
+
+        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+            personalia = felles.personalia,
+            saksbehandlerNavn = felles.saksbehandlerNavn,
+            attestantNavn = felles.attestantNavn ?: "-",
+        )
     }
 }

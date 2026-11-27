@@ -1,8 +1,5 @@
 package tilbakekreving.domain.vedtaksbrev
 
-import dokument.domain.Brevtype
-import dokument.domain.generer.Brevmal
-import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
@@ -50,17 +47,5 @@ fun VurderingerMedKrav.månedsoversiktMedSum(): MånedsoversiktMedSum {
         },
         sumBruttoSkalTilbakekreve = this.bruttoSkalTilbakekreveSummert,
         sumNettoSkalTilbakekreve = this.nettoSkalTilbakekreveSummert,
-    )
-}
-
-val vedtaksbrevTilbakekrevingBrev = Brevmal<VedtaksbrevTilbakekrevingsbehandlingDokumentCommand>(
-    dokumenttype = Dokumenttype.VEDTAK,
-    brevtype = Brevtype.VEDTAK,
-) { felles, kommando ->
-    kommando.fromBrevCommand(
-        personalia = felles.personalia,
-        saksbehandlerNavn = felles.saksbehandlerNavn,
-        attestantNavn = felles.attestantNavn,
-        idag = felles.idag,
     )
 }

@@ -1,7 +1,6 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.Brevtype
-import dokument.domain.generer.Brevmal
 import dokument.domain.generer.BrevmalCommand
 import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.Dokumenttype
@@ -28,19 +27,14 @@ data class AvvistSøknadDokumentCommand(
     val fritekst: String,
 ) : BrevmalCommand {
     override val attestant: NavIdentBruker? get() = null
-    override val mal: Brevmal<AvvistSøknadDokumentCommand> get() = avvistSøknadVedtakBrev
-    override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
-}
+    override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+    override val brevtype: Brevtype = Brevtype.FRITEKST_VEDTAK
 
-val avvistSøknadVedtakBrev = Brevmal<AvvistSøknadDokumentCommand>(
-    dokumenttype = Dokumenttype.VEDTAK,
-    brevtype = Brevtype.FRITEKST_VEDTAK,
-) { felles, kommando ->
-    AvvistSøknadVedtakPdfInnhold(
+    override fun lagInnhold(felles: Felles): PdfInnhold = AvvistSøknadVedtakPdfInnhold(
         sakstype = felles.sakstype,
         personalia = felles.personalia,
         saksbehandlerNavn = felles.saksbehandlerNavn,
-        fritekst = kommando.fritekst,
+        fritekst = fritekst,
     )
 }
 

@@ -2,7 +2,6 @@ package no.nav.su.se.bakover.domain.brev.jsonRequest
 
 import beregning.domain.Beregning
 import dokument.domain.Brevtype
-import dokument.domain.generer.Brevmal
 import dokument.domain.generer.BrevmalCommand
 import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
@@ -29,15 +28,10 @@ data class VedtaksbrevVedReguleringCommand(
     val beregning: Beregning,
     val satsoversikt: Satsoversikt,
 ) : BrevmalCommand {
-    override val mal: Brevmal<VedtaksbrevVedReguleringCommand> get() = reguleringBrev
-    override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
-}
+    override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+    override val brevtype: Brevtype = Brevtype.VEDTAK
 
-val reguleringBrev = Brevmal<VedtaksbrevVedReguleringCommand>(
-    dokumenttype = Dokumenttype.VEDTAK,
-    brevtype = Brevtype.VEDTAK,
-) { felles, kommando ->
-    kommando.fromBrevCommand(
+    override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
         personalia = felles.personalia,
         saksbehandlerNavn = felles.saksbehandlerNavn,
         attestantNavn = felles.attestantNavn ?: "-",

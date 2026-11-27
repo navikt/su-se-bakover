@@ -1,8 +1,5 @@
 package tilbakekreving.domain.forhåndsvarsel
 
-import dokument.domain.Brevtype
-import dokument.domain.generer.Brevmal
-import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
@@ -47,14 +44,3 @@ private fun Kravgrunnlag.toBrev() = KravgrunnlagBrev(
     },
     periode = periode,
 )
-
-val forhåndsvarselTilbakekrevingBrev = Brevmal<ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand>(
-    dokumenttype = Dokumenttype.INFORMASJON_VIKTIG,
-    brevtype = Brevtype.FORHANDSVARSEL,
-) { felles, kommando ->
-    kommando.fromBrevCommand(
-        personalia = felles.personalia,
-        saksbehandlerNavn = felles.saksbehandlerNavn,
-        idag = felles.idag,
-    )
-}

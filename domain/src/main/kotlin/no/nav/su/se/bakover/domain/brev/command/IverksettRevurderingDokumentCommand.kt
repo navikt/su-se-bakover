@@ -2,8 +2,9 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import behandling.revurdering.domain.Opphørsgrunn
 import beregning.domain.Beregning
-import dokument.domain.generer.Brevmal
+import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -12,8 +13,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.jsonRequest.opphørsvedtakBrev
-import no.nav.su.se.bakover.domain.brev.jsonRequest.revurderingAvInntektBrev
+import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 
 sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
 
@@ -41,8 +41,14 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
         // TODO jah: Satsoversikt er en Dto og bør ikke ligge i domenet. Vi bør heller ha en egen klasse for å representere dette i domenet.
         val satsoversikt: Satsoversikt,
     ) : IverksettRevurderingDokumentCommand {
-        override val mal: Brevmal<Inntekt> get() = revurderingAvInntektBrev
-        override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+        override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+        override val brevtype: Brevtype = Brevtype.VEDTAK
+
+        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+            personalia = felles.personalia,
+            saksbehandlerNavn = felles.saksbehandlerNavn,
+            attestantNavn = felles.attestantNavn ?: "-",
+        )
     }
 
     data class Opphør(
@@ -60,7 +66,13 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
         val satsoversikt: Satsoversikt,
         val halvtGrunnbeløp: Int,
     ) : IverksettRevurderingDokumentCommand {
-        override val mal: Brevmal<Opphør> get() = opphørsvedtakBrev
-        override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+        override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
+        override val brevtype: Brevtype = Brevtype.VEDTAK
+
+        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+            personalia = felles.personalia,
+            saksbehandlerNavn = felles.saksbehandlerNavn,
+            attestantNavn = felles.attestantNavn ?: "-",
+        )
     }
 }

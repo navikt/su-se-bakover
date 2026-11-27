@@ -1,7 +1,8 @@
 package tilbakekreving.domain.forhåndsvarsel
 
-import dokument.domain.generer.Brevmal
+import dokument.domain.Brevtype
 import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.Dokumenttype
 import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.CorrelationId
@@ -27,8 +28,14 @@ data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
 ) : BrevmalCommand,
     SakshendelseCommand {
     override val attestant: NavIdentBruker? get() = null
-    override val mal: Brevmal<ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand> get() = forhåndsvarselTilbakekrevingBrev
-    override fun lagInnhold(felles: Felles): PdfInnhold = mal.lagInnhold(felles, this)
+    override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_VIKTIG
+    override val brevtype: Brevtype = Brevtype.FORHANDSVARSEL
+
+    override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
+        personalia = felles.personalia,
+        saksbehandlerNavn = felles.saksbehandlerNavn,
+        idag = felles.idag,
+    )
     override val utførtAv: NavIdentBruker? = null
     override val brukerroller: List<Brukerrolle> = emptyList()
 }
