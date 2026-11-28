@@ -3,6 +3,7 @@ package no.nav.su.se.bakover.service.brev
 import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
+import arrow.core.raise.either
 import arrow.core.right
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
@@ -13,14 +14,17 @@ import dokument.domain.brev.BrevService
 import dokument.domain.brev.FantIkkeDokument
 import dokument.domain.brev.HentDokumenterForIdType
 import dokument.domain.forsteside.ForstesideGeneratorService
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
+import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.SammenslåPdf
-import dokument.domain.generer.lagBrev
+import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.jsonRequest.hentFelles
+import no.nav.su.se.bakover.domain.brev.jsonRequest.FeilVedHentingAvInformasjon
 import person.domain.IdentClient
 import person.domain.PersonService
 import java.time.Clock
@@ -40,29 +44,60 @@ class BrevServiceImpl(
 ) : BrevService {
 
     override fun lagDokumentPdf(
-        command: BrevmalCommand,
+        command: BrevCommand,
         id: UUID,
-    ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
-        return lagBrev(
-            command = command,
-            hentFelles = { brevmalCommand ->
-                brevmalCommand.hentFelles(
-                    clock = clock,
-                    // TODO jah: Både saksbehandlere/attestanter/systemet må kunne generere dokumenter. Skal vi holde oss til systembruker her? Eller bør vi lage en egen funksjon for å hente person uten systembruker?
-                    hentPerson = { fnr -> personService.hentPersonMedSystembruker(fnr, brevmalCommand.sakstype) },
-                    hentNavnForIdent = identClient::hentNavnForNavIdent,
-                ).mapLeft { KunneIkkeLageDokument.FeilVedHentingAvInformasjon }
-            },
-            lagPdf = { innhold ->
-                pdfGenerator.genererPdf(innhold).mapLeft { KunneIkkeLageDokument.FeilVedGenereringAvPdf }
-            },
+    ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> = either {
+        val brevPersoner = hentBrevPersoner(command).bind()
+        val innhold = command.lagInnhold(brevPersoner)
+        val pdf = pdfGenerator.genererPdf(innhold).mapLeft { KunneIkkeLageDokument.FeilVedGenereringAvPdf }.bind()
+        return command.tilDokument(
             id = id,
+            pdf = pdf,
+            innhold = innhold,
             opprettet = Tidspunkt.now(clock),
-        )
+        ).right()
     }
 
+    /**
+     * Henter personalia og navn på saksbehandler og attestant.
+     * Manglende saksbehandler gir `"-"`. Manglende attestant gir `null`, og malen bestemmer hva som vises.
+     */
+    fun hentBrevPersoner(command: BrevCommand): Either<KunneIkkeLageDokument.FeilVedHentingAvInformasjon, BrevPersoner> = either {
+        BrevPersoner(
+            personalia = hentPersonalia(command).bind(),
+            saksbehandlerNavn = hentNavnPåSaksbehandler(command.saksbehandler).bind(),
+            attestantNavn = hentNavnPåSaksbehandler(command.attestant).bind(),
+        )
+    }.mapLeft {
+        // TODO logg spesifik type her
+        KunneIkkeLageDokument.FeilVedHentingAvInformasjon
+    }
+
+    private fun hentNavnPåSaksbehandler(
+        ident: NavIdentBruker?,
+    ): Either<FeilVedHentingAvInformasjon.KunneIkkeHenteNavnForSaksbehandlerEllerAttestant, String> = when {
+        ident == null -> "-".right()
+        ident.navIdent == SU_SE_BAKOVER_CONSUMER_ID -> SU_SE_BAKOVER_CONSUMER_ID.right()
+        else -> identClient.hentNavnForNavIdent(ident).mapLeft {
+            FeilVedHentingAvInformasjon.KunneIkkeHenteNavnForSaksbehandlerEllerAttestant(it)
+        }
+    }
+
+    private fun hentPersonalia(command: BrevCommand): Either<FeilVedHentingAvInformasjon.KunneIkkeHentePerson, PersonaliaPdfInnhold> =
+        personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).mapLeft {
+            FeilVedHentingAvInformasjon.KunneIkkeHentePerson(it)
+        }.map {
+            PersonaliaPdfInnhold.lagPersonalia(
+                fødselsnummer = command.fødselsnummer,
+                saksnummer = command.saksnummer,
+                fornavn = it.navn.fornavn,
+                etternavn = it.navn.etternavn,
+                clock = clock,
+            )
+        }
+
     override fun lagDokumentMedForsideSomVedlegg(
-        command: BrevmalCommand,
+        command: BrevCommand,
         id: UUID,
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
         return lagDokumentPdf(
@@ -103,13 +138,16 @@ class BrevServiceImpl(
             is HentDokumenterForIdType.HentDokumenterForRevurdering -> dokumentRepo.hentForRevurdering(
                 hentDokumenterForIdType.id,
             )
+
             is HentDokumenterForIdType.HentDokumenterForVedtak -> dokumentRepo.hentForVedtak(hentDokumenterForIdType.id)
             is HentDokumenterForIdType.HentDokumenterForHistoriskInfotrygdRevurdering -> dokumentRepo.hentForHistoriskRevurdering(
                 hentDokumenterForIdType.id,
             )
+
             is HentDokumenterForIdType.HentDokumenterForKlage -> dokumentRepo.hentForKlage(hentDokumenterForIdType.id)
         }
     }
+
     override fun leggTilForsideSomVedleggPåOpplastetPdf(
         pdf: PdfA,
         brukerId: String,

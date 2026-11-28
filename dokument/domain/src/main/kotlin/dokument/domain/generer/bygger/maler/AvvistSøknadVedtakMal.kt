@@ -1,10 +1,10 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
@@ -25,15 +25,15 @@ data class AvvistSøknadDokumentCommand(
     override val sakstype: Sakstype,
     override val saksbehandler: NavIdentBruker.Saksbehandler,
     val fritekst: String,
-) : BrevmalCommand {
+) : BrevCommand {
     override val attestant: NavIdentBruker? get() = null
     override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
     override val brevtype: Brevtype = Brevtype.FRITEKST_VEDTAK
 
-    override fun lagInnhold(felles: Felles): PdfInnhold = AvvistSøknadVedtakPdfInnhold(
-        sakstype = felles.sakstype,
-        personalia = felles.personalia,
-        saksbehandlerNavn = felles.saksbehandlerNavn,
+    override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = AvvistSøknadVedtakPdfInnhold(
+        sakstype = sakstype,
+        personalia = brevPersoner.personalia,
+        saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
         fritekst = fritekst,
     )
 }

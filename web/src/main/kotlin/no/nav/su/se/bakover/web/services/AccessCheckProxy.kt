@@ -21,7 +21,7 @@ import dokument.domain.brev.BrevService
 import dokument.domain.brev.Brevvalg
 import dokument.domain.brev.FantIkkeDokument
 import dokument.domain.brev.HentDokumenterForIdType
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
 import dokument.domain.journalføring.Journalpost
 import dokument.domain.journalføring.KunneIkkeHenteJournalposter
 import no.nav.su.se.bakover.client.regoppslag.RegoppslagFeil
@@ -571,14 +571,14 @@ open class AccessCheckProxy(
             brev = object : BrevService {
 
                 override fun lagDokumentPdf(
-                    command: BrevmalCommand,
+                    command: BrevCommand,
                     id: UUID,
                 ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
                     kastKanKunKallesFraAnnenService()
                 }
 
                 override fun lagDokumentMedForsideSomVedlegg(
-                    command: BrevmalCommand,
+                    command: BrevCommand,
                     id: UUID,
                 ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
                     kastKanKunKallesFraAnnenService()

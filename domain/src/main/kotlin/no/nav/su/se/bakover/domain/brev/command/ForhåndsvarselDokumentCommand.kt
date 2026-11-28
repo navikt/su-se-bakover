@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -20,15 +20,15 @@ data class ForhåndsvarselDokumentCommand(
     override val sakstype: Sakstype,
     override val saksbehandler: NavIdentBruker.Saksbehandler,
     val fritekst: String,
-) : BrevmalCommand {
+) : BrevCommand {
     override val attestant: NavIdentBruker? get() = null
     override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_VIKTIG
     override val brevtype: Brevtype = Brevtype.FORHANDSVARSEL
 
-    override fun lagInnhold(felles: Felles): PdfInnhold = ForhåndsvarselPdfInnhold(
+    override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = ForhåndsvarselPdfInnhold(
         sakstype = sakstype,
-        personalia = felles.personalia,
-        saksbehandlerNavn = felles.saksbehandlerNavn,
+        personalia = brevPersoner.personalia,
+        saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
         fritekst = fritekst,
     )
 }

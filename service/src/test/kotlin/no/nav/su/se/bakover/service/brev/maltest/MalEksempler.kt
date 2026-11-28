@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
 import arrow.core.nonEmptyListOf
-import dokument.domain.generer.Felles
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
@@ -29,14 +29,12 @@ import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.soknadUfør
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.søknadTrukketPdf
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.vedtakAvslagPdf
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.vedtakInnvilgelsePdf
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.vurderingerMedKrav
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
 import tilbakekreving.domain.vurdering.Vurdering
 import tilbakekreving.domain.vurdering.Vurderinger
 import java.time.LocalDate
 import java.util.UUID
-import tilbakekreving.domain.vedtaksbrev.fromBrevCommand as tilbakekrevingTilPdfInnhold
 
 /**
  * Ett realistisk eksempel per mal. Generatorene i [variasjoner] tar utgangspunkt i disse.
@@ -80,12 +78,10 @@ private val personalia = PersonaliaPdfInnhold(
     saksnummer = 2021L,
 )
 
-private val klageFelles = Felles(
-    sakstype = Sakstype.ALDER,
+private val klageFelles = BrevPersoner(
     personalia = personalia,
     saksbehandlerNavn = SAKSBEHANDLER,
     attestantNavn = ATTESTANT,
-    idag = LocalDate.of(2021, 1, 1),
 )
 
 private fun klageOversendt(): PdfInnhold = KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
@@ -110,31 +106,33 @@ private fun klageAvvist(): PdfInnhold = KlageDokumentCommand.Avvist(
     dødsbo = false,
 ).lagInnhold(klageFelles)
 
-private fun vedtaksbrevTilbakekreving(dødsbo: Boolean): PdfInnhold = VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
-    fødselsnummer = Fnr(personalia.fødselsnummer),
-    saksnummer = Saksnummer(personalia.saksnummer),
-    correlationId = CorrelationId.generate(),
-    sakId = UUID.randomUUID(),
-    sakstype = Sakstype.UFØRE,
-    saksbehandler = NavIdentBruker.Saksbehandler(SAKSBEHANDLER),
-    attestant = NavIdentBruker.Attestant(ATTESTANT),
-    fritekst = "Du må betale tilbake.",
-    vurderingerMedKrav = vurderingerMedKrav(
-        perioderVurderinger = nonEmptyListOf(
-            Vurderinger.Periodevurdering(
-                periode = januar(2021),
-                vurdering = Vurdering.SkalTilbakekreve,
+private fun vedtaksbrevTilbakekreving(dødsbo: Boolean): PdfInnhold =
+    VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
+        fødselsnummer = Fnr(personalia.fødselsnummer),
+        saksnummer = Saksnummer(personalia.saksnummer),
+        correlationId = CorrelationId.generate(),
+        sakId = UUID.randomUUID(),
+        sakstype = Sakstype.UFØRE,
+        saksbehandler = NavIdentBruker.Saksbehandler(SAKSBEHANDLER),
+        attestant = NavIdentBruker.Attestant(ATTESTANT),
+        fritekst = "Du må betale tilbake.",
+        vurderingerMedKrav = vurderingerMedKrav(
+            perioderVurderinger = nonEmptyListOf(
+                Vurderinger.Periodevurdering(
+                    periode = januar(2021),
+                    vurdering = Vurdering.SkalTilbakekreve,
+                ),
             ),
         ),
-    ),
-    skalTilbakekreve = true,
-    dødsbo = dødsbo,
-).tilbakekrevingTilPdfInnhold(
-    personalia = personalia,
-    saksbehandlerNavn = SAKSBEHANDLER,
-    attestantNavn = ATTESTANT,
-    idag = LocalDate.now(fixedClock),
-)
+        skalTilbakekreve = true,
+        dødsbo = dødsbo,
+    ).lagInnhold(
+        BrevPersoner(
+            personalia = personalia,
+            saksbehandlerNavn = SAKSBEHANDLER,
+            attestantNavn = ATTESTANT,
+        ),
+    )
 
 private fun regulering(): PdfInnhold = VedtakVedReguleringPdfInnhold(
     sakstype = Sakstype.ALDER,

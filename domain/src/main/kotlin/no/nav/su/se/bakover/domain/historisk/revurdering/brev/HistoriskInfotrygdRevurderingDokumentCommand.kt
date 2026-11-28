@@ -4,9 +4,9 @@ import behandling.revurdering.domain.Opphørsgrunn
 import behandling.revurdering.domain.getDistinkteParagrafer
 import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
@@ -21,14 +21,13 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.command.tilBrev
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import no.nav.su.se.bakover.domain.brev.toBrev
 
 /**
  * Vedtaksbrev for historisk Infotrygd-revurdering. Holdes adskilt fra IverksettRevurderingDokumentCommand,
  * fordi historiske månedsresultater ikke er en ordinær Beregning og ordinær brevflyt ikke skal endres.
  */
-sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevmalCommand {
+sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand {
     override val saksbehandler: NavIdentBruker.Saksbehandler
     override val attestant: NavIdentBruker.Attestant?
     val beregningsperioder: List<BeregningsperiodeBrev>
@@ -50,11 +49,11 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = RevurderingAvInntektPdfInnhold(
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = RevurderingAvInntektPdfInnhold(
             sakstype = sakstype,
-            personalia = felles.personalia,
-            saksbehandlerNavn = felles.saksbehandlerNavn,
-            attestantNavn = felles.attestantNavn,
+            personalia = brevPersoner.personalia,
+            saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+            attestantNavn = brevPersoner.attestantNavn, // TODO se hentFelles..
             beregningsperioder = beregningsperioder,
             fritekst = fritekst,
             harEktefelle = harEktefelle,
@@ -81,10 +80,10 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = fromBrevCommand(
-            personalia = felles.personalia,
-            saksbehandlerNavn = felles.saksbehandlerNavn,
-            attestantNavn = felles.attestantNavn ?: "-",
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = fromBrevCommand(
+            personalia = brevPersoner.personalia,
+            saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+            attestantNavn = brevPersoner.attestantNavn,
         )
     }
 }

@@ -15,7 +15,7 @@ import behandling.revurdering.domain.formue.KunneIkkeLeggeTilFormue
 import beregning.domain.Beregning
 import beregning.domain.BeregningStrategyFactory
 import dokument.domain.brev.Brevvalg
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.attestering.Attesteringshistorikk
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
@@ -91,7 +91,7 @@ sealed interface Revurdering :
     fun lagForhåndsvarsel(
         utførtAv: Saksbehandler,
         fritekst: String,
-    ): Either<UgyldigTilstand, BrevmalCommand> {
+    ): Either<UgyldigTilstand, BrevCommand> {
         return UgyldigTilstand(this::class, this::class).left()
     }
 

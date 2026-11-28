@@ -4,9 +4,9 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -30,15 +30,15 @@ data class PåminnelseNyStønadsperiodeDokumentCommand(
     val utløpsdato: LocalDate,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
-) : BrevmalCommand {
+) : BrevCommand {
     override val saksbehandler: NavIdentBruker? get() = null
     override val attestant: NavIdentBruker? get() = null
     override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_VIKTIG
     override val brevtype: Brevtype = Brevtype.PÅMINNELSE_NY_STØNADSPERIODE
 
-    override fun lagInnhold(felles: Felles): PdfInnhold = PåminnelseNyStønadsperiodePdfInnhold(
+    override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = PåminnelseNyStønadsperiodePdfInnhold(
         sakstype = sakstype,
-        personalia = felles.personalia,
+        personalia = brevPersoner.personalia,
         utløpsdato = utløpsdato.ddMMyyyy(),
         uføreSomFyller67 = uføreSomFyller67,
     )

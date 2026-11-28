@@ -5,9 +5,9 @@ import behandling.revurdering.domain.getDistinkteParagrafer
 import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import beregning.domain.Beregning
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
@@ -21,10 +21,9 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
-import no.nav.su.se.bakover.domain.brev.jsonRequest.tilBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 
-sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
+sealed interface IverksettRevurderingDokumentCommand : BrevCommand {
 
     override val saksbehandler: NavIdentBruker.Saksbehandler
     override val attestant: NavIdentBruker.Attestant?
@@ -53,13 +52,13 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold {
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold {
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             return RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
-                personalia = felles.personalia,
-                saksbehandlerNavn = felles.saksbehandlerNavn,
-                attestantNavn = felles.attestantNavn ?: "-",
+                personalia = brevPersoner.personalia,
+                saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+                attestantNavn = brevPersoner.attestantNavn,
                 beregningsperioder = beregningsperioder,
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
@@ -88,7 +87,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold {
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold {
             val beregningsperioder = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
@@ -99,15 +98,15 @@ sealed interface IverksettRevurderingDokumentCommand : BrevmalCommand {
             }
             return OpphørsvedtakPdfInnhold(
                 sakstype = sakstype,
-                personalia = felles.personalia,
+                personalia = brevPersoner.personalia,
                 // Hvis både FOR_HØY_INNTEKT og SU_UNDER_MINSTEGRENSE, ønsker vi kun FOR_HØY_INNTEKT
                 opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense().map { it.tilBrev() },
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
                 harFradrag = beregningsperioder.harFradrag(),
-                saksbehandlerNavn = felles.saksbehandlerNavn,
-                attestantNavn = felles.attestantNavn ?: "-",
+                saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+                attestantNavn = brevPersoner.attestantNavn,
                 fritekst = fritekst,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 halvGrunnbeløp = halvtGrunnbeløp,

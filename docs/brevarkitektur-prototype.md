@@ -111,7 +111,7 @@ data class Avvist(/* domenefelt */) : KlageDokumentCommand {
 }
 
 val klageAvvistBrev = Brevmal<KlageDokumentCommand.Avvist>(Dokumenttype.VEDTAK, Brevtype.VEDTAK) { felles, kommando ->
-    kommando.fromBrevCommand(felles.personalia, felles.saksbehandlerNavn, felles.attestantNavn ?: "-")
+    kommando.fromBrevCommand(brevPersoner.personalia, brevPersoner.saksbehandlerNavn, brevPersoner.attestantNavn ?: "-")
 }
 ```
 
@@ -148,7 +148,7 @@ avsnitt som startet med linjeskift. Det er rettet.
   (`personalia.dato` og `fritekst`).
 - **`DokumentMal` er beholdt som titteloversikt.** Den forseglede oversikten driver kompletthetstesten og
   samler titlene som brukes i Gosys.
-- **Effektene ligger bare i `hentFelles` og `lagPdf`.** `Felles.attestantNavn` er `null` når attestant
+- **Effektene ligger bare i `hentFelles` og `lagPdf`.** `brevPersoner.attestantNavn` er `null` når attestant
   mangler, og hver mal bestemmer om den viser «-». `Felles.idag` erstatter `clock` i tilbakekreving.
 - **Lesetimeouten mot pdf-bygger er 60 sekunder.** Klienten var satt opp med 60, men brukte Fuel sin
   standard på 15 for svaret.

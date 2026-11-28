@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -13,7 +13,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import java.time.LocalDate
 
-sealed interface KlageDokumentCommand : BrevmalCommand {
+sealed interface KlageDokumentCommand : BrevCommand {
 
     /**
      * Førsteinstansen opprettholder et enkeltvedtak. Da sendes det en innstilling til klageinstansen. Det samme brevet sendes som informasjon til bruker (siden de ikke kan agere på dette er det ikke annotert som viktig).
@@ -32,11 +32,11 @@ sealed interface KlageDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_ANNET
         override val brevtype: Brevtype = Brevtype.OVERSENDELSE_KA
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = KlagePdfInnhold.Oppretthold(
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = KlagePdfInnhold.Oppretthold(
             sakstype = sakstype,
-            personalia = felles.personalia,
-            saksbehandlerNavn = felles.saksbehandlerNavn,
-            attestantNavn = felles.attestantNavn ?: "-",
+            personalia = brevPersoner.personalia,
+            saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+            attestantNavn = brevPersoner.attestantNavn,
             fritekst = fritekst,
             klageDato = klageDato.ddMMyyyy(),
             vedtakDato = vedtaksbrevDato?.ddMMyyyy(),
@@ -60,11 +60,11 @@ sealed interface KlageDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold = KlagePdfInnhold.Avvist(
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = KlagePdfInnhold.Avvist(
             sakstype = sakstype,
-            personalia = felles.personalia,
-            saksbehandlerNavn = felles.saksbehandlerNavn,
-            attestantNavn = felles.attestantNavn ?: "-",
+            personalia = brevPersoner.personalia,
+            saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+            attestantNavn = brevPersoner.attestantNavn,
             fritekst = fritekst,
             saksnummer = saksnummer.nummer,
             dødsbo = dødsbo,

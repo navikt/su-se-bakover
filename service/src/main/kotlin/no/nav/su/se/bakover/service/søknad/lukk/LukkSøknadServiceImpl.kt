@@ -3,7 +3,7 @@ package no.nav.su.se.bakover.service.søknad.lukk
 import arrow.core.getOrElse
 import dokument.domain.Dokument
 import dokument.domain.brev.BrevService
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.persistence.TransactionContext
@@ -99,7 +99,7 @@ class LukkSøknadServiceImpl(
 
     private fun persisterBrevKlartForSending(
         tx: TransactionContext,
-        genererDokumentCommand: BrevmalCommand,
+        genererDokumentCommand: BrevCommand,
         sakId: UUID,
         søknadId: UUID,
     ) {

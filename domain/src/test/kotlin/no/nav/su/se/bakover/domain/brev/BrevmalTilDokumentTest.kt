@@ -3,7 +3,7 @@ package no.nav.su.se.bakover.domain.brev
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import no.nav.su.se.bakover.common.domain.PdfA
@@ -78,7 +78,7 @@ internal class BrevmalTilDokumentTest {
         distribusjonstype = distribusjonstype,
     )
 
-    private fun tilDokument(command: BrevmalCommand): Dokument.UtenMetadata = command.tilDokument(
+    private fun tilDokument(command: BrevCommand): Dokument.UtenMetadata = command.tilDokument(
         pdf = PdfA("".toByteArray()),
         innhold = pdfInnholdInnvilgetVedtak(),
         id = UUID.randomUUID(),

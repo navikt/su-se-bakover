@@ -9,7 +9,7 @@ import dokument.domain.DokumentRepo
 import dokument.domain.Dokumenttilstand
 import dokument.domain.brev.BrevService
 import dokument.domain.distribuering.Distribueringsadresse
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
 import dokument.domain.journalføring.Journalpost
 import dokument.domain.journalføring.QueryJournalpostClient
 import io.kotest.assertions.arrow.core.shouldBeRight
@@ -297,7 +297,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentPdf(
-                    any<BrevmalCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn dokumentUtenMetadataInformasjonAnnet(tittel = "test-dokument-informasjon-annet").right()
@@ -326,7 +326,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentMedForsideSomVedlegg(
-                    any<BrevmalCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn dokumentUtenMetadataInformasjonAnnet(tittel = "test-dokument-informasjon-annet").right()
@@ -346,7 +346,7 @@ internal class SakServiceImplTest {
             ).shouldBeRight()
 
         verify(brevService).lagDokumentMedForsideSomVedlegg(
-            command = any<BrevmalCommand>(),
+            command = any<BrevCommand>(),
             id = anyOrNull(),
         )
     }
@@ -361,7 +361,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentPdf(
-                    any<BrevmalCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn expectedGenerertDokument.right()

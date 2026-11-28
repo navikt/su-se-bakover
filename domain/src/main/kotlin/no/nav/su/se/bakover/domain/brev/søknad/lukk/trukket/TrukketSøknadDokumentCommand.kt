@@ -4,9 +4,9 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -27,17 +27,17 @@ data class TrukketSøknadDokumentCommand(
     val søknadMottatt: LocalDate,
     val trukketDato: LocalDate,
     override val saksbehandler: NavIdentBruker.Saksbehandler,
-) : BrevmalCommand {
+) : BrevCommand {
     override val attestant: NavIdentBruker? get() = null
     override val dokumenttype: Dokumenttype = Dokumenttype.INFORMASJON_ANNET
     override val brevtype: Brevtype = Brevtype.SØKNAD_TRUKKET
 
-    override fun lagInnhold(felles: Felles): PdfInnhold = TrukketSøknadPdfInnhold(
-        personalia = felles.personalia,
+    override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = TrukketSøknadPdfInnhold(
+        personalia = brevPersoner.personalia,
         // TODO PdfBygger ryddejobb: Gi datoSøknadOpprettet nytt navn, datoSøknadMottatt, når PDFGen er faset ut (feltet er kontrakt mot søknadTrukket.hbs)
         datoSøknadOpprettet = søknadMottatt.ddMMyyyy(),
         trukketDato = trukketDato.ddMMyyyy(),
-        saksbehandlerNavn = felles.saksbehandlerNavn,
+        saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
         sakstype = sakstype,
     )
 }

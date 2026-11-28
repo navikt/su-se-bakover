@@ -2,9 +2,9 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -23,7 +23,7 @@ data class FritekstDokumentCommand(
     val brevTittel: String,
     val fritekst: String,
     val distribusjonstype: Distribusjonstype,
-) : BrevmalCommand {
+) : BrevCommand {
     override val attestant: NavIdentBruker? get() = null
 
     // Fritekstbrevet finnes i tre varianter, én per distribusjonstype. Innholdet er det samme.
@@ -40,10 +40,10 @@ data class FritekstDokumentCommand(
             Distribusjonstype.ANNET -> Brevtype.FRITEKST_ANNET
         }
 
-    override fun lagInnhold(felles: Felles): PdfInnhold = FritekstPdfInnhold(
+    override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold = FritekstPdfInnhold(
         sakstype = sakstype,
-        personalia = felles.personalia,
-        saksbehandlerNavn = felles.saksbehandlerNavn,
+        personalia = brevPersoner.personalia,
+        saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
         tittel = brevTittel,
         fritekst = fritekst,
     )

@@ -2,9 +2,9 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
 import dokument.domain.Brevtype
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
+import dokument.domain.generer.BrevPersoner
 import dokument.domain.generer.Dokumenttype
-import dokument.domain.generer.Felles
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
@@ -27,7 +27,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
+sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand {
     /**
      * Når vi innvilger en søknad, så sender vi et enkeltvedtak.
      */
@@ -46,19 +46,19 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold {
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold {
             val tildato = beregning.periode.tilOgMed
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             return InnvilgetSøknadsbehandlingPdfInnhold(
-                personalia = felles.personalia,
+                personalia = brevPersoner.personalia,
                 fradato = beregning.periode.fraOgMed.formatMonthYear(),
                 tildato = tildato.formatMonthYear(),
                 søkedato = tildato.minusMonths(1).formatMonthYear(),
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
-                saksbehandlerNavn = felles.saksbehandlerNavn,
-                attestantNavn = felles.attestantNavn ?: "-",
+                saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+                attestantNavn = brevPersoner.attestantNavn,
                 fritekst = fritekst,
                 satsoversikt = satsoversikt.toBrev(),
                 harFradrag = beregningsperioder.harFradrag(),
@@ -85,10 +85,10 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
         override val dokumenttype: Dokumenttype = Dokumenttype.VEDTAK
         override val brevtype: Brevtype = Brevtype.VEDTAK
 
-        override fun lagInnhold(felles: Felles): PdfInnhold {
+        override fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold {
             val avslagsgrunner = avslag.avslagsgrunner
             return AvslagSøknadsbehandlingPdfInnhold(
-                personalia = felles.personalia,
+                personalia = brevPersoner.personalia,
                 avslagsgrunner = avslagsgrunner.map { it.toBrev() },
                 avslagsparagrafer = avslagsgrunner.getDistinkteParagrafer(),
                 harFlereAvslagsgrunner = avslagsgrunner.size > 1,
@@ -96,8 +96,8 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevmalCommand {
                 halvGrunnbeløp = avslag.halvtGrunnbeløpPerÅr,
                 beregningsperioder = avslag.beregning?.let { LagBrevinnholdForBeregning(it).brevInnhold }
                     ?: emptyList(),
-                saksbehandlerNavn = felles.saksbehandlerNavn,
-                attestantNavn = felles.attestantNavn ?: "-",
+                saksbehandlerNavn = brevPersoner.saksbehandlerNavn,
+                attestantNavn = brevPersoner.attestantNavn,
                 fritekst = fritekst,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 formueVerdier = avslag.formuegrunnlag?.tilFormueForBrev(),

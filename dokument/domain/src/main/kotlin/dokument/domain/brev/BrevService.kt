@@ -4,7 +4,7 @@ import arrow.core.Either
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
 import dokument.domain.KunneIkkeLageDokument
-import dokument.domain.generer.BrevmalCommand
+import dokument.domain.generer.BrevCommand
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.persistence.TransactionContext
@@ -12,12 +12,12 @@ import java.util.UUID
 
 interface BrevService {
     fun lagDokumentPdf(
-        command: BrevmalCommand,
+        command: BrevCommand,
         id: UUID = UUID.randomUUID(),
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata>
 
     fun lagDokumentMedForsideSomVedlegg(
-        command: BrevmalCommand,
+        command: BrevCommand,
         id: UUID = UUID.randomUUID(),
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata>
 

@@ -1,17 +1,13 @@
 package dokument.domain.generer
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dokument.domain.Brevtype
 import dokument.domain.Dokument
-import dokument.domain.KunneIkkeLageDokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import java.time.LocalDate
 import java.util.UUID
 
 /**
@@ -19,27 +15,23 @@ import java.util.UUID
  *
  * @property saksbehandlerNavn `"-"` når kommandoen ikke har saksbehandler.
  * @property attestantNavn `null` når kommandoen ikke har attestant. Malen bestemmer hva som vises da.
- * @property idag datoen brevet lages.
  */
-// TODO rename og fjern felter
-data class Felles(
-    val sakstype: Sakstype,
+data class BrevPersoner(
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
-    val attestantNavn: String?,
-    val idag: LocalDate,
+    val attestantNavn: String,
 )
 
 enum class Dokumenttype { VEDTAK, INFORMASJON_VIKTIG, INFORMASJON_ANNET }
 
 /**
  * En kommando om å lage et brev. Eies av domenet og bærer domenedataene malen trenger (typisk det vi har
- * i databasen). Personnavn og navn på saksbehandler og attestant hentes utenfor, i [Felles].
+ * i databasen). Personnavn og navn på saksbehandler og attestant hentes utenfor, i [BrevPersoner].
  *
  * Hver kommandoklasse oppgir selv [dokumenttype] og [brevtype], og lager innholdet i [lagInnhold].
  * Ingen sentral `when` trenger å kjenne kommandotypene.
  */
-interface BrevmalCommand {
+interface BrevCommand {
     val fødselsnummer: Fnr
     val saksnummer: Saksnummer
     val sakstype: Sakstype
@@ -49,7 +41,7 @@ interface BrevmalCommand {
     val dokumenttype: Dokumenttype
     val brevtype: Brevtype
 
-    fun lagInnhold(felles: Felles): PdfInnhold
+    fun lagInnhold(brevPersoner: BrevPersoner): PdfInnhold
 
     fun tilDokument(
         pdf: PdfA,
@@ -88,21 +80,4 @@ interface BrevmalCommand {
             )
         }
     }
-}
-
-/**
- * Hele kjeden fra kommando til dokument. Ren funksjon: effektene (personoppslag, navneoppslag og
- * PDF-generering) sendes inn som parametre, og id og tidspunkt kommer utenfra.
- */
-fun lagBrev(
-    command: BrevmalCommand,
-    hentFelles: (BrevmalCommand) -> Either<KunneIkkeLageDokument, Felles>,
-    lagPdf: (PdfInnhold) -> Either<KunneIkkeLageDokument, PdfA>,
-    id: UUID,
-    opprettet: Tidspunkt,
-): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> = either {
-    val felles = hentFelles(command).bind()
-    val innhold = command.lagInnhold(felles)
-    val pdf = lagPdf(innhold).bind()
-    command.tilDokument(pdf, innhold, id, opprettet)
 }
