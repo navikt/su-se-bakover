@@ -65,7 +65,7 @@ sealed interface DokumentMal {
             override val navn = "soknad"
             override val tittel = "Søknad om supplerende stønad"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: SøknadPdfInnhold): PdfBestilling =
                 soknad(innhold)
@@ -75,7 +75,7 @@ sealed interface DokumentMal {
             override val navn = "kontrollnotat"
             override val tittel = "Kontrollnotat"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: KontrollnotatPdfInnholdNy): PdfBestilling =
                 kontrollnotat(tittel, innhold)
