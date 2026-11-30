@@ -12,6 +12,7 @@ import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.deserializeList
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskBehandlingstype
@@ -34,6 +35,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import person.domain.KunneIkkeHentePerson
 import person.domain.PersonService
@@ -74,7 +76,7 @@ internal class HistoriskAlderRoutesTest {
             }
 
             verify(personService).sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
-            verify(supstonadHistoriskService).harHistoriskAlderssak(fnr.value)
+            verify(supstonadHistoriskService, times(2)).harHistoriskAlderssak(fnr.value)
         }
     }
 
@@ -276,6 +278,7 @@ internal class HistoriskAlderRoutesTest {
             fnr = fnr,
             supstonadHistoriskService = supstonadHistoriskService,
             personService = personService,
+            miljø = ApplicationConfig.RuntimeEnvironment.Dev,
         )
 
         resultat shouldBe Unit.right()
@@ -296,6 +299,7 @@ internal class HistoriskAlderRoutesTest {
             fnr = fnr,
             supstonadHistoriskService = supstonadHistoriskService,
             personService = personService,
+            miljø = ApplicationConfig.RuntimeEnvironment.Prod,
         )
 
         resultat shouldBe KunneIkkeHentePerson.IkkeTilgangTilPerson.left()

@@ -96,6 +96,7 @@ internal fun Application.setupKtorRoutes(
                         service = accessProtectedServices.historiskInfotrygdRevurderingService,
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
+                        miljø = applicationConfig.runtimeEnvironment,
                     )
                     søknadRoutes(
                         søknadService = accessProtectedServices.søknad,

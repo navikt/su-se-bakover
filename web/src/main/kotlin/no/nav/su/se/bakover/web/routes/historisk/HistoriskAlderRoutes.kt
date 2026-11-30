@@ -166,6 +166,7 @@ internal fun Route.historiskAlderRoutes(
     }
 }
 
+// TODOS cross use. check it.
 internal fun sjekkTilgangTilHistoriskPerson(
     fnr: Fnr,
     supstonadHistoriskService: SupstonadHistoriskService,

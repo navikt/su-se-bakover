@@ -20,6 +20,7 @@ import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson.Companion.toJson
+import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -278,6 +279,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
     service: HistoriskInfotrygdRevurderingService,
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
+    miljø: ApplicationConfig.RuntimeEnvironment,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -286,6 +288,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             fnr = fnr,
             supstonadHistoriskService = supstonadHistoriskService,
             personService = personService,
+            miljø = miljø,
         )
 
     route("$HISTORISK_ALDERSSAK_PATH/revurderinger") {
@@ -293,10 +296,8 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             authorize(Brukerrolle.Saksbehandler) {
                 call.withValidertBody<OpprettHistoriskInfotrygdRevurderingRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskPerson(
+                        sjekkTilgangTilHistoriskRevurdering(
                             fnr = body.fnr,
-                            supstonadHistoriskService = supstonadHistoriskService,
-                            personService = personService,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(body.fnr, AuditLogEvent.Action.SEARCH, null)
@@ -336,10 +337,8 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
                 call.withValidertBody<HistoriskInfotrygdRevurderingOversiktRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskPerson(
+                        sjekkTilgangTilHistoriskRevurdering(
                             fnr = body.fnr,
-                            supstonadHistoriskService = supstonadHistoriskService,
-                            personService = personService,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(body.fnr, AuditLogEvent.Action.SEARCH, null)
