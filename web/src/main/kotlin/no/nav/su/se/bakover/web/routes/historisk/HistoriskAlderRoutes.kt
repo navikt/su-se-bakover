@@ -11,6 +11,7 @@ import io.ktor.server.routing.route
 import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -41,6 +42,7 @@ internal data class HentHistoriskeAldersmånedsbeløpRequest(
 internal fun Route.historiskAlderRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
+    miljø: ApplicationConfig.RuntimeEnvironment,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -54,6 +56,7 @@ internal fun Route.historiskAlderRoutes(
                             fnr = fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
+                            miljø = miljø,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
@@ -92,6 +95,7 @@ internal fun Route.historiskAlderRoutes(
                             fnr = fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
+                            miljø = miljø,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
@@ -165,8 +169,9 @@ internal fun sjekkTilgangTilHistoriskPerson(
     fnr: Fnr,
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
+    miljø: ApplicationConfig.RuntimeEnvironment,
 ): Either<KunneIkkeHentePerson, Unit> = if (
-    supstonadHistoriskService.harHistoriskAlderssak(fnr.value)
+    supstonadHistoriskService.harHistoriskAlderssak(fnr.value) && miljø.erDevEllerLokalt()
 ) {
     Unit.right()
 } else {

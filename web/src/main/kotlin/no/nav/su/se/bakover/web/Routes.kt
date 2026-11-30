@@ -90,6 +90,7 @@ internal fun Application.setupKtorRoutes(
                     historiskAlderRoutes(
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
+                        miljø = applicationConfig.runtimeEnvironment,
                     )
                     historiskInfotrygdRevurderingRoutes(
                         service = accessProtectedServices.historiskInfotrygdRevurderingService,
