@@ -131,7 +131,7 @@ sealed interface DokumentMal {
             override val navn = "forhåndsvarsel"
             override val tittel = "Varsel om at vi vil ta opp din supplerende stønad til ny vurdering"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: ForhåndsvarselPdfInnhold): PdfBestilling =
                 forhåndsvarsel(tittel, innhold)
@@ -179,7 +179,7 @@ sealed interface DokumentMal {
             override val tittel =
                 if (dødsbo) "Varsel om mulig tilbakekreving til dødsbo" else "Varsel om mulig tilbakekreving"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: ForhåndsvarselTilbakekrevingPdfInnhold): PdfBestilling =
                 forhåndsvarselTilbakekreving(tittel, innhold)
@@ -199,7 +199,7 @@ sealed interface DokumentMal {
                 "Tilbakekreving av Supplerende stønad"
             }
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold): PdfBestilling =
                 vedtaksbrevTilbakekrevingsbehandling(tittel, innhold)
@@ -211,7 +211,7 @@ sealed interface DokumentMal {
             override val navn = "sendtTilKlageinstans"
             override val tittel = "Oversendelsesbrev til klager"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestiling(innhold: KlagePdfInnhold.Oppretthold): PdfBestilling =
                 sendtTilKlageinstans(tittel, innhold)
@@ -221,7 +221,7 @@ sealed interface DokumentMal {
             override val navn = "avvistKlage"
             override val tittel = "Avvist klage"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestiling(innhold: KlagePdfInnhold.Avvist): PdfBestilling = avvistKlage(tittel, innhold)
         }
@@ -236,7 +236,7 @@ sealed interface DokumentMal {
             override val navn = "innkallingKontrollsamtale"
             override val tittel = "Supplerende stønad – innkalling til samtale"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: InnkallingTilKontrollsamtalePdfInnhold): PdfBestilling =
                 innkallingKontrollsamtale(tittel, innhold)
@@ -249,7 +249,7 @@ sealed interface DokumentMal {
             override val navn = "påminnelseOmNyStønadsperiode"
             override val tittel = "Påminnelse om ny stønadsperiode"
             override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
+            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: PåminnelseNyStønadsperiodePdfInnhold): PdfBestilling =
                 påminnelseOmNyStønadsperiode(tittel, innhold)
@@ -270,7 +270,7 @@ sealed interface DokumentMal {
         override val navn = "skattegrunnlag"
         override val tittel = nyTittel ?: "Skattegrunnlag"
         override val pdfByggerDev: Boolean = true
-        override val pdfByggerProd: Boolean = false
+        override val pdfByggerProd: Boolean = true
 
         fun lagBestilling(innhold: SkattegrunnlagsPdfInnhold): PdfBestilling =
             skattegrunnlag(tittel, innhold)
