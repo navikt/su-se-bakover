@@ -142,6 +142,7 @@ internal fun Route.historiskAlderRoutes(
                     )
 
                     /* TODO: må sjekke dette via raskt oppslag via vedtak personident mot stonad tabell før man henter data
+                    sjekkTilgangTilHistoriskPerson kan brukes men må fikse oppslaget først
                     personService.sjekkTilgangTilPerson(oppslag.personident, Sakstype.ALDER).fold(
                         ifLeft = {
                             call.audit(oppslag.personident, AuditLogEvent.Action.SEARCH, null)
