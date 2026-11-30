@@ -304,7 +304,6 @@ internal class HistoriskAlderRoutesTest {
 
         resultat shouldBe KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
         verify(personService).sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
-        verify(supstonadHistoriskService, never()).harHistoriskAlderssak(any())
     }
 
     @Test

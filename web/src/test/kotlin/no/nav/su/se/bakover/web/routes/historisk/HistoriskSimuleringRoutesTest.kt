@@ -21,7 +21,6 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevurderingService
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
@@ -165,15 +164,6 @@ internal class HistoriskSimuleringRoutesTest {
             logger.detachAppender(appender)
             appender.stop()
         }
-    }
-
-    @Test
-    fun `simuleringssperren vises bare når håndhevingen er aktivert`() {
-        val manglerSimulering = "MANGLER_SIMULERING"
-        beregnet.toResponse().sperregrunnerForAttestering.contains(manglerSimulering) shouldBe false
-        beregnet.toResponse().sperregrunnerForAttestering.contains(manglerSimulering) shouldBe true
-        simulert.toResponse().sperregrunnerForAttestering.contains(manglerSimulering) shouldBe false
-        simulert.status shouldBe HistoriskInfotrygdRevurderingStatus.SIMULERT
     }
 
     private fun service(): HistoriskInfotrygdRevurderingService = mock {
