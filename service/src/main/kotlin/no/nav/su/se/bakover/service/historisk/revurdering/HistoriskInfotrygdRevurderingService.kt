@@ -308,6 +308,8 @@ class HistoriskInfotrygdRevurderingService(
             return KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag(it).left()
         }
         val utbetalinger = utbetalingRepo.hentOversendteUtbetalinger(sakInfo.sakId)
+        // TODO:SOS vedta rev rev: Ved senere revurdering av vårt vedtak må historikken brukes til å korrigere SU-linjer
+        // og videreføre eventuelle senere SU-utbetalinger uendret. En boolsk verdi om eksisterende oppdrag er ikke nok.
         val harEksisterendeSuOppdrag = utbetalinger.isNotEmpty()
         val respons = simuleringClient.simulerHistorisk(
             HistoriskSimuleringsforespørsel(
@@ -342,6 +344,8 @@ class HistoriskInfotrygdRevurderingService(
         val oppdatert = gjeldendeBehandling.simuler(
             resultat = HistoriskInfotrygdSimulering(
                 grunnlag = requireNotNull(eksisterende.beregning),
+                // TODO:SOS vedta rev rev: Når senere SU-linjer videreføres, lagre samme periode som faktisk ble simulert.
+                // Den må følge de genererte utbetalingslinjene og kan da gå utover revurderingsperioden.
                 simuleringsperiode = eksisterende.periode,
                 simulert = tidspunkt,
                 harEksisterendeSuOppdrag = harEksisterendeSuOppdrag,

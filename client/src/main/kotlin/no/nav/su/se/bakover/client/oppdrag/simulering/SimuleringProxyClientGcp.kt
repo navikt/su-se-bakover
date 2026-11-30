@@ -102,6 +102,8 @@ class SimuleringProxyClientGcp(
         forespørsel.byggMeldingskandidat(Tidspunkt.now(clock))
             .mapLeft<KunneIkkeSimulereHistoriskUtbetaling> { KunneIkkeSimulereHistoriskUtbetaling.UgyldigMeldingskandidat }
             .flatMap { request ->
+                // TODO:SOS vedta rev rev: Ved senere korrigering av SU-linjer må backend utlede simuleringsperioden
+                // fra alle genererte utbetalingslinjer, også videreførte senere linjer, slik at hele oppdraget simuleres.
                 simulerHistoriskUtbetaling(request, forespørsel.grunnlag.periode)
                     .mapLeft { KunneIkkeSimulereHistoriskUtbetaling.Klientfeil(it) }
             }

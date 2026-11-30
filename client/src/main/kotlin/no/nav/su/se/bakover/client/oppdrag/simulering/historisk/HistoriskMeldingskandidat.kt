@@ -9,6 +9,8 @@ import økonomi.domain.avstemming.Avstemmingsnøkkel
 import java.math.BigDecimal
 
 // Kandidat for utprøving, ikke en verifisert kontrakt om periodeeffekt eller kobling til SU-linjer.
+// TODO:SOS vedta rev rev: Denne kandidaten gjelder første korrigering av Infotrygd-måneder. Neste revurdering av vårt
+// vedtak må bruke en melding bygget fra lagrede SU-linjer og korrekte linjereferanser, uten nytt Infotrygd-opphør.
 internal fun HistoriskSimuleringsforespørsel.byggMeldingskandidat(tidspunkt: Tidspunkt) =
     byggHistoriskInfotrygdOppdragRequest(
         grunnlag = grunnlag,

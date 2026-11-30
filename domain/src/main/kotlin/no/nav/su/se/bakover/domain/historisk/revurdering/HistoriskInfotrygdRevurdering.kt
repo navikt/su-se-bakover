@@ -267,6 +267,9 @@ data class HistoriskInfotrygdRevurdering(
         ).right()
     }
 
+    // TODO:SOS vedta rev rev: Ved implementering av iverksettelse må nye SU-linjer og koblingen til vedtaket lagres.
+    // Neste revurdering trenger linjeidentiteter og referanser for å korrigere utbetalingen; månedsresultater alene er ikke nok.
+    // Håndter også rent opphør, der senere gjeninnvilgelse kan trenge nye SU-linjer uten tidligere erstatningslinjer.
     fun forsøkIverksettelse(): Either<KunneIkkeIverksetteHistoriskInfotrygdRevurdering, Nothing> =
         KunneIkkeIverksetteHistoriskInfotrygdRevurdering.UtbetalingsdesignIkkeAvklart.left()
 
