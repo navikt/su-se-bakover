@@ -76,12 +76,11 @@ class HistoriskInfotrygdRevurderingService(
     private val clock: Clock,
     private val simuleringClient: HistoriskSimuleringClient,
     private val utbetalingRepo: UtbetalingRepo,
-    private val simuleringAktivert: Boolean,
-    val krevSimuleringForAttestering: Boolean,
 ) {
     fun opprett(
         command: OpprettHistoriskInfotrygdRevurderingCommand,
     ): Either<KunneIkkeOppretteHistoriskInfotrygdRevurderingService, HistoriskInfotrygdRevurdering> {
+        // TODO: må sjekke her om det finnes vedtak senere i suapp
         if (command.periode.tilOgMed > sisteHistoriskeMåned.tilOgMed) {
             return KunneIkkeOppretteHistoriskInfotrygdRevurderingService
                 .PeriodenGårForbiSisteHistoriskeMåned(sisteHistoriskeMåned)
@@ -290,7 +289,6 @@ class HistoriskInfotrygdRevurderingService(
             eksisterende.sendTilAttestering(
                 saksbehandler = saksbehandler,
                 tidspunkt = Tidspunkt.now(clock),
-                krevSimulering = krevSimuleringForAttestering,
             ).mapLeft { KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it.toString()) }
         }
 
@@ -298,9 +296,6 @@ class HistoriskInfotrygdRevurderingService(
         id: HistoriskInfotrygdRevurderingId,
         saksbehandler: NavIdentBruker.Saksbehandler,
     ): Either<KunneIkkeSimulereHistoriskRevurderingService, HistoriskInfotrygdRevurdering> {
-        if (!simuleringAktivert) {
-            return KunneIkkeSimulereHistoriskRevurderingService.IkkeAktivert.left()
-        }
         val (sakInfo, eksisterende) = hentMedSakInfo(id)
             ?: return KunneIkkeSimulereHistoriskRevurderingService.FantIkkeBehandling.left()
         eksisterende.validerForSimulering().getOrElse {
@@ -810,5 +805,5 @@ class VedtakServiceForInfotrygdImpl(
             ?.let { Måned.fra(YearMonth.from(it)) }
 }
 
-// TODO Avklar endelig skjæringsdato. Juni 2026 er foreløpig veiledende.
+// TODO Avklar endelig skjæringsdato. Juni 2026 er foreløpig veiledende. -> mer nøyaktig blir denne grensa veilende deretter første vedtaksperiode OK i suapp.
 private val sisteHistoriskeMåned = Måned.fra(YearMonth.of(2026, 6))

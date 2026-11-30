@@ -103,7 +103,6 @@ data class HistoriskInfotrygdRevurdering(
     fun sendTilAttestering(
         saksbehandler: NavIdentBruker.Saksbehandler,
         tidspunkt: Tidspunkt,
-        krevSimulering: Boolean = false,
     ): Either<KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering, HistoriskInfotrygdRevurdering> {
         if (status !in redigerbareStatuser) {
             return KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering.UgyldigStatus(status).left()
@@ -130,7 +129,7 @@ data class HistoriskInfotrygdRevurdering(
                 .ManglerGyldigForhåndsvarsel
                 .left()
         }
-        if (krevSimulering && !harGyldigSimulering()) {
+        if (!harGyldigSimulering()) {
             return KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering.ManglerGyldigSimulering.left()
         }
         return copy(

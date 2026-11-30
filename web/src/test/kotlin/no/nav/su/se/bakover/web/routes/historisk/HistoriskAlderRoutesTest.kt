@@ -276,7 +276,6 @@ internal class HistoriskAlderRoutesTest {
             fnr = fnr,
             supstonadHistoriskService = supstonadHistoriskService,
             personService = personService,
-            historiskAlderTestmodus = true,
         )
 
         resultat shouldBe Unit.right()
@@ -297,7 +296,6 @@ internal class HistoriskAlderRoutesTest {
             fnr = fnr,
             supstonadHistoriskService = supstonadHistoriskService,
             personService = personService,
-            historiskAlderTestmodus = false,
         )
 
         resultat shouldBe KunneIkkeHentePerson.IkkeTilgangTilPerson.left()

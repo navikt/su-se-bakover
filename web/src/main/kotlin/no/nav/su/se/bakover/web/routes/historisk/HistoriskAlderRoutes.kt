@@ -41,7 +41,6 @@ internal data class HentHistoriskeAldersmånedsbeløpRequest(
 internal fun Route.historiskAlderRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    historiskAlderTestmodus: Boolean,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -55,7 +54,6 @@ internal fun Route.historiskAlderRoutes(
                             fnr = fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
-                            historiskAlderTestmodus = historiskAlderTestmodus,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
@@ -94,7 +92,6 @@ internal fun Route.historiskAlderRoutes(
                             fnr = fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
-                            historiskAlderTestmodus = historiskAlderTestmodus,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
@@ -168,9 +165,7 @@ internal fun sjekkTilgangTilHistoriskPerson(
     fnr: Fnr,
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    historiskAlderTestmodus: Boolean,
 ): Either<KunneIkkeHentePerson, Unit> = if (
-    historiskAlderTestmodus &&
     supstonadHistoriskService.harHistoriskAlderssak(fnr.value)
 ) {
     Unit.right()

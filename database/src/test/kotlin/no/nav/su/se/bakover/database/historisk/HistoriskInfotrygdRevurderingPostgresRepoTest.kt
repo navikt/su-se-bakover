@@ -223,7 +223,6 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val tilAttestering = gjenlest.sendTilAttestering(
             saksbehandler,
             simulert.plusUnits(3),
-            krevSimulering = true,
         ).shouldBeRight()
         repo.lagre(tilAttestering)
         repo.hent(hentet.id)?.status shouldBe HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING

@@ -795,8 +795,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         clock = clock,
         simuleringClient = simuleringClient,
         utbetalingRepo = utbetalingRepo,
-        simuleringAktivert = simuleringAktivert,
-        krevSimuleringForAttestering = krevSimuleringForAttestering,
     )
 
     private fun sakRepo(): SakRepo = mock {

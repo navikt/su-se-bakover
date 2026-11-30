@@ -91,7 +91,7 @@ internal class HistoriskSimuleringRoutesTest {
                 withClue("POST $path svarte ${response.status}. Respons: ${body.take(1_000)}. Serverfeil: $serverfeil") {
                     response.status shouldBe HttpStatusCode.OK
                 }
-                deserialize<HistoriskInfotrygdRevurderingResponse>(body) shouldBe simulert.toResponse(false)
+                deserialize<HistoriskInfotrygdRevurderingResponse>(body) shouldBe simulert.toResponse()
                 body shouldNotContain "råRespons"
                 body shouldNotContain requireNotNull(simulert.simulering).respons.råRespons
             }
@@ -170,9 +170,9 @@ internal class HistoriskSimuleringRoutesTest {
     @Test
     fun `simuleringssperren vises bare når håndhevingen er aktivert`() {
         val manglerSimulering = "MANGLER_SIMULERING"
-        beregnet.toResponse(false).sperregrunnerForAttestering.contains(manglerSimulering) shouldBe false
-        beregnet.toResponse(true).sperregrunnerForAttestering.contains(manglerSimulering) shouldBe true
-        simulert.toResponse(true).sperregrunnerForAttestering.contains(manglerSimulering) shouldBe false
+        beregnet.toResponse().sperregrunnerForAttestering.contains(manglerSimulering) shouldBe false
+        beregnet.toResponse().sperregrunnerForAttestering.contains(manglerSimulering) shouldBe true
+        simulert.toResponse().sperregrunnerForAttestering.contains(manglerSimulering) shouldBe false
         simulert.status shouldBe HistoriskInfotrygdRevurderingStatus.SIMULERT
     }
 

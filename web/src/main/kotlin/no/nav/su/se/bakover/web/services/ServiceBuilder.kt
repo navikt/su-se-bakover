@@ -414,8 +414,6 @@ data object ServiceBuilder {
                 revurderingRepo = historiskInfotrygdRevurderingRepo,
                 simuleringClient = clients.historiskSimuleringClient,
                 utbetalingRepo = databaseRepos.utbetaling,
-                simuleringAktivert = applicationConfig.historiskSimuleringAktivert,
-                krevSimuleringForAttestering = applicationConfig.historiskSimuleringKrevesForAttestering,
                 vedtakServiceForInfotrygd = VedtakServiceForInfotrygdImpl(databaseRepos.vedtakRepo),
                 brevService = kjerneTjenester.brevService,
                 mottakerService = mottakerService,

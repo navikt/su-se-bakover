@@ -278,20 +278,14 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
     service: HistoriskInfotrygdRevurderingService,
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    historiskAlderTestmodus: Boolean,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
-
-    fun HistoriskInfotrygdRevurdering.toResponse() = toResponse(service.krevSimuleringForAttestering)
-
-    fun HistoriskInfotrygdBeregningResultat.toResponse() = toResponse(service.krevSimuleringForAttestering)
 
     fun sjekkTilgangTilHistoriskRevurdering(fnr: Fnr) =
         sjekkTilgangTilHistoriskPerson(
             fnr = fnr,
             supstonadHistoriskService = supstonadHistoriskService,
             personService = personService,
-            historiskAlderTestmodus = historiskAlderTestmodus,
         )
 
     route("$HISTORISK_ALDERSSAK_PATH/revurderinger") {
@@ -303,7 +297,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                             fnr = body.fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
-                            historiskAlderTestmodus = historiskAlderTestmodus,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(body.fnr, AuditLogEvent.Action.SEARCH, null)
@@ -347,7 +340,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                             fnr = body.fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
-                            historiskAlderTestmodus = historiskAlderTestmodus,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(body.fnr, AuditLogEvent.Action.SEARCH, null)
@@ -797,9 +789,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
     }
 }
 
-internal fun HistoriskInfotrygdRevurdering.toResponse(
-    krevSimulering: Boolean,
-) = HistoriskInfotrygdRevurderingResponse(
+internal fun HistoriskInfotrygdRevurdering.toResponse() = HistoriskInfotrygdRevurderingResponse(
     id = id.value,
     sakId = sakId,
     periode = periode.toJson(),
@@ -809,7 +799,7 @@ internal fun HistoriskInfotrygdRevurdering.toResponse(
     vedtaksbrevvalg = vedtaksbrevvalg.toResponseverdi(),
     vedtaksbrevFritekst = vedtaksbrevFritekst,
     forhåndsvarsel = forhåndsvarsel.toResponse(),
-    sperregrunnerForAttestering = sperregrunnerForAttestering(krevSimulering),
+    sperregrunnerForAttestering = sperregrunnerForAttestering(),
     simulering = simulering?.let {
         HistoriskSimuleringResponse(
             simuleringsperiode = it.simuleringsperiode.toJson(),
@@ -822,7 +812,7 @@ internal fun HistoriskInfotrygdRevurdering.toResponse(
     oppdatert = oppdatert.toString(),
 )
 
-private fun HistoriskInfotrygdRevurdering.sperregrunnerForAttestering(krevSimulering: Boolean): List<String> = buildList {
+private fun HistoriskInfotrygdRevurdering.sperregrunnerForAttestering(): List<String> = buildList {
     val gjeldendeBeregning = beregning
     if (gjeldendeBeregning == null) add("MANGLER_BEREGNING")
     if (gjeldendeBeregning != null && gjeldendeBeregning.månedsresultater.keys.toList() != periode.måneder()) {
@@ -838,7 +828,7 @@ private fun HistoriskInfotrygdRevurdering.sperregrunnerForAttestering(krevSimule
     ) {
         add("MANGLER_FRITEKST_TIL_VEDTAKSBREV")
     }
-    if (krevSimulering && !harGyldigSimulering()) add("MANGLER_SIMULERING")
+    if (!harGyldigSimulering()) add("MANGLER_SIMULERING")
 }
 
 private fun HistoriskInfotrygdForhåndsvarsel.toResponse(): HistoriskInfotrygdForhåndsvarselResponse = when (this) {
@@ -882,9 +872,9 @@ private fun HistoriskInfotrygdMånedsgrunnlag.lagretBeregningResponse(): Histori
     }
     val resultater = beregning.månedsresultater.map { (måned, resultat) ->
         val nyttBeløp = when (resultat) {
-            is no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat.Ytelse ->
+            is HistoriskInfotrygdRevurdertMånedsresultat.Ytelse ->
                 resultat.beløp
-            is no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat.Opphør ->
+            is HistoriskInfotrygdRevurdertMånedsresultat.Opphør ->
                 BigDecimal.ZERO
         }
         val gammelt = gammeltBeløp.getValue(måned)
@@ -902,13 +892,13 @@ private fun HistoriskInfotrygdMånedsgrunnlag.lagretBeregningResponse(): Histori
             nyttBeløp = nyttBeløp,
             differanse = nyttBeløp - gammelt,
             nyttResultat = when (resultat) {
-                is no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat.Ytelse ->
+                is HistoriskInfotrygdRevurdertMånedsresultat.Ytelse ->
                     "YTELSE"
-                is no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat.Opphør ->
+                is HistoriskInfotrygdRevurdertMånedsresultat.Opphør ->
                     "OPPHØR"
             },
             opphørsgrunn =
-            (resultat as? no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat.Opphør)
+            (resultat as? HistoriskInfotrygdRevurdertMånedsresultat.Opphør)
                 ?.opphørsgrunn
                 ?.name,
         )
@@ -1073,9 +1063,9 @@ private fun Fradragstype.erSystemtype(): Boolean = when (this) {
     else -> false
 }
 
-private fun HistoriskInfotrygdBeregningResultat.toResponse(krevSimulering: Boolean) =
+private fun HistoriskInfotrygdBeregningResultat.toResponse() =
     HistoriskInfotrygdBeregningResponse(
-        behandling = requireNotNull(revurdering).toResponse(krevSimulering),
+        behandling = requireNotNull(revurdering).toResponse(),
         økonomiskRetning = økonomiskRetning.name,
         måneder = måneder.map {
             HistoriskInfotrygdBeregningForMånedResponse(
