@@ -1106,10 +1106,6 @@ private fun ugyldigRevurderingId() = HttpStatusCode.BadRequest.errorJson(
 
 private fun KunneIkkeSimulereHistoriskRevurderingService.tilResultat(): Resultat = when (this) {
     KunneIkkeSimulereHistoriskRevurderingService.FantIkkeBehandling -> fantIkkeRevurdering()
-    KunneIkkeSimulereHistoriskRevurderingService.IkkeAktivert -> HttpStatusCode.Conflict.errorJson(
-        "Historisk simulering er ikke aktivert i dette miljøet",
-        "historisk_simulering_ikke_aktivert",
-    )
     KunneIkkeSimulereHistoriskRevurderingService.EndretUnderSimulering -> HttpStatusCode.Conflict.errorJson(
         "Behandlingen eller utbetalingsgrunnlaget ble endret under simuleringen. Hent behandlingen på nytt.",
         "historisk_simulering_grunnlag_endret",

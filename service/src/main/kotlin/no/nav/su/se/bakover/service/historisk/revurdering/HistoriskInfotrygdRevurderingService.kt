@@ -319,7 +319,9 @@ class HistoriskInfotrygdRevurderingService(
                 saksbehandler = saksbehandler,
                 harEksisterendeSuOppdrag = harEksisterendeSuOppdrag,
             ),
-        ).getOrElse { return KunneIkkeSimulereHistoriskRevurderingService.SimuleringFeilet(it).left() }
+        ).getOrElse {
+            return KunneIkkeSimulereHistoriskRevurderingService.SimuleringFeilet(it).left()
+        }
         if (!respons.erGyldigFor(sakInfo.fnr)) {
             return KunneIkkeSimulereHistoriskRevurderingService.UgyldigResultat.left()
         }
@@ -752,7 +754,6 @@ sealed interface KunneIkkeEndreHistoriskInfotrygdRevurdering {
 }
 
 sealed interface KunneIkkeSimulereHistoriskRevurderingService {
-    data object IkkeAktivert : KunneIkkeSimulereHistoriskRevurderingService
     data object FantIkkeBehandling : KunneIkkeSimulereHistoriskRevurderingService
     data object EndretUnderSimulering : KunneIkkeSimulereHistoriskRevurderingService
     data object UgyldigResultat : KunneIkkeSimulereHistoriskRevurderingService

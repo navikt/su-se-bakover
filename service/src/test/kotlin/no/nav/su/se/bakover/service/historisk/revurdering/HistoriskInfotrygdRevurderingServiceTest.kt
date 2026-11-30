@@ -129,20 +129,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         repo.hent(opprettet.id) shouldBe opprettet
     }
 
-    @Test
-    fun `deaktivert simulering gjør ingen klientkall eller databaseendringer`() {
-        val repo = mock<HistoriskInfotrygdRevurderingRepo>()
-        val klient = mock<HistoriskSimuleringClient>()
-        val service = service(
-            projeksjonRepo = mock(),
-            revurderingRepo = repo,
-            simuleringClient = klient,
-        )
-        service.simuler(HistoriskInfotrygdRevurderingId.generer(), saksbehandler).shouldBeLeft() shouldBe
-            KunneIkkeSimulereHistoriskRevurderingService.IkkeAktivert
-        verifyNoInteractions(repo, klient)
-    }
-
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
     fun `beregning simulering gjenlesing og attestering uten løpende ytelse`(rentOpphør: Boolean) {
@@ -469,6 +455,9 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             brevService = brevService,
             mottakerService = mottakerService,
             sessionFactory = sessionFactory,
+            simuleringClient = HistoriskSimuleringClient {
+                HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode).right()
+            },
         )
         val opprettet = service.opprett(command()).shouldBeRight()
         val beregningskommando = beregningskommando()
@@ -543,6 +532,9 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         service.sendForhåndsvarsel(opprettet.id, fritekst, saksbehandler).shouldBeRight()
             .forhåndsvarsel shouldBe forventetForhåndsvarsel
+
+        service.simuler(opprettet.id, saksbehandler).shouldBeRight()
+
         val tilAttestering = service.sendTilAttestering(opprettet.id, saksbehandler).shouldBeRight()
         tilAttestering.status shouldBe HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING
         revurderingRepo.hent(opprettet.id) shouldBe tilAttestering
