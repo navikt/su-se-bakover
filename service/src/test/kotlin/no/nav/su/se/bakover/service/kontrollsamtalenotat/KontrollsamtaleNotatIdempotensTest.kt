@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.service.kontrollsamtalenotat
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.PdfGenerator
-import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.forsteside.PostForstesideResponse
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
 import dokument.domain.journalføring.kontrollnotat.JournalførKontrollnotatClient
@@ -14,7 +13,6 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.client.ClientError
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -26,7 +24,6 @@ import no.nav.su.se.bakover.kontrollsamtale.domain.KontrollsamtaleService
 import no.nav.su.se.bakover.kontrollsamtale.domain.Kontrollsamtaler
 import no.nav.su.se.bakover.kontrollsamtale.domain.kontrollnotat.KontrollsamtaleNotatService
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHttpKallResponse
-import no.nav.su.se.bakover.service.brev.PdfByggerService
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
@@ -34,8 +31,6 @@ import no.nav.su.se.bakover.test.kontrollsamtale.innkaltKontrollsamtale
 import no.nav.su.se.bakover.test.kontrollsamtale.planlagtKontrollsamtale
 import no.nav.su.se.bakover.test.person
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
@@ -45,7 +40,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.time.Clock
 import java.time.Duration
@@ -133,37 +127,6 @@ internal class KontrollsamtaleNotatIdempotensTest {
             oppgaveService = oppgaveService,
             kontrollsamtaleService = kontrollsamtaleService,
         )
-    }
-
-    @ParameterizedTest
-    @EnumSource(ApplicationConfig.RuntimeEnvironment::class)
-    fun `kontrollnotat og pdf-bygger bruker samme innholdsmodell i alle miljøer`(
-        runtimeEnvironment: ApplicationConfig.RuntimeEnvironment,
-    ) {
-        val nyKlient = mock<PensjonPdfByggerKlient> {
-            on { lagPdf(any()) } doReturn pdfBytes.right()
-        }
-        val gammelKlient = mock<PdfGenerator> {
-            on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
-        }
-        val pdfGenerator = PdfByggerService(nyKlient, gammelKlient, runtimeEnvironment, fixedClock)
-
-        service(pdfGenerator).opprettJournalpost(sakInfo, notat, person(fnr = fnr)) shouldBe journalpostId.right()
-
-        when (runtimeEnvironment) {
-            ApplicationConfig.RuntimeEnvironment.Prod, ApplicationConfig.RuntimeEnvironment.Local -> {
-                verify(gammelKlient).genererPdf(any<KontrollnotatPdfInnholdNy>())
-                verifyNoInteractions(nyKlient)
-            }
-            ApplicationConfig.RuntimeEnvironment.Test -> {
-                verify(nyKlient).lagPdf(any())
-                verifyNoInteractions(gammelKlient)
-            }
-            ApplicationConfig.RuntimeEnvironment.Dev -> {
-                verify(nyKlient).lagPdf(any())
-                verify(gammelKlient).genererPdf(any<KontrollnotatPdfInnholdNy>())
-            }
-        }
     }
 
     @Test

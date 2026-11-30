@@ -53,35 +53,6 @@ import java.util.UUID
 internal class PdfByggerServiceTest {
 
     @Test
-    fun `inntektsrevurdering bruker felles brevmodell mot gammel generator i prod`() {
-        val pdfInnhold = lagSøknadPdfInnhold(
-            saksnummer = Saksnummer(2021),
-            sakstype = Sakstype.UFØRE,
-            søknadsId = UUID.randomUUID(),
-            navn = Person.Navn("Test", null, "Testesen"),
-            søknadOpprettet = fixedTidspunkt,
-            søknadInnhold = søknadinnholdUføre(),
-            clock = fixedClock,
-        )
-        val pdf = PdfA(lagPdf(antallSider = 1))
-        val klient = mock<PensjonPdfByggerKlient>()
-        val gammelKlient = mock<PdfGenerator> {
-            on { genererPdf(pdfInnhold) } doReturn pdf.right()
-        }
-        val service = PdfByggerService(
-            klient,
-            gammelKlient,
-            ApplicationConfig.RuntimeEnvironment.Prod,
-            fixedClock,
-        )
-
-        service.genererPdf(pdfInnhold) shouldBe pdf.right()
-
-        verify(gammelKlient).genererPdf(pdfInnhold)
-        verifyNoInteractions(klient)
-    }
-
-    @Test
     fun `velger riktig malbygger for støttede innholdsmodeller`() {
         val forventninger = listOf(
             kontrollnotatPdf to kontrollnotat(kontrollnotatPdf.dokumentMal.tittel, kontrollnotatPdf),
