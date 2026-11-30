@@ -202,7 +202,7 @@ Før produksjonsretning velges, må vi se hvilken periode Oppdrag faktisk påvir
 valgte måneder, beviser ikke at virkningen er avgrenset til dem. Vi skal heller ikke anta at resten av
 den gamle kjeden opphører.
 
-Ved faktisk simulering må vi kunne velge en bredere simuleringsperiode enn revurderingsperioden.
+Historisk simulering bruker revurderingsperioden som simuleringsperiode.
 Vi må undersøke hele responsen, også opplysninger fra gammelt fagområde eller annet `fagsystemId`.
 Ordinære filtre skal ikke fjernes globalt.
 
@@ -270,23 +270,15 @@ samme persontilgang som øvrige historiske ruter, inkludert eksisterende avgrens
 Vellykket lagring auditeres som endring. Avvist persontilgang og klient-/domenefeil følger eksisterende
 auditmønster.
 
-Forespørselen angir hele kalendermåneder og må dekke revurderingsperioden. Den kan dekke flere måneder:
-
-```json
-{
-  "simuleringsperiode": {
-    "fraOgMed": "2018-03-01",
-    "tilOgMed": "2018-12-31"
-  }
-}
-```
+Endepunktet kalles uten request-body. Backend henter revurderingen og bruker hele
+revurderingsperioden som simuleringsperiode.
 
 Vellykket kall returnerer `200` med oppdatert `HistoriskInfotrygdRevurderingResponse`.
 Feltet `simulering` er `null` før simulering og etter ny beregning. Når resultatet finnes, inneholder det:
 
 | Felt | Innhold |
 | --- | --- |
-| `simuleringsperiode` | Perioden forespørselen ba Oppdrag simulere. |
+| `simuleringsperiode` | Revurderingsperioden som backend ba Oppdrag simulere. |
 | `simulert` | Tidspunktet resultatet ble mottatt og knyttet til beregningen. |
 | `harEksisterendeSuOppdrag` | Om saken hadde oversendte SU-utbetalinger ved simuleringen. |
 | `resultat` | Person, beregningsdato, faggruppe, Oppdrags samlede beløp og alle beregningsperioder. |
@@ -301,7 +293,6 @@ JSON-formen er låst i `HistoriskSimuleringJsonTest`.
 
 | HTTP-status | Feilkode |
 | --- | --- |
-| `400` | `ugyldig_historisk_simuleringsperiode` |
 | `401` / `403` | Eksisterende autentiserings- og tilgangsfeil. |
 | `404` | Eksisterende feil for ukjent historisk behandling. |
 | `409` | `historisk_simulering_ikke_aktivert`, `historisk_simulering_grunnlag_endret`, `historisk_simulering_ugyldig_vedtaksgrunnlag` eller `historisk_simulering_ugyldig_tilstand`. |
@@ -334,7 +325,6 @@ Ikke legg persondata eller rå meldinger i dokumentasjonen.
 | Bare tidligere Infotrygd-utbetaling, ingen løpende ytelse | Gammel og ny utbetaling i valgt periode; hvilke fagområder og oppdragsreferanser som returneres. | Ikke prøvd |
 | Infotrygd i 2018 og SU-utbetaling i en senere periode | Om valgt kandidat fungerer på samme `fagsystemId`, og om teknisk kobling til eksisterende linjer trengs. | Ikke prøvd |
 | Rent opphør | Resultatet uten erstatningsytelse og hvordan tidligere utbetaling vises. | Ikke prøvd |
-| Bredere simuleringsperiode | Virkning før og etter revurderingsperioden, inkludert senere SU-ytelse. | Ikke prøvd |
 | Flere fagområder og oppdragsreferanser | Hva som kan summeres som SU-resultat, og hva som tilhører andre ytelser. | Ikke prøvd |
 
 At en person har senere løpende ytelse, er ikke en faglig avvisningsgrunn for en tidligere historisk
@@ -400,7 +390,7 @@ Kodeutkastet inneholder disse testene:
   erstatningslinjer med `NY` og fullt nytt beløp. Den tester også rent opphør uten erstatningslinjer,
   felles henvisning, manglende formatvalg, kolliderende linje-ID-er og ukjente linjereferanser.
 - `SimuleringProxyClientGcpTest` sender meldingskandidater gjennom klienten til lokal WireMock.
-  De nye testene dekker OBO- og systemtoken, bredere simuleringsperiode, rent opphør, infomelding uten
+  De nye testene dekker OBO- og systemtoken, rent opphør, infomelding uten
   beregning, proxyfeil og ugyldig XML. De kontrollerer at flere oppdrag, andre fagområder og ukjente
   klassekoder beholdes, og at råsvaret ikke endres. Eksisterende tester dekker ordinær simulering.
 
