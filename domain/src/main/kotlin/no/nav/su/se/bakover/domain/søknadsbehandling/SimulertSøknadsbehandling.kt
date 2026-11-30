@@ -3,6 +3,7 @@ package no.nav.su.se.bakover.domain.søknadsbehandling
 import LeggTilVedtaksbrevvalgSøknadsbehandling
 import arrow.core.Either
 import arrow.core.NonEmptyList
+import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
@@ -98,6 +99,8 @@ data class SimulertSøknadsbehandling(
             },
         ).mapLeft {
             KunneIkkeSimulereBehandling.KunneIkkeSimulere(it)
+        }.flatMap {
+            it.avvisFeilutbetalinger()
         }.map { simulering ->
             SimulertSøknadsbehandling(
                 id = id,
