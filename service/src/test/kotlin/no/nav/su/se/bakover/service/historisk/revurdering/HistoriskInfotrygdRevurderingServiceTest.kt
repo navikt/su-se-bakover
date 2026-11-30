@@ -137,7 +137,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             projeksjonRepo = mock(),
             revurderingRepo = repo,
             simuleringClient = klient,
-            simuleringAktivert = false,
         )
         service.simuler(HistoriskInfotrygdRevurderingId.generer(), saksbehandler).shouldBeLeft() shouldBe
             KunneIkkeSimulereHistoriskRevurderingService.IkkeAktivert
@@ -163,7 +162,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
             revurderingRepo = repo,
             simuleringClient = klient,
-            krevSimuleringForAttestering = true,
             sessionFactory = sessionFactory,
         )
         val opprettet = service.opprett(command()).shouldBeRight()
@@ -782,8 +780,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         utbetalingRepo: UtbetalingRepo = mock {
             on { hentOversendteUtbetalinger(sakId) } doReturn Utbetalinger()
         },
-        krevSimuleringForAttestering: Boolean = false,
-        simuleringAktivert: Boolean = true,
     ) = HistoriskInfotrygdRevurderingService(
         sakRepo = sakRepo,
         tidslinjeRepo = projeksjonRepo,
@@ -852,7 +848,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         override fun hentIverksatteMånedsresultater(
             sakId: UUID,
             periode: Periode,
-        ) = emptyList<no.nav.su.se.bakover.domain.historisk.revurdering.IverksatteMånedsresultater>()
+        ) = emptyList<IverksatteMånedsresultater>()
 
         override fun defaultTransactionContext(): TransactionContext = transactionContext
     }
