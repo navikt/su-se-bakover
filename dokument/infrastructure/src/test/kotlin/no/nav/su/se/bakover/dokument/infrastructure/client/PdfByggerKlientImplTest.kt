@@ -45,7 +45,7 @@ internal class PdfByggerKlientImplTest {
             klient.lagPdf(bestilling) shouldBe PdfByggerKlientFeil.left()
             verify(0, WireMock.postRequestedFor(WireMock.urlPathEqualTo(sti)))
 
-            klient.lagPdf(bestilling).getOrFail().toList() shouldBe pdfBytes.toList()
+            klient.lagPdf(bestilling).getOrFail().getContent().toList() shouldBe pdfBytes.toList()
             verify(
                 1,
                 WireMock.postRequestedFor(WireMock.urlPathEqualTo(sti))

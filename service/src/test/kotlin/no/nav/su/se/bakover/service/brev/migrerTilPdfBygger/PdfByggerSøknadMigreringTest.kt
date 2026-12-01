@@ -47,7 +47,7 @@ class PdfByggerSøknadMigreringTest(private val klient: PdfByggerKlientImpl) {
         bestilling: PdfBestilling,
         forventet: List<String>,
     ) {
-        val nyPdf = klient.lagPdf(bestilling).getOrElse { throw IllegalStateException("PdfBygger feilet") }
+        val nyPdf = klient.lagPdf(bestilling).getOrElse { throw IllegalStateException("PdfBygger feilet") }.getContent()
         Files.write(utdata.resolve("$malOgSakstype.pdf"), nyPdf)
         val nyResultat = sammenlignOrd(forventet, PdfTekst.ord(nyPdf))
 
