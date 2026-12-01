@@ -21,7 +21,7 @@ interface BrevService {
         id: UUID = UUID.randomUUID(),
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata>
 
-    fun leggTilForsideSomVedleggPåOpplastetPdf(
+    fun leggTilForsideSomVedlegg(
         pdf: PdfA,
         brukerId: String,
         sakstype: Sakstype,

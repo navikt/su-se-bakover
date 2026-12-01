@@ -73,7 +73,7 @@ class BrevServiceImpl(
             command = command,
             id = id,
         ).flatMap { dokument ->
-            leggTilForsideVedleggPåPdf(
+            leggTilForsideSomVedlegg(
                 pdf = dokument.generertDokument,
                 brukerId = command.fødselsnummer.toString(),
                 sakstype = command.sakstype,
@@ -107,26 +107,17 @@ class BrevServiceImpl(
             is HentDokumenterForIdType.HentDokumenterForRevurdering -> dokumentRepo.hentForRevurdering(
                 hentDokumenterForIdType.id,
             )
+
             is HentDokumenterForIdType.HentDokumenterForVedtak -> dokumentRepo.hentForVedtak(hentDokumenterForIdType.id)
             is HentDokumenterForIdType.HentDokumenterForHistoriskInfotrygdRevurdering -> dokumentRepo.hentForHistoriskRevurdering(
                 hentDokumenterForIdType.id,
             )
+
             is HentDokumenterForIdType.HentDokumenterForKlage -> dokumentRepo.hentForKlage(hentDokumenterForIdType.id)
         }
     }
-    override fun leggTilForsideSomVedleggPåOpplastetPdf(
-        pdf: PdfA,
-        brukerId: String,
-        sakstype: Sakstype,
-    ): Either<KunneIkkeLageDokument, PdfA> {
-        return leggTilForsideVedleggPåPdf(
-            pdf = pdf,
-            brukerId = brukerId,
-            sakstype = sakstype,
-        )
-    }
 
-    private fun leggTilForsideVedleggPåPdf(
+    override fun leggTilForsideSomVedlegg(
         pdf: PdfA,
         brukerId: String,
         sakstype: Sakstype,
