@@ -86,6 +86,7 @@ class HistoriskInfotrygdRevurderingService(
                 .PeriodenGårForbiSisteHistoriskeMåned(sisteHistoriskeMåned)
                 .left()
         }
+        // TODO: må sjekek hele flyten her om det er opprett revurdering på revurdeirng av vedtak fra infotrygd
         val eksisterendeSak = sakRepo.hentSakInfoForIdent(command.fnr, Sakstype.ALDER)
         val førsteInnvilgedeMånedISUAPP = eksisterendeSak?.let {
             vedtakServiceForInfotrygd.hentFørsteInnvilgedeMånedFraSuAppVedtakForSak(it.sakId)
