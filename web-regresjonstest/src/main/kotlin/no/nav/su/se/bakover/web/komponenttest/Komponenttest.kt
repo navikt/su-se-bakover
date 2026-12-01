@@ -18,6 +18,7 @@ import no.nav.su.se.bakover.dokument.infrastructure.Dokumentkomponenter
 import no.nav.su.se.bakover.dokument.infrastructure.database.DokumentRepos
 import no.nav.su.se.bakover.domain.DatabaseRepos
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgresRepo
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.applicationConfig
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.persistence.dbMetricsStub
@@ -62,14 +63,20 @@ class AppComponents private constructor(
             satsFactory: SatsFactoryForSupplerendeStønad,
             repoBuilder: (dataSource: DataSource, clock: Clock, satsFactory: SatsFactoryForSupplerendeStønad) -> DatabaseRepos,
             clientBuilder: (databaseRepos: DatabaseRepos, clock: Clock, applicationConfig: ApplicationConfig) -> Clients,
-            serviceBuilder: (databaseRepos: DatabaseRepos, clients: Clients, clock: Clock, satsFactory: SatsFactoryForSupplerendeStønad) -> Services,
-            tilbakekrevingskomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, tilgangstyringService: TilgangstyringService) -> Tilbakekrevingskomponenter,
+            serviceBuilder: (databaseRepos: DatabaseRepos, clients: Clients, clock: Clock, satsFactory: SatsFactoryForSupplerendeStønad, sakStatistikkService: SakStatistikkService) -> Services,
+            tilbakekrevingskomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, sakStatistikkService: SakStatistikkService, tilgangstyringService: TilgangstyringService) -> Tilbakekrevingskomponenter,
             dokumentKomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, clients: Clients) -> Dokumentkomponenter,
             tilgangstyringBuilder: (personService: PersonService) -> TilgangstyringService,
         ): AppComponents {
             val databaseRepos = repoBuilder(dataSource, clock, satsFactory)
             val clients = clientBuilder(databaseRepos, clock, applicationConfig)
-            val services: Services = serviceBuilder(databaseRepos, clients, clock, satsFactory)
+            val sakStatistikkService = SakStatistikkService(
+                sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+                clock = clock,
+                personOppslag = clients.personOppslag,
+                sakRepo = databaseRepos.sak,
+            )
+            val services: Services = serviceBuilder(databaseRepos, clients, clock, satsFactory, sakStatistikkService)
             val accessCheckProxy = AccessCheckProxy(
                 personRepo = databaseRepos.person,
                 services = services,
@@ -77,7 +84,7 @@ class AppComponents private constructor(
             )
             val tilgangstyringService = tilgangstyringBuilder(services.person)
             val tilbakekrevingskomponenter =
-                tilbakekrevingskomponenterBuilder(databaseRepos, services, tilgangstyringService)
+                tilbakekrevingskomponenterBuilder(databaseRepos, services, sakStatistikkService, tilgangstyringService)
             val dokumenterKomponenter = dokumentKomponenterBuilder(databaseRepos, services, clients)
             return AppComponents(
                 clock = clock,
@@ -135,7 +142,7 @@ class AppComponents private constructor(
                         aapApiClient = aapApiClientStub,
                     ).build(_applicationConfig)
                 },
-                serviceBuilder = { databaseRepos, clients, clock, satsFactory ->
+                serviceBuilder = { databaseRepos, clients, clock, satsFactory, sakStatistikkService ->
                     run {
                         val satsFactoryIdag = satsFactory.gjeldende(LocalDate.now(clock))
                         val formuegrenserFactoryIDag = FormuegrenserFactory.createFromGrunnbeløp(
@@ -151,11 +158,12 @@ class AppComponents private constructor(
                             applicationConfig = applicationConfig(),
                             dbMetrics = dbMetricsStub,
                             sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+                            sakStatistikkService = sakStatistikkService,
                         )
                     }
                 },
                 applicationConfig = applicationConfig,
-                tilbakekrevingskomponenterBuilder = { databaseRepos, services, tilgangstyringService ->
+                tilbakekrevingskomponenterBuilder = { databaseRepos, services, sakStatistikkService, tilgangstyringService ->
                     tilbakekrevingskomponenterMedClientStubs(
                         clock = clockParam,
                         sessionFactory = databaseRepos.sessionFactory,
@@ -172,6 +180,7 @@ class AppComponents private constructor(
                         personService = services.person,
                         tilgangstyringService = tilgangstyringService,
                         sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+                        sakStatistikkService = sakStatistikkService,
                     )
                 },
                 tilgangstyringBuilder = { personService ->
@@ -236,7 +245,7 @@ internal fun withKomptestApplication(
             databaseRepos = databaseRepos,
         ).build(_applicationConfig)
     },
-    serviceBuilder: (databaseRepos: DatabaseRepos, clients: Clients, clock: Clock, satsFactory: SatsFactoryForSupplerendeStønad) -> Services = { databaseRepos, clients, klokke, satsFactory ->
+    serviceBuilder: (databaseRepos: DatabaseRepos, clients: Clients, clock: Clock, satsFactory: SatsFactoryForSupplerendeStønad, sakStatistikkService: SakStatistikkService) -> Services = { databaseRepos, clients, klokke, satsFactory, sakStatistikkService ->
         run {
             val satsFactoryIDag = satsFactory.gjeldende(LocalDate.now(klokke))
             val formuegrenserFactoryIDag = FormuegrenserFactory.createFromGrunnbeløp(
@@ -252,10 +261,11 @@ internal fun withKomptestApplication(
                 applicationConfig = applicationConfig,
                 dbMetrics = dbMetricsStub,
                 sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+                sakStatistikkService = sakStatistikkService,
             )
         }
     },
-    tilbakekrevingskomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, tilgangstyringService: TilgangstyringService) -> Tilbakekrevingskomponenter = { databaseRepos, services, tilgangstyringService ->
+    tilbakekrevingskomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, sakStatistikkService: SakStatistikkService, tilgangstyringService: TilgangstyringService) -> Tilbakekrevingskomponenter = { databaseRepos, services, sakStatistikkService, tilgangstyringService ->
         tilbakekrevingskomponenterMedClientStubs(
             clock = clock,
             sessionFactory = databaseRepos.sessionFactory,
@@ -272,6 +282,7 @@ internal fun withKomptestApplication(
             personService = services.person,
             tilgangstyringService = tilgangstyringService,
             sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
         )
     },
     dokumentKomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, clients: Clients) -> Dokumentkomponenter = { databaseRepos, services, clients ->
@@ -341,7 +352,7 @@ fun Application.testSusebakover(appComponents: AppComponents) {
         clients = appComponents.clients,
         services = appComponents.services,
         accessCheckProxy = appComponents.accessCheckProxy,
-        tilbakekrevingskomponenter = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ ->
+        tilbakekrevingskomponenter = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ ->
             appComponents.tilbakekrevingskomponenter
         },
         dokumentkomponenter = appComponents.dokumentHendelseKomponenter,

@@ -8,9 +8,10 @@ import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.tid.februar
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.argThat
@@ -24,8 +25,10 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import person.domain.PersonService
 import tilbakekreving.application.service.opprett.OpprettTilbakekrevingsbehandlingService
 import tilbakekreving.domain.OpprettetTilbakekrevingsbehandlingHendelse
@@ -60,6 +63,11 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
             sakService = sakService,
             clock = clock,
         )
+        val vurdering = Kode6Vurdering(true)
+        whenever(
+            mocks.sakStatistikkService.vurderKode6ForTilbakekreving(any(), any()),
+        ).thenReturn(vurdering)
+
         mocks.service().opprett(
             command = OpprettTilbakekrevingsbehandlingCommand(
                 sakId = sakId,
@@ -98,6 +106,15 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
             },
             anyOrNull(),
         )
+        verify(mocks.sakStatistikkService).vurderKode6ForTilbakekreving(
+            any(),
+            eq(sakMedKravgrunnlag),
+        )
+        verify(mocks.sakStatistikkService).lagre(
+            hendelse = any(),
+            vurdering = eq(vurdering),
+            sessionContext = anyOrNull(),
+        )
         mocks.verifyNoMoreInteractions()
     }
 
@@ -109,8 +126,8 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
         val oppgaveService: OppgaveService = mock(),
         val personService: PersonService = mock(),
         val oppgaveHendelseRepo: OppgaveHendelseRepo = mock(),
-        val sakStatistikkRepo: SakStatistikkRepo = mock(),
         val sessionFactory: TestSessionFactory = TestSessionFactory(),
+        val sakStatistikkService: SakStatistikkService = mock(),
     ) {
         fun service(): OpprettTilbakekrevingsbehandlingService =
             OpprettTilbakekrevingsbehandlingService(
@@ -118,7 +135,7 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
                 tilgangstyring = tilgangstyringService,
                 sakService = sakService,
                 clock = clock,
-                sakStatistikk = sakStatistikkRepo,
+                sakStatistikkService = sakStatistikkService,
                 sessionFactory = TestSessionFactory(),
             )
 
@@ -128,6 +145,7 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
                 tilbakekrevingsbehandlingRepo,
                 tilgangstyringService,
                 sakService,
+                sakStatistikkService,
             )
         }
     }

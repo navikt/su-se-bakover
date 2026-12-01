@@ -11,6 +11,7 @@ import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelseRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelsekonsumenterRepo
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import person.domain.PersonService
 import tilbakekreving.application.service.TilbakekrevingServices
 import tilbakekreving.infrastructure.client.TilbakekrevingClients
@@ -33,6 +34,7 @@ fun tilbakekrevingskomponenterMedClientStubs(
     mapRåttKravgrunnlagPåSakHendelse: MapRåttKravgrunnlagTilHendelse,
     hendelseRepo: HendelseRepo,
     sakStatistikkRepo: SakStatistikkRepo,
+    sakStatistikkService: SakStatistikkService,
     dokumentHendelseRepo: DokumentHendelseRepo,
     brevService: BrevService,
     fritekstService: FritekstService,
@@ -70,6 +72,7 @@ fun tilbakekrevingskomponenterMedClientStubs(
             tilbakekrevingsklient = clients.tilbakekrevingsklient,
             tilgangstyringService = tilgangstyringService,
             sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
             mottakerService = mottakerService,
             personService = personService,
         ),

@@ -6,10 +6,9 @@ import arrow.core.left
 import arrow.core.right
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.LoggerFactory
-import tilbakekreving.application.service.statistikk.GenerellSakStatistikk
-import tilbakekreving.application.service.statistikk.toTilbakeStatistikkOpprettet
 import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
 import tilbakekreving.domain.opprettelse.KunneIkkeOppretteTilbakekrevingsbehandling
@@ -23,7 +22,7 @@ class OpprettTilbakekrevingsbehandlingService(
     private val tilbakekrevingsbehandlingRepo: TilbakekrevingsbehandlingRepo,
     private val tilgangstyring: TilgangstyringService,
     private val sakService: SakService,
-    private val sakStatistikk: SakStatistikkRepo,
+    private val sakStatistikkService: SakStatistikkService,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -56,16 +55,21 @@ class OpprettTilbakekrevingsbehandlingService(
             kravgrunnlag = sak.uteståendeKravgrunnlag,
             erKravgrunnlagUtdatert = false,
         ).let { (hendelse, opprettetBehandling) ->
+            val sakStatistikkEvent =
+                StatistikkEvent.Behandling.Tilbakekreving.Opprettet(
+                    tilbakekrevingsbehandling = opprettetBehandling,
+                    relatertId = command.relatertId,
+                    sakstype = sak.type,
+                )
+            val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(
+                opprettetBehandling,
+                sak,
+            )
             sessionFactory.withTransactionContext { tx ->
                 tilbakekrevingsbehandlingRepo.lagre(hendelse, command.toDefaultHendelsesMetadata(), tx)
-                sakStatistikk.lagreSakStatistikk(
-                    opprettetBehandling.toTilbakeStatistikkOpprettet(
-                        GenerellSakStatistikk.create(
-                            clock = clock,
-                            sak = sak,
-                            relatertId = command.relatertId,
-                        ),
-                    ),
+                sakStatistikkService.lagre(
+                    hendelse = sakStatistikkEvent,
+                    vurdering = kode6Vurdering,
                     sessionContext = tx,
                 )
                 opprettetBehandling.right()

@@ -73,6 +73,29 @@ class SakStatistikkService(
         return vurderKode6ForBehandling(klage, klagesak, emptySet())
     }
 
+    fun vurderKode6ForTilbakekreving(
+        behandling: Tilbakekrevingsbehandling,
+        sak: Sak,
+    ): Kode6Vurdering {
+        val kravgrunnlag = behandling.kravgrunnlag
+        if (kravgrunnlag != null) {
+            return vurderKode6ForTilbakekrevingMedKravgrunnlag(behandling, sak)
+        }
+        val bosituasjoner = sak.vedtakstidslinje()
+            ?.flatMap { it.grunnlagsdata.bosituasjon }
+
+        val eps = bosituasjoner
+            ?.mapNotNull { it.eps }
+            ?: throw KunneIkkeVurdereKode6()
+
+        return vurderKode6ForPersoner(
+            PersonerOgSakstype(
+                sak.type,
+                fnr = listOf(sak.fnr) + eps,
+            ),
+        )
+    }
+
     fun vurderKode6ForSøknad(søknad: SøknadInnhold): Kode6Vurdering =
         vurderKode6ForPersoner(
             PersonerOgSakstype(
@@ -135,7 +158,7 @@ class SakStatistikkService(
         require(behandling.sakId == sak.id)
         return when (behandling) {
             is Stønadsbehandling -> vurderKode6ForStønadsbehandling(behandling)
-            is Tilbakekrevingsbehandling -> vurderKode6ForTilbakekrevingsklage(behandling, sak)
+            is Tilbakekrevingsbehandling -> vurderKode6ForTilbakekrevingMedKravgrunnlag(behandling, sak)
             is Klage -> {
                 check(behandling.id !in besøkteKlager) { "Sirkulær klagereferanse ved kode 6-vurdering" }
                 val vedtakId = behandling.vilkårsvurderinger?.vedtakId
@@ -159,7 +182,7 @@ class SakStatistikkService(
         }
     }
 
-    private fun vurderKode6ForTilbakekrevingsklage(
+    private fun vurderKode6ForTilbakekrevingMedKravgrunnlag(
         behandling: Tilbakekrevingsbehandling,
         sak: Sak,
     ): Kode6Vurdering {
@@ -191,6 +214,7 @@ class SakStatistikkService(
             is StatistikkEvent.Behandling.Gjenoppta -> hendelse.revurdering
             is StatistikkEvent.Behandling.Regulering -> hendelse.regulering
             is StatistikkEvent.Behandling.ReguleringOmregning -> hendelse.regulering
+            is StatistikkEvent.Behandling.Tilbakekreving -> hendelse.tilbakekrevingsbehandling
         }
         val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(behandling.id, sessionContext)
         val statistikk = hendelse.toBehandlingsstatistikkOverordnet(clock, førsteLinje).let {
