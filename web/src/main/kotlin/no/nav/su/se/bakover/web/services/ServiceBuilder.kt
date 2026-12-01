@@ -510,14 +510,7 @@ data object ServiceBuilder {
             simuleringClient = clients.simuleringClient,
             utbetalingPublisher = clients.utbetalingPublisher,
         )
-        val pdfByggerService = PdfByggerService(
-            klient = clients.pdfByggerKlient,
-            gammelKlient = clients.pdfGenerator,
-            runtimeEnv = applicationConfig.runtimeEnvironment,
-            clock = clock,
-            brukPdfByggerLokalt = applicationConfig.pdfByggerLocal,
-            brukPdfgenLokalt = applicationConfig.pdfgenLocal,
-        )
+        val pdfByggerService = PdfByggerService(clients.pdfByggerKlient)
         val brevService = BrevServiceImpl(
             pdfGenerator = pdfByggerService,
             dokumentRepo = databaseRepos.dokumentRepo,
