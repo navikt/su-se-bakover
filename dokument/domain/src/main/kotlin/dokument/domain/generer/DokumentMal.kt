@@ -49,24 +49,16 @@ import dokument.domain.generer.bygger.maler.vedtaksbrevTilbakekrevingsbehandling
  *
  * @property tittel Tittel brukt til journalføring og visning i Gosys.
  *
- * Felter for å styre tilgjengeligjøring i ulike miljløer når maler er under utvikling. Vil fjernes når alle er klare for produksjon.
- * @property pdfByggerDev Om malen kan brukes mot pdf-bygger i dev-miljø.
- * @property pdfByggerProd Om malen kan brukes mot pdf-bygger i prod-miljø.
  */
 sealed interface DokumentMal {
     val navn: String
     val tittel: String
-    val pdfByggerDev: Boolean
-    val pdfByggerProd: Boolean
 
     // Dokumenter som sendes inn fra lokalkontor av veileder
     sealed interface Lokalkontor : DokumentMal {
         data object Søknad : Lokalkontor {
             override val navn = "soknad"
             override val tittel = "Søknad om supplerende stønad"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
-
             fun lagBestilling(innhold: SøknadPdfInnhold): PdfBestilling =
                 soknad(innhold)
         }
@@ -74,8 +66,6 @@ sealed interface DokumentMal {
         data object Kontrollnotat : Lokalkontor {
             override val navn = "kontrollnotat"
             override val tittel = "Kontrollnotat"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = false
 
             fun lagBestilling(innhold: KontrollnotatPdfInnholdNy): PdfBestilling =
                 kontrollnotat(tittel, innhold)
@@ -87,8 +77,6 @@ sealed interface DokumentMal {
         data object InnvilgetVedtak : Søknadsbehandling {
             override val navn = "vedtakInnvilgelse"
             override val tittel = "Vedtaksbrev for søknad om supplerende stønad"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: InnvilgetSøknadsbehandlingPdfInnhold): PdfBestilling =
                 vedtakInnvilgelse(tittel, innhold)
@@ -97,8 +85,6 @@ sealed interface DokumentMal {
         data object AvslagsVedtak : Søknadsbehandling {
             override val navn = "vedtakAvslag"
             override val tittel = "Avslag supplerende stønad"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: AvslagSøknadsbehandlingPdfInnhold): PdfBestilling = vedtakAvslag(tittel, innhold)
         }
@@ -106,8 +92,6 @@ sealed interface DokumentMal {
         data object TrukketSøknad : Søknadsbehandling {
             override val navn = "søknadTrukket"
             override val tittel = "Bekrefter at søknad er trukket"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: TrukketSøknadPdfInnhold): PdfBestilling =
                 søknadTrukket(tittel, innhold)
@@ -117,8 +101,6 @@ sealed interface DokumentMal {
         data object AvvistSøknadVedtak : Søknadsbehandling {
             override val navn = "avvistSøknadVedtak"
             override val tittel = "Søknaden din om supplerende stønad er avvist"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: AvvistSøknadVedtakPdfInnhold): PdfBestilling =
                 avvistSøknadVedtak(tittel, innhold)
@@ -130,8 +112,6 @@ sealed interface DokumentMal {
         data object Forhåndsvarsel : Revurdering {
             override val navn = "forhåndsvarsel"
             override val tittel = "Varsel om at vi vil ta opp din supplerende stønad til ny vurdering"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: ForhåndsvarselPdfInnhold): PdfBestilling =
                 forhåndsvarsel(tittel, innhold)
@@ -141,8 +121,6 @@ sealed interface DokumentMal {
         data object Inntekt : Revurdering {
             override val navn = "revurderingAvInntekt"
             override val tittel = "Vi har vurdert den supplerende stønaden din på nytt"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: RevurderingAvInntektPdfInnhold): PdfBestilling =
                 revurderingAvInntekt(tittel, innhold)
@@ -151,8 +129,6 @@ sealed interface DokumentMal {
         data object Opphørsvedtak : Revurdering {
             override val navn = "opphørsvedtak"
             override val tittel = "Vedtak om opphør av supplerende stønad"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: OpphørsvedtakPdfInnhold): PdfBestilling =
                 opphørsvedtak(tittel, innhold)
@@ -161,8 +137,6 @@ sealed interface DokumentMal {
         data object Avslutt : Revurdering {
             override val navn = "avsluttRevurdering"
             override val tittel = "Ikke grunnlag for revurdering"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: AvsluttRevurderingPdfInnhold): PdfBestilling =
                 avsluttRevurdering(tittel, innhold)
@@ -178,8 +152,6 @@ sealed interface DokumentMal {
                 if (dødsbo) "forhåndsvarselTilbakekrevingsbehandlingDødsbo" else "forhåndsvarselTilbakekrevingsbehandling"
             override val tittel =
                 if (dødsbo) "Varsel om mulig tilbakekreving til dødsbo" else "Varsel om mulig tilbakekreving"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: ForhåndsvarselTilbakekrevingPdfInnhold): PdfBestilling =
                 forhåndsvarselTilbakekreving(tittel, innhold)
@@ -198,8 +170,6 @@ sealed interface DokumentMal {
             } else {
                 "Tilbakekreving av Supplerende stønad"
             }
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold): PdfBestilling =
                 vedtaksbrevTilbakekrevingsbehandling(tittel, innhold)
@@ -210,8 +180,6 @@ sealed interface DokumentMal {
         data object Oppretthold : Klage {
             override val navn = "sendtTilKlageinstans"
             override val tittel = "Oversendelsesbrev til klager"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestiling(innhold: KlagePdfInnhold.Oppretthold): PdfBestilling =
                 sendtTilKlageinstans(tittel, innhold)
@@ -220,8 +188,6 @@ sealed interface DokumentMal {
         data object Avvist : Klage {
             override val navn = "avvistKlage"
             override val tittel = "Avvist klage"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestiling(innhold: KlagePdfInnhold.Avvist): PdfBestilling = avvistKlage(tittel, innhold)
         }
@@ -235,8 +201,6 @@ sealed interface DokumentMal {
         data object InnkallingTilKontrollsamtale : Tidsstyrt {
             override val navn = "innkallingKontrollsamtale"
             override val tittel = "Supplerende stønad – innkalling til samtale"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: InnkallingTilKontrollsamtalePdfInnhold): PdfBestilling =
                 innkallingKontrollsamtale(tittel, innhold)
@@ -248,8 +212,6 @@ sealed interface DokumentMal {
         data object PåminnelseNyStønadsperiode : Tidsstyrt {
             override val navn = "påminnelseOmNyStønadsperiode"
             override val tittel = "Påminnelse om ny stønadsperiode"
-            override val pdfByggerDev: Boolean = true
-            override val pdfByggerProd: Boolean = true
 
             fun lagBestilling(innhold: PåminnelseNyStønadsperiodePdfInnhold): PdfBestilling =
                 påminnelseOmNyStønadsperiode(tittel, innhold)
@@ -259,8 +221,6 @@ sealed interface DokumentMal {
     data class FritekstDokument(val nyTittel: String) : DokumentMal {
         override val navn = "fritekstDokument"
         override val tittel = nyTittel
-        override val pdfByggerDev: Boolean = true
-        override val pdfByggerProd: Boolean = true
 
         fun lagBestilling(innhold: FritekstPdfInnhold): PdfBestilling =
             fritekstDokument(tittel, innhold)
@@ -269,8 +229,6 @@ sealed interface DokumentMal {
     data class Skattegrunnlag(val nyTittel: String? = null) : DokumentMal {
         override val navn = "skattegrunnlag"
         override val tittel = nyTittel ?: "Skattegrunnlag"
-        override val pdfByggerDev: Boolean = true
-        override val pdfByggerProd: Boolean = true
 
         fun lagBestilling(innhold: SkattegrunnlagsPdfInnhold): PdfBestilling =
             skattegrunnlag(tittel, innhold)
@@ -279,8 +237,6 @@ sealed interface DokumentMal {
     data object VedtaksbrevReguleringAldersfradrag : DokumentMal {
         override val navn = "vedtaksbrevReguleringAldersfradrag"
         override val tittel = "Vedtak for regulering etter endret alderspensjon"
-        override val pdfByggerDev: Boolean = false
-        override val pdfByggerProd: Boolean = false
 
         fun lagBestilling(innhold: VedtakVedReguleringPdfInnhold): PdfBestilling =
             vedtaksbrevReguleringAldersfradrag(tittel, innhold)
