@@ -12,7 +12,6 @@ fun applicationConfig() = ApplicationConfig(
     gitCommit = null,
     leaderPodLookupPath = "leaderPodLookupPath",
     pdfByggerLocal = false,
-    historiskAlderTestmodus = false,
     serviceUser = ServiceUserConfig(
         username = "serviceUserTestUsername",
         password = "serviceUserTestPassword",
