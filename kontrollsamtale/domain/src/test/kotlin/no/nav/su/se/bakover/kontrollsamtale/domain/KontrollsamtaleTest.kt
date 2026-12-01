@@ -28,6 +28,7 @@ class KontrollsamtaleTest {
             1.februar(2021) to 28.februar(2021),
             1.februar(2024) to 29.februar(2024),
             1.april(2021) to 30.april(2021),
+            1.november(2021) to 30.november(2021),
             1.desember(2021) to 31.desember(2021),
         )
 
