@@ -295,23 +295,29 @@ JSON-formen er låst i `HistoriskSimuleringJsonTest`.
 | --- | --- |
 | `401` / `403` | Eksisterende autentiserings- og tilgangsfeil. |
 | `404` | Eksisterende feil for ukjent historisk behandling. |
-| `409` | `historisk_simulering_ikke_aktivert`, `historisk_simulering_grunnlag_endret`, `historisk_simulering_ugyldig_vedtaksgrunnlag` eller `historisk_simulering_ugyldig_tilstand`. |
+| `409` | `historisk_simulering_grunnlag_endret`, `historisk_simulering_ugyldig_vedtaksgrunnlag` eller `historisk_simulering_ugyldig_tilstand`. |
 | `502` | `historisk_simulering_klientfeil` eller `historisk_simulering_ugyldig_resultat`. |
 
-Dette er backendens kontraktforslag til den separate frontend-PR-en. Frontend må støtte kall,
-`SIMULERT`, resultatvisning, feilkoder og `MANGLER_SIMULERING` før håndhevingen aktiveres.
+Frontend støtter simuleringskallet, `SIMULERT`, resultatvisning og sperregrunnen
+`MANGLER_SIMULERING`. Feil fra simuleringsendepunktet skal vises ved simuleringshandlingen.
+Backend håndhever kravet om gyldig simulering før sending til attestering.
 
 ### Aktivering og avgrensning
 
-`HISTORISK_SIMULERING_AKTIVERT` aktiverer utprøvingen bare i `su-se-bakover-q1` i `dev-gcp`.
-Øvrige miljømanifester har verdien `false`. Local og Test bruker stub eller injisert fake, aldri en
-ekte historisk simuleringsklient. Den lokale standardstubben svarer eksplisitt at simuleringen ikke er
+Utprøvingen skal gjennomføres i Q1. Simuleringsendepunktet har ikke et eget aktiveringsflagg
+i dagens kode. Local og Test bruker stub eller injisert fake, aldri en ekte historisk
+simuleringsklient. Den lokale standardstubben svarer eksplisitt at simuleringen ikke er
 tilgjengelig, fremfor å konstruere et økonomisk resultat.
 
-`HISTORISK_SIMULERING_KREVES_FOR_ATTESTERING` er `false` i alle manifestene. Flagget styrer både
-kravet ved sending og sperregrunnen i responsen. Dermed låses ikke dagens frontend av en sperregrunn
-den ennå ikke kan håndtere. Kontroll av gjeldende vedtak gjelder også når flagget er av.
-Iverksettelsesruten er fortsatt sperret.
+Gyldig lagret simulering av siste beregning kreves alltid før sending til attestering.
+Når simuleringen mangler eller ikke gjelder siste beregning, avviser backend sendingen
+og oppgir `MANGLER_SIMULERING` i responsens sperregrunner. Kravet styres ikke av et
+`HISTORISK_SIMULERING_KREVES_FOR_ATTESTERING`-flagg. Backend kontrollerer også at vedtakene
+som revurderes ikke har endret seg før sending til attestering.
+
+Iverksettelsesruten er fortsatt sperret og returnerer `409` med
+`historisk_infotrygd_utbetalingsdesign_ikke_avklart`. Simulering og attestering åpner
+ikke for faktisk oversending av utbetaling.
 
 ### Utprøving i Q1
 
