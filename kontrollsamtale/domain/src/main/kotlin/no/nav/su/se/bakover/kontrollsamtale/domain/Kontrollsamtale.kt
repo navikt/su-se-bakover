@@ -230,7 +230,7 @@ data class Kontrollsamtale(
     }
 }
 
-internal fun regnUtFristFraInnkallingsdato(innkallingsdato: LocalDate): LocalDate = innkallingsdato.endOfMonth().atTime(16, 0).toLocalDate()
+internal fun regnUtFristFraInnkallingsdato(innkallingsdato: LocalDate): LocalDate = innkallingsdato.endOfMonth()
 
 internal fun regnUtInnkallingsdato(periode: Periode, vedtaksdato: LocalDate, clock: Clock): LocalDate? {
     val stønadsstart = periode.fraOgMed
