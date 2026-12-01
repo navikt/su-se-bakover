@@ -326,20 +326,8 @@ class HistoriskInfotrygdRevurderingService(
             return KunneIkkeSimulereHistoriskRevurderingService.UgyldigResultat.left()
         }
 
-        val gjeldendeBehandling = revurderingRepo.hent(id)
-            ?: return KunneIkkeSimulereHistoriskRevurderingService.FantIkkeBehandling.left()
-        if (
-            gjeldendeBehandling.beregning != eksisterende.beregning ||
-            gjeldendeBehandling.projeksjonId != eksisterende.projeksjonId ||
-            gjeldendeBehandling.vedtakSomRevurderesMånedsvis != eksisterende.vedtakSomRevurderesMånedsvis
-        ) {
-            return KunneIkkeSimulereHistoriskRevurderingService.EndretUnderSimulering.left()
-        }
-        if (utbetalingRepo.hentOversendteUtbetalinger(sakInfo.sakId) != utbetalinger) {
-            return KunneIkkeSimulereHistoriskRevurderingService.EndretUnderSimulering.left()
-        }
         val tidspunkt = Tidspunkt.now(clock)
-        val oppdatert = gjeldendeBehandling.simuler(
+        val oppdatert = eksisterende.simuler(
             resultat = HistoriskInfotrygdSimulering(
                 grunnlag = requireNotNull(eksisterende.beregning),
                 // TODO:SOS vedta rev rev: Når senere SU-linjer videreføres, lagre samme periode som faktisk ble simulert.
@@ -751,7 +739,6 @@ sealed interface KunneIkkeEndreHistoriskInfotrygdRevurdering {
 
 sealed interface KunneIkkeSimulereHistoriskRevurderingService {
     data object FantIkkeBehandling : KunneIkkeSimulereHistoriskRevurderingService
-    data object EndretUnderSimulering : KunneIkkeSimulereHistoriskRevurderingService
     data object UgyldigResultat : KunneIkkeSimulereHistoriskRevurderingService
     data class UgyldigTilstand(
         val feil: KunneIkkeSimulereHistoriskInfotrygdRevurdering,

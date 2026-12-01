@@ -247,10 +247,10 @@ ingen tidligere Flyway-migrering er endret.
 
 `HistoriskInfotrygdRevurderingService` kontrollerer behandlingsstatus, beregning og gjeldende vedtak
 før klientkallet. Oppdragsgrunnlaget bygges og valideres bare én gang. Kallet gjøres uten å holde
-en database-session åpen. Etter svaret sammenlignes behandlingens beregning, projeksjon og fastlåste
-vedtaksreferanser samt SU-utbetalingshistorikken med verdiene før kallet. Gjeldende historiske vedtak
-hentes ikke på nytt for å bygge oppdragsgrunnlaget en gang til. Resultatet lagres bare dersom
-sammenligningene ikke viser endringer.
+en database-session åpen. Simuleringen bruker behandlingen og grunnlaget som ble hentet før kallet.
+Behandlingen, vedtaksgrunnlaget og SU-utbetalingshistorikken gjenleses eller sammenlignes ikke etter
+klientkallet. Responsen må fortsatt inneholde et gyldig beregningsresultat for riktig person før
+simuleringen lagres.
 
 Resultatet lagres sammen med en kopi av beregningen. Ny beregning fjerner tidligere simulering,
 også ved identiske beløp. `SIMULERT` krever et vellykket klientkall, beregningsresultat for riktig person
@@ -297,7 +297,7 @@ JSON-formen er låst i `HistoriskSimuleringJsonTest`.
 | --- | --- |
 | `401` / `403` | Eksisterende autentiserings- og tilgangsfeil. |
 | `404` | Eksisterende feil for ukjent historisk behandling. |
-| `409` | `historisk_simulering_grunnlag_endret`, `historisk_simulering_ugyldig_vedtaksgrunnlag` eller `historisk_simulering_ugyldig_tilstand`. |
+| `409` | `historisk_simulering_ugyldig_vedtaksgrunnlag` eller `historisk_simulering_ugyldig_tilstand`. |
 | `502` | `historisk_simulering_klientfeil` eller `historisk_simulering_ugyldig_resultat`. |
 
 Frontend støtter simuleringskallet, `SIMULERT`, resultatvisning og sperregrunnen

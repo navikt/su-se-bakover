@@ -208,36 +208,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     }
 
     @Test
-    fun `endret beregning under klientkallet blir ikke overskrevet av gammel simulering`() {
-        val repo = HistoriskInfotrygdRevurderingRepoFake()
-        val klient = mock<HistoriskSimuleringClient>()
-        val endretGrunnlag = beregningskommando().let { command ->
-            command.copy(
-                månedsgrunnlag = command.månedsgrunnlag.map {
-                    it.copy(manueltOpphør = HistoriskInfotrygdManueltOpphør(Opphørsgrunn.FORMUE))
-                },
-            )
-        }
-        val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
-            revurderingRepo = repo,
-            simuleringClient = klient,
-        )
-        val id = service.opprett(command()).shouldBeRight().id
-        service.beregn(id, beregningskommando(), saksbehandler).shouldBeRight()
-        whenever(klient.simulerHistorisk(any())).thenAnswer {
-            service.beregn(id, endretGrunnlag, saksbehandler).shouldBeRight()
-            HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode).right()
-        }
-        service.simuler(id, saksbehandler).shouldBeLeft() shouldBe
-            KunneIkkeSimulereHistoriskRevurderingService.EndretUnderSimulering
-        val hentet = requireNotNull(service.hent(id))
-        hentet.simulering shouldBe null
-        hentet.status shouldBe HistoriskInfotrygdRevurderingStatus.BEREGNET
-        hentet.beregning?.erOpphør shouldBe true
-    }
-
-    @Test
     fun `ny beregning ugyldiggjør simulering selv ved samme beløp`() {
         val service = service(
             TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
@@ -256,9 +226,8 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         hentet.status shouldBe HistoriskInfotrygdRevurderingStatus.BEREGNET
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [false, true])
-    fun `validerer vedtaksgrunnlaget bare før klientkallet`(endresUnderKallet: Boolean) {
+    @Test
+    fun `avviser endret vedtaksgrunnlag før klientkallet`() {
         val repo = spy(HistoriskInfotrygdRevurderingRepoFake())
         val klient = mock<HistoriskSimuleringClient>()
         val service = service(
@@ -273,30 +242,14 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             iverksatt = Tidspunkt.now(clock),
             månedsresultater = requireNotNull(beregnet.beregning).månedsresultater,
         )
-        fun endreVedtak() {
-            whenever(repo.hentIverksatteMånedsresultater(sakId, periode)).thenReturn(listOf(nyttVedtak))
-        }
-        if (endresUnderKallet) {
-            whenever(klient.simulerHistorisk(any())).thenAnswer {
-                endreVedtak()
-                HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode).right()
-            }
-        } else {
-            endreVedtak()
-        }
-        if (endresUnderKallet) {
-            val simulert = service.simuler(id, saksbehandler).shouldBeRight()
-            simulert.status shouldBe HistoriskInfotrygdRevurderingStatus.SIMULERT
-            simulert.simulering?.grunnlag shouldBe beregnet.beregning
-            service.hent(id) shouldBe simulert
-        } else {
-            val feil = service.simuler(id, saksbehandler).shouldBeLeft()
-            (feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag) shouldBe true
-            require(feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag)
-            (feil.feil is KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.EndretVedtaksgrunnlag) shouldBe true
-            service.hent(id) shouldBe beregnet
-            verifyNoInteractions(klient)
-        }
+        whenever(repo.hentIverksatteMånedsresultater(sakId, periode)).thenReturn(listOf(nyttVedtak))
+
+        val feil = service.simuler(id, saksbehandler).shouldBeLeft()
+        (feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag) shouldBe true
+        require(feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag)
+        (feil.feil is KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.EndretVedtaksgrunnlag) shouldBe true
+        service.hent(id) shouldBe beregnet
+        verifyNoInteractions(klient)
     }
 
     @Test
