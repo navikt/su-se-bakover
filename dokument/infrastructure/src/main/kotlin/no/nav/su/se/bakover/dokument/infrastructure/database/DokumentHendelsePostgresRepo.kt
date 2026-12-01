@@ -43,8 +43,6 @@ class DokumentHendelsePostgresRepo(
         meta: DefaultHendelseMetadata,
         sessionContext: SessionContext?,
     ) {
-        val lok = hendelse.dokumentUtenFil
-        val eboi = hendelseFil.fil
         return lagreHendelse(
             hendelse = hendelse,
             meta = meta,
