@@ -11,6 +11,9 @@ import no.nav.su.se.bakover.common.tid.periode.februar
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
+import no.nav.su.se.bakover.test.fnr
+import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -93,6 +96,8 @@ internal class HistoriskInfotrygdRevurderingTest {
             tidspunkt = tidspunkt.plusUnits(2),
         ).shouldBeLeft() shouldBe
             KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering.BeregningDekkerIkkeHelePerioden
+        delvisBeregnet.validerForSimulering().shouldBeLeft() shouldBe
+            KunneIkkeSimulereHistoriskInfotrygdRevurdering.BeregningDekkerIkkeHelePerioden
     }
 
     @Test
@@ -125,8 +130,16 @@ internal class HistoriskInfotrygdRevurderingTest {
             vurdert = forhåndsvarselVurdert,
             utdatert = false,
         )
+        val sim = HistoriskInfotrygdSimulering(
+            beregning,
+            periode,
+            tidspunkt,
+            false,
+            HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode),
+        )
+        val simulert = klarTilAttestering.simuler(sim, saksbehandler, tidspunkt).shouldBeRight()
 
-        klarTilAttestering.sendTilAttestering(
+        simulert.sendTilAttestering(
             saksbehandler = saksbehandler,
             tidspunkt = tidspunkt.plusUnits(4),
         ).shouldBeRight().status shouldBe HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING

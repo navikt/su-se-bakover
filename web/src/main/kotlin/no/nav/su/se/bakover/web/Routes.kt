@@ -90,13 +90,13 @@ internal fun Application.setupKtorRoutes(
                     historiskAlderRoutes(
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
-                        historiskAlderTestmodus = applicationConfig.historiskAlderTestmodus,
+                        miljø = applicationConfig.runtimeEnvironment,
                     )
                     historiskInfotrygdRevurderingRoutes(
                         service = accessProtectedServices.historiskInfotrygdRevurderingService,
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
-                        historiskAlderTestmodus = applicationConfig.historiskAlderTestmodus,
+                        miljø = applicationConfig.runtimeEnvironment,
                     )
                     søknadRoutes(
                         søknadService = accessProtectedServices.søknad,
