@@ -125,11 +125,11 @@ class GenererVedtaksbrevTilbakekrevingKonsument(
                 {
                     log.error("Feil under generering av vedtaksbrev for tilbakekreving: Kunne ikke lage dokument for sak ${sak.id}, hendelse $hendelseId og behandling ${behandling.id}. Underliggende feil: $it")
                 },
-                {
+                { (hendelse, fil) ->
                     sessionFactory.withTransactionContext { context ->
                         dokumentHendelseRepo.lagreGenerertDokumentHendelse(
-                            hendelse = it.first,
-                            hendelseFil = it.second,
+                            hendelse = hendelse,
+                            hendelseFil = fil,
                             meta = DefaultHendelseMetadata.fraCorrelationId(correlationId),
                             sessionContext = context,
                         )
@@ -202,6 +202,7 @@ class GenererVedtaksbrevTilbakekrevingKonsument(
             skalSendeBrev = true,
         )
 
+        // TODO det er denne "hendelsen" som skal erstattes med "vanlig" dokumentlagring
         val hendelseFil = HendelseFil(hendelseId = dokumentHendelse.hendelseId, fil = dokument.generertDokument)
 
         return (dokumentHendelse to hendelseFil).right()
