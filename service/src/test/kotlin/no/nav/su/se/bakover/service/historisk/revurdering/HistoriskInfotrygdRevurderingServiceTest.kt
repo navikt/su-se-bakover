@@ -258,7 +258,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
-    fun `endret vedtaksgrunnlag avvises før og etter klientkallet`(endresUnderKallet: Boolean) {
+    fun `validerer vedtaksgrunnlaget bare før klientkallet`(endresUnderKallet: Boolean) {
         val repo = spy(HistoriskInfotrygdRevurderingRepoFake())
         val klient = mock<HistoriskSimuleringClient>()
         val service = service(
@@ -284,12 +284,19 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         } else {
             endreVedtak()
         }
-        val feil = service.simuler(id, saksbehandler).shouldBeLeft()
-        (feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag) shouldBe true
-        require(feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag)
-        (feil.feil is KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.EndretVedtaksgrunnlag) shouldBe true
-        service.hent(id) shouldBe beregnet
-        if (!endresUnderKallet) verifyNoInteractions(klient)
+        if (endresUnderKallet) {
+            val simulert = service.simuler(id, saksbehandler).shouldBeRight()
+            simulert.status shouldBe HistoriskInfotrygdRevurderingStatus.SIMULERT
+            simulert.simulering?.grunnlag shouldBe beregnet.beregning
+            service.hent(id) shouldBe simulert
+        } else {
+            val feil = service.simuler(id, saksbehandler).shouldBeLeft()
+            (feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag) shouldBe true
+            require(feil is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag)
+            (feil.feil is KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.EndretVedtaksgrunnlag) shouldBe true
+            service.hent(id) shouldBe beregnet
+            verifyNoInteractions(klient)
+        }
     }
 
     @Test

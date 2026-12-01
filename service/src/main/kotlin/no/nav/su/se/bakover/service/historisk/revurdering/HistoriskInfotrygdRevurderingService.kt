@@ -335,10 +335,6 @@ class HistoriskInfotrygdRevurderingService(
         ) {
             return KunneIkkeSimulereHistoriskRevurderingService.EndretUnderSimulering.left()
         }
-        val gjeldende = byggGjeldendeVedtaksdata(gjeldendeBehandling, sakInfo.fnr)
-        HistoriskInfotrygdOppdragsgrunnlag.bygg(gjeldendeBehandling, gjeldende).getOrElse {
-            return KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag(it).left()
-        }
         if (utbetalingRepo.hentOversendteUtbetalinger(sakInfo.sakId) != utbetalinger) {
             return KunneIkkeSimulereHistoriskRevurderingService.EndretUnderSimulering.left()
         }

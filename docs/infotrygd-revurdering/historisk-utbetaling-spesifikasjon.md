@@ -246,9 +246,11 @@ Eksisterende behandlinger, beregninger og importdata beholdes. Den eksisterende 
 ingen tidligere Flyway-migrering er endret.
 
 `HistoriskInfotrygdRevurderingService` kontrollerer behandlingsstatus, beregning og gjeldende vedtak
-før klientkallet. Kallet gjøres uten å holde en database-session åpen. Etter svaret kontrolleres
-vedtakene og SU-utbetalingshistorikken på nytt. Resultatet lagres bare dersom behandlingen fortsatt
-er uendret. Sammenligningen og oppdateringen skjer i én kort transaksjon med radlås.
+før klientkallet. Oppdragsgrunnlaget bygges og valideres bare én gang. Kallet gjøres uten å holde
+en database-session åpen. Etter svaret sammenlignes behandlingens beregning, projeksjon og fastlåste
+vedtaksreferanser samt SU-utbetalingshistorikken med verdiene før kallet. Gjeldende historiske vedtak
+hentes ikke på nytt for å bygge oppdragsgrunnlaget en gang til. Resultatet lagres bare dersom
+sammenligningene ikke viser endringer.
 
 Resultatet lagres sammen med en kopi av beregningen. Ny beregning fjerner tidligere simulering,
 også ved identiske beløp. `SIMULERT` krever et vellykket klientkall, beregningsresultat for riktig person
