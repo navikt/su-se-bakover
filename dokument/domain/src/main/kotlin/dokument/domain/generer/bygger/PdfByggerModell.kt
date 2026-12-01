@@ -19,6 +19,7 @@ sealed interface PdfBestilling {
 
 typealias Innhold = OutlineBuilder<ContentBuilder>
 
+// TODO PdfBygger ryddejobb - fjerne denne og all bruken av JsonNode. Alle maler bruker nå strukturert data.
 class GenerellData private constructor(private val node: JsonNode?) {
 
     operator fun get(sti: String): GenerellData =

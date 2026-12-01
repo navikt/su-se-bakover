@@ -23,8 +23,7 @@ fun VedtaksbrevTilbakekrevingsbehandlingDokumentCommand.fromBrevCommand(
         saksbehandlerNavn = saksbehandlerNavn,
         attestantNavn = attestantNavn,
         fritekst = fritekst,
-        // Denne formateres annerledes enn i personalia, selvom begge deler er dagens dato. 2021-01-01 vil gi 01.01.2021 i personalia, mens 1. januar 2021 i dette feltet.
-        // TODO jah: Kanskje vi kan bruke denne i su-pdfgen? https://github.com/navikt/pdfgen/blob/master/src/main/kotlin/no/nav/pdfgen/template/Helpers.kt
+        // TODO PdfBygger ryddejobb - dataklasse kan ha typet dato. Formatering skal skje i mal.
         dato = LocalDate.now(clock).toBrevformat(),
         månedsoversiktMedSum = vurderingerMedKrav.månedsoversiktMedSum(),
         skalTilbakekreve = skalTilbakekreve,
