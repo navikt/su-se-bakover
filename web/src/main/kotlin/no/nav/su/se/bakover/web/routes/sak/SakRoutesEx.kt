@@ -9,7 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receiveMultipart
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.PdfA
@@ -93,7 +93,7 @@ suspend fun ApplicationCall.parseMultiFormDataMedPdf(
                                     "leggVedForsideSomVedlegg må være true eller false",
                                     "ugyldig_leggVedForsideSomVedlegg",
                                 ).left()
-                        part.dispose()
+                        part.release()
                     }
                     else -> {
                         return HttpStatusCode.BadRequest.errorJson(
@@ -104,7 +104,7 @@ suspend fun ApplicationCall.parseMultiFormDataMedPdf(
                 }
             }
             is PartData.FileItem -> {
-                val innhold = part.provider().readRemaining().readByteArray()
+                val innhold = part.provider().readBuffer().readByteArray()
                 val minimumPdfStørrelse = 312
                 if (innhold.size < minimumPdfStørrelse) {
                     return HttpStatusCode.BadRequest.errorJson(
@@ -132,10 +132,10 @@ suspend fun ApplicationCall.parseMultiFormDataMedPdf(
             if (valideringsfeil == null) {
                 lesDel(part).onLeft { valideringsfeil = it }
             } else if (part is PartData.FileItem) {
-                part.provider().readRemaining().close()
+                part.provider().readBuffer().close()
             }
         } finally {
-            part.dispose()
+            part.release()
         }
     }
     valideringsfeil?.let { return it.left() }
