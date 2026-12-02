@@ -134,6 +134,7 @@ internal class KlageinnholdInputValidatorTest {
         UgyldigFeltCase("kommentar", "$klageUri/underkjenn", Brukerrolle.Attestant, serialize(KlageUnderkjentBody(grunn = "ANDRE_FORHOLD", kommentar = mistenkelig))),
 
         UgyldigFeltCase("begrunnelse", "$klageUri/avslutt", Brukerrolle.Saksbehandler, serialize(AvsluttKlageBody(begrunnelse = mistenkelig))),
+        UgyldigFeltCase(felt = "fritekst", uri = "$klageUri/brev/fritekst", rolle = Brukerrolle.Attestant, body = serialize(OppdaterKlagebrevBody(fritekst = mistenkelig))),
     )
 
     @Test
@@ -344,6 +345,43 @@ internal class KlageinnholdInputValidatorTest {
             }.apply {
                 // Kommer forbi valideringen og treffer service-mocken
                 status shouldBe HttpStatusCode.NotFound
+            }
+        }
+    }
+
+    @Test
+    fun `brevredigering avviser ugyldig body og for lang tekst`() {
+        val forLangTekst = "a".repeat(InputFelter.FRITEKST.maksLengde + 1)
+
+        listOf(
+            "{ikke json" to "ugyldig_body",
+            "{}" to "ugyldig_body",
+            serialize(OppdaterKlagebrevBody(forLangTekst)) to "ugyldig_felt_input",
+        ).forEachIndexed { indeks, (body, forventetFeilkode) ->
+            withClue("Tilfelle $indeks, forventet feilkode $forventetFeilkode") {
+                val klageServiceMock = mock<KlageService>()
+
+                testApplication {
+                    application {
+                        testSusebakoverWithMockedDb(
+                            services = TestServicesBuilder.services()
+                                .copy(klageService = klageServiceMock),
+                        )
+                    }
+
+                    defaultRequest(
+                        HttpMethod.Post,
+                        "$klageUri/brev/fritekst",
+                        listOf(Brukerrolle.Attestant),
+                    ) {
+                        setBody(body)
+                    }.apply {
+                        status shouldBe HttpStatusCode.BadRequest
+                        bodyAsText() shouldContain forventetFeilkode
+                    }
+                }
+
+                verifyNoInteractions(klageServiceMock)
             }
         }
     }

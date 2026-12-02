@@ -40,6 +40,7 @@ import no.nav.su.se.bakover.domain.klage.KunneIkkeFerdigstilleOmgjøringsKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeIverksetteAvvistKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLageBrevKommandoForKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLeggeTilFritekstForAvvist
+import no.nav.su.se.bakover.domain.klage.KunneIkkeOppdatereKlagebrev
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOppretteKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOversendeKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeSendeKlageTilAttestering
@@ -81,6 +82,7 @@ internal data class VilkårsvurderKlageBody(
 )
 
 internal data class AvvistKlageFritekstBody(val fritekst: String)
+internal data class OppdaterKlagebrevBody(val fritekst: String)
 
 internal data class BehandlesIVedtaksinstansBody(val årsak: String?, val begrunnelse: String?)
 internal data class SkalTilKabalBody(val hjemler: List<String> = emptyList(), val klagenotat: String?)
@@ -262,6 +264,48 @@ internal fun Route.klageRoutes(
                             call.respondBytes(it.getContent(), ContentType.Application.Pdf)
                         },
                     )
+                }
+            }
+        }
+    }
+
+    post("$KLAGE_PATH/{klageId}/brev/fritekst") {
+        authorize(Brukerrolle.Attestant) {
+            call.withSakId { sakId ->
+                call.withKlageId { klageId ->
+                    call.withValidertBody<OppdaterKlagebrevBody>(log) { body ->
+                        val resultat = klageService.oppdaterFritekstTilBrev(
+                            sakId = sakId,
+                            klageId = KlageId(klageId),
+                            attestant = call.suUserContext.attestant,
+                            fritekst = body.fritekst,
+                        ).map {
+                            call.audit(it.fnr, AuditLogEvent.Action.UPDATE, it.id.value)
+                            Resultat.json(OK, serialize(it.toJson()))
+                        }.getOrElse {
+                            when (it) {
+                                KunneIkkeOppdatereKlagebrev.FantIkkeKlage ->
+                                    fantIkkeKlage
+
+                                is KunneIkkeOppdatereKlagebrev.UgyldigTilstand ->
+                                    BadRequest.errorJson(
+                                        "Brevteksten kan bare endres når klagen er til attestering",
+                                        "ugyldig_tilstand",
+                                    )
+
+                                KunneIkkeOppdatereKlagebrev.AttestantOgSaksbehandlerKanIkkeVæreSammePerson ->
+                                    attestantOgSaksbehandlerKanIkkeVæreSammePerson
+
+                                KunneIkkeOppdatereKlagebrev.KlagenErEndret ->
+                                    HttpStatusCode.Conflict.errorJson(
+                                        "Klagen er endret. Last siden på nytt før du redigerer brevet.",
+                                        "klagen_er_endret",
+                                    )
+                            }
+                        }
+
+                        call.svar(resultat)
+                    }
                 }
             }
         }
