@@ -2,7 +2,6 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.GenerellData
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.dokument
 import dokument.domain.generer.bygger.kroner
@@ -216,11 +215,9 @@ private val isoDato: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy
 
 private fun LocalDate.tilNorskDato(): String = format(isoDato)
 
-/** Tilsvarer [GenerellData.sann] for tall: finnes og er ulik 0. */
-private fun Number?.sann(): Boolean = this != null && toDouble() != 0.0
+private fun Number?.erPositivt(): Boolean = this != null && toDouble() != 0.0
 
-/** Tilsvarer [GenerellData.sann] for tekst: finnes og er ikke tom. */
-private fun String?.sann(): Boolean = !isNullOrEmpty()
+private fun String?.erBesvart(): Boolean = !isNullOrEmpty()
 
 private fun Number?.kroner(): String = this?.toDouble()?.kroner() ?: ""
 
@@ -265,8 +262,8 @@ private fun Innhold.personopplysninger(
     rad(
         "Addresse:",
         when {
-            adresse is OppgittAdresse.BorPåAdresse && adresse.adresselinje.sann() -> {
-                val linje = if (adresse.bruksenhet.sann()) {
+            adresse is OppgittAdresse.BorPåAdresse && adresse.adresselinje.erBesvart() -> {
+                val linje = if (adresse.bruksenhet.erBesvart()) {
                     "${adresse.adresselinje} ${adresse.bruksenhet},"
                 } else {
                     "${adresse.adresselinje},"
@@ -362,18 +359,18 @@ private fun Innhold.boforhold(boforhold: Boforhold) = seksjon("Bo og opphold i N
 private fun Innhold.formue(formue: Formue, t: Formuetekster) = seksjon(t.tittel) {
     jaNeiSpørsmål(t.eierBolig, formue.eierBolig)
     if (formue.eierBolig) jaNeiSpørsmål(t.borIBolig, formue.borIBolig)
-    if (formue.boligBrukesTil.sann()) {
+    if (formue.boligBrukesTil.erBesvart()) {
         rad("Boligens formueverdi", formue.verdiPåBolig.kr())
         rad("Hva brukes boligen til?", formue.boligBrukesTil ?: "")
     }
-    jaNeiSpørsmål(t.eierEiendom, formue.verdiPåEiendom.sann())
-    if (formue.verdiPåEiendom.sann()) {
+    jaNeiSpørsmål(t.eierEiendom, formue.verdiPåEiendom.erPositivt())
+    if (formue.verdiPåEiendom.erPositivt()) {
         rad("Eiendommenes samlede verdi", if (t.eiendomKr) formue.verdiPåEiendom.kr() else formue.verdiPåEiendom.kroner())
         rad("Hva brukes eiendommene til?", formue.eiendomBrukesTil ?: "")
     }
     if (!formue.eierBolig) {
-        jaNeiSpørsmål(t.depositum, formue.depositumsBeløp.sann())
-        if (formue.depositumsBeløp.sann()) rad(t.depositumBeløp, formue.depositumsBeløp.kr())
+        jaNeiSpørsmål(t.depositum, formue.depositumsBeløp.erPositivt())
+        if (formue.depositumsBeløp.erPositivt()) rad(t.depositumBeløp, formue.depositumsBeløp.kr())
     }
     val kjøretøy = formue.kjøretøy.orEmpty()
     jaNeiSpørsmål(t.kjøretøy, kjøretøy.isNotEmpty())
@@ -381,27 +378,27 @@ private fun Innhold.formue(formue: Formue, t: Formuetekster) = seksjon(t.tittel)
         rad("Registreringsnummer:", it.kjøretøyDeEier)
         rad("Verdien av kjøretøyet:", it.verdiPåKjøretøy.kr())
     }
-    jaNeiSpørsmål(t.konto, formue.innskuddsBeløp.sann())
-    if (formue.innskuddsBeløp.sann()) rad("Hvor mye penger er det på konto?", formue.innskuddsBeløp.kr())
-    jaNeiSpørsmål(t.verdipapir, formue.verdipapirBeløp.sann())
-    if (formue.verdipapirBeløp.sann()) rad("Hvor mye penger er dette verdt?", formue.verdipapirBeløp.kr())
-    jaNeiSpørsmål(t.skylder, formue.skylderNoenMegPengerBeløp.sann())
-    if (formue.skylderNoenMegPengerBeløp.sann()) rad(t.skylderBeløp, formue.skylderNoenMegPengerBeløp.kr())
-    jaNeiSpørsmål(t.kontanter, formue.kontanterBeløp.sann())
-    if (formue.kontanterBeløp.sann()) rad(t.kontanterBeløp, formue.kontanterBeløp.kr())
+    jaNeiSpørsmål(t.konto, formue.innskuddsBeløp.erPositivt())
+    if (formue.innskuddsBeløp.erPositivt()) rad("Hvor mye penger er det på konto?", formue.innskuddsBeløp.kr())
+    jaNeiSpørsmål(t.verdipapir, formue.verdipapirBeløp.erPositivt())
+    if (formue.verdipapirBeløp.erPositivt()) rad("Hvor mye penger er dette verdt?", formue.verdipapirBeløp.kr())
+    jaNeiSpørsmål(t.skylder, formue.skylderNoenMegPengerBeløp.erPositivt())
+    if (formue.skylderNoenMegPengerBeløp.erPositivt()) rad(t.skylderBeløp, formue.skylderNoenMegPengerBeløp.kr())
+    jaNeiSpørsmål(t.kontanter, formue.kontanterBeløp.erPositivt())
+    if (formue.kontanterBeløp.erPositivt()) rad(t.kontanterBeløp, formue.kontanterBeløp.kr())
 }
 
 private fun Innhold.inntektOgPensjon(inntekt: InntektOgPensjon, t: Inntektstekster) = seksjon(t.tittel) {
     val beløp = { v: Number -> if (t.utenlandsKr) v.kr() else v.kroner() }
-    jaNeiSpørsmål(t.forventer, inntekt.forventetInntekt.sann())
-    if (inntekt.forventetInntekt.sann()) rad(t.forventetBeløp, inntekt.forventetInntekt.kr())
-    jaNeiSpørsmål(t.andreYtelser, inntekt.andreYtelserINav.sann())
-    if (inntekt.andreYtelserINav.sann()) {
+    jaNeiSpørsmål(t.forventer, inntekt.forventetInntekt.erPositivt())
+    if (inntekt.forventetInntekt.erPositivt()) rad(t.forventetBeløp, inntekt.forventetInntekt.kr())
+    jaNeiSpørsmål(t.andreYtelser, inntekt.andreYtelserINav.erBesvart())
+    if (inntekt.andreYtelserINav.erBesvart()) {
         rad("Hvilke ytelser?", inntekt.andreYtelserINav ?: "")
         rad(t.andreYtelserBeløp, inntekt.andreYtelserINavBeløp.kr())
     }
-    jaNeiSpørsmål(t.søkt, inntekt.søktAndreYtelserIkkeBehandletBegrunnelse.sann())
-    if (inntekt.søktAndreYtelserIkkeBehandletBegrunnelse.sann()) {
+    jaNeiSpørsmål(t.søkt, inntekt.søktAndreYtelserIkkeBehandletBegrunnelse.erBesvart())
+    if (inntekt.søktAndreYtelserIkkeBehandletBegrunnelse.erBesvart()) {
         rad("Hvilke?", inntekt.søktAndreYtelserIkkeBehandletBegrunnelse ?: "")
     }
     val utland = inntekt.trygdeytelseIUtlandet.orEmpty()
