@@ -83,7 +83,7 @@ class FerdigstillVedtakServiceImpl(
                         .left().also {
                             log.error("Kunne ikke ferdigstille vedtak - fant ikke vedtaket som tilhører utbetaling. UtbetalingId: ${utbetaling.id}, sakId: ${utbetaling.sakId}, saksnummer: ${utbetaling.saksnummer}")
                         }
-                return ferdigstillVedtak(vedtak, transactionContext).map { Unit }
+                ferdigstillVedtak(vedtak, transactionContext).map { }
             }
         }
     }
@@ -190,8 +190,6 @@ class FerdigstillVedtakServiceImpl(
                     vedtakId = vedtak.id,
                     revurderingId = null,
                 ),
-                // SOS:  vi bruker dokdist sin adresse for fnr på journalposten
-                distribueringsadresse = null,
             )
 
             // SOS TODO: RM deenne kan slettes etter https://github.com/navikt/su-se-bakover/pull/2547 går i prod og har stått 24 t
@@ -235,7 +233,6 @@ class FerdigstillVedtakServiceImpl(
                     }
                     else -> {
                         log.info("dokument var av feil type: ${utenMetadata.javaClass.simpleName}")
-                        Unit
                     }
                 }
             }

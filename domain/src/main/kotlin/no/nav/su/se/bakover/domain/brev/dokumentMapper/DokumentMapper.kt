@@ -4,8 +4,7 @@ import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import dokument.domain.GenererDokumentCommand
-import dokument.domain.brev.Brevvalg
-import dokument.domain.pdf.PdfInnhold
+import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.brev.command.AvsluttRevurderingDokumentCommand
@@ -18,6 +17,8 @@ import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokum
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.jsonRequest.VedtaksbrevVedReguleringCommand
+import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
 import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
 import java.time.Clock
@@ -31,9 +32,11 @@ fun PdfA.tilDokument(
 ): Dokument.UtenMetadata {
     return when (command) {
         is IverksettRevurderingDokumentCommand,
+        is HistoriskInfotrygdRevurderingDokumentCommand,
         is IverksettSøknadsbehandlingDokumentCommand,
         is VedtaksbrevTilbakekrevingsbehandlingDokumentCommand,
         is KlageDokumentCommand.Avvist,
+        is VedtaksbrevVedReguleringCommand,
         -> vedtak(
             id = id,
             clock = clock,
@@ -101,28 +104,12 @@ fun PdfA.tilDokument(
             }
         }
 
-        is AvvistSøknadDokumentCommand -> when (command.brevvalg) {
-            is Brevvalg.SaksbehandlersValg.SkalSendeBrev.InformasjonsbrevMedFritekst -> informasjonAnnet(
-                id = id,
-                clock = clock,
-                pdfInnhold = pdfInnhold,
-                brevtype = Brevtype.AVVIST_SØKNAD,
-            )
-
-            is Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.UtenFritekst -> vedtak(
-                id = id,
-                clock = clock,
-                pdfInnhold = pdfInnhold,
-                brevtype = Brevtype.VEDTAK,
-            )
-
-            is Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.MedFritekst -> vedtak(
-                id = id,
-                clock = clock,
-                pdfInnhold = pdfInnhold,
-                brevtype = Brevtype.FRITEKST_VEDTAK,
-            )
-        }
+        is AvvistSøknadDokumentCommand -> vedtak(
+            id = id,
+            clock = clock,
+            pdfInnhold = pdfInnhold,
+            brevtype = Brevtype.FRITEKST_VEDTAK,
+        )
 
         else -> throw IllegalStateException("Ukjent GenererDokumentCommand for sak ${command.saksnummer}. ")
     }
@@ -136,7 +123,7 @@ private fun PdfA.vedtak(
 ) = Dokument.UtenMetadata.Vedtak(
     id = id,
     opprettet = Tidspunkt.now(clock),
-    tittel = pdfInnhold.pdfTemplate.tittel(),
+    tittel = pdfInnhold.dokumentMal.tittel,
     generertDokument = this,
     generertDokumentJson = pdfInnhold.toJson(),
     brevtype = brevtype,
@@ -150,7 +137,7 @@ private fun PdfA.informasjonViktig(
 ) = Dokument.UtenMetadata.Informasjon.Viktig(
     id = id,
     opprettet = Tidspunkt.now(clock),
-    tittel = pdfInnhold.pdfTemplate.tittel(),
+    tittel = pdfInnhold.dokumentMal.tittel,
     generertDokument = this,
     generertDokumentJson = pdfInnhold.toJson(),
     brevtype = brevtype,
@@ -164,7 +151,7 @@ private fun PdfA.informasjonAnnet(
 ) = Dokument.UtenMetadata.Informasjon.Annet(
     id = id,
     opprettet = Tidspunkt.now(clock),
-    tittel = pdfInnhold.pdfTemplate.tittel(),
+    tittel = pdfInnhold.dokumentMal.tittel,
     generertDokument = this,
     generertDokumentJson = pdfInnhold.toJson(),
     brevtype = brevtype,

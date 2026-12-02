@@ -53,7 +53,6 @@ import kotlin.reflect.KClass
 interface SøknadsbehandlingService {
     fun startBehandling(
         request: OppstartRequest,
-        hentSak: (() -> Sak)? = null,
     ): Either<KunneIkkeStarteSøknadsbehandling, Pair<Sak, VilkårsvurdertSøknadsbehandling.Uavklart>>
 
     fun beregn(request: BeregnRequest): Either<KunneIkkeBeregne, BeregnetSøknadsbehandling>
@@ -166,7 +165,6 @@ interface SøknadsbehandlingService {
 
     data class BeregnRequest(
         val behandlingId: SøknadsbehandlingId,
-        val begrunnelse: String?,
         val saksbehandler: NavIdentBruker.Saksbehandler,
     )
 

@@ -28,6 +28,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import person.domain.PersonRepo
 import person.domain.PersonerOgSakstype
+import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
 import vilkår.skatt.domain.DokumentSkattRepo
 import vilkår.utenlandsopphold.domain.UtenlandsoppholdRepo
 import økonomi.domain.utbetaling.UtbetalingRepo
@@ -45,6 +46,7 @@ private fun personRepoMock(defaultPersonerOgSakstype: PersonerOgSakstype): Perso
     on { hentFnrForRevurdering(any()) } doReturn defaultPersonerOgSakstype
     on { hentFnrForVedtak(any()) } doReturn defaultPersonerOgSakstype
     on { hentFnrForKlage(any()) } doReturn defaultPersonerOgSakstype
+    on { hentFnrForRegulering(any()) } doReturn defaultPersonerOgSakstype
 }
 
 // Disse kan aldri overrides så hvorfor late som?
@@ -76,6 +78,7 @@ data object MockDatabaseBuilder {
         hendelsekonsumenterRepo: HendelsekonsumenterRepo = mock(),
         dokumentHendelseRepo: DokumentHendelseRepo = mock(),
         sakStatistikkRepo: SakStatistikkRepo = mock(),
+        tilbakekrevingsbehandlingRepo: TilbakekrevingsbehandlingRepo = mock(),
     ): DatabaseRepos {
         return DatabaseRepos(
             avstemming = avstemming,
@@ -103,6 +106,7 @@ data object MockDatabaseBuilder {
             dokumentHendelseRepo = dokumentHendelseRepo,
             stønadStatistikkRepo = mock(),
             sakStatistikkRepo = sakStatistikkRepo,
+            statistikkVisningRepo = mock(),
             fritekstRepo = mock(),
             fritekstAvslagRepo = mock(),
             søknadStatistikkRepo = mock(),
@@ -114,6 +118,8 @@ data object MockDatabaseBuilder {
             notatRepo = mock(),
             vedleggRepo = mock(),
             kontrollsamtaleNotatRepo = mock(),
+            jobbKjøringRepo = mock(),
+            tilbakekrevingsbehandlingRepo = tilbakekrevingsbehandlingRepo,
         )
     }
 }

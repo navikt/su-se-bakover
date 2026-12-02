@@ -2,6 +2,8 @@ package no.nav.su.se.bakover.service.revurdering
 
 import arrow.core.right
 import dokument.domain.brev.BrevService
+import dokument.domain.forsteside.ForstesideGeneratorService
+import dokument.domain.forsteside.PostForstesideResponse
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
@@ -20,6 +22,8 @@ import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.defaultMock
 import no.nav.su.se.bakover.test.dokumentUtenMetadataVedtak
 import no.nav.su.se.bakover.test.formuegrenserFactoryTestPåDato
+import no.nav.su.se.bakover.test.person
+import no.nav.su.se.bakover.test.personMedAdresse
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import no.nav.su.se.bakover.vedtak.application.FerdigstillVedtakService
 import no.nav.su.se.bakover.vedtak.application.VedtakService
@@ -34,11 +38,22 @@ import økonomi.application.utbetaling.UtbetalingService
 import java.time.Clock
 import java.util.UUID
 
+/**
+ * PersonService som returnerer en person uten adresse i PDL. Brukes for å teste
+ * at tjenestene feiler med [no.nav.su.se.bakover.domain.revurdering.iverksett.KunneIkkeIverksetteRevurdering.KlarteIkkeHenteAdresseBruker]
+ * før brevutsending.
+ */
+internal fun personServiceUtenAdresse(): PersonService = mock {
+    on { hentPerson(any(), any()) } doReturn person().right()
+}
+
 internal data class RevurderingServiceMocks(
     val utbetalingService: UtbetalingService = defaultMock(),
     val revurderingRepo: RevurderingRepo = defaultMock(),
     val oppgaveService: OppgaveService = defaultMock(),
-    val personService: PersonService = defaultMock(),
+    val personService: PersonService = mock {
+        on { hentPerson(any(), any()) } doReturn personMedAdresse().right()
+    },
     val identClient: IdentClient = defaultMock(),
     val brevService: BrevService = mock {
         on { lagDokumentPdf(any(), anyOrNull()) } doReturn dokumentUtenMetadataVedtak().right()
@@ -64,6 +79,19 @@ internal data class RevurderingServiceMocks(
     },
     val sakStatistikkService: SakStatistikkService = mock(),
     val vedtaksnotatJournalføringService: VedtaksnotatJournalføringService = mock(),
+    val forstesideGeneratorService: ForstesideGeneratorService = mock {
+        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("FoerstesideVedleggAlder.pdf")).use { it.readAllBytes() }
+
+        val forsteside = PostForstesideResponse(
+            foersteside = pdfBytes,
+            løpenummer = "1234567890",
+        )
+        on {
+            genererForsideForEttersendingAlder(
+                any(),
+            )
+        } doReturn forsteside.right()
+    },
 ) {
     val revurderingService = RevurderingServiceImpl(
         utbetalingService = utbetalingService,
@@ -83,6 +111,7 @@ internal data class RevurderingServiceMocks(
         klageRepo = klageRepo,
         fritekstService = fritekstService,
         vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
+        forstesideGeneratorService = forstesideGeneratorService,
     ).apply { addObserver(observer) }
 
     fun all() = listOf(

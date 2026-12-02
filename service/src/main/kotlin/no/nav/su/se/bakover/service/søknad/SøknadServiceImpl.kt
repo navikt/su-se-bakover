@@ -5,32 +5,38 @@ import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
+import behandling.søknadsbehandling.domain.KunneIkkeStarteSøknadsbehandling
+import dokument.domain.PdfGenerator
+import dokument.domain.forsteside.ForstesideGeneratorService
+import dokument.domain.generer.SammenslåPdf
 import dokument.domain.journalføring.søknad.JournalførSøknadClient
 import dokument.domain.journalføring.søknad.JournalførSøknadCommand
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionContext
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.dokument.infrastructure.client.PdfGenerator
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakFactory
 import no.nav.su.se.bakover.domain.sak.SakService
+import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.søknad.Søknad
-import no.nav.su.se.bakover.domain.søknad.SøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknad.SøknadRepo
+import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadInnhold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdAlder
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdUføre
+import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.opprett.opprettNySøknadsbehandling
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHttpKallResponse
@@ -39,6 +45,8 @@ import org.slf4j.LoggerFactory
 import person.domain.Person
 import person.domain.PersonService
 import java.time.Clock
+import java.time.Duration
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 class SøknadServiceImpl(
@@ -53,9 +61,11 @@ class SøknadServiceImpl(
     private val clock: Clock,
     private val sessionFactory: SessionFactory,
     private val sakStatistikkService: SakStatistikkService,
+    private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : SøknadService {
     private val log = LoggerFactory.getLogger(this::class.java)
     private val observers = mutableListOf<StatistikkEventObserver>()
+    private val femMinuttersForsinkelse = Duration.ofMinutes(5)
 
     fun addObserver(observer: StatistikkEventObserver) = observers.add(observer)
 
@@ -117,6 +127,7 @@ class SøknadServiceImpl(
         }
         val fnr = person.ident.fnr
         val søknadsinnholdMedNyesteFødselsnummer = søknadInnhold.oppdaterFnr(fnr)
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknad(søknadsinnholdMedNyesteFødselsnummer)
 
         if (fnr != innsendtFødselsnummer) {
             log.error("Ny søknad: Personen har et nyere fødselsnummer i PDL enn det som ble sendt inn. Bruker det nyeste fødselsnummeret istedet. Personoppslaget burde ha returnert det nyeste fødselsnummeret og bør sjekkes opp.")
@@ -139,20 +150,8 @@ class SøknadServiceImpl(
 
         val søknadMedOppgave = opprettJournalpostOgOppgave(sak.info(), person, søknad)
         søknadMedOppgave?.let {
-            sak.opprettNySøknadsbehandling(
-                søknad = it,
-                clock = clock,
-                saksbehandler = null,
-            ).map { (_, uavklartSøknadsbehandling) ->
-                sessionFactory.withTransactionContext { tx ->
-                    søknadsbehandlingRepo.lagre(uavklartSøknadsbehandling, tx)
-                    val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Opprettet(uavklartSøknadsbehandling, uavklartSøknadsbehandling.saksbehandler ?: NavIdentBruker.Saksbehandler.systembruker())
-                    observers.notify(
-                        sakStatistikkEvent,
-                        tx,
-                    )
-                    sakStatistikkService.lagre(sakStatistikkEvent, tx)
-                }
+            opprettSøknadsbehandlingForSøknadOgSendStatistikk(sak, it, kode6Vurdering).onLeft { feil ->
+                log.error("Kunne ikke opprette søknadsbehandling for søknad ${it.id} på sak ${sak.id}: $feil")
             }
         }
         return Pair(sak.saksnummer, søknad).right()
@@ -162,15 +161,58 @@ class SøknadServiceImpl(
         søknadRepo.lukkSøknad(søknad, sessionContext)
     }
 
-    override fun opprettManglendeJournalpostOgOppgave(): OpprettManglendeJournalpostOgOppgaveResultat {
-        return OpprettManglendeJournalpostOgOppgaveResultat(
-            journalpostResultat = opprettManglendeJournalposteringer(),
-            oppgaveResultat = opprettManglendeOppgaver(),
+    override fun opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling(): OpprettManglendeJournalpostOgOppgaveOgSøknadsbehandlingResultat {
+        val opprettetFør = Tidspunkt.now(clock).minus(femMinuttersForsinkelse.toMinutes(), ChronoUnit.MINUTES)
+        return OpprettManglendeJournalpostOgOppgaveOgSøknadsbehandlingResultat(
+            journalpostResultat = opprettManglendeJournalposteringer(opprettetFør),
+            oppgaveResultat = opprettManglendeOppgaver(opprettetFør),
+            behandlingResultat = opprettManglendeSøknadsbehandlinger(opprettetFør),
         )
     }
 
-    private fun opprettManglendeJournalposteringer(): List<Either<KunneIkkeOppretteJournalpost, Søknad.Journalført.UtenOppgave>> {
-        return søknadRepo.hentSøknaderUtenJournalpost().map { søknad ->
+    private fun opprettManglendeSøknadsbehandlinger(opprettetFør: Tidspunkt): List<Either<KunneIkkeOppretteManglendeSøknadsbehandling, Søknadsbehandling>> {
+        return søknadRepo.hentSøknaderUtenBehandling(opprettetFør).filterIsInstance<Søknad.Journalført.MedOppgave.IkkeLukket>().map { søknad ->
+            val sak = sakService.hentSak(søknad.sakId).getOrElse {
+                log.error("Fant ikke sak ${søknad.sakId} ved opprettelse av manglende behandling for søknad ${søknad.id}.")
+                return@map KunneIkkeOppretteManglendeSøknadsbehandling(søknad.sakId, søknad.id, "Fant ikke sak").left()
+            }
+            søknadsbehandlingRepo.hentForSøknad(søknad.id)?.let {
+                log.info("Søknadbehandling fantes allerede for søknad ${søknad.id} på sak ${sak.id}. Ingen ny behandling opprettes.")
+                return@map it.right()
+            }
+            val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold)
+            opprettSøknadsbehandlingForSøknadOgSendStatistikk(sak, søknad, kode6Vurdering).mapLeft { feil ->
+                log.error("Kunne ikke opprette manglende behandling for søknad ${søknad.id} på sak ${sak.id}: $feil")
+                KunneIkkeOppretteManglendeSøknadsbehandling(sak.id, søknad.id, "Kunne ikke opprette søknadsbehandling")
+            }
+        }.also { log.info("Fant ${it.size} søknader med oppgave uten søknadsbehandling.") }
+    }
+
+    private fun opprettSøknadsbehandlingForSøknadOgSendStatistikk(
+        sak: Sak,
+        søknad: Søknad.Journalført.MedOppgave.IkkeLukket,
+        kode6Vurdering: Kode6Vurdering,
+    ): Either<KunneIkkeStarteSøknadsbehandling, Søknadsbehandling> {
+        return sak.opprettNySøknadsbehandling(
+            søknad = søknad,
+            clock = clock,
+            saksbehandler = null,
+        ).map { (_, behandling) ->
+            sessionFactory.withTransactionContext { tx ->
+                søknadsbehandlingRepo.lagre(behandling, tx)
+                val event = StatistikkEvent.Behandling.Søknad.Opprettet(
+                    behandling,
+                    NavIdentBruker.Saksbehandler.systembruker(),
+                )
+                sakStatistikkService.lagre(event, kode6Vurdering, tx)
+                observers.notify(event, tx)
+                behandling
+            }
+        }
+    }
+
+    private fun opprettManglendeJournalposteringer(opprettetFør: Tidspunkt): List<Either<KunneIkkeOppretteJournalpost, Søknad.Journalført.UtenOppgave>> {
+        return søknadRepo.hentSøknaderUtenJournalpost().filter { it.opprettet < opprettetFør }.map { søknad ->
             val sak = sakService.hentSak(søknad.sakId).getOrElse {
                 log.error("Fant ikke sak med sakId ${søknad.sakId} - sannsynligvis dataintegritetsfeil i databasen.")
                 return@map KunneIkkeOppretteJournalpost(søknad.sakId, søknad.id, "Fant ikke sak").left()
@@ -189,8 +231,8 @@ class SøknadServiceImpl(
         }
     }
 
-    private fun opprettManglendeOppgaver(): List<Either<KunneIkkeOppretteOppgave, Søknad.Journalført.MedOppgave>> {
-        return søknadRepo.hentSøknaderMedJournalpostMenUtenOppgave().map { søknad ->
+    private fun opprettManglendeOppgaver(opprettetFør: Tidspunkt): List<Either<KunneIkkeOppretteOppgave, Søknad.Journalført.MedOppgave>> {
+        return søknadRepo.hentSøknaderMedJournalpostMenUtenOppgave().filter { it.opprettet < opprettetFør }.map { søknad ->
             val sak = sakService.hentSak(søknad.sakId).getOrElse {
                 log.error("Fant ikke sak med sakId ${søknad.sakId} - sannsynligvis dataintegritetsfeil i databasen.")
                 return@map KunneIkkeOppretteOppgave(
@@ -213,7 +255,6 @@ class SøknadServiceImpl(
         person: Person,
         søknad: Søknad.Ny,
     ): Søknad.Journalført.MedOppgave.IkkeLukket? {
-        // TODO jah: Burde kanskje innføre en multi-respons-type som responderer med de stegene som er utført og de som ikke er utført.
         val søknad = opprettJournalpost(sakInfo, søknad, person).map { journalførtSøknad ->
             opprettOppgave(journalførtSøknad, sakInfo)
         }
@@ -225,8 +266,8 @@ class SøknadServiceImpl(
         søknad: Søknad.Ny,
         person: Person,
     ): Either<KunneIkkeOppretteJournalpost, Søknad.Journalført.UtenOppgave> {
-        val pdf = pdfGenerator.genererPdf(
-            SøknadPdfInnhold.create(
+        val søknadPdf = pdfGenerator.genererPdf(
+            lagSøknadPdfInnhold(
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,
                 søknadsId = søknad.id,
@@ -239,12 +280,31 @@ class SøknadServiceImpl(
             log.error("Ny søknad: Kunne ikke generere PDF. Originalfeil: $it")
             return KunneIkkeOppretteJournalpost(søknad.sakId, søknad.id, "Kunne ikke generere PDF").left()
         }
-        log.info("Ny søknad: Generert PDF ok.")
+        val førstesideResponse = when (sakInfo.type) {
+            Sakstype.ALDER -> forstesideGeneratorService.genererForSøknadAlder(
+                brukerId = søknad.fnr.toString(),
+            )
+            Sakstype.UFØRE -> forstesideGeneratorService.genererForSøknadUføre(
+                brukerId = søknad.fnr.toString(),
+            )
+        }.getOrElse {
+            log.error("Ny søknad: Kunne ikke generere forside. Originalfeil: $it")
+            return KunneIkkeOppretteJournalpost(søknad.sakId, søknad.id, "Kunne ikke generere forside").left()
+        }
+
+        val pdfMedForside = SammenslåPdf.leggTilVedlegg(
+            dokument = søknadPdf,
+            vedlegg = førstesideResponse.foersteside,
+        ).getOrElse {
+            log.error("Ny søknad: Kunne ikke slå sammen forside og dokument. Originalfeil: $it")
+            return KunneIkkeOppretteJournalpost(søknad.sakId, søknad.id, "Kunne ikke slå sammen forside og dokument").left()
+        }
+        log.info("Ny søknad: Generert PDF med forside ok.")
 
         val journalpostId = journalførSøknadClient.journalførSøknad(
             JournalførSøknadCommand(
                 søknadInnholdJson = serialize(søknad.søknadInnhold),
-                pdf = pdf,
+                pdf = pdfMedForside,
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,
                 datoDokument = Tidspunkt.now(clock),
@@ -308,7 +368,7 @@ class SøknadServiceImpl(
                         return KunneIkkeLageSøknadPdf.FantIkkePerson.left()
                     }.flatMap { person ->
                         pdfGenerator.genererPdf(
-                            SøknadPdfInnhold.create(
+                            lagSøknadPdfInnhold(
                                 saksnummer = sak.saksnummer,
                                 sakstype = sak.type,
                                 søknadsId = søknad.id,
@@ -320,6 +380,46 @@ class SøknadServiceImpl(
                         ).mapLeft {
                             log.error("Hent søknad-PDF: Kunne ikke generere PDF. Originalfeil: $it")
                             KunneIkkeLageSøknadPdf.KunneIkkeLagePdf
+                        }.flatMap { søknadPdf ->
+                            when (sak.type) {
+                                Sakstype.ALDER -> forstesideGeneratorService.genererForSøknadAlder(
+                                    brukerId = søknad.fnr.toString(),
+                                ).mapLeft {
+                                    log.error(
+                                        "Hent søknad-PDF: Kunne ikke generere forside. Originalfeil: $it",
+                                    )
+                                    KunneIkkeLageSøknadPdf.KunneIkkeGenerereForside
+                                }.flatMap { forstesideResponse ->
+                                    SammenslåPdf.leggTilVedlegg(
+                                        dokument = søknadPdf,
+                                        vedlegg = forstesideResponse.foersteside,
+                                    ).mapLeft {
+                                        log.error(
+                                            "Hent søknad-PDF: Kunne ikke slå sammen forside og dokument. Originalfeil: $it",
+                                        )
+                                        KunneIkkeLageSøknadPdf.KunneIkkeLagePdf
+                                    }
+                                }
+
+                                Sakstype.UFØRE -> forstesideGeneratorService.genererForSøknadUføre(
+                                    brukerId = søknad.fnr.toString(),
+                                ).mapLeft {
+                                    log.error(
+                                        "Hent søknad-PDF: Kunne ikke generere forside. Originalfeil: $it",
+                                    )
+                                    KunneIkkeLageSøknadPdf.KunneIkkeGenerereForside
+                                }.flatMap { forstesideResponse ->
+                                    SammenslåPdf.leggTilVedlegg(
+                                        dokument = søknadPdf,
+                                        vedlegg = forstesideResponse.foersteside,
+                                    ).mapLeft {
+                                        log.error(
+                                            "Hent søknad-PDF: Kunne ikke slå sammen forside og dokument. Originalfeil: $it",
+                                        )
+                                        KunneIkkeLageSøknadPdf.KunneIkkeLagePdf
+                                    }
+                                }
+                            }
                         }
                     }
                 }

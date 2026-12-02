@@ -14,6 +14,7 @@ import no.nav.su.se.bakover.common.infrastructure.web.svar
 import no.nav.su.se.bakover.common.infrastructure.web.withSakId
 import no.nav.su.se.bakover.common.infrastructure.web.withTilbakekrevingId
 import no.nav.su.se.bakover.web.routes.tilbakekreving.TILBAKEKREVING_PATH
+import no.nav.su.se.bakover.web.routes.tilbakekreving.ikkeTilgangTilSak
 import tilbakekreving.application.service.forhåndsvarsel.VisUtsendtForhåndsvarselbrevForTilbakekrevingService
 import tilbakekreving.domain.TilbakekrevingsbehandlingId
 import tilbakekreving.domain.forhåndsvarsel.KunneIkkeHenteUtsendtForhåndsvarsel
@@ -30,8 +31,16 @@ internal fun Route.visUtsendtForhåndsvarselbrevForTilbakekrevingRoute(
                     call.parameter("dokumentId").fold(
                         { call.svar(it) },
                         {
+                            val dokumentId = runCatching { UUID.fromString(it) }.getOrElse {
+                                return@withTilbakekrevingId call.svar(
+                                    HttpStatusCode.BadRequest.errorJson(
+                                        "Ugyldig dokumentId",
+                                        "ugyldig_dokument_id",
+                                    ),
+                                )
+                            }
                             service.hent(
-                                VisUtsendtForhåndsvarselbrevCommand(sakId, TilbakekrevingsbehandlingId(tilbakekrevingId), UUID.fromString(it)),
+                                VisUtsendtForhåndsvarselbrevCommand(sakId, TilbakekrevingsbehandlingId(tilbakekrevingId), dokumentId),
                             ).fold(
                                 { call.svar(it.toResultat()) },
                                 { call.respondBytes(it.getContent(), ContentType.Application.Pdf) },
@@ -46,7 +55,8 @@ internal fun Route.visUtsendtForhåndsvarselbrevForTilbakekrevingRoute(
 
 internal fun KunneIkkeHenteUtsendtForhåndsvarsel.toResultat(): Resultat {
     return when (this) {
-        KunneIkkeHenteUtsendtForhåndsvarsel.FantIkkeDokument -> HttpStatusCode.InternalServerError.errorJson(
+        is KunneIkkeHenteUtsendtForhåndsvarsel.IkkeTilgang -> ikkeTilgangTilSak
+        KunneIkkeHenteUtsendtForhåndsvarsel.FantIkkeDokument -> HttpStatusCode.NotFound.errorJson(
             "Fant ikke forhåndsvarsel dokumentet",
             "fant_ikke_forhåndsvarsel_dokument",
         )

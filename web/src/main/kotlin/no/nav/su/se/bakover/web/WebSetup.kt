@@ -6,10 +6,13 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpHeaders.XCorrelationId
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
+import io.ktor.server.application.createApplicationPlugin
+import io.ktor.server.application.hooks.ResponseBodyReadyForSend
 import io.ktor.server.application.install
 import io.ktor.server.application.log
 import io.ktor.server.plugins.callid.CallId
@@ -32,6 +35,7 @@ import no.nav.su.se.bakover.common.infrastructure.brukerrolle.AzureGroupMapper
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.metrics.SuMetrics
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
+import no.nav.su.se.bakover.common.infrastructure.web.Resultat.Companion.ERROR_CODES_ATTRIBUTE_KEY
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.sikkerlogg
 import no.nav.su.se.bakover.common.infrastructure.web.svar
@@ -43,6 +47,7 @@ import no.nav.su.se.bakover.web.routes.installMetrics
 import no.nav.su.se.bakover.web.routes.naisPaths
 import no.nav.su.se.bakover.web.routes.naisRoutes
 import no.nav.su.se.bakover.web.services.AccessCheckProxy
+import no.nav.su.se.bakover.web.services.FritekstreferanseIkkePåSak
 import no.nav.su.se.bakover.web.services.Services
 import no.nav.su.se.bakover.web.services.Tilgangssjekkfeil
 import org.slf4j.Logger
@@ -122,6 +127,45 @@ private fun ApplicationCall.getJwtToken(): DecodedJWT? {
 }
 
 val EXCEPTIONATTRIBUTE_KEY = AttributeKey<Throwable>("exception_key")
+private val SERVER_ERROR_LOGGED_ATTRIBUTE_KEY = AttributeKey<Unit>("server_error_logged")
+
+private val ServerErrorLogging = createApplicationPlugin("ServerErrorLogging") {
+    on(ResponseBodyReadyForSend) { call, content ->
+        val status = content.status ?: call.response.status() ?: return@on
+        if (
+            status.value < 500 ||
+            !call.shouldLogCall() ||
+            call.response.isCommitted ||
+            call.response.isSent
+        ) {
+            return@on
+        }
+
+        val log = call.application.log
+        if (
+            call.attributes.getOrNull(EXCEPTIONATTRIBUTE_KEY) == null &&
+            !call.attributes.contains(SERVER_ERROR_LOGGED_ATTRIBUTE_KEY) &&
+            log.isErrorEnabled
+        ) {
+            log.error(
+                "5xx response: {} {} status={} correlationId={} errorCodes={}",
+                call.request.httpMethod,
+                call.request.path().replace(Regex("""\d{11}"""), "***********"),
+                status.value,
+                call.callId,
+                call.attributes.getOrNull(ERROR_CODES_ATTRIBUTE_KEY).orEmpty(),
+            )
+            call.attributes.put(SERVER_ERROR_LOGGED_ATTRIBUTE_KEY, Unit)
+        }
+
+        if (
+            call.attributes.getOrNull(EXCEPTIONATTRIBUTE_KEY) != null ||
+            call.attributes.contains(SERVER_ERROR_LOGGED_ATTRIBUTE_KEY)
+        ) {
+            call.response.headers.append("X-Su-Error-Logged", "true")
+        }
+    }
+}
 
 private fun Application.setupKtorCallLogging(azureGroupMapper: AzureGroupMapper) {
     install(CallLogging) {
@@ -149,7 +193,7 @@ private fun Application.setupKtorCallLogging(azureGroupMapper: AzureGroupMapper)
                 val user = claims["NAVident"]?.asString() ?: claims["azp_name"]?.asString() ?: "Ukjent"
                 user
             }
-        }
+        } // TODO: må filtrere bort sensitive
         // Merk denne vil ikke logge sensitive roller da de ikke finnes i azureGroupMapper
         mdc(ROLLER) { call ->
             call.getJwtToken()?.let { token ->
@@ -160,19 +204,22 @@ private fun Application.setupKtorCallLogging(azureGroupMapper: AzureGroupMapper)
         disableDefaultColors()
     }
 
+    install(ServerErrorLogging)
+
     intercept(ApplicationCallPipeline.Monitoring) {
         try {
             proceed()
         } catch (cause: Throwable) {
+            val log = call.application.log
             if (
                 call.shouldLogCall() &&
                 call.attributes.getOrNull(EXCEPTIONATTRIBUTE_KEY) == null &&
                 !cause.isLikelyClientAbort() &&
-                !cause.isHandledAndMappedToNonServerError()
+                !cause.isHandledAndMappedToNonServerError() &&
+                log.isErrorEnabled
             ) {
-                call.attributes.put(EXCEPTIONATTRIBUTE_KEY, cause)
                 val directBufferStats = getDirectBufferStats()
-                call.application.log.error(
+                log.error(
                     "Call failed method={} path={} correlationId={} status={} directBufferUsedMiB={} directBufferUsedPercent={}",
                     call.request.httpMethod,
                     call.request.path(),
@@ -182,20 +229,9 @@ private fun Application.setupKtorCallLogging(azureGroupMapper: AzureGroupMapper)
                     directBufferStats?.usedPercentOfMax,
                     cause,
                 )
+                call.attributes.put(EXCEPTIONATTRIBUTE_KEY, cause)
             }
             throw cause
-        }
-
-        if (!call.shouldLogCall()) return@intercept
-
-        val status = call.response.status() ?: return@intercept
-        if (status.value >= 500 && call.attributes.getOrNull(EXCEPTIONATTRIBUTE_KEY) == null) {
-            call.application.log.warn(
-                "5xx response: {} {} status={}",
-                call.request.httpMethod,
-                call.request.path(),
-                status.value,
-            )
         }
     }
 }
@@ -231,8 +267,17 @@ private fun Application.setupKtorExceptionHandling(
                 }
             }
         }
+        exception<FritekstreferanseIkkePåSak> { call, _ ->
+            log.info("Avvist fritekstreferanse på sak correlationId={}", call.callId)
+            call.svar(
+                NotFound.errorJson(
+                    message = "Fant ikke fritekstreferansen på saken",
+                    code = "fant_ikke_fritekstreferanse",
+                ),
+            )
+        }
         exception<UgyldigFnrException> { call, cause ->
-            log.warn("Got UgyldigFnrException with message=${cause.message}", cause)
+            log.info("Avvist input kategori=ugyldig_fødselsnummer correlationId={}", call.callId)
             call.svar(
                 BadRequest.errorJson(
                     message = cause.message ?: "Ugyldig fødselsnummer",
@@ -240,8 +285,8 @@ private fun Application.setupKtorExceptionHandling(
                 ),
             )
         }
-        exception<DateTimeParseException> { call, cause ->
-            log.info("Got ${DateTimeParseException::class.simpleName} with message ${cause.message}")
+        exception<DateTimeParseException> { call, _ ->
+            log.info("Avvist input kategori=ugyldig_dato correlationId={}", call.callId)
             call.svar(
                 BadRequest.errorJson(
                     message = "Ugyldig dato - datoer må være på isoformat",
@@ -252,9 +297,9 @@ private fun Application.setupKtorExceptionHandling(
         exception<Throwable> { call, cause ->
             val alreadyLogged = call.attributes.getOrNull(EXCEPTIONATTRIBUTE_KEY) != null
             val isClientAbort = cause.isLikelyClientAbort()
-            if (!alreadyLogged && !isClientAbort) {
-                call.attributes.put(EXCEPTIONATTRIBUTE_KEY, cause)
+            if (!alreadyLogged && !isClientAbort && log.isErrorEnabled) {
                 log.error("Got Throwable with message=${cause.message} routepath ${call.request.path()} method: ${call.request.httpMethod}", cause)
+                call.attributes.put(EXCEPTIONATTRIBUTE_KEY, cause)
             }
             if (!isClientAbort) {
                 call.svar(Feilresponser.ukjentFeil)
@@ -269,6 +314,7 @@ private fun Throwable.isHandledAndMappedToNonServerError(): Boolean {
             this.feil is KunneIkkeHentePerson.FantIkkePerson ||
                 this.feil is KunneIkkeHentePerson.IkkeTilgangTilPerson
         is UgyldigFnrException -> true
+        is FritekstreferanseIkkePåSak -> true
         is DateTimeParseException -> true
         else -> false
     }

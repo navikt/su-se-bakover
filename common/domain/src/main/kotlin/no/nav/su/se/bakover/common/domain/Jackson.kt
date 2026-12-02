@@ -1,6 +1,7 @@
 package no.nav.su.se.bakover.common
 
 import com.fasterxml.jackson.databind.DeserializationFeature
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.MapperFeature
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
@@ -64,7 +65,9 @@ inline fun <reified T> List<T>.serialize(): String {
 
 inline fun <reified T> String.deserializeList(): List<T> {
     val listType = privateObjectMapper.typeFactory.constructCollectionLikeType(List::class.java, T::class.java)
-    return privateObjectMapper.readerFor(listType).readValue<List<T>?>(this).onEach { throwIfContainsDomainObjects(it) }
+    return privateObjectMapper.readerFor(listType)!!.readValue<List<T>?>(this)!!.onEach {
+        throwIfContainsDomainObjects(it)
+    }
 }
 
 inline fun <reified T> deserialize(value: String): T {
@@ -98,7 +101,7 @@ inline fun <reified Outer, reified Inner> deserializeParameterizedType(json: Str
     return privateObjectMapper.readValue(json, type)
 }
 
-fun jsonNode(value: String): com.fasterxml.jackson.databind.JsonNode {
+fun jsonNode(value: String): JsonNode {
     return privateObjectMapper.readTree(value)
 }
 
@@ -106,7 +109,7 @@ fun jacksonConverter(): JacksonConverter {
     return JacksonConverter(privateObjectMapper)
 }
 
-fun <T> throwIfContainsDomainTypes(vararg types: KClass<T>?) {
+fun throwIfContainsDomainTypes(vararg types: KClass<*>?) {
     types.forEach { type ->
         if (type == null) return
         val exclusionList = listOf("Simulering")

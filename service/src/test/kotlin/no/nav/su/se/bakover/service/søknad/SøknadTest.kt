@@ -2,9 +2,14 @@ package no.nav.su.se.bakover.service.søknad
 
 import arrow.core.left
 import arrow.core.right
+import dokument.domain.KunneIkkeGenererePdf
+import dokument.domain.forsteside.PostForstesideResponse
+import dokument.domain.generer.SammenslåPdf
+import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
 import dokument.domain.journalføring.søknad.JournalførSøknadCommand
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
+import no.nav.su.se.bakover.common.auth.AzureAd
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.client.ClientError
@@ -13,15 +18,16 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.dokument.infrastructure.client.KunneIkkeGenererePdf
+import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.søknad.Søknad
-import no.nav.su.se.bakover.domain.søknad.SøknadPdfInnhold
+import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.FnrWrapper
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdUføre
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.oppgave.domain.KunneIkkeOppretteOppgave
+import no.nav.su.se.bakover.service.brev.PdfByggerService
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
@@ -35,6 +41,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
@@ -61,7 +68,13 @@ class SøknadTest {
         versjon = Hendelsesversjon(1),
         uteståendeKravgrunnlag = null,
     )
-    private val pdf = PdfA("pdf-data".toByteArray())
+    private val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("FoerstesideSoknadUfor.pdf")).use { it.readAllBytes() }
+    private val pdf = PdfA(pdfBytes)
+    private val førstesideResponse = PostForstesideResponse(
+        foersteside = pdfBytes,
+        løpenummer = "løpenummer",
+    )
+    private val sammenslåttPdf = SammenslåPdf.leggTilVedlegg(dokument = pdf, vedlegg = pdfBytes).getOrFail()
     private val journalpostId = JournalpostId("1")
     private val innsender = NavIdentBruker.Veileder("navIdent")
 
@@ -74,6 +87,48 @@ class SøknadTest {
         ).also {
             it.service.nySøknad(søknadInnhold, innsender) shouldBe KunneIkkeOppretteSøknad.FantIkkePerson.left()
         }
+    }
+
+    @Test
+    fun `tokenfeil hos pdf-bygger gir fortsatt bekreftelse på lagret søknad`() {
+        val clientId = "pdf-bygger"
+        val azureAd = mock<AzureAd> {
+            on { getSystemToken(clientId) } doThrow RuntimeException("Tokenhenting feilet")
+        }
+        val pdfGenerator = PdfByggerService(
+            klient = PdfByggerKlientImpl(
+                baseUrl = "http://localhost",
+                azureAd = azureAd,
+                clientId = clientId,
+            ),
+        )
+        val serviceOgMocks = SøknadServiceOgMocks(
+            søknadRepo = mock {
+                on { opprettSøknad(any()) } doAnswer {}
+            },
+            personService = mock {
+                on { hentPerson(any(), any()) } doReturn person.right()
+            },
+            sakService = mock {
+                on { hentSakHvisFinnes(any(), any()) } doReturn sak
+            },
+            pdfGenerator = pdfGenerator,
+        )
+
+        val (actualSaksnummer, søknad) = serviceOgMocks.service.nySøknad(søknadInnhold, innsender).getOrFail()
+
+        actualSaksnummer shouldBe saksnummer
+        søknad.søknadInnhold shouldBe søknadInnhold
+        inOrder(serviceOgMocks.søknadRepo, azureAd) {
+            verify(serviceOgMocks.søknadRepo).opprettSøknad(søknad)
+            verify(azureAd).getSystemToken(clientId)
+        }
+        verifyNoMoreInteractions(
+            serviceOgMocks.søknadRepo,
+            serviceOgMocks.journalførSøknadClient,
+            serviceOgMocks.oppgaveService,
+            serviceOgMocks.søknadsbehandlingRepo,
+        )
     }
 
     @Test
@@ -105,7 +160,7 @@ class SøknadTest {
                 verify(it.søknadRepo).opprettSøknad(any())
                 verify(it.pdfGenerator).genererPdf(
                     argThat<SøknadPdfInnhold> {
-                        it shouldBe SøknadPdfInnhold.create(
+                        it shouldBe lagSøknadPdfInnhold(
                             saksnummer = sak.saksnummer,
                             sakstype = sak.type,
                             søknadsId = it.søknadsId,
@@ -166,7 +221,7 @@ class SøknadTest {
                 verify(it.sakService).hentSak(any<UUID>())
                 verify(it.pdfGenerator).genererPdf(
                     argThat<SøknadPdfInnhold> {
-                        it shouldBe SøknadPdfInnhold.create(
+                        it shouldBe lagSøknadPdfInnhold(
                             saksnummer = sak.saksnummer,
                             sakstype = sak.type,
                             søknadsId = it.søknadsId,
@@ -194,6 +249,9 @@ class SøknadTest {
             },
             pdfGenerator = mock {
                 on { genererPdf(any<SøknadPdfInnhold>()) } doReturn pdf.right()
+            },
+            forstesideGeneratorService = mock {
+                on { genererForSøknadUføre(any()) } doReturn førstesideResponse.right()
             },
             journalførSøknadClient = mock {
                 on { journalførSøknad(any()) } doReturn ClientError(1, "").left()
@@ -224,7 +282,7 @@ class SøknadTest {
                 )
                 verify(it.pdfGenerator).genererPdf(
                     argThat<SøknadPdfInnhold> {
-                        it shouldBe SøknadPdfInnhold.create(
+                        it shouldBe lagSøknadPdfInnhold(
                             saksnummer = sak.saksnummer,
                             sakstype = sak.type,
                             søknadsId = it.søknadsId,
@@ -236,17 +294,19 @@ class SøknadTest {
                     },
                 )
                 verify(it.journalførSøknadClient).journalførSøknad(
-                    argThat {
-                        it shouldBe JournalførSøknadCommand(
+                    argThat { actual ->
+                        actual.copy(pdf = sammenslåttPdf) shouldBe JournalførSøknadCommand(
                             saksnummer = Saksnummer(2021),
                             søknadInnholdJson = serialize(søknadInnhold),
-                            pdf = pdf,
+                            pdf = sammenslåttPdf,
                             sakstype = Sakstype.UFØRE,
                             datoDokument = fixedTidspunkt,
                             fnr = person.ident.fnr,
                             navn = person.navn,
                             internDokumentId = actualNySøknad.id,
                         )
+
+                        actual.pdf.getContent().size shouldBe sammenslåttPdf.getContent().size
                     },
                 )
             }
@@ -282,6 +342,9 @@ class SøknadTest {
             oppgaveService = mock {
                 on { opprettOppgave(any()) } doReturn KunneIkkeOppretteOppgave.left()
             },
+            forstesideGeneratorService = mock {
+                on { genererForSøknadUføre(any()) } doReturn førstesideResponse.right()
+            },
             søknadRepo = mock(),
         ).also {
             val søknadInnhold = søknadinnholdUføre(personopplysninger = FnrWrapper(sak.fnr))
@@ -302,7 +365,7 @@ class SøknadTest {
                 )
                 verify(it.pdfGenerator).genererPdf(
                     argThat<SøknadPdfInnhold> {
-                        it shouldBe SøknadPdfInnhold.create(
+                        it shouldBe lagSøknadPdfInnhold(
                             saksnummer = sak.saksnummer,
                             sakstype = sak.type,
                             søknadsId = it.søknadsId,
@@ -314,17 +377,19 @@ class SøknadTest {
                     },
                 )
                 verify(it.journalførSøknadClient).journalførSøknad(
-                    argThat {
-                        it shouldBe JournalførSøknadCommand(
+                    argThat { actual ->
+                        actual.copy(pdf = sammenslåttPdf) shouldBe JournalførSøknadCommand(
                             saksnummer = sak.saksnummer,
                             søknadInnholdJson = serialize(søknadInnhold),
-                            pdf = pdf,
+                            pdf = sammenslåttPdf,
                             sakstype = Sakstype.UFØRE,
                             datoDokument = fixedTidspunkt,
                             fnr = person.ident.fnr,
                             navn = person.navn,
                             internDokumentId = actualNySøknad.id,
                         )
+
+                        actual.pdf.getContent().size shouldBe sammenslåttPdf.getContent().size
                     },
                 )
                 verify(it.søknadRepo).oppdaterjournalpostId(
@@ -381,6 +446,9 @@ class SøknadTest {
             oppgaveService = mock {
                 on { opprettOppgave(any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
+            forstesideGeneratorService = mock {
+                on { genererForSøknadUføre(any()) } doReturn førstesideResponse.right()
+            },
             søknadRepo = mock(),
             søknadsbehandlingRepo = mock(),
         ).also {
@@ -410,7 +478,7 @@ class SøknadTest {
                 )
                 verify(it.pdfGenerator).genererPdf(
                     argThat<SøknadPdfInnhold> {
-                        it shouldBe SøknadPdfInnhold.create(
+                        it shouldBe lagSøknadPdfInnhold(
                             saksnummer = sak.saksnummer,
                             sakstype = sak.type,
                             søknadsId = it.søknadsId,
@@ -422,17 +490,19 @@ class SøknadTest {
                     },
                 )
                 verify(it.journalførSøknadClient).journalførSøknad(
-                    argThat {
-                        it shouldBe JournalførSøknadCommand(
+                    argThat { actual ->
+                        actual.copy(pdf = sammenslåttPdf) shouldBe JournalførSøknadCommand(
                             saksnummer = Saksnummer(2021),
                             søknadInnholdJson = serialize(søknadInnhold),
-                            pdf = pdf,
+                            pdf = sammenslåttPdf,
                             sakstype = Sakstype.UFØRE,
                             datoDokument = fixedTidspunkt,
                             fnr = person.ident.fnr,
                             navn = person.navn,
                             internDokumentId = actualNySøknad.id,
                         )
+
+                        actual.pdf.getContent().size shouldBe sammenslåttPdf.getContent().size
                     },
                 )
                 verify(it.søknadRepo).oppdaterjournalpostId(

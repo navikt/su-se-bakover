@@ -2,6 +2,7 @@ package person.domain
 
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.person.Ident
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 import java.time.Period
 import java.time.Year
@@ -21,6 +22,28 @@ data class Person(
     fun alderSomFylles(påÅr: Year): Int? = fødsel?.alderSomFylles(påÅr)
 
     fun er67EllerEldre(påDato: LocalDate): Boolean? = getAlder(påDato)?.let { it >= 67 }
+    fun fyller67ILøpetAvPeriode(
+        periode: Periode,
+    ): Boolean {
+        when (fødsel) {
+            is Fødsel.MedFødselsdato -> {
+                val fødselsdato = fødsel.dato
+                val bursdag = fødselsdato.plusYears(67)
+                return periode.inneholder(bursdag)
+            }
+            is Fødsel.MedFødselsår, null -> return false
+        }
+    }
+
+    /*
+     * TODO: SOS – døde personer uten dødsdato regnes som levende.
+     * PDL kan returnere et dødsfall uten dødsdato. Dødsdato er ikke obligatorisk, og ca. 1700 personer
+     * fra Folkeregisteret mangler den. PdlClient mapper da dødsdato til null (og logger error), slik at
+     * erDød() returnerer false. Alle dødssjekker (kontrollsamtale, påminnelse ny stønadsperiode,
+     * tilbakekreving) behandler dermed personen som levende: brev sendes, ingen oppgave opprettes.
+     * Løsning: modeller dødsfall eksplisitt (f.eks. et eget flagg for registrert dødsfall med valgfri dato)
+     * og la erDød() bruke dette, mens dødsdato-avhengig logikk håndterer manglende dato separat.
+     */
     fun erDød(): Boolean {
         return dødsdato != null
     }
@@ -39,6 +62,10 @@ data class Person(
         val landkode: String? = null,
         val adressetype: String,
         val adresseformat: String,
+
+        val adressenavn: String?,
+        val husnummer: String?,
+        val husbokstav: String?,
     )
 
     data class Kommune(

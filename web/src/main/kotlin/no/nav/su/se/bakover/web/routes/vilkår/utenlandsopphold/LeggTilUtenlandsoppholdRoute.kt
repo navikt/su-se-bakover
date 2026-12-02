@@ -100,11 +100,17 @@ internal fun Route.leggTilUtlandsoppholdRoute(
     }
 }
 
-internal data class UtenlandsoppholdBody(
+data class UtenlandsoppholdBody(
     val vurderinger: List<UtenlandsoppholdVurderingBody>,
 ) {
-    fun toDomain(behandlingId: BehandlingsId): Either<Resultat, LeggTilFlereUtenlandsoppholdRequest> =
-        LeggTilFlereUtenlandsoppholdRequest(
+    fun toDomain(behandlingId: BehandlingsId): Either<Resultat, LeggTilFlereUtenlandsoppholdRequest> {
+        if (vurderinger.isEmpty()) {
+            return BadRequest.errorJson(
+                "Må oppgi minst én vurderingsperiode for utenlandsopphold",
+                "mangler_vurderingsperioder_utenlandsopphold",
+            ).left()
+        }
+        return LeggTilFlereUtenlandsoppholdRequest(
             behandlingId = behandlingId,
             request = vurderinger.map {
                 LeggTilUtenlandsoppholdRequest(
@@ -114,9 +120,10 @@ internal data class UtenlandsoppholdBody(
                 )
             }.toNonEmptyList(),
         ).right()
+    }
 }
 
-internal data class UtenlandsoppholdVurderingBody(
+data class UtenlandsoppholdVurderingBody(
     val periode: PeriodeJson,
     val status: UtenlandsoppholdStatus,
 )

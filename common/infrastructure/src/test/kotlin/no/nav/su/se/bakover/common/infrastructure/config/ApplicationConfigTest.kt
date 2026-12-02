@@ -18,6 +18,8 @@ import java.time.Duration
 @Execution(value = ExecutionMode.SAME_THREAD)
 class ApplicationConfigTest {
 
+    private val statistikkgruppe = "statistikk"
+
     private val sslConfig = mapOf(
         "ssl.endpoint.identification.algorithm" to "",
         "ssl.truststore.type" to "jks",
@@ -41,11 +43,12 @@ class ApplicationConfigTest {
     )
 
     private val expectedApplicationConfig = ApplicationConfig(
-        runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Nais,
+        runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Prod,
         naisCluster = ApplicationConfig.NaisCluster.Prod,
         gitCommit = GitCommit("87a3a5155bf00b4d6854efcc24e8b929549c9302"),
         leaderPodLookupPath = "leaderPodLookupPath",
         pdfgenLocal = false,
+        pdfByggerLocal = false,
         serviceUser = ServiceUserConfig(
             username = "username",
             password = "password",
@@ -59,6 +62,7 @@ class ApplicationConfigTest {
                 saksbehandler = "saksbehandler",
                 veileder = "veileder",
                 drift = "drift",
+                statistikk = statistikkgruppe,
             ),
         ),
         oppdrag = ApplicationConfig.OppdragConfig(
@@ -130,6 +134,9 @@ class ApplicationConfigTest {
                 scope = "regoppslagScope",
             ),
             antivirusConfig = ApplicationConfig.ClientsConfig.AntivirusConfig.createLocalConfig(),
+            forstesidegeneratorConfig = ApplicationConfig.ClientsConfig.ForstesideGeneratorConfig.createLocalConfig(),
+            supstonadHistoriskConfig = ApplicationConfig.ClientsConfig.SupstonadHistoriskConfig.createLocalConfig(),
+            pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
         ),
         kafkaConfig = ApplicationConfig.KafkaConfig(
             producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg(
@@ -161,10 +168,6 @@ class ApplicationConfigTest {
             ),
             topicName = "INSTITUSJONSOPPHOLD_TOPIC",
         ),
-        forstesidegenerator = ApplicationConfig.ForstesideGeneratorConfig(
-            url = "http://forstesidegenerator.test",
-            clientId = "api://dev-fss.teamdokumenthandtering.foerstesidegenerator",
-        ),
     )
 
     @Test
@@ -181,6 +184,7 @@ class ApplicationConfigTest {
                 "AZURE_GROUP_SAKSBEHANDLER" to "saksbehandler",
                 "AZURE_GROUP_VEILEDER" to "veileder",
                 "AZURE_GROUP_DRIFT" to "drift",
+                "AZURE_GROUP_STATISTIKK" to statistikkgruppe,
                 "MQ_QUEUE_MANAGER" to "oppdragMqQueueManager",
                 "MQ_PORT" to "77665",
                 "MQ_HOSTNAME" to "mqHostname",
@@ -226,14 +230,18 @@ class ApplicationConfigTest {
                 "REGOPPSLAG_SCOPE" to "regoppslagScope",
                 "SUPSTONAD_PROXY_URL" to "SUPSTONAD_PROXY_URL",
                 "SUPSTONAD_PROXY_CLIENT_ID" to "SUPSTONAD_PROXY_CLIENT_ID",
+                "SUPSTONAD_HISTORISK_URL" to "SUPSTONAD_HISTORISK_URL",
+                "SUPSTONAD_HISTORISK_CLIENT_ID" to "SUPSTONAD_HISTORISK_CLIENT_ID",
                 "serviceuser" to "username", // Disse ligger i en google secret
                 "serviceuserpw" to "password", // Disse ligger i en google secret
                 "DB_JDBC_URL" to "jdbc:postgresql://localhost:5432/supstonad-db-local",
                 "DB_USERNAME" to "user",
                 "DB_PASSWORD" to "pwd",
                 "CLAMAV_URL" to "CLAMAV_URL_LOCAL",
-                "FORSTESIDE_URL" to "http://forstesidegenerator.test",
-                "FORSTESIDE_CLIENT_ID" to "api://dev-fss.teamdokumenthandtering.foerstesidegenerator",
+                "FORSTESIDE_URL" to "FORSTESIDE_URL_LOCAL",
+                "FORSTESIDE_CLIENT_ID" to "FORSTESIDE_CLIENT_ID_LOCAL",
+                "PDFBYGGER_URL" to "http://localhost:8082",
+                "PDFBYGGER_CLIENT_ID" to "PDFBYGGER_CLIENT_ID_LOCAL",
             ),
         ) {
             ApplicationConfig.createFromEnvironmentVariables() shouldBe expectedApplicationConfig
@@ -251,9 +259,11 @@ class ApplicationConfigTest {
                 "AZURE_GROUP_SAKSBEHANDLER" to "saksbehandler",
                 "AZURE_GROUP_VEILEDER" to "veileder",
                 "AZURE_GROUP_DRIFT" to "drift",
+                "AZURE_GROUP_STATISTIKK" to statistikkgruppe,
             ),
         ) {
-            ApplicationConfig.createLocalConfig() shouldBe expectedApplicationConfig.copy(
+            val faktisk = ApplicationConfig.createLocalConfig()
+            val forventet = expectedApplicationConfig.copy(
                 runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Local,
                 naisCluster = null,
                 leaderPodLookupPath = "",
@@ -331,6 +341,9 @@ class ApplicationConfigTest {
                     aapApiInternConfig = ApplicationConfig.ClientsConfig.AapApiInternConfig.createLocalConfig(),
                     regoppslagConfig = ApplicationConfig.ClientsConfig.RegoppslagConfig.createLocalConfig(),
                     antivirusConfig = ApplicationConfig.ClientsConfig.AntivirusConfig.createLocalConfig(),
+                    forstesidegeneratorConfig = ApplicationConfig.ClientsConfig.ForstesideGeneratorConfig.createLocalConfig(),
+                    supstonadHistoriskConfig = ApplicationConfig.ClientsConfig.SupstonadHistoriskConfig.createLocalConfig(),
+                    pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
                 ),
                 kafkaConfig = ApplicationConfig.KafkaConfig(
                     producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg((emptyMap())),
@@ -341,11 +354,8 @@ class ApplicationConfigTest {
                     emptyMap(),
                     "INSTITUSJONSOPPHOLD_TOPIC",
                 ),
-                forstesidegenerator = ApplicationConfig.ForstesideGeneratorConfig(
-                    url = "https://foerstesidegenerator-q2.dev.intern.nav.no",
-                    clientId = "mocked",
-                ),
             )
+            faktisk shouldBe forventet
         }
     }
 }

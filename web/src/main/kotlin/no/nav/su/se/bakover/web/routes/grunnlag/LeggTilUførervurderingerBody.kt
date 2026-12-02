@@ -17,7 +17,7 @@ import no.nav.su.se.bakover.domain.vilkår.uføre.LeggTilUførevurderingerReques
 import no.nav.su.se.bakover.domain.vilkår.uføre.UførevilkårStatus
 import vilkår.uføre.domain.Uføregrad
 
-internal data class LeggTilUførervurderingerBody(val vurderinger: List<Uførevurdering>) {
+data class LeggTilUførervurderingerBody(val vurderinger: List<Uførevurdering>) {
     fun toServiceCommand(behandlingId: BehandlingsId): Either<Resultat, LeggTilUførevurderingerRequest> {
         if (vurderinger.isEmpty()) {
             return HttpStatusCode.BadRequest.errorJson(
@@ -41,6 +41,10 @@ internal data class LeggTilUførervurderingerBody(val vurderinger: List<Uførevu
     data class Uførevurdering(
         val periode: PeriodeJson,
         val uføregrad: Int?,
+        /**
+         * Forventet årsinntekt etter uførhet i hele kroner, se [vilkår.uføre.domain.Uføregrunnlag].
+         * Dagens Jackson-oppsett kan kutte desimaldelen ved innlesing; Int alene avviser ikke desimaltall i JSON.
+         */
         val forventetInntekt: Int?,
         // TODO jah: Bruk en egen type for dette
         val resultat: UførevilkårStatus,

@@ -21,7 +21,6 @@ import java.util.UUID
  */
 fun Sak.hentBeregningForGjenopptakAvYtelse(
     vedtakId: UUID,
-    begrunnelse: String? = null,
     beregningStrategyFactory: BeregningStrategyFactory,
     clock: Clock,
 ): Beregning {
@@ -33,7 +32,6 @@ fun Sak.hentBeregningForGjenopptakAvYtelse(
     ).getOrNull()!!.grunnlagsdataOgVilkårsvurderinger
     return beregningStrategyFactory.beregn(
         grunnlagsdataOgVilkårsvurderinger = gjeldendeGrunnlagsdataForVedtak,
-        begrunnelse = begrunnelse,
         sakstype = this.type,
     )
 }
@@ -51,5 +49,5 @@ fun Sak.hentVedtakForId(vedtakId: UUID): Vedtak? {
  * Henter siste vedtakstidspunkt for en sak. I.e. Vedtak.opprettet.
  */
 fun Sak.sisteVedtakstidpunkt(): Tidspunkt? {
-    return this.vedtakListe.map { it.opprettet }.maxByOrNull { it } ?: null
+    return this.vedtakListe.map { it.opprettet }.maxByOrNull { it }
 }

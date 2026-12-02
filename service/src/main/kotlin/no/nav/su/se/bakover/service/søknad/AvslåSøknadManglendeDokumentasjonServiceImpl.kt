@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.service.søknad
 
 import arrow.core.Either
 import arrow.core.getOrElse
+import arrow.core.left
 import behandling.søknadsbehandling.domain.avslag.Avslag
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
@@ -19,8 +20,10 @@ import no.nav.su.se.bakover.domain.søknadsbehandling.iverksett.IverksettSøknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.iverksett.avslå.AvslagSøknadCmd
 import no.nav.su.se.bakover.domain.søknadsbehandling.iverksett.avslå.KunneIkkeAvslåSøknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.iverksett.avslå.avslåSøknad
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import person.domain.PersonService
 import satser.domain.SatsFactory
 import vilkår.common.domain.Avslagsgrunn
 import vilkår.formue.domain.FormuegrenserFactory
@@ -36,6 +39,8 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
     private val utbetalingService: UtbetalingService,
     private val brevService: BrevService,
     private val oppgaveService: OppgaveService,
+    private val personService: PersonService,
+    private val sakStatistikkService: SakStatistikkService,
 ) : AvslåSøknadManglendeDokumentasjonService {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -43,8 +48,13 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
     override fun avslå(
         command: AvslagSøknadCmd,
     ): Either<KunneIkkeAvslåSøknad, Sak> {
-        return lagAvslag(command).map {
-            iverksettSøknadsbehandlingService.iverksett(it)
+        val sak = sakService.hentSakForSøknad(command.søknadId).getOrElse {
+            throw IllegalArgumentException("Fant ikke søknad ${command.søknadId}")
+        }
+        val søknad = sak.søknader.single { it.id == command.søknadId }
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknad(søknad.søknadInnhold)
+        return lagAvslag(command, sak).map {
+            iverksettSøknadsbehandlingService.iverksett(it, kode6Vurdering)
             it.sak
         }
     }
@@ -77,9 +87,14 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
         return brevService.lagDokumentPdf(dok).map { Pair(sak.fnr, it.generertDokument) }
     }
 
-    private fun lagAvslag(command: AvslagSøknadCmd): Either<KunneIkkeAvslåSøknad, IverksattAvslåttSøknadsbehandlingResponse> {
-        val sak = sakService.hentSakForSøknad(command.søknadId)
-            .getOrElse { throw IllegalArgumentException("Fant ikke søknad ${command.søknadId}. Kan ikke avslå søknad pga. manglende dokumentasjon.") }
+    private fun lagAvslag(command: AvslagSøknadCmd, sak: Sak): Either<KunneIkkeAvslåSøknad, IverksattAvslåttSøknadsbehandlingResponse> {
+        val manglerAdresse = personService.hentPerson(sak.fnr, sak.type).getOrElse {
+            return KunneIkkeAvslåSøknad.FantIkkeAdresseTilBruker("Fant ikke bruker i PDL").left()
+        }.adresse.isNullOrEmpty()
+        if (manglerAdresse) {
+            return KunneIkkeAvslåSøknad.FantIkkeAdresseTilBruker("Fant ikke adresse til bruker i PDL").left()
+        }
+
         return sak.avslåSøknad(
             command = command,
             clock = clock,

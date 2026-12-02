@@ -172,16 +172,19 @@ class GenererDokumentForForhåndsvarselTilbakekrevingKonsument(
             dødsbo = dødsbo != null,
         )
 
-        val dokument = brevService.lagDokumentPdf(id = forhåndsvarsleHendelse.dokumentId, command = command)
+        val dokument = brevService.lagDokumentMedForsideSomVedlegg(id = forhåndsvarsleHendelse.dokumentId, command = command)
             .getOrElse { return it.left() }
-            .leggTilMetadata(
-                Dokument.Metadata(
+            .let {
+                val metadata = Dokument.Metadata(
                     sakId = sakInfo.sakId,
                     tilbakekrevingsbehandlingId = forhåndsvarsleHendelse.id.value,
-                ),
-                // default er bruker om dødsbo ikke finnes
-                distribueringsadresse = dødsbo?.adresse,
-            )
+                )
+                if (dødsbo == null) {
+                    it.leggTilMetadata(metadata)
+                } else {
+                    it.endreMottaker(metadata, dødsbo.identifikator(), dødsbo.navn, dødsbo.adresse)
+                }
+            }
 
         val dokumentHendelse = behandling.lagDokumenthendelseForForhåndsvarsel(
             command = command,

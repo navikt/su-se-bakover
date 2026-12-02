@@ -7,22 +7,26 @@ import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
 import dokument.domain.DokumentRepo
+import dokument.domain.KunneIkkeGenererePdf
 import dokument.domain.KunneIkkeLageDokument
+import dokument.domain.PdfGenerator
 import dokument.domain.brev.FantIkkeDokument
 import dokument.domain.brev.HentDokumenterForIdType
-import dokument.domain.pdf.PdfInnhold
-import dokument.domain.pdf.PersonaliaPdfInnhold
+import dokument.domain.forsteside.ForstesideGeneratorService
+import dokument.domain.forsteside.PostForstesideResponse
+import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.person.AktørId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.person.Ident
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.dokument.infrastructure.client.KunneIkkeGenererePdf
-import no.nav.su.se.bakover.dokument.infrastructure.client.PdfGenerator
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
-import no.nav.su.se.bakover.domain.brev.jsonRequest.FritekstPdfInnhold
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.generer
@@ -32,6 +36,9 @@ import no.nav.su.se.bakover.test.saksbehandler
 import no.nav.su.se.bakover.test.saksnummer
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import no.nav.su.se.bakover.test.vedtakSøknadsbehandlingIverksattAvslagMedBeregning
+import org.apache.pdfbox.Loader
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -165,6 +172,12 @@ internal class BrevServiceImplTest {
         val vedtakDokument = lagDokument(Dokument.Metadata(sakId = sakId, vedtakId = vedtakId))
         val søknadDokument = lagDokument(Dokument.Metadata(sakId = sakId, søknadId = søknadId))
         val revurderingDokument = lagDokument(Dokument.Metadata(sakId = sakId, revurderingId = revurderingId))
+        val historiskDokument = lagDokument(
+            Dokument.Metadata(
+                sakId = sakId,
+                historiskRevurderingId = revurderingId,
+            ),
+        )
         val klageDokument = lagDokument(Dokument.Metadata(sakId = sakId, klageId = klageId.value))
 
         val dokumentRepoMock = mock<DokumentRepo> {
@@ -175,6 +188,7 @@ internal class BrevServiceImplTest {
             on { hentForSøknad(søknadId) } doReturn listOf(søknadDokument)
             on { hentForSøknad(randomId) } doReturn emptyList()
             on { hentForRevurdering(revurderingId) } doReturn listOf(revurderingDokument)
+            on { hentForHistoriskRevurdering(revurderingId) } doReturn listOf(historiskDokument)
             on { hentForKlage(klageId.value) } doReturn listOf(klageDokument)
             on { hentForRevurdering(randomId) } doReturn emptyList()
         }
@@ -199,6 +213,9 @@ internal class BrevServiceImplTest {
             revurderingDokument,
         )
         service.hentDokumenterFor(HentDokumenterForIdType.HentDokumenterForRevurdering(randomId)) shouldBe emptyList()
+        service.hentDokumenterFor(
+            HentDokumenterForIdType.HentDokumenterForHistoriskInfotrygdRevurdering(revurderingId),
+        ) shouldBe listOf(historiskDokument)
         service.hentDokumenterFor(HentDokumenterForIdType.HentDokumenterForKlage(klageId.value)) shouldBe listOf(
             klageDokument,
         )
@@ -286,6 +303,68 @@ internal class BrevServiceImplTest {
         }
     }
 
+    @Test
+    fun `lagDokumentPdfMedVedlegg legger vedlegg etter brevet for uføre`() {
+        val brevBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("fritekstbrev.pdf"))
+            .use { it.readAllBytes() }
+        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("FoerstesideVedleggUfore.pdf"))
+            .use { it.readAllBytes() }
+        val pdf = PdfA(pdfBytes)
+        val brevpdf = PdfA(brevBytes)
+        val pdfGeneratorMock = mock<PdfGenerator> {
+            on { genererPdf(any<PdfInnhold>()) } doReturn brevpdf.right()
+        }
+        val personServiceMock = mock<PersonService> {
+            on { hentPersonMedSystembruker(any(), any()) } doReturn person.right()
+        }
+        val identClientMock = mock<IdentClient> {
+            on { hentNavnForNavIdent(any()) } doReturn "testname".right()
+        }
+        val forstesideGeneratorServiceMock = mock<ForstesideGeneratorService> {
+            on {
+                genererForsideForEttersendingUføre(any())
+            } doReturn PostForstesideResponse(
+                foersteside = pdf.unsafeBytes(),
+                løpenummer = "mock-løpenummer",
+            ).right()
+        }
+        val dokumentCommand = fritekstDokumentCommand()
+        val serviceOgMocks = ServiceOgMocks(
+            pdfGenerator = pdfGeneratorMock,
+            personService = personServiceMock,
+            identClient = identClientMock,
+            forstesideGeneratorService = forstesideGeneratorServiceMock,
+        )
+
+        val resultat = serviceOgMocks.brevService.lagDokumentMedForsideSomVedlegg(dokumentCommand)
+            .getOrFail()
+
+        resultat.shouldBeInstanceOf<Dokument.UtenMetadata.Informasjon.Annet>()
+
+        Loader.loadPDF(resultat.generertDokument.unsafeBytes()).use { sammenslåttPdf ->
+            Loader.loadPDF(brevBytes).use { originaltBrev ->
+                Loader.loadPDF(pdfBytes).use { originalForside ->
+                    sammenslåttPdf.numberOfPages shouldBe
+                        originaltBrev.numberOfPages + originalForside.numberOfPages
+
+                    val tekstleser = PDFTextStripper()
+
+                    fun hentTekst(pdf: PDDocument, side: Int): String {
+                        tekstleser.startPage = side
+                        tekstleser.endPage = side
+                        return tekstleser.getText(pdf).trim()
+                    }
+                    hentTekst(sammenslåttPdf, 1) shouldBe hentTekst(originaltBrev, 1)
+                    hentTekst(sammenslåttPdf, sammenslåttPdf.numberOfPages) shouldBe
+                        hentTekst(originalForside, 1)
+                }
+            }
+        }
+        verify(forstesideGeneratorServiceMock).genererForsideForEttersendingUføre(
+            brukerId = dokumentCommand.fødselsnummer.toString(),
+        )
+    }
+
     private fun lagDokument(metadata: Dokument.Metadata): Dokument.MedMetadata.Vedtak {
         val utenMetadata = Dokument.UtenMetadata.Vedtak(
             id = UUID.randomUUID(),
@@ -294,7 +373,7 @@ internal class BrevServiceImplTest {
             generertDokument = minimumPdfAzeroPadded(),
             generertDokumentJson = "{}",
         )
-        return utenMetadata.leggTilMetadata(metadata, distribueringsadresse = null)
+        return utenMetadata.leggTilMetadata(metadata)
     }
 
     private data class ServiceOgMocks(
@@ -304,6 +383,7 @@ internal class BrevServiceImplTest {
         val sessionFactory: SessionFactory = mock(),
         val identClient: IdentClient = mock(),
         val utbetalingService: UtbetalingService = mock(),
+        val forstesideGeneratorService: ForstesideGeneratorService = mock(),
         val clock: Clock = fixedClock,
     ) {
         val brevService = BrevServiceImpl(
@@ -311,6 +391,7 @@ internal class BrevServiceImplTest {
             dokumentRepo = dokumentRepo,
             personService = personService,
             identClient = identClient,
+            forstesideGeneratorService = forstesideGeneratorService,
             clock = clock,
         )
 

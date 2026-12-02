@@ -50,8 +50,10 @@ class LukkSøknadServiceImpl(
         val sak = sakService.hentSakForSøknad(søknadId).getOrElse {
             throw IllegalArgumentException("Fant ikke sak for søknadId $søknadId")
         }
+        val lukketSøknadOgBehandling = sak.lukkSøknadOgSøknadsbehandling(command)
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(lukketSøknadOgBehandling.søknadsbehandling)
         return sessionFactory.withTransactionContext { tx ->
-            sak.lukkSøknadOgSøknadsbehandling(command).let { søknadswrapper ->
+            lukketSøknadOgBehandling.let { søknadswrapper ->
                 søknadswrapper.lagBrevRequest.onRight { lagBrevRequest ->
                     persisterBrevKlartForSending(
                         tx = tx,
@@ -70,7 +72,7 @@ class LukkSøknadServiceImpl(
                     avvistForTidligSøknad,
                 )
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 // Bruk søknadsbehandlingens oppgaveId. For en vanlig (ikke-omgjøring) søknadsbehandling er
                 // denne identisk med søknad.oppgaveId. For en omgjøring opprettes en ny oppgave på behandlingen
                 // mens søknad.oppgaveId fortsatt peker på den opprinnelige (allerede ferdigstilte) oppgaven.
@@ -87,7 +89,8 @@ class LukkSøknadServiceImpl(
                         log.error("Kunne ikke lukke oppgave knyttet til søknad/søknadsbehandling med søknadId ${søknadswrapper.søknad.id} og oppgaveId $oppgaveId saksnummer: ${sak.saksnummer}. Underliggende feil $feil. Se sikkerlogg for mer context.")
                         sikkerLogg.error("Kunne ikke lukke oppgave knyttet til søknad/søknadsbehandling med søknadId ${søknadswrapper.søknad.id} og oppgaveId $oppgaveId saksnummer: ${sak.saksnummer}. Underliggende feil: ${feil.toSikkerloggString()}.")
                     }
-                }.also { log.info("Ferdigstilte oppgave med id $oppgaveId for søknad id ${søknadswrapper.søknad.id} og saksnummer ${sak.saksnummer}") }
+                }
+                    .also { log.info("Ferdigstilte oppgave med id $oppgaveId for søknad id ${søknadswrapper.søknad.id} og saksnummer ${sak.saksnummer}") }
 
                 Triple(søknadswrapper.søknad, søknadswrapper.søknadsbehandling, søknadswrapper.sak.fnr)
             }
@@ -105,11 +108,7 @@ class LukkSøknadServiceImpl(
             throw IllegalArgumentException("Kunne ikke konvertere LagBrevRequest til dokument ved lukking av søknad $søknadId og søknadsbehandling. Underliggende grunn: $it")
         }.let {
             brevService.lagreDokument(
-                it.leggTilMetadata(
-                    metadata = Dokument.Metadata(sakId = sakId, søknadId = søknadId),
-                    // kan ikke sende brev til en annen adresse enn brukerens adresse per nå
-                    distribueringsadresse = null,
-                ),
+                it.leggTilMetadata(Dokument.Metadata(sakId = sakId, søknadId = søknadId)),
                 tx,
             )
         }

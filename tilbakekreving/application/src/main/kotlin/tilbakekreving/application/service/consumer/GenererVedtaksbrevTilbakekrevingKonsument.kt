@@ -125,11 +125,11 @@ class GenererVedtaksbrevTilbakekrevingKonsument(
                 {
                     log.error("Feil under generering av vedtaksbrev for tilbakekreving: Kunne ikke lage dokument for sak ${sak.id}, hendelse $hendelseId og behandling ${behandling.id}. Underliggende feil: $it")
                 },
-                {
+                { (hendelse, fil) ->
                     sessionFactory.withTransactionContext { context ->
                         dokumentHendelseRepo.lagreGenerertDokumentHendelse(
-                            hendelse = it.first,
-                            hendelseFil = it.second,
+                            hendelse = hendelse,
+                            hendelseFil = fil,
                             meta = DefaultHendelseMetadata.fraCorrelationId(correlationId),
                             sessionContext = context,
                         )
@@ -179,17 +179,18 @@ class GenererVedtaksbrevTilbakekrevingKonsument(
 
         val dokument = brevService.lagDokumentPdf(command = command)
             .getOrElse { return it.left() }
-            .leggTilMetadata(
-                // TODO: hvorfor knyttes det mot vedtak og tilbakekrevingsbehandlingen?
-                Dokument.Metadata(
+            .let {
+                val metadata = Dokument.Metadata(
                     sakId = sakInfo.sakId,
                     vedtakId = iverksattHendelse.vedtakId,
                     tilbakekrevingsbehandlingId = iverksattHendelse.id.value,
-                ),
-                // default er bruker om dødsbo ikke finnes
-                distribueringsadresse = dødsbo?.adresse,
-
-            )
+                )
+                if (dødsbo == null) {
+                    it.leggTilMetadata(metadata)
+                } else {
+                    it.endreMottaker(metadata, dødsbo.identifikator(), dødsbo.navn, dødsbo.adresse)
+                }
+            }
 
         val dokumentHendelse = GenerertDokumentHendelse(
             hendelseId = HendelseId.generer(),
@@ -201,6 +202,7 @@ class GenererVedtaksbrevTilbakekrevingKonsument(
             skalSendeBrev = true,
         )
 
+        // TODO det er denne "hendelsen" som skal erstattes med "vanlig" dokumentlagring
         val hendelseFil = HendelseFil(hendelseId = dokumentHendelse.hendelseId, fil = dokument.generertDokument)
 
         return (dokumentHendelse to hendelseFil).right()

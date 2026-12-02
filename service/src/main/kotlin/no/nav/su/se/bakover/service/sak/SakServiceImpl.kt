@@ -51,7 +51,6 @@ import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingId
 import no.nav.su.se.bakover.domain.vedtak.GjeldendeVedtaksdata
 import no.nav.su.se.bakover.domain.vedtak.VedtakRepo
-import no.nav.su.se.bakover.hendelse.domain.HendelseId
 import org.slf4j.LoggerFactory
 import person.domain.PersonService
 import java.time.Clock
@@ -106,10 +105,6 @@ class SakServiceImpl(
         return sakRepo.hentSakForUtbetalingId(utbetalingId)?.right() ?: FantIkkeSak.left()
     }
 
-    override fun hentSak(hendelseId: HendelseId): Either<FantIkkeSak, Sak> {
-        return sakRepo.hentSak(hendelseId)?.right() ?: FantIkkeSak.left()
-    }
-
     override fun hentGjeldendeVedtaksdata(
         sakId: UUID,
         periode: Periode,
@@ -153,6 +148,11 @@ class SakServiceImpl(
             ?: FantIkkeSak.left()
     }
 
+    override fun hentSakInfoMedSaksnummer(saksnummer: Saksnummer): Either<FantIkkeSak, SakInfo> {
+        return sakRepo.hentSakInfoMedSaksnummer(saksnummer)?.right()
+            ?: FantIkkeSak.left()
+    }
+
     override fun hentSakInfoPåFnr(fnr: Fnr): List<SakInfo> {
         return sakRepo.hentSakInfo(fnr)
     }
@@ -179,24 +179,44 @@ class SakServiceImpl(
         val sak = sakRepo.hentSak(request.sakId)
             ?: throw IllegalStateException("Fant ikke sak ved opprettFritekstDokument. sakid ${request.sakId}")
 
-        return brevService.lagDokumentPdf(
-            FritekstDokumentCommand(
-                fødselsnummer = sak.fnr,
-                saksnummer = sak.saksnummer,
-                sakstype = sak.type,
-                brevTittel = request.tittel,
-                fritekst = request.fritekst,
-                saksbehandler = request.saksbehandler,
-                distribusjonstype = request.distribusjonstype,
-            ),
-        ).mapLeft {
+        val command = FritekstDokumentCommand(
+            fødselsnummer = sak.fnr,
+            saksnummer = sak.saksnummer,
+            sakstype = sak.type,
+            brevTittel = request.tittel,
+            fritekst = request.fritekst,
+            saksbehandler = request.saksbehandler,
+            distribusjonstype = request.distribusjonstype,
+        )
+
+        val resultat = if (request.leggVedForsideSomVedlegg) {
+            brevService.lagDokumentMedForsideSomVedlegg(
+                command = command,
+            )
+        } else {
+            brevService.lagDokumentPdf(
+                command = command,
+            )
+        }
+        return resultat.mapLeft {
             KunneIkkeOppretteDokument.KunneIkkeLageDokument(it)
         }
     }
 
     override fun genererLagreOgSendFritekstbrevPåSak(request: OpprettDokumentRequest): Either<KunneIkkeOppretteDokument, Dokument.MedMetadata> {
         return genererFritekstbrevPåSak(request).map {
-            it.leggTilMetadata(Dokument.Metadata(sakId = request.sakId), request.distribueringsadresse)
+            val metadata = Dokument.Metadata(sakId = request.sakId)
+            val annenAdresse = request.distribueringsadresse
+            if (annenAdresse == null) {
+                it.leggTilMetadata(metadata)
+            } else {
+                it.endreMottaker(
+                    metadata = metadata,
+                    adresse = annenAdresse,
+                    identifikator = null,
+                    navn = null,
+                )
+            }
         }.onRight {
             dokumentRepo.lagre(it)
             fritekstService.slettFritekst(
@@ -212,6 +232,19 @@ class SakServiceImpl(
      */
     override fun lagreOgSendOpplastetPdfPåSak(request: JournalførOgSendOpplastetPdfSomBrevCommand): Dokument.MedMetadata {
         val pdfBytes = request.pdf.getContent()
+        val pdfMedForsideVedlegg = if (request.leggVedForsideSomVedlegg) {
+            val sak = sakRepo.hentSak(request.sakId)
+                ?: throw IllegalStateException("Fant ikke sak ${request.sakId}")
+            brevService.leggTilForsideSomVedlegg(
+                pdf = request.pdf,
+                brukerId = sak.fnr.toString(),
+                sakstype = sak.type,
+            ).getOrElse {
+                throw IllegalStateException("Kunne ikke legge til forside: $it")
+            }
+        } else {
+            request.pdf
+        }
         virusScanService.scan(
             VirusScanRequest(
                 tittel = request.journaltittel,
@@ -219,7 +252,9 @@ class SakServiceImpl(
             ),
         )
 
-        return request.opprettDokumentMedMetadata(clock).also {
+        return request.copy(
+            pdf = pdfMedForsideVedlegg,
+        ).opprettDokumentMedMetadata(clock).also {
             dokumentRepo.lagre(it)
         }
     }

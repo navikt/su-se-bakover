@@ -28,6 +28,15 @@ val fradragstypeAnnetIkkeTillatt: Resultat = HttpStatusCode.BadRequest.errorJson
     code = "fradragstype_annet_ikke_tillatt",
 )
 
+fun String.toFradragTilhører(): Either<Resultat, FradragTilhører> {
+    val tilhører = FradragTilhører.entries.firstOrNull { it.name == this }
+        ?: return HttpStatusCode.BadRequest.errorJson(
+            "Ugyldig verdi for hvem fradraget tilhører",
+            "ugyldig_fradrag_tilhører",
+        ).left()
+    return tilhører.right()
+}
+
 fun Fradragstype.Companion.UgyldigFradragstype.tilResultat(): Resultat {
     return when (this) {
         Fradragstype.Companion.UgyldigFradragstype.UspesifisertKategoriUtenBeskrivelse -> {
@@ -65,6 +74,10 @@ data class FradragRequestJson(
     val periode: PeriodeJson?,
     val type: String,
     val beskrivelse: String?,
+    /**
+     * Månedsbeløp i kroner, felles for flere fradragstyper. Backend tillater desimaler og 0.
+     * Avrunding etter https://lovdata.no/lov/2005-04-29-21/§11 gjelder utbetalt stønad, ikke dette feltet.
+     */
     val beløp: Double,
     val utenlandskInntekt: UtenlandskInntektJson?,
     val tilhører: String,
@@ -85,7 +98,7 @@ data class FradragRequestJson(
             månedsbeløp = beløp,
             periode = periode,
             utenlandskInntekt = utenlandskInntekt,
-            tilhører = FradragTilhører.valueOf(tilhører),
+            tilhører = tilhører.toFradragTilhører().getOrElse { return it.left() },
         ).right()
     }
 

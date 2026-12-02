@@ -11,9 +11,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
+import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
+import no.nav.su.se.bakover.common.infrastructure.web.ErrorJson
+import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.test.fnr
 import no.nav.su.se.bakover.test.jwt.DEFAULT_IDENT
 import no.nav.su.se.bakover.web.TestServicesBuilder
@@ -26,12 +29,77 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import person.domain.PersonService
 import vilkår.skatt.application.FrioppslagSkattRequest
 import vilkår.skatt.application.SkatteService
 import java.time.Year
 
 class SkattRouteTest {
+
+    @Test
+    fun `ugyldige fødselsnumre avvises før skatteoppslag selv om det andre er gyldig`() {
+        val skatteService = mock<SkatteService>()
+        val ugyldigFnr = "ugyldig"
+        val gyldigFnr = fnr.toString()
+        val body = FrioppslagRequestBody(
+            fnr = gyldigFnr,
+            epsFnr = null,
+            år = 2020,
+            begrunnelse = "",
+            sakstype = Sakstype.ALDER.value,
+            fagsystemId = "",
+        )
+        val ugyldigeBodyer = listOf(
+            body.copy(fnr = ugyldigFnr),
+            body.copy(fnr = null, epsFnr = ugyldigFnr),
+            body.copy(fnr = ugyldigFnr, epsFnr = gyldigFnr),
+            body.copy(epsFnr = ugyldigFnr),
+        )
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(services = TestServicesBuilder.services(skatteService = skatteService))
+            }
+            listOf("$SKATTE_PATH/forhandsvis", SKATTE_PATH, "$SKATTE_PATH/uten-verifisering").forEach { path ->
+                ugyldigeBodyer.forEach { ugyldigBody ->
+                    defaultRequest(HttpMethod.Post, path, listOf(Brukerrolle.Saksbehandler)) {
+                        setBody(serialize(ugyldigBody))
+                    }.apply {
+                        status shouldBe HttpStatusCode.BadRequest
+                        deserialize<ErrorJson>(bodyAsText()) shouldBe ErrorJson("Ugyldig fødselsnummer", "ugyldig_fødselsnummer")
+                    }
+                }
+            }
+        }
+        verifyNoInteractions(skatteService)
+    }
+
+    @Test
+    fun `ugyldig sakstype avvises før skatteoppslag`() {
+        val skatteService = mock<SkatteService>()
+        val body = FrioppslagRequestBody(
+            fnr = fnr.toString(),
+            epsFnr = null,
+            år = 2020,
+            begrunnelse = "",
+            sakstype = "ukjent",
+            fagsystemId = "",
+        )
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(services = TestServicesBuilder.services(skatteService = skatteService))
+            }
+            listOf("$SKATTE_PATH/forhandsvis", SKATTE_PATH, "$SKATTE_PATH/uten-verifisering").forEach { path ->
+                defaultRequest(HttpMethod.Post, path, listOf(Brukerrolle.Saksbehandler)) {
+                    setBody(serialize(body))
+                }.apply {
+                    status shouldBe HttpStatusCode.BadRequest
+                    deserialize<ErrorJson>(bodyAsText()) shouldBe ErrorJson("Ugyldig sakstype", "ugyldig_sakstype")
+                }
+            }
+        }
+        verifyNoInteractions(skatteService)
+    }
 
     @Test
     fun `veileder & drift har ikke tilgang til noe`() {
@@ -81,17 +149,16 @@ class SkattRouteTest {
                     listOf(it),
                 ) {
                     setBody(
-                        //language=json
-                        """
-                        {
-                          "fnr": "$fnr",
-                          "epsFnr": null,
-                          "år": 2020,
-                          "sakstype": "alder",
-                          "fagsystemId": "",
-                          "begrunnelse": "Jeg vil snoke inn på naboen sin skattemelding"
-                        }
-                        """.trimIndent(),
+                        serialize(
+                            FrioppslagRequestBody(
+                                fnr = fnr.toString(),
+                                epsFnr = null,
+                                år = 2020,
+                                sakstype = Sakstype.ALDER.value,
+                                fagsystemId = "",
+                                begrunnelse = "Jeg vil snoke inn på naboen sin skattemelding",
+                            ),
+                        ),
                     )
                 }.apply {
                     status shouldBe HttpStatusCode.OK
@@ -113,6 +180,59 @@ class SkattRouteTest {
                     fagsystemId = "",
                     verifiserAlder = true,
                 )
+            },
+        )
+    }
+
+    @Test
+    fun `godtar tom begrunnelse ved forhåndsvisning`() {
+        val pdfAsBytes = PdfA("<myPreciousByteArray.org".toByteArray())
+        val tomBegrunnelse = ""
+        val skatteService = mock<SkatteService> {
+            on { hentOgLagSkattePdf(any()) } doReturn pdfAsBytes.right()
+        }
+        val personService = mock<PersonService> {
+            on { sjekkTilgangTilPerson(any(), any()) } doReturn Unit.right()
+        }
+
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(
+                    services = TestServicesBuilder.services(
+                        skatteService = skatteService,
+                        person = personService,
+                    ),
+                )
+            }
+            defaultRequest(
+                HttpMethod.Post,
+                "/skatt/forhandsvis",
+                listOf(Brukerrolle.Saksbehandler),
+            ) {
+                setBody(
+                    serialize(
+                        FrioppslagRequestBody(
+                            fnr = fnr.toString(),
+                            epsFnr = null,
+                            år = 2020,
+                            sakstype = Sakstype.ALDER.value,
+                            fagsystemId = "",
+                            begrunnelse = tomBegrunnelse,
+                        ),
+                    ),
+                )
+            }.apply {
+                status shouldBe HttpStatusCode.OK
+                readRawBytes() shouldBe pdfAsBytes.getContent()
+                contentType() shouldBe ContentType.Application.Pdf
+            }
+        }
+
+        verify(
+            skatteService,
+        ).hentOgLagSkattePdf(
+            argThat {
+                it.begrunnelse shouldBe tomBegrunnelse
             },
         )
     }
@@ -143,17 +263,16 @@ class SkattRouteTest {
                     listOf(it),
                 ) {
                     setBody(
-                        //language=json
-                        """
-                        {
-                          "fnr": "$fnr", 
-                          "epsFnr": null,
-                          "år": 2020,
-                          "sakstype": "alder",
-                          "fagsystemId": "",
-                          "begrunnelse": "Jeg vil snoke inn på naboen sin skattemelding"
-                        }
-                        """.trimIndent(),
+                        serialize(
+                            FrioppslagRequestBody(
+                                fnr = fnr.toString(),
+                                epsFnr = null,
+                                år = 2020,
+                                sakstype = Sakstype.ALDER.value,
+                                fagsystemId = "",
+                                begrunnelse = "Jeg vil snoke inn på naboen sin skattemelding",
+                            ),
+                        ),
                     )
                 }.apply {
                     status shouldBe HttpStatusCode.OK
@@ -190,17 +309,16 @@ class SkattRouteTest {
                 }
                 defaultRequest(HttpMethod.Post, "/skatt", listOf(it)) {
                     setBody(
-                        //language=json
-                        """
-                        {
-                          "fnr": null, 
-                          "epsFnr": null,
-                          "år": 2020,
-                          "sakstype": "alder",
-                          "fagsystemId": "",
-                          "begrunnelse": "Jeg vil snoke inn på naboen sin skattemelding"
-                        }
-                        """.trimIndent(),
+                        serialize(
+                            FrioppslagRequestBody(
+                                fnr = null,
+                                epsFnr = null,
+                                år = 2020,
+                                sakstype = Sakstype.ALDER.value,
+                                fagsystemId = "",
+                                begrunnelse = "Jeg vil snoke inn på naboen sin skattemelding",
+                            ),
+                        ),
                     )
                 }.apply {
                     status shouldBe HttpStatusCode.BadRequest

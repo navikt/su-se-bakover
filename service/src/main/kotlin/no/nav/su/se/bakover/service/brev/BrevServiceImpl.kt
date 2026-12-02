@@ -9,11 +9,15 @@ import dokument.domain.DokumentPdf
 import dokument.domain.DokumentRepo
 import dokument.domain.GenererDokumentCommand
 import dokument.domain.KunneIkkeLageDokument
+import dokument.domain.PdfGenerator
 import dokument.domain.brev.BrevService
 import dokument.domain.brev.FantIkkeDokument
 import dokument.domain.brev.HentDokumenterForIdType
+import dokument.domain.forsteside.ForstesideGeneratorService
+import dokument.domain.generer.SammenslåPdf
+import no.nav.su.se.bakover.common.domain.PdfA
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.persistence.TransactionContext
-import no.nav.su.se.bakover.dokument.infrastructure.client.PdfGenerator
 import no.nav.su.se.bakover.domain.brev.dokumentMapper.tilDokument
 import no.nav.su.se.bakover.domain.brev.jsonRequest.tilPdfInnhold
 import person.domain.IdentClient
@@ -31,6 +35,7 @@ class BrevServiceImpl(
     private val personService: PersonService,
     private val identClient: IdentClient,
     private val clock: Clock,
+    private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : BrevService {
 
     // basert på kommandotypen så avjøres typen av Metadata
@@ -60,6 +65,30 @@ class BrevServiceImpl(
             }
     }
 
+    override fun lagDokumentMedForsideSomVedlegg(
+        command: GenererDokumentCommand,
+        id: UUID,
+    ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
+        return lagDokumentPdf(
+            command = command,
+            id = id,
+        ).flatMap { dokument ->
+            leggTilForsideSomVedlegg(
+                pdf = dokument.generertDokument,
+                brukerId = command.fødselsnummer.toString(),
+                sakstype = command.sakstype,
+            ).map { sammenslåttPdf ->
+                when (dokument) {
+                    is Dokument.UtenMetadata.Informasjon ->
+                        dokument.medGenerertDokument(sammenslåttPdf)
+
+                    is Dokument.UtenMetadata.Vedtak ->
+                        dokument.copy(generertDokument = sammenslåttPdf)
+                }
+            }
+        }
+    }
+
     override fun hentDokumentPdf(id: UUID): Either<FantIkkeDokument, DokumentPdf> {
         return dokumentRepo.hentDokumentPdf(id)?.right() ?: FantIkkeDokument.left()
     }
@@ -78,8 +107,43 @@ class BrevServiceImpl(
             is HentDokumenterForIdType.HentDokumenterForRevurdering -> dokumentRepo.hentForRevurdering(
                 hentDokumenterForIdType.id,
             )
+
             is HentDokumenterForIdType.HentDokumenterForVedtak -> dokumentRepo.hentForVedtak(hentDokumenterForIdType.id)
+            is HentDokumenterForIdType.HentDokumenterForHistoriskInfotrygdRevurdering -> dokumentRepo.hentForHistoriskRevurdering(
+                hentDokumenterForIdType.id,
+            )
+
             is HentDokumenterForIdType.HentDokumenterForKlage -> dokumentRepo.hentForKlage(hentDokumenterForIdType.id)
         }
+    }
+
+    override fun leggTilForsideSomVedlegg(
+        pdf: PdfA,
+        brukerId: String,
+        sakstype: Sakstype,
+    ): Either<KunneIkkeLageDokument, PdfA> {
+        val førsteside = when (sakstype) {
+            Sakstype.ALDER ->
+                forstesideGeneratorService.genererForsideForEttersendingAlder(
+                    brukerId = brukerId,
+                )
+
+            Sakstype.UFØRE ->
+                forstesideGeneratorService.genererForsideForEttersendingUføre(
+                    brukerId = brukerId,
+                )
+        }
+        return førsteside
+            .mapLeft {
+                KunneIkkeLageDokument.FeilVedGenereringAvForside
+            }
+            .flatMap { response ->
+                SammenslåPdf.leggTilVedlegg(
+                    dokument = pdf,
+                    vedlegg = response.foersteside,
+                ).mapLeft {
+                    KunneIkkeLageDokument.FeilVedSammenslåingAvPdfOgVedlegg
+                }
+            }
     }
 }

@@ -18,6 +18,7 @@ data class JournalførOgSendOpplastetPdfSomBrevCommand(
     val pdf: PdfA,
     val distribueringsadresse: Distribueringsadresse?,
     val distribusjonstype: Distribusjonstype,
+    val leggVedForsideSomVedlegg: Boolean = false,
 ) {
     fun opprettDokumentMedMetadata(clock: Clock): Dokument.MedMetadata {
         // TODO - enkel løsning, men det er ikke ønskelig at domenet skal forholde seg til json
@@ -83,9 +84,5 @@ private data class JournalførOgSendDokumentJson(
     val journaltittel: String,
     val distribueringsadresse: Distribueringsadresse?,
     val distribusjonstype: Distribusjonstype,
-) {
-    /**
-     * kommentar som skal bli inkludert i json for generertDokumentJson
-     */
-    val kommentar: String = "Pdf er lastet opp manuelt. Innholdet i brevet er ukjent"
-}
+    val kommentar: String = "Pdf er lastet opp manuelt. Innholdet i brevet er ukjent",
+)

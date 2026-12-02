@@ -25,6 +25,7 @@ fun mockedClients() = Clients(
     oppgaveV2Client = OppgaveV2ClientStub,
     kodeverk = mock(),
     simuleringClient = mock(),
+    historiskSimuleringClient = mock(),
     utbetalingPublisher = mock(),
     dokDistFordeling = mock(),
     avstemmingPublisher = mock(),
@@ -40,4 +41,7 @@ fun mockedClients() = Clients(
     suProxyClient = mock(),
     regoppslagKlient = mock(),
     clamavClient = mock(),
+    supstonadHistoriskClient = mock(),
+    forstesideGeneratorClient = mock(),
+    pdfByggerKlient = mock(),
 )

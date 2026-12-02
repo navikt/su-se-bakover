@@ -1,11 +1,14 @@
 package no.nav.su.se.bakover.web
 
+import dokument.domain.PensjonPdfByggerKlient
+import dokument.domain.forsteside.ForstesideGeneratorClient
 import no.nav.su.se.bakover.client.Clients
 import no.nav.su.se.bakover.client.ClientsBuilder
 import no.nav.su.se.bakover.client.JournalførClients
 import no.nav.su.se.bakover.client.aap.AapApiInternClient
 import no.nav.su.se.bakover.client.aap.AapApiInternClientStub
 import no.nav.su.se.bakover.client.antivirus.ClamAVClient
+import no.nav.su.se.bakover.client.historisk.SupstonadHistoriskClient
 import no.nav.su.se.bakover.client.journalfør.notat.JournalførVedtaksnotatFakeClient
 import no.nav.su.se.bakover.client.journalfør.skatt.påsak.JournalførSkattedokumentPåSakFakeClient
 import no.nav.su.se.bakover.client.journalfør.skatt.utenforsak.JournalførSkattedokumentUtenforSakFakeClient
@@ -22,6 +25,7 @@ import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
+import no.nav.su.se.bakover.client.stubs.oppdrag.HistoriskSimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.SimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.UtbetalingStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveClientStub
@@ -31,6 +35,7 @@ import no.nav.su.se.bakover.client.stubs.person.IdentClientStub
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.auth.AzureAd
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
+import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientStub
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.JournalpostIdGeneratorForFakes
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.brev.JournalførBrevFakeClient
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.kontrollnotat.JournalførKontrollnotatFakeClient
@@ -48,6 +53,7 @@ data class TestClientsBuilder(
     val azureAd: AzureAd = AzureClientStub,
     val personOppslag: PersonOppslag = PersonOppslagStub(),
     val pdfGenerator: PdfGeneratorStub = PdfGeneratorStub,
+    val pdfByggerKlient: PensjonPdfByggerKlient = PdfByggerKlientStub,
     val journalførClients: JournalførClients = JournalførClients(
         skattedokumentUtenforSak = JournalførSkattedokumentUtenforSakFakeClient(JournalpostIdGeneratorForFakes()),
         skattedokumentPåSak = JournalførSkattedokumentPåSakFakeClient(JournalpostIdGeneratorForFakes()),
@@ -79,6 +85,8 @@ data class TestClientsBuilder(
     val suProxyClient: SuProxyClientStub = SuProxyClientStub(),
     val regoppslagKlient: RegoppslagKlient = mock(),
     val clamavClient: ClamAVClient = mock(),
+    val supstonadHistoriskClient: SupstonadHistoriskClient = mock(),
+    val forstesideGeneratorClient: ForstesideGeneratorClient = mock(),
 ) : ClientsBuilder {
     private val testClients = Clients(
         azureAd = azureAd,
@@ -89,6 +97,7 @@ data class TestClientsBuilder(
         oppgaveV2Client = oppgaveV2Client,
         kodeverk = kodeverk,
         simuleringClient = simuleringClient,
+        historiskSimuleringClient = HistoriskSimuleringStub(clock),
         utbetalingPublisher = utbetalingPublisher,
         dokDistFordeling = dokDistFordeling,
         avstemmingPublisher = avstemmingPublisher,
@@ -104,6 +113,9 @@ data class TestClientsBuilder(
         suProxyClient = suProxyClient,
         regoppslagKlient = regoppslagKlient,
         clamavClient = clamavClient,
+        supstonadHistoriskClient = supstonadHistoriskClient,
+        forstesideGeneratorClient = forstesideGeneratorClient,
+        pdfByggerKlient = pdfByggerKlient,
     )
 
     override fun build(applicationConfig: ApplicationConfig): Clients = testClients

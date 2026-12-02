@@ -9,13 +9,13 @@ import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.søknad.LukkSøknadCommand
-import no.nav.su.se.bakover.web.routes.søknad.søknadinnholdJson.InputValidator
-import no.nav.su.se.bakover.web.routes.søknad.søknadinnholdJson.UgyldigInput
+import no.nav.su.se.bakover.web.inputvalidation.InputValidator
+import no.nav.su.se.bakover.web.inputvalidation.UgyldigInput
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 
-internal sealed interface LukketJson {
+sealed interface LukketJson {
     val type: LukketType
 
     enum class LukketType {
@@ -43,7 +43,7 @@ internal sealed interface LukketJson {
 
     data class AvvistJson(
         override val type: LukketType,
-        val brevConfig: BrevConfigJson? = null,
+        val brevConfig: BrevConfigJson,
     ) : LukketJson {
         init {
             require(type == LukketType.AVSLAG)
@@ -57,7 +57,6 @@ internal sealed interface LukketJson {
 
     enum class BrevType {
         VEDTAK,
-        FRITEKST,
     }
 }
 
@@ -90,28 +89,21 @@ internal data object LukkSøknadInputHandler {
                 lukketTidspunkt = Tidspunkt.now(clock),
             ).right()
 
-            is LukketJson.AvvistJson -> when (bodyAsJson.brevConfig) {
-                null -> LukkSøknadCommand.UtenBrev.AvvistSøknad(
-                    søknadId = søknadId,
-                    saksbehandler = saksbehandler,
-                    lukketTidspunkt = Tidspunkt.now(clock),
-                ).right()
-
-                else -> {
-                    if (bodyAsJson.brevConfig.fritekst == null) {
-                        FeilVedLukkSøknad.FritekstErnull.left()
+            // Avvisning krever vedtaksbrev; en body uten brevConfig avvises allerede ved deserialisering.
+            is LukketJson.AvvistJson -> {
+                if (bodyAsJson.brevConfig.fritekst == null) {
+                    FeilVedLukkSøknad.FritekstErnull.left()
+                } else {
+                    val ugyldigeFelt = InputValidator.validerFritekst(bodyAsJson.brevConfig.fritekst)
+                    if (ugyldigeFelt != null) {
+                        FeilVedLukkSøknad.UgyldugInput(ugyldigeFelt).left()
                     } else {
-                        val ugyldigeFelt = InputValidator.validerTekst("fritekst", bodyAsJson.brevConfig.fritekst, 1000)
-                        if (ugyldigeFelt != null) {
-                            FeilVedLukkSøknad.UgyldugInput(ugyldigeFelt).left()
-                        } else {
-                            LukkSøknadCommand.MedBrev.AvvistSøknad(
-                                søknadId = søknadId,
-                                saksbehandler = saksbehandler,
-                                lukketTidspunkt = Tidspunkt.now(clock),
-                                brevvalg = toBrevvalg(bodyAsJson.brevConfig),
-                            ).right()
-                        }
+                        LukkSøknadCommand.MedBrev.AvvistSøknad(
+                            søknadId = søknadId,
+                            saksbehandler = saksbehandler,
+                            lukketTidspunkt = Tidspunkt.now(clock),
+                            brevvalg = toBrevvalg(bodyAsJson.brevConfig),
+                        ).right()
                     }
                 }
             }
@@ -122,9 +114,6 @@ internal data object LukkSøknadInputHandler {
         return when (brevConfig.brevtype) {
             // Vi sjekker for null hvis brevet er av typen fritekst på steget over
             LukketJson.BrevType.VEDTAK -> Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.MedFritekst(fritekst = brevConfig.fritekst!!)
-            LukketJson.BrevType.FRITEKST -> Brevvalg.SaksbehandlersValg.SkalSendeBrev.InformasjonsbrevMedFritekst(
-                brevConfig.fritekst!!,
-            )
         }
     }
 }

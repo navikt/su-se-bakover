@@ -5,14 +5,16 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.Dokument
-import no.nav.su.se.bakover.client.pdf.SkattegrunnlagsPdfInnhold
+import dokument.domain.PdfGenerator
+import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdf
+import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdfInnholdFraFrioppslag
 import no.nav.su.se.bakover.client.pdf.ÅrsgrunnlagForPdf
 import no.nav.su.se.bakover.client.pdf.ÅrsgrunnlagMedFnr
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.dokument.infrastructure.client.PdfGenerator
 import no.nav.su.se.bakover.domain.vedtak.VedtakIverksattSøknadsbehandling
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -92,7 +94,7 @@ class SkattDokumentServiceImpl(
                         dokument = Dokument.UtenMetadata.Informasjon.Annet(
                             id = UUID.randomUUID(),
                             opprettet = Tidspunkt.now(clock),
-                            tittel = it.pdfTemplate.tittel(),
+                            tittel = it.dokumentMal.tittel,
                             generertDokument = pdf,
                             generertDokumentJson = it.toJson(),
                         ),
@@ -115,7 +117,7 @@ class SkattDokumentServiceImpl(
         skattegrunnlagSøker: Skattegrunnlag?,
         skattegrunnlagEps: Skattegrunnlag?,
     ): Either<KunneIkkeHenteOgLagePdfAvSkattegrunnlag, SkattegrunnlagsPdfInnhold> {
-        return SkattegrunnlagsPdfInnhold.lagSkattegrunnlagsPdfInnholdFraFrioppslag(
+        return lagSkattegrunnlagsPdfInnholdFraFrioppslag(
             fagsystemId = fagsystemId,
             sakstype = sakstype,
             begrunnelse = begrunnelse,
@@ -138,7 +140,7 @@ class SkattDokumentServiceImpl(
             EksterneGrunnlagSkatt.IkkeHentet -> return KunneIkkeGenerereSkattedokument.SkattegrunnlagErIkkeHentetForÅGenereDokument.left()
         }
 
-        return SkattegrunnlagsPdfInnhold.lagSkattegrunnlagsPdf(
+        return lagSkattegrunnlagsPdf(
             saksnummer = vedtak.saksnummer,
             sakstype = vedtak.sakstype,
             søknadsbehandlingId = vedtak.behandling.id,

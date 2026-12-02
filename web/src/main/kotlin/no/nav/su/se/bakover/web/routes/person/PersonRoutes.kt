@@ -1,19 +1,25 @@
 package no.nav.su.se.bakover.web.routes.person
 
 import arrow.core.Either
+import arrow.core.getOrElse
+import arrow.core.left
+import arrow.core.right
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import no.nav.su.se.bakover.common.audit.AuditLogEvent
+import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
+import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
+import no.nav.su.se.bakover.common.infrastructure.web.log
 import no.nav.su.se.bakover.common.infrastructure.web.svar
-import no.nav.su.se.bakover.common.infrastructure.web.withBody
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
+import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.person.PersonResponseJson.Companion.toJson
 import person.domain.BorPåAdresse
 import person.domain.KunneIkkeHenteBorPåAdresse
@@ -29,68 +35,65 @@ import java.time.LocalDate
 
 internal const val PERSON_PATH = "/person"
 
+internal data class PersonSøkBody(
+    val fnr: String,
+    val sakstype: String,
+) {
+    fun valider(): Either<Resultat, ValidertPersonsøk> {
+        val validertFnr = Fnr.tryCreate(fnr) ?: return HttpStatusCode.BadRequest.errorJson(
+            "Inneholder ikke et gyldig fødselsnummer",
+            "ikke_gyldig_fødselsnummer",
+        ).left()
+        val validertSakstype = Sakstype.tryFrom(sakstype) ?: return Feilresponser.ugyldigSakstype.left()
+        return ValidertPersonsøk(validertFnr, validertSakstype).right()
+    }
+}
+
+internal data class ValidertPersonsøk(
+    val fnr: Fnr,
+    val sakstype: Sakstype,
+)
+
 internal fun Route.personRoutes(
     personService: PersonService,
     clock: Clock,
 ) {
-    data class Body(
-        val fnr: String,
-        val sakstype: String,
-    )
     post("$PERSON_PATH/søk") {
-        call.withBody<Body> { body ->
-            Either.catch { Fnr(body.fnr) }.fold(
-                ifLeft = {
-                    call.svar(
-                        HttpStatusCode.BadRequest.errorJson(
-                            "Inneholder ikke et gyldig fødselsnummer",
-                            "ikke_gyldig_fødselsnummer",
-                        ),
-                    )
-                },
-                ifRight = { fnr ->
-                    call.svar(
-                        personService.hentPersonMedSkjermingOgKontaktinfo(fnr, Sakstype.from(body.sakstype)).fold(
-                            {
-                                call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
-                                it.tilResultat()
-                            },
-                            {
-                                call.audit(fnr, AuditLogEvent.Action.ACCESS, null)
-                                Resultat.json(HttpStatusCode.OK, serialize(it.toJson(clock)))
-                            },
-                        ),
-                    )
-                },
-            )
+        authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant, Brukerrolle.Veileder) {
+            call.withValidertBody<PersonSøkBody>(log) { body ->
+                val (fnr, sakstype) = body.valider().getOrElse { return@withValidertBody call.svar(it) }
+                call.svar(
+                    personService.hentPersonMedSkjermingOgKontaktinfo(fnr, sakstype).fold(
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
+                            it.tilResultat()
+                        },
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.ACCESS, null)
+                            Resultat.json(HttpStatusCode.OK, serialize(it.toJson(clock)))
+                        },
+                    ),
+                )
+            }
         }
     }
     post("$PERSON_PATH/bor-paa-adresse") {
-        call.withBody<Body> { body ->
-            Either.catch { Fnr(body.fnr) }.fold(
-                ifLeft = {
-                    call.svar(
-                        HttpStatusCode.BadRequest.errorJson(
-                            "Inneholder ikke et gyldig fødselsnummer",
-                            "ikke_gyldig_fødselsnummer",
-                        ),
-                    )
-                },
-                ifRight = { fnr ->
-                    call.svar(
-                        personService.borPåAdresse(fnr, Sakstype.from(body.sakstype)).fold(
-                            {
-                                call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
-                                it.tilResultat()
-                            },
-                            {
-                                call.audit(fnr, AuditLogEvent.Action.ACCESS, null)
-                                Resultat.json(HttpStatusCode.OK, serialize(it.toJson()))
-                            },
-                        ),
-                    )
-                },
-            )
+        authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
+            call.withValidertBody<PersonSøkBody>(log) { body ->
+                val (fnr, sakstype) = body.valider().getOrElse { return@withValidertBody call.svar(it) }
+                call.svar(
+                    personService.borPåAdresse(fnr, sakstype).fold(
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
+                            it.tilResultat()
+                        },
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.ACCESS, null)
+                            Resultat.json(HttpStatusCode.OK, serialize(it.toJson()))
+                        },
+                    ),
+                )
+            }
         }
     }
 }

@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":dokument:domain"))
     implementation(project(":dokument:infrastructure"))
     implementation(project(":domain"))
+    implementation(project(":søknad:domain"))
     implementation(project(":hendelse:domain"))
     implementation(project(":nøkkeltall:domain"))
     implementation(project(":oppgave:domain"))
@@ -53,4 +54,8 @@ dependencies {
 
     testImplementation(project(":test-common"))
     testImplementation(project(":vilkår:utenlandsopphold:domain"))
+    testImplementation("org.jsoup:jsoup:1.23.2")
+    testImplementation("org.testcontainers:testcontainers:2.0.5")
+    testImplementation(rootProject.libs.brevbaker.markup.model)
+    testImplementation(rootProject.libs.brevbaker.markup.dsl)
 }

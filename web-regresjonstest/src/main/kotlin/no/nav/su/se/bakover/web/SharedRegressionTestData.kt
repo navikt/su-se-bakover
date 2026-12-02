@@ -22,6 +22,7 @@ import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
+import no.nav.su.se.bakover.client.stubs.oppdrag.HistoriskSimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.SimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.UtbetalingStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveClientStub
@@ -32,6 +33,8 @@ import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.database.DatabaseBuilder
+import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientStub
+import no.nav.su.se.bakover.dokument.infrastructure.client.forsteside.ForstesideGeneratorFakeClient
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.JournalpostIdGeneratorForFakes
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.brev.JournalførBrevFakeClient
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.kontrollnotat.JournalførKontrollnotatFakeClient
@@ -42,6 +45,7 @@ import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.persistence.dbMetricsStub
 import no.nav.su.se.bakover.test.persistence.migratedDb
+import no.nav.su.se.bakover.test.persistence.withTestConnectionPool
 import no.nav.su.se.bakover.test.satsFactoryTest
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import no.nav.su.se.bakover.web.komponenttest.AppComponents
@@ -148,22 +152,24 @@ data object SharedRegressionTestData {
         aapApiClientStub: AapApiInternClient = AapApiInternClientStub(),
         test: ApplicationTestBuilder.(appComponents: AppComponents) -> Unit,
     ) {
-        val appComponents = AppComponents.from(
-            dataSource,
-            clock,
-            utbetalingerKjørtTilOgMed,
-            satsFactory,
-            applicationConfig,
-            personOppslagStub,
-            pesysClientStub,
-            aapApiClientStub,
-        )
-        runTestWithRealTime(timeout = regresjonstestTimeout) {
-            runTestApplication {
-                application {
-                    testSusebakover(appComponents = appComponents)
+        withTestConnectionPool(dataSource) { scopedDataSource ->
+            val appComponents = AppComponents.from(
+                scopedDataSource,
+                clock,
+                utbetalingerKjørtTilOgMed,
+                satsFactory,
+                applicationConfig,
+                personOppslagStub,
+                pesysClientStub,
+                aapApiClientStub,
+            )
+            runTestWithRealTime(timeout = regresjonstestTimeout) {
+                runTestApplication {
+                    application {
+                        testSusebakover(appComponents = appComponents)
+                    }
+                    test(appComponents)
                 }
-                test(appComponents)
             }
         }
     }
@@ -178,22 +184,24 @@ data object SharedRegressionTestData {
         aapApiClientStub: AapApiInternClient = AapApiInternClientStub(),
         test: ApplicationTestBuilder.(appComponents: AppComponents) -> Unit,
     ) {
-        val appComponents = AppComponents.from(
-            dataSource,
-            clock,
-            utbetalingerKjørtTilOgMed,
-            satsFactory,
-            applicationConfig,
-            personOppslagStub,
-            pesysClientStub,
-            aapApiClientStub,
-        )
-        runTestWithRealTime(timeout = regresjonstestTimeout) {
-            runTestApplication {
-                application {
-                    testSusebakover(appComponents = appComponents)
+        withTestConnectionPool(dataSource) { scopedDataSource ->
+            val appComponents = AppComponents.from(
+                scopedDataSource,
+                clock,
+                utbetalingerKjørtTilOgMed,
+                satsFactory,
+                applicationConfig,
+                personOppslagStub,
+                pesysClientStub,
+                aapApiClientStub,
+            )
+            runTestWithRealTime(timeout = regresjonstestTimeout) {
+                runTestApplication {
+                    application {
+                        testSusebakover(appComponents = appComponents)
+                    }
+                    test(appComponents)
                 }
-                test(appComponents)
             }
         }
     }
@@ -228,7 +236,11 @@ data object SharedRegressionTestData {
                 sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
             )
         },
-        accessCheckProxy: AccessCheckProxy = AccessCheckProxy(databaseRepos.person, services),
+        accessCheckProxy: AccessCheckProxy = AccessCheckProxy(
+            personRepo = databaseRepos.person,
+            services = services,
+            tilbakekrevingsbehandlingRepo = databaseRepos.tilbakekrevingsbehandlingRepo,
+        ),
     ) {
         return susebakover(
             clock = clock,
@@ -255,6 +267,7 @@ data class TestClientsBuilder(
         azureAd = AzureClientStub,
         personOppslag = personOppslag,
         pdfGenerator = PdfGeneratorStub,
+        pdfByggerKlient = PdfByggerKlientStub,
         journalførClients = JournalførClients(
             skattedokumentUtenforSak = JournalførSkattedokumentUtenforSakFakeClient(journalpostIdGenerator),
             skattedokumentPåSak = JournalførSkattedokumentPåSakFakeClient(journalpostIdGenerator),
@@ -271,6 +284,7 @@ data class TestClientsBuilder(
             utbetalingerKjørtTilOgMed = utbetalingerKjørtTilOgMed,
             utbetalingRepo = databaseRepos.utbetaling,
         ),
+        historiskSimuleringClient = HistoriskSimuleringStub(clock),
         utbetalingPublisher = UtbetalingStub,
         dokDistFordeling = DokDistFordelingStub,
         avstemmingPublisher = AvstemmingStub,
@@ -286,6 +300,8 @@ data class TestClientsBuilder(
         suProxyClient = mock(),
         regoppslagKlient = mock(),
         clamavClient = mock(),
+        supstonadHistoriskClient = mock(),
+        forstesideGeneratorClient = ForstesideGeneratorFakeClient(),
     )
 
     override fun build(applicationConfig: ApplicationConfig): Clients = testClients

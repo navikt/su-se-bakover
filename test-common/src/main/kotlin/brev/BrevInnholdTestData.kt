@@ -1,26 +1,23 @@
 package no.nav.su.se.bakover.test.brev
 
-import dokument.domain.pdf.PdfInnhold
-import dokument.domain.pdf.PersonaliaPdfInnhold
+import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.BrevPeriode
+import dokument.domain.generer.bygger.FradragForBrev
+import dokument.domain.generer.bygger.SatsoversiktBrev
+import dokument.domain.generer.bygger.harFradrag
+import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
+import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
+import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.beregning.Beregningsperiode
-import no.nav.su.se.bakover.domain.brev.beregning.BrevPeriode
-import no.nav.su.se.bakover.domain.brev.beregning.FradragForBrev
-import no.nav.su.se.bakover.domain.brev.jsonRequest.AvslagSøknadsbehandlingPdfInnhold
-import no.nav.su.se.bakover.domain.brev.jsonRequest.InnvilgetSøknadsbehandlingPdfInnhold
-import no.nav.su.se.bakover.domain.brev.søknad.lukk.trukket.TrukketSøknadPdfInnhold
+import no.nav.su.se.bakover.domain.brev.jsonRequest.toBrev
 import vilkår.common.domain.Avslagsgrunn
+import vilkår.common.domain.getDistinkteParagrafer
 
-fun pdfInnholdInnvilgetVedtak(): PdfInnhold = InnvilgetSøknadsbehandlingPdfInnhold(
-    personalia = pdfInnholdPersonalia(),
-    fradato = "01.01.2020",
-    tildato = "01.01.2020",
-    søkedato = "01.12.2019",
-    forventetInntektStørreEnn0 = true,
-    harEktefelle = true,
-    beregningsperioder = listOf(
-        Beregningsperiode(
+fun pdfInnholdInnvilgetVedtak(
+    beregningsperioder: List<BeregningsperiodeBrev> = listOf(
+        BeregningsperiodeBrev(
             periode = BrevPeriode("1 januar", "31 desember"),
             ytelsePerMåned = 0,
             satsbeløpPerMåned = 0,
@@ -29,12 +26,20 @@ fun pdfInnholdInnvilgetVedtak(): PdfInnhold = InnvilgetSøknadsbehandlingPdfInnh
             sats = "høy",
         ),
     ),
+): PdfInnhold = InnvilgetSøknadsbehandlingPdfInnhold(
+    personalia = pdfInnholdPersonalia(),
+    fradato = "01.01.2020",
+    tildato = "01.01.2020",
+    søkedato = "01.12.2019",
+    forventetInntektStørreEnn0 = true,
+    harEktefelle = true,
+    beregningsperioder = beregningsperioder,
     saksbehandlerNavn = "Nei Josbø",
     attestantNavn = "Morge R. R. Gartin",
     fritekst = "Dette er fritekst",
-    satsoversikt = Satsoversikt(
+    satsoversikt = SatsoversiktBrev(
         perioder = listOf(
-            Satsoversikt.Satsperiode(
+            SatsoversiktBrev.Satsperiode(
                 fraOgMed = "01.01.2020",
                 tilOgMed = "31.01.2020",
                 sats = "høy",
@@ -44,11 +49,16 @@ fun pdfInnholdInnvilgetVedtak(): PdfInnhold = InnvilgetSøknadsbehandlingPdfInnh
         ),
     ),
     sakstype = Sakstype.UFØRE,
+    harFradrag = beregningsperioder.harFradrag(),
 )
 
-fun pdfInnholdAvslag() = AvslagSøknadsbehandlingPdfInnhold(
+fun pdfInnholdAvslag(
+    avslagsgrunner: List<Avslagsgrunn> = listOf(Avslagsgrunn.FLYKTNING),
+) = AvslagSøknadsbehandlingPdfInnhold(
     personalia = pdfInnholdPersonalia(),
-    avslagsgrunner = listOf(Avslagsgrunn.FLYKTNING),
+    avslagsgrunner = avslagsgrunner.map { it.toBrev() },
+    avslagsparagrafer = avslagsgrunner.getDistinkteParagrafer(),
+    harFlereAvslagsgrunner = avslagsgrunner.size > 1,
     harEktefelle = false,
     halvGrunnbeløp = 10,
     beregningsperioder = emptyList(),
@@ -57,9 +67,9 @@ fun pdfInnholdAvslag() = AvslagSøknadsbehandlingPdfInnhold(
     fritekst = "Fritekst til brevet",
     forventetInntektStørreEnn0 = false,
     formueVerdier = null,
-    satsoversikt = Satsoversikt(
+    satsoversikt = SatsoversiktBrev(
         perioder = listOf(
-            Satsoversikt.Satsperiode(
+            SatsoversiktBrev.Satsperiode(
                 fraOgMed = "01.01.2020",
                 tilOgMed = "31.01.2020",
                 sats = "høy",

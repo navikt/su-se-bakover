@@ -44,6 +44,8 @@ spec:
             value: "write,ddl,role"
           - name: "pgaudit.log_parameter"
             value: "on"
+          - name: "pgaudit.log_relation"
+            value: "on"
   observability:
     autoInstrumentation:
       enabled: true
@@ -65,6 +67,7 @@ spec:
           - id: "654d28c0-b02b-4c50-86a0-896cf64e79f0" # 0000-GA-SU-UFOR-SAKSBEHANDLER
           - id: "4b1ccffd-b1e1-41a7-9f3a-d4acb6d53b05" # 0000-GA-SU-UFOR-VEILEDER
           - id: "6c5cb261-d91e-40a8-a925-458bfdd9d033" # 0000-GA-SU-UFOR-DRIFT
+          - id: "3ce0163f-aca2-4d1f-9f26-bb4f9bbf99f6" # 4800-GA-SU_STATISTIKK
   accessPolicy:
     inbound:
       rules:
@@ -86,6 +89,9 @@ spec:
           namespace: pensjondeployer
           cluster: prod-fss
         - application: supstonad-proxy
+          namespace: supstonad
+          cluster: prod-fss
+        - application: supstonad-historisk
           namespace: supstonad
           cluster: prod-fss
         - application: api-intern
@@ -111,9 +117,13 @@ spec:
         - application: kodeverk-api
           namespace: team-rocket
           cluster: prod-gcp
+        - application: pensjon-pdf-bygger
+          namespace: pensjonsbrev
+          cluster: prod-gcp
       external:
         - host: pensjon-pen.prod-fss-pub.nais.io
         - host: supstonad-proxy.prod-fss-pub.nais.io
+        - host: supstonad-historisk.prod-fss-pub.nais.io
         - host: pdl-api.prod-fss-pub.nais.io
         - host: saf.prod-fss-pub.nais.io
         - host: inst2.prod-fss-pub.nais.io
@@ -127,7 +137,6 @@ spec:
         - host: mpls02.adeo.no
           ports:
             - port: 1414
-  image: {{ image }}
   liveness:
     path: /isalive
     initialDelay: 25
@@ -175,6 +184,10 @@ spec:
       value: "https://supstonad-proxy.prod-fss-pub.nais.io"
     - name: SUPSTONAD_PROXY_CLIENT_ID
       value: "api://prod-fss.supstonad.supstonad-proxy"
+    - name: SUPSTONAD_HISTORISK_URL
+      value: "https://supstonad-historisk.prod-fss-pub.nais.io"
+    - name: SUPSTONAD_HISTORISK_CLIENT_ID
+      value: "api://prod-fss.supstonad.supstonad-historisk"
     - name: AZURE_GROUP_ATTESTANT
       value: "b64af061-f7c4-4d05-907f-b457e23da339"
     - name: AZURE_GROUP_VEILEDER
@@ -183,6 +196,8 @@ spec:
       value: "654d28c0-b02b-4c50-86a0-896cf64e79f0"
     - name: AZURE_GROUP_DRIFT
       value: "6c5cb261-d91e-40a8-a925-458bfdd9d033"
+    - name: AZURE_GROUP_STATISTIKK
+      value: "3ce0163f-aca2-4d1f-9f26-bb4f9bbf99f6"
     - name: DATABASE_NAME
       value: "supstonad-db-15-prod"
     - name: PDFGEN_URL
@@ -242,7 +257,7 @@ spec:
     - name: INSTITUSJONSOPPHOLD_TOPIC
       value: "team-rocket.institusjon-opphold-hendelser"
     - name: KODEVERK_URL
-      value: "https://kodeverk-api.nav.no"
+      value: "http://kodeverk-api.team-rocket"
     - name: KODEVERK_CLIENT_ID
       value: "api://prod-gcp.team-rocket.kodeverk-api"
     - name: REGOPPSLAG_URL
@@ -255,3 +270,7 @@ spec:
       value: "https://foerstesidegenerator.prod-fss-pub.nais.io"
     - name: FORSTESIDE_CLIENT_ID
       value: "api://prod-fss.teamdokumenthandtering.foerstesidegenerator"
+    - name: PDFBYGGER_URL
+      value: "http://pensjon-pdf-bygger.pensjonsbrev"
+    - name: PDFBYGGER_CLIENT_ID
+      value: "api://prod-gcp.pensjonsbrev.pensjon-pdf-bygger"

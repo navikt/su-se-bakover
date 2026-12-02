@@ -107,7 +107,7 @@ data object Feilresponser {
         "kunne_ikke_opprette_oppgave",
     )
 
-    val behandlingErAlleredePåbegynt = InternalServerError.errorJson(
+    val behandlingErAlleredePåbegynt = BadRequest.errorJson(
         "Behandling er allerede påbegynt",
         "behandling_er_allerede_påbegynt",
     )
@@ -182,11 +182,14 @@ data object Feilresponser {
         "ugyldig_input",
     )
 
-    val ukjentMultipartFormDataField = BadRequest.errorJson("Multipart inneholder ukjent formdata", "ukjent_formdata")
-
     val ukjentMultipartType = BadRequest.errorJson(
         "Multipart inneholder ukjent type. aksepterer kun filer og formdata",
         "ukjent_multipart_type",
+    )
+
+    val ugyldigSakstype = BadRequest.errorJson(
+        "Ugyldig sakstype",
+        "ugyldig_sakstype",
     )
 
     val ugyldigFødselsnummer = BadRequest.errorJson(
@@ -309,17 +312,6 @@ data object Feilresponser {
         )
     }
 
-    fun ugyldigTilstandInternalServerError(fra: KClass<*>, til: KClass<*>): Resultat {
-        return ugyldigTilstandInternalServerError(fra.simpleName.toString(), til.simpleName.toString())
-    }
-
-    fun ugyldigTilstandInternalServerError(fra: String, til: String): Resultat {
-        return InternalServerError.errorJson(
-            "Kan ikke gå fra tilstanden $fra til tilstanden $til",
-            "ugyldig_tilstand",
-        )
-    }
-
     data object Uføre {
         val uføregradMåVæreMellomEnOgHundre = BadRequest.errorJson(
             message = "Uføregrad må være mellom en og hundre",
@@ -359,10 +351,6 @@ data object Feilresponser {
         message = "Saken avventer kravgrunnlag for tilbakekreving. Nye utbetalinger kan ikke håndteres før kravgrunnlaget er ferdigbehandlet.",
         code = "åpent_kravgrunnlag_må_håndteres_før_ny_behandling",
     )
-    val sakHarAlleredeSisteFødselsnummer = BadRequest.errorJson(
-        message = "Saken har allerede siste fødselsnummer",
-        code = "sak_har_allerede_siste_fødselsnummer",
-    )
 
     val detHarKommetNyeOverlappendeVedtak = BadRequest.errorJson(
         message = "Det har kommet nye vedtak i denne revurderingsperioden etter at denne revurderingen ble opprettet eller oppdatert.",
@@ -383,10 +371,14 @@ data object Feilresponser {
             "Kunne ikke lage brevutkast",
             "kunne_ikke_lage_brevutkast",
         )
+        val fantIkkeAdresseTilBruker = BadRequest.errorJson(
+            "Fant ikke adresse til bruker",
+            "fant_ikke_adresse_til_bruker",
+        )
     }
 
     data object Omgjøring {
-        val måHaomgjøringsgrunn = InternalServerError.errorJson(
+        val måHaomgjøringsgrunn = BadRequest.errorJson(
             "Kunne ikke opprette revurdering, mangler omgjøringsgrunn",
             "kunne_ikke_opprette_revurdering_mangler_omgjøringsgrunn",
         )

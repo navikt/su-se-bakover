@@ -8,6 +8,8 @@ import dokument.domain.Brevtype
 import dokument.domain.DokumentRepo
 import dokument.domain.hendelser.DokumentHendelseRepo
 import no.nav.su.se.bakover.common.persistence.TransactionContext
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.mottaker.FeilkoderMottaker
 import no.nav.su.se.bakover.domain.mottaker.LagreMottaker
 import no.nav.su.se.bakover.domain.mottaker.MottakerDomain
@@ -32,6 +34,7 @@ class MottakerServiceImpl(
     private val dokumentRepo: DokumentRepo,
     private val vedtakRepo: VedtakRepo,
     private val dokumentHendelseRepo: DokumentHendelseRepo,
+    private val historiskInfotrygdRevurderingRepo: HistoriskInfotrygdRevurderingRepo? = null,
     private val erProd: Boolean = false,
 ) : MottakerService {
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -46,8 +49,12 @@ class MottakerServiceImpl(
     ): Boolean {
         return when (referanseType) {
             ReferanseTypeMottaker.SØKNAD -> brevtype == Brevtype.VEDTAK
-            ReferanseTypeMottaker.REVURDERING -> brevtype == Brevtype.VEDTAK || brevtype == Brevtype.FORHANDSVARSEL
+            ReferanseTypeMottaker.REVURDERING,
+            ReferanseTypeMottaker.HISTORISK_INFOTRYGD_REVURDERING,
+            -> brevtype == Brevtype.VEDTAK || brevtype == Brevtype.FORHANDSVARSEL
+            ReferanseTypeMottaker.REGULERING -> brevtype == Brevtype.VEDTAK
             ReferanseTypeMottaker.KLAGE -> brevtype == Brevtype.VEDTAK || brevtype == Brevtype.OVERSENDELSE_KA
+            ReferanseTypeMottaker.DØDSBO_KLAGE -> brevtype == Brevtype.OVERSENDELSE_KA || brevtype == Brevtype.VEDTAK
             ReferanseTypeMottaker.DØDSBO_TILBAKEKREVING -> brevtype == Brevtype.VEDTAK || brevtype == Brevtype.FORHANDSVARSEL
         }
     }
@@ -93,37 +100,59 @@ class MottakerServiceImpl(
             ReferanseTypeMottaker.SØKNAD ->
                 !vedtakRepo.finnesVedtakForSøknadsbehandlingId(SøknadsbehandlingId(mottaker.referanseId))
 
-            ReferanseTypeMottaker.REVURDERING ->
-                when (mottaker.brevtype) {
-                    Brevtype.VEDTAK ->
-                        !vedtakRepo.finnesVedtakForRevurderingId(RevurderingId(mottaker.referanseId))
+            ReferanseTypeMottaker.REVURDERING -> kanEndreForRevurdering(mottaker)
 
-                    Brevtype.FORHANDSVARSEL ->
-                        dokumentRepo.hentForRevurdering(mottaker.referanseId).none {
-                            it.brevtype == Brevtype.FORHANDSVARSEL
-                        }
+            ReferanseTypeMottaker.HISTORISK_INFOTRYGD_REVURDERING -> kanEndreForHistoriskRevurdering(mottaker)
 
-                    else -> false
-                }
+            ReferanseTypeMottaker.REGULERING -> false
 
-            ReferanseTypeMottaker.KLAGE ->
+            ReferanseTypeMottaker.KLAGE,
+            ReferanseTypeMottaker.DØDSBO_KLAGE,
+            ->
                 dokumentRepo.hentForKlage(mottaker.referanseId).isEmpty()
 
             ReferanseTypeMottaker.DØDSBO_TILBAKEKREVING ->
-                // TODO Fjern når testet tilstrekkelig
-                when (erProd) {
-                    true -> false
-                    false -> when (mottaker.brevtype) {
-                        // Dødsbo legges til samtidig som sending og vil aldri endres etter eneste lagring
-                        Brevtype.FORHANDSVARSEL -> true
-                        Brevtype.VEDTAK -> {
-                            dokumentHendelseRepo.hentDokumentMedMetadataForSakId(mottaker.sakId).none {
-                                it.brevtype == Brevtype.VEDTAK && it.metadata.tilbakekrevingsbehandlingId == mottaker.referanseId
-                            }
+                when (mottaker.brevtype) {
+                    // Dødsbo legges til samtidig som sending og vil aldri endres etter eneste lagring
+                    Brevtype.FORHANDSVARSEL -> true
+                    Brevtype.VEDTAK -> {
+                        dokumentHendelseRepo.hentDokumentMedMetadataForSakId(mottaker.sakId).none {
+                            it.brevtype == Brevtype.VEDTAK && it.metadata.tilbakekrevingsbehandlingId == mottaker.referanseId
                         }
-                        else -> false
                     }
+                    else -> false
                 }
+        }
+    }
+
+    private fun kanEndreForRevurdering(mottaker: MottakerDomain): Boolean =
+        when (mottaker.brevtype) {
+            Brevtype.VEDTAK ->
+                !vedtakRepo.finnesVedtakForRevurderingId(RevurderingId(mottaker.referanseId))
+
+            Brevtype.FORHANDSVARSEL ->
+                dokumentRepo.hentForRevurdering(mottaker.referanseId).none {
+                    it.brevtype == Brevtype.FORHANDSVARSEL
+                }
+
+            else -> false
+        }
+
+    private fun kanEndreForHistoriskRevurdering(mottaker: MottakerDomain): Boolean {
+        val repo = requireNotNull(historiskInfotrygdRevurderingRepo) {
+            "Historisk revurderingsrepo må være konfigurert for historiske mottakere"
+        }
+        val id = HistoriskInfotrygdRevurderingId(mottaker.referanseId)
+        val revurdering = repo.hent(id)
+        if (revurdering == null || revurdering.sakId != mottaker.sakId) return false
+
+        return when (mottaker.brevtype) {
+            Brevtype.VEDTAK -> !repo.finnesVedtakForRevurdering(id)
+            Brevtype.FORHANDSVARSEL ->
+                dokumentRepo.hentForHistoriskRevurdering(id.value).none {
+                    it.brevtype == Brevtype.FORHANDSVARSEL
+                }
+            else -> false
         }
     }
 
@@ -221,8 +250,14 @@ class MottakerServiceImpl(
                             else -> false
                         }
                     }
+                ReferanseTypeMottaker.REGULERING -> dokumentRepo.hentForRegulering(mottaker.referanseId).isNotEmpty()
+
+                ReferanseTypeMottaker.HISTORISK_INFOTRYGD_REVURDERING -> !kanEndreForHistoriskRevurdering(mottaker)
 
                 ReferanseTypeMottaker.KLAGE ->
+                    dokumentRepo.hentForKlage(mottaker.referanseId).isNotEmpty()
+
+                ReferanseTypeMottaker.DØDSBO_KLAGE ->
                     dokumentRepo.hentForKlage(mottaker.referanseId).isNotEmpty()
 
                 ReferanseTypeMottaker.DØDSBO_TILBAKEKREVING ->

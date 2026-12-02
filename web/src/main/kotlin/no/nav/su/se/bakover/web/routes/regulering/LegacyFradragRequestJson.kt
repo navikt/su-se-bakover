@@ -3,10 +3,10 @@ package no.nav.su.se.bakover.web.routes.regulering
 import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.left
-import arrow.core.raise.either
 import arrow.core.right
 import common.presentation.beregning.UtenlandskInntektJson
 import common.presentation.beregning.tilResultat
+import common.presentation.beregning.toFradragTilhører
 import common.presentation.periode.toPeriodeOrResultat
 import io.ktor.http.HttpStatusCode
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
@@ -15,7 +15,6 @@ import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.inntekt.domain.grunnlag.Fradrag
 import vilkår.inntekt.domain.grunnlag.FradragFactory
-import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
@@ -48,7 +47,7 @@ data class LegacyFradragRequestJson(
             månedsbeløp = beløp,
             periode = periode,
             utenlandskInntekt = utenlandskInntekt,
-            tilhører = FradragTilhører.valueOf(tilhører),
+            tilhører = tilhører.toFradragTilhører().getOrElse { return it.left() },
         ).right()
     }
 
@@ -60,16 +59,6 @@ data class LegacyFradragRequestJson(
             ).left()
         } else {
             toFradrag(this.periode.toPeriodeOrResultat().getOrElse { return it.left() })
-        }
-    }
-
-    companion object {
-        fun List<LegacyFradragRequestJson>.toFradrag(): Either<Resultat, List<Fradrag>> {
-            return either {
-                this@toFradrag.map {
-                    it.toFradrag().bind()
-                }
-            }
         }
     }
 }

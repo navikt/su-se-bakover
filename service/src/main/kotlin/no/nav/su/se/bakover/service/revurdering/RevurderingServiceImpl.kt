@@ -16,6 +16,7 @@ import dokument.domain.Dokument
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import dokument.domain.brev.Brevvalg
+import dokument.domain.forsteside.ForstesideGeneratorService
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
@@ -64,6 +65,7 @@ import no.nav.su.se.bakover.domain.revurdering.brev.KunneIkkeLageBrevutkastForRe
 import no.nav.su.se.bakover.domain.revurdering.brev.LeggTilBrevvalgRequest
 import no.nav.su.se.bakover.domain.revurdering.brev.lagDokumentKommando
 import no.nav.su.se.bakover.domain.revurdering.iverksett.KunneIkkeIverksetteRevurdering
+import no.nav.su.se.bakover.domain.revurdering.iverksett.finnRevurderingOgValiderTilstand
 import no.nav.su.se.bakover.domain.revurdering.iverksett.iverksettRevurdering
 import no.nav.su.se.bakover.domain.revurdering.oppdater.KunneIkkeOppdatereRevurdering
 import no.nav.su.se.bakover.domain.revurdering.oppdater.OppdaterRevurderingCommand
@@ -87,6 +89,7 @@ import no.nav.su.se.bakover.domain.revurdering.vilkår.utenlandsopphold.KunneIkk
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.lagNyUtbetaling
 import no.nav.su.se.bakover.domain.sak.lagUtbetalingForOpphør
+import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent.Behandling.Revurdering.Avsluttet
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
@@ -123,6 +126,7 @@ import satser.domain.SatsFactory
 import vilkår.formue.domain.FormuegrenserFactory
 import vilkår.inntekt.domain.grunnlag.slåSammen
 import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.simulering.lagUtbetalingMedKvitteringskontroll
 import økonomi.domain.utbetaling.UtbetalingsinstruksjonForEtterbetalinger
 import java.time.Clock
 import kotlin.reflect.KClass
@@ -144,7 +148,8 @@ class RevurderingServiceImpl(
     private val satsFactory: SatsFactory,
     private val fritekstService: FritekstService,
     private val sakStatistikkService: SakStatistikkService,
-    private val vedtaksnotatJournalføringService: VedtaksnotatJournalføringService = VedtaksnotatJournalføringService.Noop,
+    private val vedtaksnotatJournalføringService: VedtaksnotatJournalføringService,
+    private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : RevurderingService {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -171,6 +176,7 @@ class RevurderingServiceImpl(
             cmd = command,
             clock = clock,
         ).map { opprettresult ->
+            val kode6Vurdering = sakStatistikkService.vurderKode6ForVedtaksdata(sak, opprettresult.gjeldendeVedtaksdata)
             val tidspunkt = Tidspunkt.now(clock)
             val oppgaveResponse = oppgaveService.opprettOppgave(
                 OppgaveConfig.Revurderingsbehandling(
@@ -189,8 +195,8 @@ class RevurderingServiceImpl(
                 tidspunkt = tidspunkt,
                 command = command,
             )
-            revurdering to opprettresult.klageId
-        }.map { (revurdering, klageId) ->
+            Triple(revurdering, opprettresult.klageId, kode6Vurdering)
+        }.map { (revurdering, klageId, kode6Vurdering) ->
             sessionFactory.withTransactionContext { tx ->
                 klageId?.let { klageId ->
                     klageRepo.knyttMotOmgjøring(klageId, revurdering.id.value, tx)
@@ -199,7 +205,7 @@ class RevurderingServiceImpl(
                 val relatertId = klageId?.value ?: sak.hentSisteInnvilgedeSøknadsbehandling()?.id?.value
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Revurdering.Opprettet(revurdering, relatertId)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
             revurdering
         }
@@ -658,13 +664,15 @@ class RevurderingServiceImpl(
                         beregnetRevurdering.simuler(
                             saksbehandler = saksbehandler,
                             simuler = { beregning, uføregrunnlag ->
-                                sak.lagNyUtbetaling(
-                                    saksbehandler = saksbehandler,
-                                    beregning = beregning,
-                                    clock = clock,
-                                    utbetalingsinstruksjonForEtterbetaling = UtbetalingsinstruksjonForEtterbetalinger.SåFortSomMulig,
-                                    uføregrunnlag = uføregrunnlag,
-                                ).let {
+                                lagUtbetalingMedKvitteringskontroll {
+                                    sak.lagNyUtbetaling(
+                                        saksbehandler = saksbehandler,
+                                        beregning = beregning,
+                                        clock = clock,
+                                        utbetalingsinstruksjonForEtterbetaling = UtbetalingsinstruksjonForEtterbetalinger.SåFortSomMulig,
+                                        uføregrunnlag = uføregrunnlag,
+                                    )
+                                }.flatMap {
                                     simulerUtbetaling(
                                         tidligereUtbetalinger = eksisterendeUtbetalinger,
                                         utbetalingForSimulering = it,
@@ -688,11 +696,13 @@ class RevurderingServiceImpl(
                         beregnetRevurdering.simuler(
                             saksbehandler = saksbehandler,
                             simuler = { opphørsperiode: Periode, behandler: NavIdentBruker.Saksbehandler ->
-                                sak.lagUtbetalingForOpphør(
-                                    opphørsperiode = opphørsperiode,
-                                    behandler = behandler,
-                                    clock = clock,
-                                ).let {
+                                lagUtbetalingMedKvitteringskontroll {
+                                    sak.lagUtbetalingForOpphør(
+                                        opphørsperiode = opphørsperiode,
+                                        behandler = behandler,
+                                        clock = clock,
+                                    )
+                                }.flatMap {
                                     simulerUtbetaling(
                                         tidligereUtbetalinger = eksisterendeUtbetalinger,
                                         utbetalingForSimulering = it,
@@ -764,9 +774,12 @@ class RevurderingServiceImpl(
         ).mapLeft {
             KunneIkkeForhåndsvarsle.UgyldigTilstand
         }.flatMap { brevCommand ->
-            brevService.lagDokumentPdf(brevCommand).mapLeft {
-                KunneIkkeForhåndsvarsle.KunneIkkeGenerereDokument(it)
-            }
+            brevService.lagDokumentMedForsideSomVedlegg(brevCommand)
+                .mapLeft {
+                    KunneIkkeForhåndsvarsle.KunneIkkeGenerereDokument(
+                        it,
+                    )
+                }
         }.flatMap { dokumentUtenMetadata ->
             val dokument = when (dokumentUtenMetadata) {
                 is Dokument.UtenMetadata.Informasjon.Viktig -> {
@@ -775,13 +788,13 @@ class RevurderingServiceImpl(
                             sakId = revurdering.sakId,
                             revurderingId = revurdering.id.value,
                         ),
-                        // kan ikke sende brev til en annen adresse enn brukerens adresse per nå
-                        distribueringsadresse = null,
                     )
                 }
+
                 else -> {
                     log.error("Forventet forhåndsvarsel-dokument av typen Informasjon.Viktig, men fikk ${dokumentUtenMetadata::class.simpleName}")
-                    return@flatMap KunneIkkeForhåndsvarsle.KunneIkkeGenerereDokument(KunneIkkeLageDokument.FeilVedGenereringAvPdf).left()
+                    return@flatMap KunneIkkeForhåndsvarsle.KunneIkkeGenerereDokument(KunneIkkeLageDokument.FeilVedGenereringAvPdf)
+                        .left()
                 }
             }
 
@@ -846,10 +859,12 @@ class RevurderingServiceImpl(
                 fritekst = fritekst,
             ).mapLeft {
                 KunneIkkeLageBrevutkastForRevurdering.UgyldigTilstand
-            }.flatMap {
-                brevService.lagDokumentPdf(it).mapLeft {
-                    KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(it)
-                }.map { it.generertDokument }
+            }
+        }.flatMap { brevCommand ->
+            brevService.lagDokumentMedForsideSomVedlegg(brevCommand).mapLeft {
+                KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(it)
+            }.map { dokument ->
+                dokument.generertDokument
             }
         }
     }
@@ -914,6 +929,7 @@ class RevurderingServiceImpl(
             ).left()
         }
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(revurdering)
         // best effort for å oppdatere oppgave
         oppgaveService.oppdaterOppgave(
             oppgaveId = tilAttestering.oppgaveId,
@@ -930,7 +946,7 @@ class RevurderingServiceImpl(
         sessionFactory.withTransactionContext { tx ->
             revurderingRepo.lagre(tilAttestering, tx)
             observers.notify(statistikkhendelse, tx)
-            sakStatistikkService.lagre(statistikkhendelse, tx)
+            sakStatistikkService.lagre(statistikkhendelse, kode6Vurdering, tx)
         }
         return tilAttestering.right()
     }
@@ -1001,7 +1017,13 @@ class RevurderingServiceImpl(
         ).map { it.fritekst }.getOrElse { "" }
         return hent(revurderingId).mapLeft { KunneIkkeLageBrevutkastForRevurdering.FantIkkeRevurdering }
             .flatMap { revurdering ->
-                brevService.lagDokumentPdf(revurdering.lagDokumentKommando(satsFactory = satsFactory, clock = clock, fritekst = fritekst))
+                brevService.lagDokumentPdf(
+                    revurdering.lagDokumentKommando(
+                        satsFactory = satsFactory,
+                        clock = clock,
+                        fritekst = fritekst,
+                    ),
+                )
                     .mapLeft {
                         KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(it)
                     }.map { it.generertDokument }
@@ -1017,8 +1039,25 @@ class RevurderingServiceImpl(
             type = FritekstType.VEDTAKSBREV_REVURDERING,
         ).map { it.fritekst }.getOrElse { "" }
 
-        return sakService.hentSakForRevurdering(revurderingId).iverksettRevurdering(
-            revurderingId = revurderingId,
+        val sak = sakService.hentSakForRevurdering(revurderingId)
+
+        val revurdering = sak.finnRevurderingOgValiderTilstand(revurderingId).getOrElse {
+            return it.left()
+        }
+
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(revurdering)
+        if (revurdering.skalSendeVedtaksbrev()) {
+            val manglerAdresse = personService.hentPerson(sak.fnr, sak.type).getOrElse {
+                return KunneIkkeIverksetteRevurdering.KlarteIkkeHenteAdresseBruker("Fant ikke bruker i PDL").left()
+            }.adresse.isNullOrEmpty()
+            if (manglerAdresse) {
+                return KunneIkkeIverksetteRevurdering.KlarteIkkeHenteAdresseBruker("Bruker mangler adresse i PDL")
+                    .left()
+            }
+        }
+
+        return sak.iverksettRevurdering(
+            revurdering = revurdering,
             attestant = attestant,
             clock = clock,
             simuler = utbetalingService::simulerUtbetaling,
@@ -1042,9 +1081,11 @@ class RevurderingServiceImpl(
                     annullerKontrollsamtaleService.annuller(sakId, tx)
                 },
                 lagreSakstatistikk = { statistikkHendelse, tx ->
-                    sakStatistikkService.lagre(statistikkHendelse, tx)
+                    sakStatistikkService.lagre(statistikkHendelse, kode6Vurdering, tx)
                 },
-                lagreDokumentMedKopi = lagreVedtaksbrevMedKopi,
+                lagreDokumentMedKopi = { dokument, tx ->
+                    lagreVedtaksbrevMedKopi(dokument, tx, null)
+                },
             ) { observers }.mapLeft {
                 KunneIkkeIverksetteRevurdering.IverksettelsestransaksjonFeilet(it)
             }
@@ -1080,6 +1121,7 @@ class RevurderingServiceImpl(
             return KunneIkkeUnderkjenneRevurdering.SaksbehandlerOgAttestantKanIkkeVæreSammePerson.left()
         }
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(revurdering)
         val underkjent = revurdering.underkjenn(attestering)
         sessionFactory.withTransactionContext { tx ->
             revurderingRepo.lagre(underkjent, tx)
@@ -1090,7 +1132,7 @@ class RevurderingServiceImpl(
                         sakStatistikkEvent,
                         tx,
                     )
-                    sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                    sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 }
 
                 is UnderkjentRevurdering.Opphørt -> {
@@ -1099,7 +1141,7 @@ class RevurderingServiceImpl(
                         sakStatistikkEvent,
                         tx,
                     )
-                    sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                    sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 }
             }
         }
@@ -1131,6 +1173,7 @@ class RevurderingServiceImpl(
                 begrunnelse = begrunnelse,
                 brevvalg = brevvalg,
                 saksbehandler = saksbehandler,
+                kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(it),
             )
         } ?: return KunneIkkeAvslutteRevurdering.FantIkkeRevurdering.left()
     }
@@ -1145,6 +1188,7 @@ class RevurderingServiceImpl(
         begrunnelse: String,
         brevvalg: Brevvalg.SaksbehandlersValg?,
         saksbehandler: NavIdentBruker.Saksbehandler,
+        kode6Vurdering: Kode6Vurdering,
     ): Either<KunneIkkeAvslutteRevurdering, AbstraktRevurdering> {
         val tidspunktAvsluttet = Tidspunkt.now(clock)
 
@@ -1164,6 +1208,7 @@ class RevurderingServiceImpl(
                 avsluttetRevurdering = avsluttetRevurdering,
                 originalRevurdering = revurdering,
                 saksbehandler = saksbehandler,
+                kode6Vurdering = kode6Vurdering,
             )
         }
     }
@@ -1221,6 +1266,7 @@ class RevurderingServiceImpl(
         avsluttetRevurdering: AbstraktRevurdering,
         originalRevurdering: AbstraktRevurdering,
         saksbehandler: NavIdentBruker.Saksbehandler,
+        kode6Vurdering: Kode6Vurdering,
     ): Either<KunneIkkeAvslutteRevurdering, AbstraktRevurdering> {
         return when (avsluttetRevurdering) {
             is AvsluttetRevurdering -> {
@@ -1229,11 +1275,13 @@ class RevurderingServiceImpl(
                         avsluttetRevurdering = avsluttetRevurdering,
                         originalRevurdering = originalRevurdering,
                         saksbehandler = saksbehandler,
+                        kode6Vurdering = kode6Vurdering,
                     )
                 } else {
                     lagreAvsluttetUtenBrev(
                         avsluttetRevurdering = avsluttetRevurdering,
                         saksbehandler = saksbehandler,
+                        kode6Vurdering = kode6Vurdering,
                     ).right()
                 }
             }
@@ -1241,6 +1289,7 @@ class RevurderingServiceImpl(
             else -> lagreAvsluttetUtenBrev(
                 avsluttetRevurdering = avsluttetRevurdering,
                 saksbehandler = saksbehandler,
+                kode6Vurdering = kode6Vurdering,
             ).right()
         }
     }
@@ -1249,6 +1298,7 @@ class RevurderingServiceImpl(
         avsluttetRevurdering: AvsluttetRevurdering,
         originalRevurdering: AbstraktRevurdering,
         saksbehandler: NavIdentBruker.Saksbehandler,
+        kode6Vurdering: Kode6Vurdering,
     ): Either<KunneIkkeAvslutteRevurdering, AbstraktRevurdering> {
         return brevService.lagDokumentPdf(
             avsluttetRevurdering.lagDokumentKommando(
@@ -1264,13 +1314,11 @@ class RevurderingServiceImpl(
                     sakId = originalRevurdering.sakId,
                     revurderingId = originalRevurdering.id.value,
                 ),
-                // kan ikke sende brev til en annen adresse enn brukerens adresse per nå
-                distribueringsadresse = null,
             )
             sessionFactory.withTransactionContext { tx ->
                 brevService.lagreDokument(dokumentMedMetaData, tx)
                 revurderingRepo.lagre(avsluttetRevurdering, tx)
-                lagreStatistikkEvent(avsluttetRevurdering, saksbehandler, tx)
+                lagreStatistikkEvent(avsluttetRevurdering, saksbehandler, tx, kode6Vurdering)
             }
             avsluttetRevurdering
         }
@@ -1279,10 +1327,11 @@ class RevurderingServiceImpl(
     private fun lagreAvsluttetUtenBrev(
         avsluttetRevurdering: AbstraktRevurdering,
         saksbehandler: NavIdentBruker.Saksbehandler,
+        kode6Vurdering: Kode6Vurdering,
     ): AbstraktRevurdering {
         sessionFactory.withTransactionContext { tx ->
             revurderingRepo.lagre(avsluttetRevurdering, tx)
-            lagreStatistikkEvent(avsluttetRevurdering, saksbehandler, tx)
+            lagreStatistikkEvent(avsluttetRevurdering, saksbehandler, tx, kode6Vurdering)
         }
         return avsluttetRevurdering
     }
@@ -1291,6 +1340,7 @@ class RevurderingServiceImpl(
         avsluttetRevurdering: AbstraktRevurdering,
         saksbehandler: NavIdentBruker.Saksbehandler,
         tx: TransactionContext,
+        kode6Vurdering: Kode6Vurdering,
     ) {
         when (avsluttetRevurdering) {
             is AvsluttetRevurdering -> {
@@ -1299,19 +1349,19 @@ class RevurderingServiceImpl(
                     sakStatistikkEvent,
                     tx,
                 )
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 
             is GjenopptaYtelseRevurdering.AvsluttetGjenoppta -> {
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Gjenoppta.Avsluttet(avsluttetRevurdering)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 
             is StansAvYtelseRevurdering.AvsluttetStansAvYtelse -> {
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Stans.Avsluttet(avsluttetRevurdering)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 
             else -> Unit
@@ -1336,11 +1386,12 @@ class RevurderingServiceImpl(
             return KunneIkkeLageBrevutkastForAvsluttingAvRevurdering.KunneIkkeAvslutteRevurdering(it).left()
         }
 
-        return brevService.lagDokumentPdf(avsluttetRevurdering.lagDokumentKommando(satsFactory, clock, fritekst)).mapLeft {
-            KunneIkkeLageBrevutkastForAvsluttingAvRevurdering.KunneIkkeLageDokument(it)
-        }.map {
-            Pair(avsluttetRevurdering.fnr, it.generertDokument)
-        }
+        return brevService.lagDokumentPdf(avsluttetRevurdering.lagDokumentKommando(satsFactory, clock, fritekst))
+            .mapLeft {
+                KunneIkkeLageBrevutkastForAvsluttingAvRevurdering.KunneIkkeLageDokument(it)
+            }.map {
+                Pair(avsluttetRevurdering.fnr, it.generertDokument)
+            }
     }
 
     private fun hentEllerKast(id: RevurderingId): Revurdering {

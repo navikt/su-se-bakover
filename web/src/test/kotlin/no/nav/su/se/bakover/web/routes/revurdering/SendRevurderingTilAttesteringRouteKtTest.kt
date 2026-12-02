@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.web.routes.revurdering
 import arrow.core.left
 import arrow.core.right
 import io.kotest.matchers.shouldBe
-import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -73,7 +72,6 @@ internal class SendRevurderingTilAttesteringRouteKtTest {
                 "/saker/$sakId/revurderinger/${revurderingTilAttestering.id}/tilAttestering",
                 listOf(Brukerrolle.Saksbehandler),
             ) {
-                setBody("""{ "fritekstTilBrev": "Friteksten" }""")
             }.apply {
                 status shouldBe HttpStatusCode.OK
                 val actualResponse = deserialize<TilAttesteringJson>(bodyAsText())
@@ -114,48 +112,6 @@ internal class SendRevurderingTilAttesteringRouteKtTest {
         )
     }
 
-    @Test
-    fun `fant ikke aktør id`() {
-        shouldMapErrorCorrectly(
-            error = KunneIkkeSendeRevurderingTilAttestering.FantIkkeAktørId,
-            expectedStatusCode = HttpStatusCode.NotFound,
-            expectedJsonResponse = """
-                {
-                    "message":"Fant ikke aktør id",
-                    "code":"fant_ikke_aktør_id"
-                }
-            """.trimIndent(),
-        )
-    }
-
-    @Test
-    fun `kunne ikke opprette oppgave`() {
-        shouldMapErrorCorrectly(
-            error = KunneIkkeSendeRevurderingTilAttestering.KunneIkkeOppretteOppgave,
-            expectedStatusCode = HttpStatusCode.InternalServerError,
-            expectedJsonResponse = """
-                {
-                    "message":"Kunne ikke opprette oppgave",
-                    "code":"kunne_ikke_opprette_oppgave"
-                }
-            """.trimIndent(),
-        )
-    }
-
-    @Test
-    fun `feilutbetaling støttes ikke`() {
-        shouldMapErrorCorrectly(
-            error = KunneIkkeSendeRevurderingTilAttestering.FeilutbetalingStøttesIkke,
-            expectedStatusCode = HttpStatusCode.InternalServerError,
-            expectedJsonResponse = """
-                {
-                    "message":"Feilutbetalinger støttes ikke",
-                    "code":"feilutbetalinger_støttes_ikke"
-                }
-            """.trimIndent(),
-        )
-    }
-
     private fun shouldMapErrorCorrectly(
         error: KunneIkkeSendeRevurderingTilAttestering,
         expectedStatusCode: HttpStatusCode,
@@ -174,7 +130,6 @@ internal class SendRevurderingTilAttesteringRouteKtTest {
                 "/saker/$sakId/revurderinger/$revurderingId/tilAttestering",
                 listOf(Brukerrolle.Saksbehandler),
             ) {
-                setBody("""{ "fritekstTilBrev": "Dette er friteksten" }""")
             }.apply {
                 status shouldBe expectedStatusCode
                 JSONAssert.assertEquals(

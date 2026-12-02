@@ -3,6 +3,8 @@ package no.nav.su.se.bakover.web.routes.tilbakekreving.vurder
 import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.left
+import arrow.core.merge
+import arrow.core.raise.either
 import arrow.core.right
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.Route
@@ -19,15 +21,16 @@ import no.nav.su.se.bakover.common.infrastructure.web.correlationId
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
-import no.nav.su.se.bakover.common.infrastructure.web.withBody
 import no.nav.su.se.bakover.common.infrastructure.web.withSakId
 import no.nav.su.se.bakover.common.infrastructure.web.withTilbakekrevingId
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
+import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.tilbakekreving.TILBAKEKREVING_PATH
 import no.nav.su.se.bakover.web.routes.tilbakekreving.ikkeTilgangTilSak
 import no.nav.su.se.bakover.web.routes.tilbakekreving.kravgrunnlagetHarEndretSeg
 import no.nav.su.se.bakover.web.routes.tilbakekreving.manglerBrukkerroller
 import no.nav.su.se.bakover.web.routes.tilbakekreving.periodeneIKravgrunnlagetSamsvarerIkkeMedVurderingene
+import org.slf4j.LoggerFactory
 import tilbakekreving.application.service.vurder.MånedsvurderingerTilbakekrevingsbehandlingService
 import tilbakekreving.domain.TilbakekrevingsbehandlingId
 import tilbakekreving.domain.vurdering.KunneIkkeVurdereTilbakekrevingsbehandling
@@ -37,7 +40,7 @@ import tilbakekreving.domain.vurdering.Vurderinger
 import tilbakekreving.presentation.api.common.TilbakekrevingsbehandlingJson.Companion.toStringifiedJson
 import java.util.UUID
 
-private data class Body(
+data class TilbakekrevingRequest(
     val versjon: Long,
     val perioder: List<ForPeriode>,
 ) {
@@ -47,7 +50,7 @@ private data class Body(
     )
 }
 
-private fun Body.toCommand(
+private fun TilbakekrevingRequest.toCommand(
     sakId: UUID,
     behandlingsId: UUID,
     utførtAv: NavIdentBruker.Saksbehandler,
@@ -93,35 +96,24 @@ private fun Body.toCommand(
 internal fun Route.vurderTilbakekrevingsbehandlingRoute(
     månedsvurderingerTilbakekrevingsbehandlingService: MånedsvurderingerTilbakekrevingsbehandlingService,
 ) {
+    val log = LoggerFactory.getLogger(this::class.java)
     post("$TILBAKEKREVING_PATH/{tilbakekrevingsId}/vurder") {
         authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
-            call.withBody<Body> { body ->
+            call.withValidertBody<TilbakekrevingRequest>(log) { body ->
                 call.withSakId { sakId ->
                     call.withTilbakekrevingId { tilbakekrevingId ->
-                        body.toCommand(
-                            sakId = sakId,
-                            behandlingsId = tilbakekrevingId,
-                            utførtAv = call.suUserContext.saksbehandler,
-                            correlationId = call.correlationId,
-                            brukerroller = call.suUserContext.roller.toNonEmptyList(),
-                        ).fold(
-                            { call.svar(it) },
-                            {
-                                månedsvurderingerTilbakekrevingsbehandlingService.vurder(
-                                    command = it,
-                                ).fold(
-                                    ifLeft = { call.svar(it.tilResultat()) },
-                                    ifRight = {
-                                        call.svar(
-                                            Resultat.json(
-                                                HttpStatusCode.Created,
-                                                it.toStringifiedJson(),
-                                            ),
-                                        )
-                                    },
-                                )
-                            },
-                        )
+                        either {
+                            val command = body.toCommand(
+                                sakId = sakId,
+                                behandlingsId = tilbakekrevingId,
+                                utførtAv = call.suUserContext.saksbehandler,
+                                correlationId = call.correlationId,
+                                brukerroller = call.suUserContext.roller.toNonEmptyList(),
+                            ).bind()
+                            val behandling = månedsvurderingerTilbakekrevingsbehandlingService.vurder(command)
+                                .mapLeft { feil -> feil.tilResultat() }.bind()
+                            Resultat.json(HttpStatusCode.Created, behandling.toStringifiedJson())
+                        }.merge().let { resultat -> call.svar(resultat) }
                     }
                 }
             }

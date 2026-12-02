@@ -6,6 +6,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import behandling.klage.domain.KlageId
+import dokument.domain.Brevtype
 import dokument.domain.Dokument
 import dokument.domain.brev.BrevService
 import dokument.domain.hendelser.DokumentHendelseRepo
@@ -50,8 +51,10 @@ import no.nav.su.se.bakover.domain.klage.VilkårsvurdertKlage
 import no.nav.su.se.bakover.domain.klage.VurdertKlage
 import no.nav.su.se.bakover.domain.klage.brev.KunneIkkeLageBrevutkast
 import no.nav.su.se.bakover.domain.klage.brev.genererBrevutkastForKlage
+import no.nav.su.se.bakover.domain.mottaker.MottakerIdentifikator
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
+import no.nav.su.se.bakover.domain.notat.ReferanseType
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
@@ -64,9 +67,11 @@ import no.nav.su.se.bakover.domain.vedtak.Klagevedtak
 import no.nav.su.se.bakover.oppgave.domain.Oppgavetype
 import no.nav.su.se.bakover.service.brev.lagreKlagebrevMedKopi
 import no.nav.su.se.bakover.service.brev.lagreVedtaksbrevMedKopi
+import no.nav.su.se.bakover.service.notat.VedtaksnotatJournalføringService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.vedtak.application.VedtakService
 import org.slf4j.LoggerFactory
+import person.domain.PersonService
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -82,7 +87,9 @@ class KlageServiceImpl(
     private val mottakerService: MottakerService,
     private val queryJournalpostClient: QueryJournalpostClient,
     private val dokumentHendelseRepo: DokumentHendelseRepo,
+    private val personService: PersonService,
     private val sakStatistikkService: SakStatistikkService,
+    private val vedtaksnotatJournalføringService: VedtaksnotatJournalføringService,
     val clock: Clock,
 ) : KlageService {
 
@@ -123,6 +130,10 @@ class KlageServiceImpl(
                 },
             )
         }
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForRelatertBehandling(
+            sak,
+            request.relatertBehandlingId,
+        )
         val oppgaveResponse = oppgaveService.opprettOppgave(
             OppgaveConfig.Klage.Saksbehandler(
                 saksnummer = sak.saksnummer,
@@ -145,11 +156,19 @@ class KlageServiceImpl(
         ).also {
             sessionFactory.withTransactionContext { tx ->
                 klageRepo.lagre(it, tx)
-                val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Opprettet(it, request.relatertBehandlingId, request.erInfotrygdSakId)
+                val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Opprettet(
+                    it,
+                    request.relatertBehandlingId,
+                    request.erInfotrygdSakId,
+                )
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
         }.right()
+    }
+
+    override fun hentKlage(klageId: KlageId): Klage? {
+        return klageRepo.hentKlage(klageId)
     }
 
     override fun vilkårsvurder(
@@ -285,6 +304,7 @@ class KlageServiceImpl(
         saksbehandler: NavIdentBruker.Saksbehandler,
     ): Either<KunneIkkeFerdigstilleOmgjøringsKlage, FerdigstiltOmgjortKlage> {
         val klage = klageRepo.hentKlage(klageId) ?: return KunneIkkeFerdigstilleOmgjøringsKlage.FantIkkeKlage.left()
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForKlage(klage)
         val ferdigstiltTidspunkt = Tidspunkt.now(clock)
         // BekreftetBehandlesIVedtaksinstans er eneste implementerende type ellers kastes KunneIkkeFerdigstilleOmgjøringsKlage.UgyldigTilstand
         return klage.ferdigstillOmgjøring(saksbehandler, ferdigstiltTidspunkt).onRight {
@@ -292,7 +312,7 @@ class KlageServiceImpl(
                 klageRepo.lagre(it, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.FerdigstiltOmgjøring(it)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 oppgaveService.lukkOppgave(
                     it.oppgaveId,
                     tilordnetRessurs = OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(saksbehandler.navIdent),
@@ -347,6 +367,7 @@ class KlageServiceImpl(
             ).let {
             (it as? KlageTilAttestering.Vurdert) ?: return KunneIkkeOversendeKlage.UgyldigTilstand(it::class).left()
         }
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForKlage(klage, sak)
         val eksternSak = klage.infotrygdSakId != null
         val vedtakId = klage.vilkårsvurderinger.vedtakId
 
@@ -357,6 +378,34 @@ class KlageServiceImpl(
             klage.oversend(Attestering.Iverksatt(attestant = attestant, opprettet = Tidspunkt.now(clock)))
                 .getOrElse { return it.left() }
 
+        val person = personService.hentPerson(
+            sak.fnr,
+            sakstype = sak.type,
+        ).getOrElse {
+            return KunneIkkeOversendeKlage.FantIkkeAdresseTilBruker("Fant ikke bruker i PDL").left()
+        }
+        val dødsbo = mottakerService.hentMottaker(
+            mottakerIdentifikator = MottakerIdentifikator(
+                ReferanseTypeMottaker.DØDSBO_KLAGE,
+                referanseId = klageId.value,
+                brevtype = Brevtype.OVERSENDELSE_KA,
+            ),
+            sakId = oversendtKlage.sakId,
+        ).getOrElse {
+            return KunneIkkeOversendeKlage.KunneIkkeHenteMottaker(it).left()
+        }
+
+        if (dødsbo == null) {
+            if (person.erDød()) {
+                return KunneIkkeOversendeKlage.ManglerDødsboMottaker.left()
+            }
+            if (person.adresse.isNullOrEmpty()) {
+                return KunneIkkeOversendeKlage.FantIkkeAdresseTilBruker(
+                    "Fant ikke adresse til bruker i PDL",
+                ).left()
+            }
+        }
+
         val dokument = oversendtKlage.genererOversendelsesbrev(
             hentVedtaksbrevDato = {
                 if (eksternSak) {
@@ -365,6 +414,7 @@ class KlageServiceImpl(
                     hentVedtaksbrevDatoForKlage(sakId, vedtakId!!, klageId)
                 }
             },
+            dødsbo = dødsbo != null,
         ).getOrElse {
             return KunneIkkeOversendeKlage.KunneIkkeLageBrevRequest(it).left()
         }.let {
@@ -376,8 +426,6 @@ class KlageServiceImpl(
                 klageId = klage.id.value,
                 sakId = klage.sakId,
             ),
-            // kan ikke sende brev til en annen adresse enn brukerens adresse per nå
-            distribueringsadresse = null,
         )
 
         val journalpostIdForVedtak = if (eksternSak) {
@@ -396,17 +444,28 @@ class KlageServiceImpl(
             sakId = klage.sakId,
         )
 
+        val journalpostIdForVedtaksnotat = vedtaksnotatJournalføringService.journalførHvisFinnes(
+            sakId = sakId,
+            referanseId = klageId.value,
+            referanseType = ReferanseType.KLAGE,
+        )
+
         class KunneIkkeOversendeTilKlageinstansEx : RuntimeException()
         try {
             sessionFactory.withTransactionContext { tx ->
-                lagreKlagebrevMedKopi(dokument, tx)
+                lagreKlagebrevMedKopi(
+                    dokument,
+                    tx,
+                    dødsbo,
+                )
                 klageRepo.lagre(oversendtKlage, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Oversendt(oversendtKlage)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 klageClient.sendTilKlageinstans(
                     klage = oversendtKlage,
                     journalpostIdForVedtak = journalpostIdForVedtak,
+                    journalpostIdForVedtaksnotat = journalpostIdForVedtaksnotat,
                 ).getOrElse { throw KunneIkkeOversendeTilKlageinstansEx() }
             }
         } catch (_: KunneIkkeOversendeTilKlageinstansEx) {
@@ -425,6 +484,7 @@ class KlageServiceImpl(
         attestant: NavIdentBruker.Attestant,
     ): Either<KunneIkkeIverksetteAvvistKlage, IverksattAvvistKlage> {
         val klage = klageRepo.hentKlage(klageId) ?: return KunneIkkeIverksetteAvvistKlage.FantIkkeKlage.left()
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForKlage(klage)
 
         if (klage !is KlageTilAttestering.Avvist) {
             return KunneIkkeIverksetteAvvistKlage.UgyldigTilstand(
@@ -441,8 +501,37 @@ class KlageServiceImpl(
             return it.left()
         }
 
+        val person = personService.hentPerson(
+            klage.fnr,
+            klage.sakstype,
+        ).getOrElse {
+            return KunneIkkeIverksetteAvvistKlage.FantIkkeAdresseTilBruker(
+                "Fant ikke bruker i PDL",
+            ).left()
+        }
+        val dødsbo = mottakerService.hentMottaker(
+            mottakerIdentifikator = MottakerIdentifikator(
+                ReferanseTypeMottaker.DØDSBO_KLAGE,
+                referanseId = klage.id.value,
+                brevtype = Brevtype.VEDTAK,
+            ),
+            sakId = klage.sakId,
+        ).getOrElse {
+            return KunneIkkeIverksetteAvvistKlage.KunneIkkeHenteMottaker(it).left()
+        }
+
+        if (dødsbo == null) {
+            if (person.erDød()) {
+                return KunneIkkeIverksetteAvvistKlage.ManglerDødsboMottaker.left()
+            }
+            if (person.adresse.isNullOrEmpty()) {
+                return KunneIkkeIverksetteAvvistKlage.FantIkkeAdresseTilBruker(
+                    "Fant ikke adresse til bruker i PDL",
+                ).left()
+            }
+        }
         val vedtak = Klagevedtak.Avvist.fromIverksattAvvistKlage(avvistKlage, clock)
-        val dokument = avvistKlage.lagAvvistVedtaksbrevKommando().getOrElse {
+        val dokument = avvistKlage.lagAvvistVedtaksbrevKommando(dødsbo = dødsbo != null).getOrElse {
             return KunneIkkeIverksetteAvvistKlage.KunneIkkeLageBrevRequest(it).left()
         }.let { command ->
             brevService.lagDokumentPdf(command = command).getOrElse {
@@ -454,8 +543,6 @@ class KlageServiceImpl(
                 sakId = klage.sakId,
                 vedtakId = vedtak.id,
             ),
-            // kan ikke sende brev til en annen adresse enn brukerens adresse per nå
-            distribueringsadresse = null,
         )
         val lagreVedtaksbrevMedKopi = lagreVedtaksbrevMedKopi(
             brevService = brevService,
@@ -469,12 +556,14 @@ class KlageServiceImpl(
                 klageRepo.lagre(avvistKlage, tx)
                 vedtakService.lagreITransaksjon(vedtak, tx)
                 when (dokument) {
-                    is Dokument.MedMetadata.Vedtak -> lagreVedtaksbrevMedKopi(dokument, tx)
-                    else -> brevService.lagreDokument(dokument, tx)
+                    is Dokument.MedMetadata.Vedtak -> {
+                        lagreVedtaksbrevMedKopi(dokument, tx, dødsbo)
+                    }
+                    else -> throw IllegalStateException("Forventet at dokumentet er av type Vedtak, men var ${dokument::class}, sakId=${klage.sakId}, dokumentId=${dokument.id}")
                 }
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Avvist(vedtak)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
         } catch (_: Exception) {
             return KunneIkkeIverksetteAvvistKlage.FeilVedLagringAvDokumentOgKlage.left()
@@ -515,6 +604,24 @@ class KlageServiceImpl(
                         .left()
                 }
         }
+
+        val mottakerBrevtype = if (klage is AvvistKlage || klage is KlageTilAttestering.Avvist) {
+            Brevtype.VEDTAK
+        } else {
+            Brevtype.OVERSENDELSE_KA
+        }
+
+        val dødsbo = mottakerService.hentMottaker(
+            mottakerIdentifikator = MottakerIdentifikator(
+                ReferanseTypeMottaker.DØDSBO_KLAGE,
+                referanseId = klageId.value,
+                brevtype = mottakerBrevtype,
+            ),
+            sakId = sakId,
+        ).getOrElse {
+            return KunneIkkeLageBrevutkast.KunneIkkeHenteMottaker(it)
+                .left()
+        }
         return genererBrevutkastForKlage(
             klageId = klageId,
             ident = ident,
@@ -523,6 +630,7 @@ class KlageServiceImpl(
             genererPdf = {
                 brevService.lagDokumentPdf(command = it).map { it.generertDokument }
             },
+            dødsbo = dødsbo != null,
         )
     }
 
@@ -548,6 +656,7 @@ class KlageServiceImpl(
         begrunnelse: String,
     ): Either<KunneIkkeAvslutteKlage, AvsluttetKlage> {
         val klage = klageRepo.hentKlage(klageId) ?: return KunneIkkeAvslutteKlage.FantIkkeKlage.left()
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForKlage(klage)
 
         return klage.avslutt(
             saksbehandler = saksbehandler,
@@ -558,7 +667,7 @@ class KlageServiceImpl(
                 klageRepo.lagre(it, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Avsluttet(it)
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 oppgaveService.lukkOppgave(
                     it.oppgaveId,
                     OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(saksbehandler.navIdent),

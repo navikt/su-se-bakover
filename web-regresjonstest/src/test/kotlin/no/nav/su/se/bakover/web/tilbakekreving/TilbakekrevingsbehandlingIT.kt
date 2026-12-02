@@ -1,7 +1,9 @@
 package no.nav.su.se.bakover.web.tilbakekreving
 
+import common.presentation.beregning.FradragRequestJson
 import no.nav.su.se.bakover.common.domain.tid.februar
 import no.nav.su.se.bakover.common.domain.tid.januar
+import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.fixedClockAt
@@ -20,7 +22,10 @@ import no.nav.su.se.bakover.web.tilbakekreving.VurderTilbakekrevingsbehandling.v
 import org.json.JSONArray
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import vilkår.inntekt.domain.grunnlag.FradragTilhører
+import vilkår.inntekt.domain.grunnlag.Fradragstype
 import javax.sql.DataSource
+import no.nav.su.se.bakover.web.routes.tilbakekreving.vurder.TilbakekrevingRequest as VurderBody
 
 @ExtendWith(DbExtension::class)
 internal class TilbakekrevingsbehandlingIT(private val dataSource: DataSource) {
@@ -60,7 +65,7 @@ internal class TilbakekrevingsbehandlingIT(private val dataSource: DataSource) {
                         behandlingId = behandlingId,
                         fraOgMed = fraOgMed,
                         tilOgMed = tilOgMed,
-                        body = { """{"fradrag": [{"periode": {"fraOgMed": "$fraOgMed", "tilOgMed": "$tilOgMed"}, "type": "PrivatPensjon", "beløp": 35000.0, "utenlandskInntekt": null, "tilhører": "EPS"}]}""" },
+                        fradrag = epsPrivatPensjon(fraOgMed = fraOgMed, tilOgMed = tilOgMed),
                         client = this.client,
                     )
                 },
@@ -75,13 +80,26 @@ internal class TilbakekrevingsbehandlingIT(private val dataSource: DataSource) {
                 client = this.client,
             )
 
-            forhåndsvisForhåndsvarselTilbakekreving(
+            // Konsumentene kjøres først etter avbrytelsen, slik at forhåndsvarselhendelsen er ubehandlet når behandlingen avbrytes.
+            val saksversjonEtterForhåndsvarsel = appComponents.forhåndsvarsleTilbakekrevingsbehandling(
                 sakId = sakId,
                 tilbakekrevingsbehandlingId = tilbakekrevingsbehandlingId,
                 saksversjon = saksversjonEtterOpprettelseAvBehandling,
                 client = this.client,
+                utførSideeffekter = false,
+                // Fradraget gir et annet kravgrunnlag enn hjelperen forventer.
+                verifiserRespons = false,
+            ).saksversjon
+            appComponents.avbrytTilbakekrevingsbehandling(
+                sakId = sakId,
+                tilbakekrevingsbehandlingId = tilbakekrevingsbehandlingId,
+                client = this.client,
+                saksversjon = saksversjonEtterForhåndsvarsel,
+                utførSideeffekter = false,
+                // Hjelperen forventer ingen forhåndsvarsler på en avbrutt behandling.
+                verifiserRespons = false,
             )
-            appComponents.avbrytTilbakekrevingsbehandling(sakId, tilbakekrevingsbehandlingId, client = this.client, saksversjon = saksversjonEtterOpprettelseAvBehandling)
+            appComponents.kjørAlleTilbakekrevingskonsumenter()
 
             appComponents.verifiserGenererDokumentForForhåndsvarselKonsument(0)
             appComponents.verifiserDokumentHendelser(sakId, 0, 0, 0)
@@ -203,17 +221,12 @@ internal class TilbakekrevingsbehandlingIT(private val dataSource: DataSource) {
                 saksversjon = versjonEtterUnderkjenning,
                 client = this.client,
                 verifiserForhåndsvarselDokumenter = forhåndsvarselDokumenter,
-                vurderingerRequest = """
-                    [
-                        {
-                            "periode": {
-                              "fraOgMed": "2021-01-01",
-                              "tilOgMed": "2021-01-31"
-                            },
-                            "vurdering": "SkalIkkeTilbakekreve"
-                        }
-                    ]
-                """.trimIndent(),
+                vurderingerRequest = listOf(
+                    VurderBody.ForPeriode(
+                        periode = PeriodeJson(fraOgMed = "2021-01-01", tilOgMed = "2021-01-31"),
+                        vurdering = "SkalIkkeTilbakekreve",
+                    ),
+                ),
                 tilstand = "VEDTAKSBREV",
                 expectedFritekst = "Regresjonstest: Fritekst til vedtaksbrev under tilbakekrevingsbehandling.",
                 expectedAttesteringer = underkjentAttestering,
@@ -309,7 +322,7 @@ internal class TilbakekrevingsbehandlingIT(private val dataSource: DataSource) {
                         behandlingId = behandlingId,
                         fraOgMed = fraOgMed,
                         tilOgMed = tilOgMed,
-                        body = { """{"fradrag": [{"periode": {"fraOgMed": "$fraOgMed", "tilOgMed": "$tilOgMed"}, "type": "PrivatPensjon", "beløp": 35000.0, "utenlandskInntekt": null, "tilhører": "EPS"}]}""" },
+                        fradrag = epsPrivatPensjon(fraOgMed = fraOgMed, tilOgMed = tilOgMed),
                         client = this.client,
                     )
                 },
@@ -335,3 +348,14 @@ internal class TilbakekrevingsbehandlingIT(private val dataSource: DataSource) {
 
     // TODO tilbakekreving jah: Skriv en test som sjekker at vi ikke kan åpne en tilbakekreving på en sak som har en tilbakekreving som er til behandling. Men dersom behandlingen avsluttes, kan vi åpne en ny tilbakekreving.
 }
+
+private fun epsPrivatPensjon(fraOgMed: String, tilOgMed: String) = listOf(
+    FradragRequestJson(
+        periode = PeriodeJson(fraOgMed = fraOgMed, tilOgMed = tilOgMed),
+        type = Fradragstype.Kategori.PrivatPensjon.name,
+        beskrivelse = null,
+        beløp = 35000.0,
+        utenlandskInntekt = null,
+        tilhører = FradragTilhører.EPS.name,
+    ),
+)

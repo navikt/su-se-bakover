@@ -11,6 +11,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.deserialize
+import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
+import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.revurdering.OpprettetRevurdering
 import no.nav.su.se.bakover.domain.revurdering.service.RevurderingOgFeilmeldingerResponse
 import no.nav.su.se.bakover.domain.revurdering.service.RevurderingService
@@ -20,8 +22,9 @@ import no.nav.su.se.bakover.test.opprettetRevurdering
 import no.nav.su.se.bakover.test.sakId
 import no.nav.su.se.bakover.web.TestServicesBuilder
 import no.nav.su.se.bakover.web.defaultRequest
-import no.nav.su.se.bakover.web.routes.søknad.søknadinnholdJson.UgyldigInputValideringFeilResponse
-import no.nav.su.se.bakover.web.routes.søknad.søknadinnholdJson.UgyldigInputValideringsfeil
+import no.nav.su.se.bakover.web.inputvalidation.UgyldigInputValideringFeilResponse
+import no.nav.su.se.bakover.web.inputvalidation.UgyldigInputValideringsfeil
+import no.nav.su.se.bakover.web.routes.grunnlag.FormuegrunnlagJson
 import no.nav.su.se.bakover.web.testSusebakoverWithMockedDb
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -33,22 +36,25 @@ import java.util.UUID
 internal class LeggTilFormueRevurderingRouteKtTest {
     private val revurderingId = UUID.randomUUID().toString()
 
-    //language=JSON
-    private val validBody = """
-        [{
-           "periode":{"fraOgMed":"2021-05-01","tilOgMed":"2021-12-31"},
-           "søkersFormue" : {
-            "verdiIkkePrimærbolig": 0,
-            "verdiEiendommer": 0,
-            "verdiKjøretøy": 0,
-            "innskudd": 0,
-            "verdipapir": 0,
-            "pengerSkyldt": 0,
-            "kontanter": 0,
-            "depositumskonto": 0
-          }
-        }]
-    """.trimIndent()
+    private val validBody = serialize(
+        listOf(
+            FormueBody(
+                periode = PeriodeJson(fraOgMed = "2021-05-01", tilOgMed = "2021-12-31"),
+                epsFormue = null,
+                søkersFormue = FormuegrunnlagJson.VerdierJson(
+                    verdiIkkePrimærbolig = 0,
+                    verdiEiendommer = 0,
+                    verdiKjøretøy = 0,
+                    innskudd = 0,
+                    verdipapir = 0,
+                    pengerSkyldt = 0,
+                    kontanter = 0,
+                    depositumskonto = 0,
+                ),
+                begrunnelse = null,
+            ),
+        ),
+    )
 
     @Test
     fun `ikke tillatte roller`() {
@@ -101,7 +107,7 @@ internal class LeggTilFormueRevurderingRouteKtTest {
                     "begrunnelse": "<script>alert(1)</script>"
                 }]
             """.trimIndent() to UgyldigInputValideringsfeil(
-                felt = "begrunnelse",
+                felt = "[0].begrunnelse",
                 begrunnelse = "inneholder tegn utenfor tillatt tegnsett: '<>'",
             ),
         )
@@ -120,8 +126,8 @@ internal class LeggTilFormueRevurderingRouteKtTest {
                 }.apply {
                     status shouldBe HttpStatusCode.BadRequest
                     deserialize<UgyldigInputValideringFeilResponse>(bodyAsText()) shouldBe UgyldigInputValideringFeilResponse(
-                        message = "Ugyldig input legg til formue",
-                        code = UGYLDIG_INPUT_LEGG_TIL_FORMUE,
+                        message = "Ugyldig input",
+                        code = "ugyldig_felt_input",
                         errors = listOf(forventetFeil),
                     )
                 }

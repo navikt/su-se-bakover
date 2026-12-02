@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.web.routes.skatt
 
 import arrow.core.Either
 import arrow.core.left
+import arrow.core.raise.either
 import arrow.core.right
 import dokument.domain.brev.KunneIkkeJournalføreDokument
 import io.ktor.http.ContentType
@@ -22,9 +23,11 @@ import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
-import no.nav.su.se.bakover.common.infrastructure.web.withBody
 import no.nav.su.se.bakover.common.person.Fnr
+import no.nav.su.se.bakover.web.inputvalidation.sti
+import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.person.tilResultat
+import org.slf4j.LoggerFactory
 import vilkår.skatt.application.FrioppslagSkattRequest
 import vilkår.skatt.application.KunneIkkeGenerereSkattePdfOgJournalføre
 import vilkår.skatt.application.KunneIkkeHenteOgLagePdfAvSkattegrunnlag
@@ -34,12 +37,60 @@ import vilkår.skatt.domain.journalpost.KunneIkkeLageJournalpostUtenforSak
 import java.time.Year
 
 internal const val SKATTE_PATH = "/skatt"
+internal const val BEGRUNNELSE_MAKS_LENGDE = 2000
+
+internal data class FrioppslagRequestBody(
+    val fnr: String?,
+    val epsFnr: String?,
+    val år: Int,
+    val begrunnelse: String,
+    val sakstype: String,
+    val fagsystemId: String,
+) {
+    /**
+     * fagsystemId & begrunnelse kan være tom string - Dette er ment for forhåndsvisning
+     */
+    fun tilFrioppslagSkattRequest(
+        saksbehandler: NavIdentBruker.Saksbehandler,
+        verifiserAlder: Boolean,
+    ): Either<FrioppslagValideringsFeil, FrioppslagSkattRequest> {
+        if (fnr == null && epsFnr == null) {
+            return FrioppslagValideringsFeil.KreverAtMinstEtFnrSendesInn.left()
+        }
+        if (år < 2020) {
+            return FrioppslagValideringsFeil.InntektsårErFør2020.left()
+        }
+        val validertSakstype = Sakstype.tryFrom(sakstype)
+            ?: return FrioppslagValideringsFeil.UgyldigSakstype.left()
+        val validertFnr = fnr?.let {
+            Fnr.tryCreate(it) ?: return FrioppslagValideringsFeil.UgyldigFødselsnummer.left()
+        }
+        val validertEpsFnr = epsFnr?.let {
+            Fnr.tryCreate(it) ?: return FrioppslagValideringsFeil.UgyldigFødselsnummer.left()
+        }
+
+        return FrioppslagSkattRequest(
+            fnr = validertFnr,
+            epsFnr = validertEpsFnr,
+            år = Year.of(år),
+            begrunnelse = begrunnelse,
+            saksbehandler = saksbehandler,
+            sakstype = validertSakstype,
+            fagsystemId = fagsystemId,
+            verifiserAlder = verifiserAlder,
+        ).right()
+    }
+}
 
 sealed interface FrioppslagValideringsFeil {
     data object KreverAtMinstEtFnrSendesInn : FrioppslagValideringsFeil
     data object InntektsårErFør2020 : FrioppslagValideringsFeil
+    data object UgyldigSakstype : FrioppslagValideringsFeil
+    data object UgyldigFødselsnummer : FrioppslagValideringsFeil
 
     fun tilResultat(): Resultat = when (this) {
+        UgyldigFødselsnummer -> Feilresponser.ugyldigFødselsnummer
+        UgyldigSakstype -> Feilresponser.ugyldigSakstype
         InntektsårErFør2020 -> HttpStatusCode.BadRequest.errorJson(
             "Inntektsåret som ble forespurt er før 2020. Vi har kun avtale å hente fra 2020",
             "inntektsår_før_2020",
@@ -52,59 +103,32 @@ sealed interface FrioppslagValideringsFeil {
     }
 }
 
-internal fun Route.skattRoutes(skatteService: SkatteService) {
-    data class FrioppslagRequestBody(
-        val fnr: String?,
-        val epsFnr: String?,
-        val år: Int,
-        val begrunnelse: String,
-        val sakstype: String,
-        val fagsystemId: String,
-    ) {
-        /**
-         * fagsystemId & begrunnelse kan være tom string - Dette er ment for forhåndsvisning
-         */
-        fun tilFrioppslagSkattRequest(
-            saksbehandler: NavIdentBruker.Saksbehandler,
-            verifiserAlder: Boolean,
-        ): Either<FrioppslagValideringsFeil, FrioppslagSkattRequest> {
-            if (fnr == null && epsFnr == null) {
-                return FrioppslagValideringsFeil.KreverAtMinstEtFnrSendesInn.left()
-            }
-
-            return FrioppslagSkattRequest(
-                fnr = fnr?.let { Fnr.tryCreate(it) },
-                epsFnr = epsFnr?.let { Fnr.tryCreate(it) },
-                år = if (år < 2020) return FrioppslagValideringsFeil.InntektsårErFør2020.left() else Year.of(år),
-                begrunnelse = begrunnelse,
-                saksbehandler = saksbehandler,
-                sakstype = Sakstype.from(sakstype),
-                fagsystemId = fagsystemId,
-                verifiserAlder = verifiserAlder,
-            ).right()
-        }
-    }
+internal fun Route.skattRoutes(
+    skatteService: SkatteService,
+) {
+    val log = LoggerFactory.getLogger(this::class.java)
 
     post("$SKATTE_PATH/forhandsvis") {
         authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
-            call.withBody<FrioppslagRequestBody> { body ->
-                body.tilFrioppslagSkattRequest(call.suUserContext.saksbehandler, true).fold(
-                    {
-                        call.svar(it.tilResultat())
-                    },
-                    { request ->
-                        skatteService.hentOgLagSkattePdf(
-                            request = request,
-                        ).fold(
-                            ifLeft = { call.svar(it.tilResultat()) },
-                            ifRight = {
-                                request.fnr?.let { call.audit(it, AuditLogEvent.Action.SEARCH, null) }
-                                request.epsFnr?.let { call.audit(it, AuditLogEvent.Action.SEARCH, null) }
+            call.withValidertBody<FrioppslagRequestBody>(
+                log,
+                maksLengde = mapOf(sti(FrioppslagRequestBody::begrunnelse) to BEGRUNNELSE_MAKS_LENGDE),
+            ) { body ->
+                either {
+                    val request = body.tilFrioppslagSkattRequest(call.suUserContext.saksbehandler, true)
+                        .mapLeft { valideringsfeil -> valideringsfeil.tilResultat() }
+                        .bind()
 
-                                call.respondBytes(it.getContent(), ContentType.Application.Pdf)
-                            },
-                        )
-                    },
+                    val pdf = skatteService.hentOgLagSkattePdf(request = request)
+                        .mapLeft { kunneIkkeHenteOgLagePdf -> kunneIkkeHenteOgLagePdf.tilResultat() }
+                        .bind()
+
+                    request.fnr?.let { søkersFnr -> call.audit(søkersFnr, AuditLogEvent.Action.SEARCH, null) }
+                    request.epsFnr?.let { epsFnr -> call.audit(epsFnr, AuditLogEvent.Action.SEARCH, null) }
+                    pdf
+                }.fold(
+                    ifLeft = { feilresultat -> call.svar(feilresultat) },
+                    ifRight = { pdf -> call.respondBytes(pdf.getContent(), ContentType.Application.Pdf) },
                 )
             }
         }
@@ -112,23 +136,25 @@ internal fun Route.skattRoutes(skatteService: SkatteService) {
 
     post(SKATTE_PATH) {
         authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
-            call.withBody<FrioppslagRequestBody> { body ->
-                body.tilFrioppslagSkattRequest(call.suUserContext.saksbehandler, true).fold(
-                    {
-                        call.svar(it.tilResultat())
-                    },
-                    { request ->
-                        skatteService.hentLagOgJournalførSkattePdf(
-                            request = request,
-                        ).fold(
-                            ifLeft = { call.svar(it.tilResultat()) },
-                            ifRight = {
-                                request.fnr?.let { call.audit(it, AuditLogEvent.Action.SEARCH, null) }
-                                request.epsFnr?.let { call.audit(it, AuditLogEvent.Action.SEARCH, null) }
-                                call.respondBytes(it.getContent(), ContentType.Application.Pdf)
-                            },
-                        )
-                    },
+            call.withValidertBody<FrioppslagRequestBody>(
+                log,
+                maksLengde = mapOf(sti(FrioppslagRequestBody::begrunnelse) to BEGRUNNELSE_MAKS_LENGDE),
+            ) { body ->
+                either {
+                    val request = body.tilFrioppslagSkattRequest(call.suUserContext.saksbehandler, true)
+                        .mapLeft { valideringsfeil -> valideringsfeil.tilResultat() }
+                        .bind()
+
+                    val pdf = skatteService.hentLagOgJournalførSkattePdf(request = request)
+                        .mapLeft { kunneIkkeGenerereOgJournalføre -> kunneIkkeGenerereOgJournalføre.tilResultat() }
+                        .bind()
+
+                    request.fnr?.let { søkersFnr -> call.audit(søkersFnr, AuditLogEvent.Action.SEARCH, null) }
+                    request.epsFnr?.let { epsFnr -> call.audit(epsFnr, AuditLogEvent.Action.SEARCH, null) }
+                    pdf
+                }.fold(
+                    ifLeft = { feilresultat -> call.svar(feilresultat) },
+                    ifRight = { pdf -> call.respondBytes(pdf.getContent(), ContentType.Application.Pdf) },
                 )
             }
         }
@@ -136,23 +162,25 @@ internal fun Route.skattRoutes(skatteService: SkatteService) {
 
     post("$SKATTE_PATH/uten-verifisering") {
         authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
-            call.withBody<FrioppslagRequestBody> { body ->
-                body.tilFrioppslagSkattRequest(call.suUserContext.saksbehandler, false).fold(
-                    {
-                        call.svar(it.tilResultat())
-                    },
-                    { request ->
-                        skatteService.hentLagOgJournalførSkattePdf(
-                            request = request,
-                        ).fold(
-                            ifLeft = { call.svar(it.tilResultat()) },
-                            ifRight = {
-                                request.fnr?.let { call.audit(it, AuditLogEvent.Action.SEARCH, null) }
-                                request.epsFnr?.let { call.audit(it, AuditLogEvent.Action.SEARCH, null) }
-                                call.respondBytes(it.getContent(), ContentType.Application.Pdf)
-                            },
-                        )
-                    },
+            call.withValidertBody<FrioppslagRequestBody>(
+                log,
+                maksLengde = mapOf(sti(FrioppslagRequestBody::begrunnelse) to BEGRUNNELSE_MAKS_LENGDE),
+            ) { body ->
+                either {
+                    val request = body.tilFrioppslagSkattRequest(call.suUserContext.saksbehandler, false)
+                        .mapLeft { valideringsfeil -> valideringsfeil.tilResultat() }
+                        .bind()
+
+                    val pdf = skatteService.hentLagOgJournalførSkattePdf(request = request)
+                        .mapLeft { kunneIkkeGenerereOgJournalføre -> kunneIkkeGenerereOgJournalføre.tilResultat() }
+                        .bind()
+
+                    request.fnr?.let { søkersFnr -> call.audit(søkersFnr, AuditLogEvent.Action.SEARCH, null) }
+                    request.epsFnr?.let { epsFnr -> call.audit(epsFnr, AuditLogEvent.Action.SEARCH, null) }
+                    pdf
+                }.fold(
+                    ifLeft = { feilresultat -> call.svar(feilresultat) },
+                    ifRight = { pdf -> call.respondBytes(pdf.getContent(), ContentType.Application.Pdf) },
                 )
             }
         }

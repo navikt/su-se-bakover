@@ -3,6 +3,7 @@ package no.nav.su.se.bakover.service.søknadsbehandling
 import KunneIkkeLeggeTilVedtaksbrevvalgSøknad
 import LeggTilVedtaksbrevvalgSøknadsbehandling
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
@@ -113,6 +114,7 @@ import vilkår.skatt.domain.Skattegrunnlag
 import vilkår.vurderinger.domain.EksterneGrunnlagSkatt
 import vilkår.vurderinger.domain.GrunnlagsdataOgVilkårsvurderinger
 import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.simulering.lagUtbetalingMedKvitteringskontroll
 import økonomi.domain.utbetaling.UtbetalingsinstruksjonForEtterbetalinger
 import java.time.Clock
 import java.util.UUID
@@ -153,11 +155,12 @@ class SøknadsbehandlingServiceImpl(
 
     override fun startBehandling(
         request: OppstartRequest,
-        hentSak: (() -> Sak)?,
     ): Either<KunneIkkeStarteSøknadsbehandling, Pair<Sak, VilkårsvurdertSøknadsbehandling.Uavklart>> {
         val (søknadId, sakId, saksbehandler) = request
-        val sak = hentSak?.let { it() } ?: sakService.hentSak(sakId)
-            .getOrElse { throw IllegalArgumentException("Fant ikke sak $sakId") }
+        val sak = sakService.hentSak(sakId)
+            .getOrElse {
+                return KunneIkkeStarteSøknadsbehandling.FantIkkeSak.left()
+            }
 
         // TODO Når alle søknader i produksjon som mangler behandling er opprettet kan denne erstattes med en feilmelding
         val søknadsbehandling = søknadsbehandlingRepo.hentForSøknad(søknadId)
@@ -200,6 +203,7 @@ class SøknadsbehandlingServiceImpl(
         }
     }
 
+    // TODO beh-lukk: må ses over
     private fun opprett(
         sak: Sak,
         søknadId: UUID,
@@ -210,12 +214,13 @@ class SøknadsbehandlingServiceImpl(
             clock = clock,
             saksbehandler = saksbehandler,
         ).map { (sak, uavklartSøknadsbehandling) ->
+            val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(uavklartSøknadsbehandling)
             sessionFactory.withTransactionContext { tx ->
                 søknadsbehandlingRepo.lagre(uavklartSøknadsbehandling, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Opprettet(uavklartSøknadsbehandling, saksbehandler)
 
                 observers.notify(sakStatistikkEvent, tx)
-                sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
             Pair(sak, uavklartSøknadsbehandling)
         }
@@ -230,7 +235,6 @@ class SøknadsbehandlingServiceImpl(
 
         return søknadsbehandling.beregn(
             nySaksbehandler = request.saksbehandler,
-            begrunnelse = request.begrunnelse,
             clock = clock,
             satsFactory = satsFactory,
         ).mapLeft { feil ->
@@ -258,13 +262,15 @@ class SøknadsbehandlingServiceImpl(
             saksbehandler = request.saksbehandler,
             clock = clock,
         ) { beregning, uføregrunnlag ->
-            sak.lagNyUtbetaling(
-                saksbehandler = request.saksbehandler,
-                beregning = beregning,
-                clock = clock,
-                utbetalingsinstruksjonForEtterbetaling = UtbetalingsinstruksjonForEtterbetalinger.SåFortSomMulig,
-                uføregrunnlag = uføregrunnlag,
-            ).let {
+            lagUtbetalingMedKvitteringskontroll {
+                sak.lagNyUtbetaling(
+                    saksbehandler = request.saksbehandler,
+                    beregning = beregning,
+                    clock = clock,
+                    utbetalingsinstruksjonForEtterbetaling = UtbetalingsinstruksjonForEtterbetalinger.SåFortSomMulig,
+                    uføregrunnlag = uføregrunnlag,
+                )
+            }.flatMap {
                 simulerUtbetaling(
                     tidligereUtbetalinger = sak.utbetalinger,
                     utbetalingForSimulering = it,
@@ -292,6 +298,7 @@ class SøknadsbehandlingServiceImpl(
                     søknadsbehandling::class,
                 ).left()
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(søknadsbehandling)
         return sendTilAttestering(
             søknadsbehandling = søknadsbehandlingSomKanSendesTilAttestering,
             saksbehandler = request.saksbehandler,
@@ -321,7 +328,7 @@ class SøknadsbehandlingServiceImpl(
                             sakStatistikkEvent,
                             tx,
                         )
-                        sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                        sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
 
                     is SøknadsbehandlingTilAttestering.Innvilget -> {
@@ -330,7 +337,7 @@ class SøknadsbehandlingServiceImpl(
                             sakStatistikkEvent,
                             tx,
                         )
-                        sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                        sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
 
                     else -> {
@@ -494,6 +501,7 @@ class SøknadsbehandlingServiceImpl(
                 it::class,
             ).left()
         }
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(søknadsbehandling)
         return søknadsbehandling.tilUnderkjent(request.attestering).map { underkjent ->
             oppgaveService.oppdaterOppgave(
                 underkjent.oppgaveId,
@@ -518,13 +526,13 @@ class SøknadsbehandlingServiceImpl(
                     is UnderkjentSøknadsbehandling.Avslag -> {
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Underkjent.Avslag(underkjent)
                         observers.notify(sakStatistikkEvent, tx)
-                        sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                        sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
 
                     is UnderkjentSøknadsbehandling.Innvilget -> {
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Underkjent.Innvilget(underkjent)
                         observers.notify(sakStatistikkEvent, tx)
-                        sakStatistikkService.lagre(sakStatistikkEvent, tx)
+                        sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
                 }
             }

@@ -91,7 +91,7 @@ fun Application.susebakover(
         råttKravgrunnlagMapper = mapRåttKravgrunnlag,
     ),
     jmsConfig: JmsConfig = JmsConfig(applicationConfig),
-    clients: Clients = if (applicationConfig.runtimeEnvironment != ApplicationConfig.RuntimeEnvironment.Nais) {
+    clients: Clients = if (!applicationConfig.runtimeEnvironment.erNais()) {
         StubClientsBuilder(
             clock = clock,
             databaseRepos = databaseRepos,
@@ -147,7 +147,6 @@ fun Application.susebakover(
             fritekstService = fritekstService,
             mottakerService = mottakerService,
             personService = personService,
-            dbMetrics = dbMetrics,
             tilgangstyringService = _tilgangstyringService,
             sakStatistikkRepo = sakStatistikkRepo,
             azureAd = clients.azureAd,
@@ -174,7 +173,11 @@ fun Application.susebakover(
             ),
         )
     },
-    accessCheckProxy: AccessCheckProxy = AccessCheckProxy(databaseRepos.person, services),
+    accessCheckProxy: AccessCheckProxy = AccessCheckProxy(
+        personRepo = databaseRepos.person,
+        services = services,
+        tilbakekrevingsbehandlingRepo = databaseRepos.tilbakekrevingsbehandlingRepo,
+    ),
     beregningStrategyFactory: BeregningStrategyFactory = BeregningStrategyFactory(
         clock = clock,
         satsFactory = satsFactoryIDag,
@@ -235,6 +238,7 @@ fun Application.susebakover(
             distribuerDokumentService = distribuerDokumentService,
         )
         if (!disableConsumersAndJobs) {
+            no.nav.su.se.bakover.common.infrastructure.job.JobbKjøringPersistering.init(databaseRepos.jobbKjøringRepo)
             val jobberOgConsumers = startJobberOgConsumers(
                 services = services,
                 clients = clients,

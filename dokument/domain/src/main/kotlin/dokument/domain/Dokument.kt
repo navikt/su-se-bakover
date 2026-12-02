@@ -23,7 +23,17 @@ sealed interface Dokument {
     sealed interface UtenMetadata : Dokument {
         val brevtype: Brevtype?
 
-        fun leggTilMetadata(metadata: Metadata, distribueringsadresse: Distribueringsadresse?): MedMetadata
+        fun leggTilMetadata(metadata: Metadata): MedMetadata
+
+        /**
+         * Verdier som ikke endres her vil defaulte til det som er i dokdist
+         */
+        fun endreMottaker(
+            metadata: Metadata,
+            identifikator: String?,
+            navn: String?,
+            adresse: Distribueringsadresse?,
+        ): MedMetadata
 
         data class Vedtak(
             override val id: UUID = UUID.randomUUID(),
@@ -33,12 +43,22 @@ sealed interface Dokument {
             override val generertDokumentJson: String,
             override val brevtype: Brevtype? = null,
         ) : UtenMetadata {
-            override fun leggTilMetadata(
+            override fun leggTilMetadata(metadata: Metadata) =
+                MedMetadata.Vedtak(this, metadata, null)
+
+            override fun endreMottaker(
                 metadata: Metadata,
-                distribueringsadresse: Distribueringsadresse?,
-            ): MedMetadata.Vedtak {
-                return MedMetadata.Vedtak(this, metadata, distribueringsadresse)
-            }
+                identifikator: String?,
+                navn: String?,
+                adresse: Distribueringsadresse?,
+            ) = MedMetadata.Vedtak(
+                utenMetadata = this,
+                metadata = metadata,
+                ekstraMottaker = identifikator,
+                navnEkstraMottaker = navn,
+                distribueringsadresse = adresse,
+            )
+
             fun leggTilMetadataOgMottakerForKopiBrev(
                 metadata: Metadata,
                 distribueringsadresse: Distribueringsadresse?,
@@ -55,6 +75,8 @@ sealed interface Dokument {
         }
 
         sealed interface Informasjon : UtenMetadata {
+            fun medGenerertDokument(generertDokument: PdfA): Informasjon
+
             data class Viktig(
                 override val id: UUID = UUID.randomUUID(),
                 override val opprettet: Tidspunkt,
@@ -63,12 +85,24 @@ sealed interface Dokument {
                 override val generertDokumentJson: String,
                 override val brevtype: Brevtype? = null,
             ) : Informasjon {
-                override fun leggTilMetadata(
+                override fun medGenerertDokument(generertDokument: PdfA): Viktig =
+                    copy(generertDokument = generertDokument)
+
+                override fun leggTilMetadata(metadata: Metadata) =
+                    MedMetadata.Informasjon.Viktig(this, metadata, null)
+
+                override fun endreMottaker(
                     metadata: Metadata,
-                    distribueringsadresse: Distribueringsadresse?,
-                ): MedMetadata.Informasjon.Viktig {
-                    return MedMetadata.Informasjon.Viktig(this, metadata, distribueringsadresse)
-                }
+                    identifikator: String?,
+                    navn: String?,
+                    adresse: Distribueringsadresse?,
+                ) = MedMetadata.Informasjon.Viktig(
+                    utenMetadata = this,
+                    metadata = metadata,
+                    ekstraMottaker = identifikator,
+                    navnEkstraMottaker = navn,
+                    distribueringsadresse = adresse,
+                )
             }
 
             data class Annet(
@@ -79,12 +113,24 @@ sealed interface Dokument {
                 override val generertDokumentJson: String,
                 override val brevtype: Brevtype? = null,
             ) : Informasjon {
-                override fun leggTilMetadata(
+                override fun medGenerertDokument(generertDokument: PdfA): Annet =
+                    copy(generertDokument = generertDokument)
+
+                override fun leggTilMetadata(metadata: Metadata) =
+                    MedMetadata.Informasjon.Annet(this, metadata, null)
+
+                override fun endreMottaker(
                     metadata: Metadata,
-                    distribueringsadresse: Distribueringsadresse?,
-                ): MedMetadata.Informasjon.Annet {
-                    return MedMetadata.Informasjon.Annet(this, metadata, distribueringsadresse)
-                }
+                    identifikator: String?,
+                    navn: String?,
+                    adresse: Distribueringsadresse?,
+                ) = MedMetadata.Informasjon.Annet(
+                    utenMetadata = this,
+                    metadata = metadata,
+                    ekstraMottaker = identifikator,
+                    navnEkstraMottaker = navn,
+                    distribueringsadresse = adresse,
+                )
             }
         }
     }
@@ -115,6 +161,15 @@ sealed interface Dokument {
         val journalpostId: String? get() = metadata.journalpostId
         val brevbestillingId: String? get() = metadata.brevbestillingId
 
+        /**
+         * Verdier som ikke endres her vil defaulte til det som er i dokdist
+         */
+        fun endreMottaker(
+            identifikator: String?,
+            navn: String?,
+            adresse: Distribueringsadresse?,
+        ): MedMetadata
+
         data class Vedtak(
             override val id: UUID = UUID.randomUUID(),
             override val opprettet: Tidspunkt,
@@ -130,6 +185,16 @@ sealed interface Dokument {
         ) : MedMetadata {
             override val distribusjonstype = Distribusjonstype.VEDTAK
 
+            override fun endreMottaker(
+                identifikator: String?,
+                navn: String?,
+                adresse: Distribueringsadresse?,
+            ) = copy(
+                ekstraMottaker = identifikator,
+                navnEkstraMottaker = navn,
+                distribueringsadresse = adresse,
+            )
+
             constructor(
                 utenMetadata: UtenMetadata.Vedtak,
                 metadata: Metadata,
@@ -140,6 +205,25 @@ sealed interface Dokument {
                 tittel = utenMetadata.tittel,
                 generertDokument = utenMetadata.generertDokument,
                 generertDokumentJson = utenMetadata.generertDokumentJson,
+                distribueringsadresse = distribueringsadresse,
+                metadata = metadata,
+                brevtype = utenMetadata.brevtype,
+            )
+
+            constructor(
+                utenMetadata: UtenMetadata.Vedtak,
+                metadata: Metadata,
+                ekstraMottaker: String?,
+                navnEkstraMottaker: String?,
+                distribueringsadresse: Distribueringsadresse?,
+            ) : this(
+                id = utenMetadata.id,
+                opprettet = utenMetadata.opprettet,
+                tittel = utenMetadata.tittel,
+                generertDokument = utenMetadata.generertDokument,
+                generertDokumentJson = utenMetadata.generertDokumentJson,
+                ekstraMottaker = ekstraMottaker,
+                navnEkstraMottaker = navnEkstraMottaker,
                 distribueringsadresse = distribueringsadresse,
                 metadata = metadata,
                 brevtype = utenMetadata.brevtype,
@@ -165,6 +249,16 @@ sealed interface Dokument {
             ) : Informasjon {
                 override val distribusjonstype = Distribusjonstype.VIKTIG
 
+                override fun endreMottaker(
+                    identifikator: String?,
+                    navn: String?,
+                    adresse: Distribueringsadresse?,
+                ) = copy(
+                    ekstraMottaker = identifikator,
+                    navnEkstraMottaker = navn,
+                    distribueringsadresse = adresse,
+                )
+
                 constructor(
                     utenMetadata: UtenMetadata.Informasjon.Viktig,
                     metadata: Metadata,
@@ -178,6 +272,25 @@ sealed interface Dokument {
                     distribueringsadresse = distribueringsadresse,
                     metadata = metadata,
                     brevtype = utenMetadata.brevtype,
+                )
+
+                constructor(
+                    utenMetadata: UtenMetadata.Informasjon.Viktig,
+                    metadata: Metadata,
+                    ekstraMottaker: String?,
+                    navnEkstraMottaker: String?,
+                    distribueringsadresse: Distribueringsadresse?,
+                ) : this(
+                    id = utenMetadata.id,
+                    opprettet = utenMetadata.opprettet,
+                    tittel = utenMetadata.tittel,
+                    generertDokument = utenMetadata.generertDokument,
+                    generertDokumentJson = utenMetadata.generertDokumentJson,
+                    metadata = metadata,
+                    brevtype = utenMetadata.brevtype,
+                    ekstraMottaker = ekstraMottaker,
+                    navnEkstraMottaker = navnEkstraMottaker,
+                    distribueringsadresse = distribueringsadresse,
                 )
             }
 
@@ -196,6 +309,16 @@ sealed interface Dokument {
             ) : Informasjon {
                 override val distribusjonstype = Distribusjonstype.ANNET
 
+                override fun endreMottaker(
+                    identifikator: String?,
+                    navn: String?,
+                    adresse: Distribueringsadresse?,
+                ) = copy(
+                    ekstraMottaker = identifikator,
+                    navnEkstraMottaker = navn,
+                    distribueringsadresse = adresse,
+                )
+
                 constructor(
                     utenMetadata: UtenMetadata.Informasjon.Annet,
                     metadata: Metadata,
@@ -209,6 +332,25 @@ sealed interface Dokument {
                     distribueringsadresse = distribueringsadresse,
                     metadata = metadata,
                     brevtype = utenMetadata.brevtype,
+                )
+
+                constructor(
+                    utenMetadata: UtenMetadata.Informasjon.Annet,
+                    metadata: Metadata,
+                    ekstraMottaker: String?,
+                    navnEkstraMottaker: String?,
+                    distribueringsadresse: Distribueringsadresse?,
+                ) : this(
+                    id = utenMetadata.id,
+                    opprettet = utenMetadata.opprettet,
+                    tittel = utenMetadata.tittel,
+                    generertDokument = utenMetadata.generertDokument,
+                    generertDokumentJson = utenMetadata.generertDokumentJson,
+                    metadata = metadata,
+                    brevtype = utenMetadata.brevtype,
+                    ekstraMottaker = ekstraMottaker,
+                    navnEkstraMottaker = navnEkstraMottaker,
+                    distribueringsadresse = distribueringsadresse,
                 )
             }
         }
@@ -227,9 +369,17 @@ sealed interface Dokument {
         val søknadId: UUID? = null,
         val vedtakId: UUID? = null,
         val revurderingId: UUID? = null,
+        val reguleringId: UUID? = null,
         val klageId: UUID? = null,
         val tilbakekrevingsbehandlingId: UUID? = null,
         val journalpostId: String? = null,
         val brevbestillingId: String? = null,
-    )
+        val historiskRevurderingId: UUID? = null,
+    ) {
+        init {
+            require(revurderingId == null || historiskRevurderingId == null) {
+                "Dokumentet kan ikke referere til både ordinær og historisk revurdering"
+            }
+        }
+    }
 }

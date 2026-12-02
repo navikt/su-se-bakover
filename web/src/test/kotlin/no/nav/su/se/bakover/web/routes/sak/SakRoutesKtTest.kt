@@ -20,8 +20,10 @@ import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.server.testing.testApplication
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
+import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.infrastructure.web.ErrorJson
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.periode.Periode
@@ -44,23 +46,38 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import java.util.UUID
 
 internal class SakRoutesKtTest {
     private val sakFnr01 = "12345678911"
-    private data class BegrensetSakinfoBody(
-        val fnr: String?,
-        val sakstype: String?,
-    )
+
+    @Test
+    fun `ugyldig sakstype avvises før sak opprettes`() {
+        val sakService = mock<SakService>()
+        val body = OpprettSakBody(fnr = sakFnr01, sakstype = "ukjent")
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(services = TestServicesBuilder.services(sakService = sakService))
+            }
+            defaultRequest(HttpMethod.Post, "$SAK_PATH/opprett", listOf(Brukerrolle.Saksbehandler)) {
+                setBody(serialize(body))
+            }.apply {
+                status shouldBe BadRequest
+                deserialize<ErrorJson>(bodyAsText()) shouldBe ErrorJson("Ugyldig sakstype", "ugyldig_sakstype")
+            }
+        }
+        verifyNoInteractions(sakService)
+    }
 
     private fun infoPath(): String = "$SAK_PATH/info"
 
     private fun infoBody(
         fnr: String = sakFnr01,
         sakstype: Sakstype = Sakstype.UFØRE,
-    ): BegrensetSakinfoBody = BegrensetSakinfoBody(
+    ): SakInfoBody = SakInfoBody(
         fnr = fnr,
-        sakstype = sakstype.toString(),
+        sakstype = sakstype.value,
     )
 
     /**
@@ -69,11 +86,70 @@ internal class SakRoutesKtTest {
     @Nested
     inner class multipartTests {
         @Test
+        fun `manglende og ugyldige multipartfelter gir konkrete feil uten tjenestekall`() {
+            data class Tilfelle(
+                val tittel: String? = "tittel",
+                val distribusjonstype: String? = Distribusjonstype.VEDTAK.name,
+                val pdfStørrelse: Int? = 312,
+                val adresse: String? = null,
+                val feilkode: String,
+            )
+            val mockedSakService = mock<SakService>()
+            val sakId = UUID.randomUUID()
+            val tilfeller = listOf(
+                Tilfelle(tittel = null, feilkode = "mangler_journaltittel"),
+                Tilfelle(pdfStørrelse = null, feilkode = "mangler_pdf"),
+                Tilfelle(distribusjonstype = null, feilkode = "mangler_distribusjonstype"),
+                Tilfelle(distribusjonstype = "ukjent", feilkode = "ugyldig_distribusjonstype"),
+                Tilfelle(distribusjonstype = "ukjent", pdfStørrelse = 128 * 1024, feilkode = "ugyldig_distribusjonstype"),
+                Tilfelle(pdfStørrelse = 0, feilkode = "ugyldig_pdf_størrelse"),
+                Tilfelle(pdfStørrelse = 311, feilkode = "ugyldig_pdf_størrelse"),
+                Tilfelle(adresse = "ugyldig", feilkode = "ugyldig_distribueringsadresse"),
+            )
+            testApplication {
+                application {
+                    testSusebakoverWithMockedDb(services = TestServicesBuilder.services(sakService = mockedSakService))
+                }
+                tilfeller.forEach { tilfelle ->
+                    defaultRequest(
+                        HttpMethod.Post,
+                        "$SAK_PATH/$sakId/fritekstDokument/lagreOgSend",
+                        listOf(Brukerrolle.Saksbehandler),
+                    ) {
+                        setBody(
+                            MultiPartFormDataContent(
+                                formData {
+                                    tilfelle.distribusjonstype?.let { append("distribusjonstype", it) }
+                                    tilfelle.tittel?.let { append("tittel", it) }
+                                    tilfelle.adresse?.let { append("adresse", it) }
+                                    tilfelle.pdfStørrelse?.let {
+                                        append(
+                                            "pdf",
+                                            ByteArray(it),
+                                            Headers.build {
+                                                append(HttpHeaders.ContentType, ContentType.Application.Pdf.toString())
+                                                append(HttpHeaders.ContentDisposition, "filename=file.pdf")
+                                            },
+                                        )
+                                    }
+                                },
+                            ),
+                        )
+                    }.apply {
+                        status shouldBe BadRequest
+                        deserialize<ErrorJson>(bodyAsText()).code shouldBe tilfelle.feilkode
+                    }
+                }
+            }
+            verifyNoInteractions(mockedSakService)
+        }
+
+        @Test
         fun `Skal håndtere multiform med pdf og påkrevde felter fra pdf opplasting`() {
             val mockedSakService = mock<SakService> {}
             val journalpostTittel = "tittel"
             val distribusjonstype = Distribusjonstype.VEDTAK.name
-            val pdfByteArray = ByteArray(313)
+            val pdfByteArray = ByteArray(312)
             testApplication {
                 application {
                     testSusebakoverWithMockedDb(
@@ -113,7 +189,7 @@ internal class SakRoutesKtTest {
         }
 
         @Test
-        fun `Skal kaste ved tom pdf i multiform`() {
+        fun `gir bad request ved tom pdf i multiform`() {
             val mockedSakService = mock<SakService> {}
             val journalpostTittel = "tittel"
             val distribusjonstype = Distribusjonstype.VEDTAK.name
@@ -144,7 +220,7 @@ internal class SakRoutesKtTest {
                         ),
                     )
                 }.apply {
-                    status shouldBe HttpStatusCode.InternalServerError
+                    status shouldBe BadRequest
                 }
             }
             verify(mockedSakService, times(0)).lagreOgSendOpplastetPdfPåSak(
@@ -153,7 +229,7 @@ internal class SakRoutesKtTest {
         }
 
         @Test
-        fun `Skal kaste hvis multiform har feil name for form item`() {
+        fun `gir bad request hvis multiform har ukjent felt`() {
             val mockedSakService = mock<SakService> {}
             testApplication {
                 application {
@@ -172,7 +248,7 @@ internal class SakRoutesKtTest {
                         ),
                     )
                 }.apply {
-                    status shouldBe HttpStatusCode.InternalServerError
+                    status shouldBe BadRequest
                 }
             }
             verify(mockedSakService, times(0)).lagreOgSendOpplastetPdfPåSak(
@@ -203,7 +279,35 @@ internal class SakRoutesKtTest {
                 )
             }
             defaultRequest(HttpMethod.Post, "$SAK_PATH/søk/fnr", listOf(Brukerrolle.Saksbehandler)) {
-                setBody("""{"fnr":"$sakFnr01" }""")
+                setBody(serialize(SøkSakFnrBody(fnr = sakFnr01)))
+            }.apply {
+                status shouldBe OK
+                bodyAsText() shouldContain """"fnr":"$sakFnr01""""
+            }
+        }
+    }
+
+    @Test
+    fun `søk etter sakinfo for fødselsnummer går ok for veileder`() {
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(
+                    services = TestServicesBuilder.services(
+                        sakService = mock {
+                            on { hentSakInfoPåFnr(any<Fnr>()) } doReturn listOf(
+                                SakInfo(
+                                    sakId = sakId,
+                                    saksnummer = saksnummer,
+                                    fnr = Fnr(sakFnr01),
+                                    type = Sakstype.UFØRE,
+                                ),
+                            )
+                        },
+                    ),
+                )
+            }
+            defaultRequest(HttpMethod.Post, "$SAK_PATH/søk/info/fnr", listOf(Brukerrolle.Veileder)) {
+                setBody(serialize(SøkSakFnrBody(fnr = sakFnr01)))
             }.apply {
                 status shouldBe OK
                 bodyAsText() shouldContain """"fnr":"$sakFnr01""""
@@ -231,7 +335,7 @@ internal class SakRoutesKtTest {
                 )
             }
             defaultRequest(HttpMethod.Post, "$SAK_PATH/søk", listOf(Brukerrolle.Saksbehandler)) {
-                setBody("""{"fnr":"$sakFnr01", "type": "uføre"}""")
+                setBody(serialize(SøkSakBody(fnr = sakFnr01, type = Sakstype.UFØRE.value, saksnummer = null)))
             }.apply {
                 status shouldBe OK
                 bodyAsText() shouldContain """"fnr":"$sakFnr01""""
@@ -402,7 +506,7 @@ internal class SakRoutesKtTest {
                     infoPath(),
                     listOf(Brukerrolle.Veileder),
                 ) {
-                    setBody(serialize(BegrensetSakinfoBody(fnr = null, sakstype = Sakstype.UFØRE.toString())))
+                    setBody(serialize(SakInfoBody(fnr = null, sakstype = Sakstype.UFØRE.value)))
                 }.apply {
                     status shouldBe BadRequest
                     bodyAsText() shouldContain "fnr_mangler"
@@ -422,7 +526,7 @@ internal class SakRoutesKtTest {
                     infoPath(),
                     listOf(Brukerrolle.Veileder),
                 ) {
-                    setBody(serialize(BegrensetSakinfoBody(fnr = sakFnr01, sakstype = null)))
+                    setBody(serialize(SakInfoBody(fnr = sakFnr01, sakstype = null)))
                 }.apply {
                     status shouldBe BadRequest
                     bodyAsText() shouldContain "sakstype_mangler"
@@ -442,7 +546,7 @@ internal class SakRoutesKtTest {
                     infoPath(),
                     listOf(Brukerrolle.Veileder),
                 ) {
-                    setBody(serialize(BegrensetSakinfoBody(fnr = sakFnr01, sakstype = "ugyldig")))
+                    setBody(serialize(SakInfoBody(fnr = sakFnr01, sakstype = "ugyldig")))
                 }.apply {
                     status shouldBe BadRequest
                     bodyAsText() shouldContain "ugyldig_sakstype"
@@ -505,19 +609,19 @@ internal class SakRoutesKtTest {
             }
 
             defaultRequest(HttpMethod.Post, "$SAK_PATH/søk", listOf(Brukerrolle.Veileder)) {
-                setBody("""{"fnr":"${Fnr.generer()}", type: "uføre"}""")
+                setBody(serialize(SøkSakBody(fnr = Fnr.generer().toString(), type = Sakstype.UFØRE.value, saksnummer = null)))
             }.apply {
                 status shouldBe Forbidden
             }
 
             defaultRequest(HttpMethod.Post, "$SAK_PATH/søk", listOf(Brukerrolle.Saksbehandler)) {
-                setBody("""{"saksnummer":"696969"}""")
+                setBody(serialize(SøkSakBody(fnr = null, type = null, saksnummer = "696969")))
             }.apply {
                 status shouldBe NotFound
             }
 
             defaultRequest(HttpMethod.Post, "$SAK_PATH/søk", listOf(Brukerrolle.Saksbehandler)) {
-                setBody("""{"saksnummer":"asdf"}""")
+                setBody(serialize(SøkSakBody(fnr = null, type = null, saksnummer = "asdf")))
             }.apply {
                 status shouldBe BadRequest
             }

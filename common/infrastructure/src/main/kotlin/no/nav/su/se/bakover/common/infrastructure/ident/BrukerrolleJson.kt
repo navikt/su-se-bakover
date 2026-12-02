@@ -13,6 +13,7 @@ enum class BrukerrolleJson {
     SAKSBEHANDLER,
     ATTESTANT,
     DRIFT,
+    STATISTIKK,
     ;
 
     fun toNavIdentBruker(ident: String): NavIdentBruker {
@@ -21,18 +22,9 @@ enum class BrukerrolleJson {
             SAKSBEHANDLER -> NavIdentBruker.Saksbehandler(ident)
             ATTESTANT -> NavIdentBruker.Attestant(ident)
             DRIFT -> NavIdentBruker.Drift(ident)
+            STATISTIKK -> NavIdentBruker.Statistikk(ident)
         }
     }
-
-    fun toBrukerrolle(): Brukerrolle {
-        return when (this) {
-            VEILEDER -> Brukerrolle.Veileder
-            SAKSBEHANDLER -> Brukerrolle.Saksbehandler
-            ATTESTANT -> Brukerrolle.Attestant
-            DRIFT -> Brukerrolle.Drift
-        }
-    }
-
     companion object {
         fun NavIdentBruker.toBrukerrolleJson(): BrukerrolleJson {
             return when (this) {
@@ -40,6 +32,7 @@ enum class BrukerrolleJson {
                 is NavIdentBruker.Saksbehandler -> SAKSBEHANDLER
                 is NavIdentBruker.Veileder -> VEILEDER
                 is NavIdentBruker.Drift -> DRIFT
+                is NavIdentBruker.Statistikk -> STATISTIKK
             }
         }
 
@@ -49,10 +42,10 @@ enum class BrukerrolleJson {
                 Brukerrolle.Saksbehandler -> SAKSBEHANDLER
                 Brukerrolle.Veileder -> VEILEDER
                 Brukerrolle.Drift -> DRIFT
+                Brukerrolle.Statistikk -> STATISTIKK
             }
         }
     }
 }
 
 fun List<Brukerrolle>.toBrukerrollerJson(): List<BrukerrolleJson> = this.map { it.toBrukerrolleJson() }
-fun List<BrukerrolleJson>.toBrukerroller(): List<Brukerrolle> = this.map { it.toBrukerrolle() }

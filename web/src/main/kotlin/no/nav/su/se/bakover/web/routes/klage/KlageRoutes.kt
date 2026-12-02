@@ -1,6 +1,8 @@
 package no.nav.su.se.bakover.web.routes.klage
 
 import arrow.core.getOrElse
+import arrow.core.merge
+import arrow.core.raise.either
 import behandling.klage.domain.FormkravTilKlage
 import behandling.klage.domain.KlageId
 import io.ktor.http.ContentType
@@ -15,20 +17,19 @@ import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.attestantOgSaksbehandlerKanIkkeVæreSammePerson
+import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.fantIkkeAdresse
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.fantIkkeKlage
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.fantIkkeSak
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.fantIkkeVedtak
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.feilVedHentingAvVedtakDato
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.kunneIkkeOppretteOppgave
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.ugyldigTilstand
-import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser.ugyldigTilstandInternalServerError
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
-import no.nav.su.se.bakover.common.infrastructure.web.withBody
 import no.nav.su.se.bakover.common.infrastructure.web.withKlageId
 import no.nav.su.se.bakover.common.infrastructure.web.withSakId
 import no.nav.su.se.bakover.common.journal.JournalpostId
@@ -50,9 +51,13 @@ import no.nav.su.se.bakover.presentation.web.toErrorJson
 import no.nav.su.se.bakover.service.klage.KlageService
 import no.nav.su.se.bakover.service.klage.KlageVurderingerRequest
 import no.nav.su.se.bakover.service.klage.NyKlageRequest
+import no.nav.su.se.bakover.service.klage.UgyldigNyKlageRequest
 import no.nav.su.se.bakover.service.klage.VurderKlagevilkårCommand
+import no.nav.su.se.bakover.web.inputvalidation.sti
+import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.dokument.tilResultat
 import no.nav.su.se.bakover.web.routes.sak.SAK_PATH
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -66,51 +71,72 @@ data class OpprettKlageRequest(
     val erInfotrygdSakId: String?,
 )
 
+internal data class VilkårsvurderKlageBody(
+    val vedtakId: UUID?,
+    val innenforFristen: FormkravTilKlage.SvarMedBegrunnelse?,
+    val klagesDetPåKonkreteElementerIVedtaket: FormkravTilKlage.BooleanMedBegrunnelse?,
+    val erUnderskrevet: FormkravTilKlage.SvarMedBegrunnelse?,
+    val fremsattRettsligKlageinteresse: FormkravTilKlage.SvarMedBegrunnelse?,
+    val infotrygdSakId: String?,
+)
+
+internal data class AvvistKlageFritekstBody(val fritekst: String)
+
+internal data class BehandlesIVedtaksinstansBody(val årsak: String?, val begrunnelse: String?)
+internal data class SkalTilKabalBody(val hjemler: List<String> = emptyList(), val klagenotat: String?)
+
+internal data class VurderKlageBody(
+    val fritekstTilBrev: String?,
+    val omgjør: BehandlesIVedtaksinstansBody?,
+    val delvisomgjøring_egen_instans: BehandlesIVedtaksinstansBody?,
+    val oppretthold: SkalTilKabalBody?,
+    val delvisomgjøringKa: SkalTilKabalBody?,
+)
+
+internal data class AvsluttKlageBody(val begrunnelse: String)
+
 internal fun Route.klageRoutes(
     klageService: KlageService,
     clock: Clock,
 ) {
+    val log = LoggerFactory.getLogger(this::class.java)
+
     post(KLAGE_PATH) {
         authorize(Brukerrolle.Saksbehandler) {
             call.withSakId { sakId ->
-                call.withBody<OpprettKlageRequest> { body ->
-                    val request = NyKlageRequest.tryCreate(
-                        sakId = sakId,
-                        saksbehandler = call.suUserContext.saksbehandler,
-                        journalpostId = JournalpostId(body.journalpostId),
-                        datoKlageMottatt = body.datoKlageMottatt,
-                        relatertBehandlingId = body.relatertBehandlingId,
-                        erInfotrygdSakId = body.erInfotrygdSakId,
-                        clock = clock,
-                    ).getOrElse {
-                        return@authorize call.svar(
-                            BadRequest.errorJson(
-                                "Ugyldig parameter '${OpprettKlageRequest::relatertBehandlingId.name}'",
-                                "ugyldig_parameter_$${OpprettKlageRequest::relatertBehandlingId.name}",
-                            ),
+                call.withValidertBody<OpprettKlageRequest>(
+                    log,
+                    maksLengde = mapOf(sti(OpprettKlageRequest::erInfotrygdSakId) to INFOTRYGD_SAK_ID_LENGDE),
+                ) { body ->
+                    either {
+                        val request = NyKlageRequest.tryCreate(
+                            sakId = sakId,
+                            saksbehandler = call.suUserContext.saksbehandler,
+                            journalpostId = JournalpostId(body.journalpostId),
+                            datoKlageMottatt = body.datoKlageMottatt,
+                            relatertBehandlingId = body.relatertBehandlingId,
+                            erInfotrygdSakId = body.erInfotrygdSakId,
+                            clock = clock,
+                        )
+                            .mapLeft { ugyldigNyKlageRequest -> ugyldigNyKlageRequest.tilFeilmelding() }
+                            .bind()
+
+                        val klage = klageService.opprett(request)
+                            .mapLeft { kunneIkkeOppretteKlage -> kunneIkkeOppretteKlage.tilFeilmelding() }
+                            .bind()
+
+                        call.audit(
+                            klage.fnr,
+                            AuditLogEvent.Action.CREATE,
+                            klage.id.value,
+                        )
+                        Resultat.json(
+                            HttpStatusCode.Created,
+                            serialize(klage.toJson()),
                         )
                     }
-                    val resultat = klageService.opprett(request).map {
-                        call.audit(it.fnr, AuditLogEvent.Action.CREATE, it.id.value)
-                        Resultat.json(HttpStatusCode.Created, serialize(it.toJson()))
-                    }.getOrElse {
-                        when (it) {
-                            KunneIkkeOppretteKlage.FantIkkeSak -> fantIkkeSak
-                            KunneIkkeOppretteKlage.FinnesAlleredeEnÅpenKlage -> BadRequest.errorJson(
-                                "Det finnes allerede en åpen klage",
-                                "finnes_allerede_en_åpen_klage",
-                            )
-
-                            KunneIkkeOppretteKlage.KunneIkkeOppretteOppgave -> kunneIkkeOppretteOppgave
-                            KunneIkkeOppretteKlage.UgyldigMottattDato -> BadRequest.errorJson(
-                                "Mottatt dato kan ikke være frem i tid",
-                                "ugyldig_mottatt_dato",
-                            )
-
-                            is KunneIkkeOppretteKlage.FeilVedHentingAvJournalpost -> it.feil.toErrorJson()
-                        }
-                    }
-                    call.svar(resultat)
+                        .merge()
+                        .let { resultat -> call.svar(resultat) }
                 }
             }
         }
@@ -118,49 +144,41 @@ internal fun Route.klageRoutes(
 
     post("$KLAGE_PATH/{klageId}/vilkår/vurderinger") {
         authorize(Brukerrolle.Saksbehandler) {
-            data class Body(
-                val vedtakId: UUID?,
-                val innenforFristen: FormkravTilKlage.SvarMedBegrunnelse?,
-                val klagesDetPåKonkreteElementerIVedtaket: FormkravTilKlage.BooleanMedBegrunnelse?,
-                val erUnderskrevet: FormkravTilKlage.SvarMedBegrunnelse?,
-                val fremsattRettsligKlageinteresse: FormkravTilKlage.SvarMedBegrunnelse?,
-                val infotrygdSakId: String?,
-            )
             call.withSakId { sakId ->
                 call.withKlageId { klageId ->
-                    call.withBody<Body> { body ->
-                        val resultat = klageService.vilkårsvurder(
-                            VurderKlagevilkårCommand(
-                                klageId = KlageId(klageId),
-                                saksbehandler = call.suUserContext.saksbehandler,
-                                vedtakId = body.vedtakId,
-                                innenforFristen = body.innenforFristen,
-                                klagesDetPåKonkreteElementerIVedtaket = body.klagesDetPåKonkreteElementerIVedtaket,
-                                erUnderskrevet = body.erUnderskrevet,
-                                sakId = sakId,
-                                fremsattRettsligKlageinteresse = body.fremsattRettsligKlageinteresse,
-                                infotrygdSakId = body.infotrygdSakId,
-                            ),
-                        ).map {
-                            call.audit(it.fnr, AuditLogEvent.Action.UPDATE, it.id.value)
-                            Resultat.json(OK, serialize(it.toJson()))
-                        }.getOrElse {
-                            when (it) {
-                                KunneIkkeVilkårsvurdereKlage.FantIkkeKlage -> fantIkkeKlage
-                                KunneIkkeVilkårsvurdereKlage.FantIkkeVedtak -> fantIkkeVedtak
-                                is KunneIkkeVilkårsvurdereKlage.UgyldigTilstand -> ugyldigTilstand(it.fra, it.til)
-                                KunneIkkeVilkårsvurdereKlage.KanIkkeAvviseEnKlageSomHarVærtOversendt -> BadRequest.errorJson(
-                                    "Kan ikke avvise en klage som har tidligere vært oversendt",
-                                    "kan_ikke_avvise_klage_som_har_vært_oversendt",
-                                )
+                    call.withValidertBody<VilkårsvurderKlageBody>(
+                        log,
+                        maksLengde = mapOf(sti(VilkårsvurderKlageBody::infotrygdSakId) to INFOTRYGD_SAK_ID_LENGDE),
+                    ) { body ->
+                        either {
+                            val vilkårsvurdertKlage = klageService.vilkårsvurder(
+                                VurderKlagevilkårCommand(
+                                    klageId = KlageId(klageId),
+                                    saksbehandler = call.suUserContext.saksbehandler,
+                                    vedtakId = body.vedtakId,
+                                    innenforFristen = body.innenforFristen,
+                                    klagesDetPåKonkreteElementerIVedtaket = body.klagesDetPåKonkreteElementerIVedtaket,
+                                    erUnderskrevet = body.erUnderskrevet,
+                                    sakId = sakId,
+                                    fremsattRettsligKlageinteresse = body.fremsattRettsligKlageinteresse,
+                                    infotrygdSakId = body.infotrygdSakId,
+                                ),
+                            )
+                                .mapLeft { kunneIkkeVilkårsvurdereKlage -> kunneIkkeVilkårsvurdereKlage.tilFeilmelding() }
+                                .bind()
 
-                                KunneIkkeVilkårsvurdereKlage.VedtakSkalIkkeSendeBrev -> BadRequest.errorJson(
-                                    "Vedtak som ikke skal sende brev mangler dato-felt for klage-vedtak. Disse vedtakene kan ikke klages på",
-                                    "vedtak_skal_ikke_sende_brev",
-                                )
-                            }
+                            call.audit(
+                                vilkårsvurdertKlage.fnr,
+                                AuditLogEvent.Action.UPDATE,
+                                vilkårsvurdertKlage.id.value,
+                            )
+                            Resultat.json(
+                                OK,
+                                serialize(vilkårsvurdertKlage.toJson()),
+                            )
                         }
-                        call.svar(resultat)
+                            .merge()
+                            .let { resultat -> call.svar(resultat) }
                     }
                 }
             }
@@ -179,7 +197,7 @@ internal fun Route.klageRoutes(
                 }.getOrElse {
                     return@getOrElse when (it) {
                         KunneIkkeBekrefteKlagesteg.FantIkkeKlage -> fantIkkeKlage
-                        is KunneIkkeBekrefteKlagesteg.UgyldigTilstand -> ugyldigTilstandInternalServerError(
+                        is KunneIkkeBekrefteKlagesteg.UgyldigTilstand -> ugyldigTilstand(
                             it.fra,
                             it.til,
                         )
@@ -192,26 +210,37 @@ internal fun Route.klageRoutes(
 
     post("$KLAGE_PATH/{klageId}/avvist/fritekstTilBrev") {
         authorize(Brukerrolle.Saksbehandler) {
-            data class Body(val fritekst: String)
             call.withKlageId { klageId ->
-                call.withBody<Body> { body ->
-                    klageService.leggTilAvvistFritekstTilBrev(
-                        klageId = KlageId(klageId),
-                        saksbehandler = call.suUserContext.saksbehandler,
-                        fritekst = body.fritekst,
-                    ).map {
-                        call.audit(it.fnr, AuditLogEvent.Action.ACCESS, it.id.value)
-                        call.svar(Resultat.json(OK, serialize(it.toJson())))
-                    }.mapLeft {
-                        val error = when (it) {
-                            KunneIkkeLeggeTilFritekstForAvvist.FantIkkeKlage -> fantIkkeKlage
-                            is KunneIkkeLeggeTilFritekstForAvvist.UgyldigTilstand -> ugyldigTilstandInternalServerError(
-                                it.fra,
-                                it.til,
-                            )
-                        }
-                        call.svar(error)
+                call.withValidertBody<AvvistKlageFritekstBody>(log) { body ->
+                    either {
+                        val avvistKlage = klageService.leggTilAvvistFritekstTilBrev(
+                            klageId = KlageId(klageId),
+                            saksbehandler = call.suUserContext.saksbehandler,
+                            fritekst = body.fritekst,
+                        )
+                            .mapLeft {
+                                when (it) {
+                                    KunneIkkeLeggeTilFritekstForAvvist.FantIkkeKlage -> fantIkkeKlage
+                                    is KunneIkkeLeggeTilFritekstForAvvist.UgyldigTilstand -> ugyldigTilstand(
+                                        it.fra,
+                                        it.til,
+                                    )
+                                }
+                            }
+                            .bind()
+
+                        call.audit(
+                            avvistKlage.fnr,
+                            AuditLogEvent.Action.ACCESS,
+                            avvistKlage.id.value,
+                        )
+                        Resultat.json(
+                            OK,
+                            serialize(avvistKlage.toJson()),
+                        )
                     }
+                        .merge()
+                        .let { resultat -> call.svar(resultat) }
                 }
             }
         }
@@ -240,82 +269,51 @@ internal fun Route.klageRoutes(
 
     post("$KLAGE_PATH/{klageId}/vurderinger") {
         authorize(Brukerrolle.Saksbehandler) {
-            fun KunneIkkeVurdereKlage.tilResultat(): Resultat {
-                return when (this) {
-                    KunneIkkeVurdereKlage.FantIkkeKlage -> fantIkkeKlage
-                    KunneIkkeVurdereKlage.ForMangeUtfall -> BadRequest.errorJson(
-                        "Kan ikke velge både omgjør og oppretthold.",
-                        "kan_ikke_velge_både_omgjør_og_oppretthold",
-                    )
-
-                    KunneIkkeVurdereKlage.UgyldigOmgjøringsårsak -> BadRequest.errorJson(
-                        "Ugyldig omgjøringsårsak",
-                        "ugyldig_omgjøringsårsak",
-                    )
-
-                    KunneIkkeVurdereKlage.UgyldigOpprettholdelseshjemler -> BadRequest.errorJson(
-                        "Ugyldig opprettholdelseshjemler",
-                        "ugyldig_opprettholdelseshjemler",
-                    )
-
-                    is KunneIkkeVurdereKlage.UgyldigTilstand -> ugyldigTilstandInternalServerError(this.fra, this.til)
-                }
-            }
-
-            data class BehandlesIVedtaksinstans(val årsak: String?, val begrunnelse: String?)
-            data class SkalTilKabal(val hjemler: List<String> = emptyList(), val klagenotat: String?)
-
-            data class Body(
-                val fritekstTilBrev: String?,
-                val omgjør: BehandlesIVedtaksinstans?,
-                val delvisomgjøring_egen_instans: BehandlesIVedtaksinstans?,
-                val oppretthold: SkalTilKabal?,
-                val delvisomgjøringKa: SkalTilKabal?,
-            )
-
             call.withKlageId { klageId ->
-                call.withBody<Body> { body ->
-                    val resultat: Resultat = klageService.vurder(
-                        request = KlageVurderingerRequest(
-                            klageId = KlageId(klageId),
-                            fritekstTilBrev = body.fritekstTilBrev,
-                            omgjør = body.omgjør?.let { o ->
-                                KlageVurderingerRequest.BehandlesIVedtaksInstansen(
-                                    årsak = o.årsak,
-                                    begrunnelse = o.begrunnelse,
-                                    erDelvisOmgjøring = false,
-                                )
-                            },
-                            delvisomgjøring_egen_instans = body.delvisomgjøring_egen_instans?.let { o ->
-                                KlageVurderingerRequest.BehandlesIVedtaksInstansen(
-                                    årsak = o.årsak,
-                                    begrunnelse = o.begrunnelse,
-                                    erDelvisOmgjøring = true,
-                                )
-                            },
-                            oppretthold = body.oppretthold?.let { oppretthold ->
-                                KlageVurderingerRequest.SkalTilKabal(
-                                    hjemler = oppretthold.hjemler,
-                                    klagenotat = oppretthold.klagenotat,
-                                    erOppretthold = true,
-                                )
-                            },
-                            delvisomgjøring_ka = body.delvisomgjøringKa?.let { delvisOmgjøring ->
-                                KlageVurderingerRequest.SkalTilKabal(
-                                    hjemler = delvisOmgjøring.hjemler,
-                                    klagenotat = delvisOmgjøring.klagenotat,
-                                    erOppretthold = false,
-                                )
-                            },
-                            saksbehandler = call.suUserContext.saksbehandler,
-                        ),
-                    ).map { vurdertKlage ->
+                call.withValidertBody<VurderKlageBody>(log) { body ->
+                    either {
+                        val vurdertKlage = klageService.vurder(
+                            request = KlageVurderingerRequest(
+                                klageId = KlageId(klageId),
+                                fritekstTilBrev = body.fritekstTilBrev,
+                                omgjør = body.omgjør?.let { o ->
+                                    KlageVurderingerRequest.BehandlesIVedtaksInstansen(
+                                        årsak = o.årsak,
+                                        begrunnelse = o.begrunnelse,
+                                        erDelvisOmgjøring = false,
+                                    )
+                                },
+                                delvisomgjøring_egen_instans = body.delvisomgjøring_egen_instans?.let { o ->
+                                    KlageVurderingerRequest.BehandlesIVedtaksInstansen(
+                                        årsak = o.årsak,
+                                        begrunnelse = o.begrunnelse,
+                                        erDelvisOmgjøring = true,
+                                    )
+                                },
+                                oppretthold = body.oppretthold?.let { oppretthold ->
+                                    KlageVurderingerRequest.SkalTilKabal(
+                                        hjemler = oppretthold.hjemler,
+                                        klagenotat = oppretthold.klagenotat,
+                                        erOppretthold = true,
+                                    )
+                                },
+                                delvisomgjøring_ka = body.delvisomgjøringKa?.let { delvisOmgjøring ->
+                                    KlageVurderingerRequest.SkalTilKabal(
+                                        hjemler = delvisOmgjøring.hjemler,
+                                        klagenotat = delvisOmgjøring.klagenotat,
+                                        erOppretthold = false,
+                                    )
+                                },
+                                saksbehandler = call.suUserContext.saksbehandler,
+                            ),
+                        )
+                            .mapLeft { kunneIkkeVurdereKlage -> kunneIkkeVurdereKlage.tilFeilmelding() }
+                            .bind()
+
                         call.audit(vurdertKlage.fnr, AuditLogEvent.Action.UPDATE, vurdertKlage.id.value)
                         Resultat.json(OK, serialize(vurdertKlage.toJson()))
-                    }.getOrElse { error ->
-                        error.tilResultat()
-                    }
-                    call.svar(resultat)
+                    }.merge()
+                        .let { resultat -> call.svar(resultat) }
                 }
             }
         }
@@ -334,7 +332,7 @@ internal fun Route.klageRoutes(
                     call.svar(
                         when (it) {
                             KunneIkkeBekrefteKlagesteg.FantIkkeKlage -> fantIkkeKlage
-                            is KunneIkkeBekrefteKlagesteg.UgyldigTilstand -> ugyldigTilstandInternalServerError(
+                            is KunneIkkeBekrefteKlagesteg.UgyldigTilstand -> ugyldigTilstand(
                                 it.fra,
                                 it.til,
                             )
@@ -358,7 +356,7 @@ internal fun Route.klageRoutes(
                     call.svar(
                         when (it) {
                             KunneIkkeSendeKlageTilAttestering.FantIkkeKlage -> fantIkkeKlage
-                            is KunneIkkeSendeKlageTilAttestering.UgyldigTilstand -> ugyldigTilstandInternalServerError(
+                            is KunneIkkeSendeKlageTilAttestering.UgyldigTilstand -> ugyldigTilstand(
                                 it.fra,
                                 it.til,
                             )
@@ -381,7 +379,7 @@ internal fun Route.klageRoutes(
                     call.svar(
                         when (it) {
                             KunneIkkeFerdigstilleOmgjøringsKlage.FantIkkeKlage -> fantIkkeKlage
-                            is KunneIkkeFerdigstilleOmgjøringsKlage.UgyldigTilstand -> ugyldigTilstandInternalServerError(
+                            is KunneIkkeFerdigstilleOmgjøringsKlage.UgyldigTilstand -> ugyldigTilstand(
                                 it.fra,
                                 it.til,
                             )
@@ -397,28 +395,36 @@ internal fun Route.klageRoutes(
     post("$KLAGE_PATH/{klageId}/underkjenn") {
         authorize(Brukerrolle.Attestant) {
             call.withKlageId { klageId ->
-                call.withBody<KlageUnderkjentBody> { body ->
-                    body.toRequest(klageId, call.suUserContext.attestant).map {
-                        klageService.underkjenn(it).map { vurdertKlage ->
-                            call.audit(vurdertKlage.fnr, AuditLogEvent.Action.UPDATE, vurdertKlage.id.value)
-                            call.svar(Resultat.json(OK, serialize(vurdertKlage.toJson())))
-                        }.mapLeft { error ->
-                            call.svar(
-                                when (error) {
+                call.withValidertBody<KlageUnderkjentBody>(
+                    log,
+                    maksLengde = mapOf(sti(KlageUnderkjentBody::grunn) to 100),
+                ) { body ->
+                    either {
+                        val underkjennKlageRequest = body
+                            .toRequest(klageId, call.suUserContext.attestant)
+                            .bind()
+
+                        val vurdertKlage = klageService
+                            .underkjenn(underkjennKlageRequest)
+                            .mapLeft { kunneIkkeUnderkjenneKlage ->
+                                when (kunneIkkeUnderkjenneKlage) {
                                     KunneIkkeUnderkjenneKlage.FantIkkeKlage -> fantIkkeKlage
-                                    is KunneIkkeUnderkjenneKlage.UgyldigTilstand -> ugyldigTilstandInternalServerError(
-                                        error.fra,
-                                        error.til,
+                                    is KunneIkkeUnderkjenneKlage.UgyldigTilstand -> ugyldigTilstand(
+                                        kunneIkkeUnderkjenneKlage.fra,
+                                        kunneIkkeUnderkjenneKlage.til,
                                     )
 
                                     KunneIkkeUnderkjenneKlage.KunneIkkeOppretteOppgave -> kunneIkkeOppretteOppgave
                                     KunneIkkeUnderkjenneKlage.AttestantOgSaksbehandlerKanIkkeVæreSammePerson -> attestantOgSaksbehandlerKanIkkeVæreSammePerson
-                                },
-                            )
-                        }
-                    }.mapLeft {
-                        call.svar(it)
+                                }
+                            }
+                            .bind()
+
+                        call.audit(vurdertKlage.fnr, AuditLogEvent.Action.UPDATE, vurdertKlage.id.value)
+                        Resultat.json(OK, serialize(vurdertKlage.toJson()))
                     }
+                        .merge()
+                        .let { resultat -> call.svar(resultat) }
                 }
             }
         }
@@ -441,7 +447,7 @@ internal fun Route.klageRoutes(
                         call.svar(
                             when (it) {
                                 KunneIkkeOversendeKlage.FantIkkeKlage -> fantIkkeKlage
-                                is KunneIkkeOversendeKlage.UgyldigTilstand -> ugyldigTilstandInternalServerError(
+                                is KunneIkkeOversendeKlage.UgyldigTilstand -> ugyldigTilstand(
                                     it.fra,
                                     it.til,
                                 )
@@ -462,8 +468,28 @@ internal fun Route.klageRoutes(
                                     "mangler_vedtak_id",
                                 )
 
+                                KunneIkkeOversendeKlage.KunneIkkeAvgjøreOmDød -> InternalServerError.errorJson(
+                                    "Kunne ikke avgjøre om bruker er død",
+                                    "kunne_ikke_avgjore_om_dod",
+                                )
+
+                                KunneIkkeOversendeKlage.UgyldigDokumentType -> InternalServerError.errorJson(
+                                    "Ugyldig dokumenttype for brev",
+                                    "ugyldig_dokumenttype_for_brev",
+                                )
+
                                 is KunneIkkeOversendeKlage.KunneIkkeLageBrevRequest -> it.feil.toErrorJson()
                                 is KunneIkkeOversendeKlage.KunneIkkeLageDokument -> it.feil.tilResultat()
+                                is KunneIkkeOversendeKlage.FantIkkeAdresseTilBruker -> fantIkkeAdresse
+
+                                is KunneIkkeOversendeKlage.KunneIkkeHenteMottaker -> InternalServerError.errorJson(
+                                    "Kunne ikke hente mottaker for klage",
+                                    "kunne_ikke_hente_mottaker",
+                                )
+                                is KunneIkkeOversendeKlage.ManglerDødsboMottaker -> InternalServerError.errorJson(
+                                    "Personen er død, men dødsbomottaker mangler for klagen",
+                                    "personen_er_død_mangler_dodsbo_mottaker",
+                                )
                             },
                         )
                     }
@@ -491,7 +517,7 @@ internal fun Route.klageRoutes(
                         KunneIkkeIverksetteAvvistKlage.AttestantOgSaksbehandlerKanIkkeVæreSammePerson -> attestantOgSaksbehandlerKanIkkeVæreSammePerson
                         KunneIkkeIverksetteAvvistKlage.FantIkkeKlage -> fantIkkeKlage
                         is KunneIkkeIverksetteAvvistKlage.KunneIkkeLageBrev -> it.feil.tilResultat()
-                        is KunneIkkeIverksetteAvvistKlage.UgyldigTilstand -> ugyldigTilstandInternalServerError(
+                        is KunneIkkeIverksetteAvvistKlage.UgyldigTilstand -> ugyldigTilstand(
                             it.fra,
                             it.til,
                         )
@@ -502,6 +528,15 @@ internal fun Route.klageRoutes(
                         )
 
                         is KunneIkkeIverksetteAvvistKlage.KunneIkkeLageBrevRequest -> it.feil.toErrorJson()
+                        is KunneIkkeIverksetteAvvistKlage.FantIkkeAdresseTilBruker -> fantIkkeAdresse
+                        KunneIkkeIverksetteAvvistKlage.ManglerDødsboMottaker -> InternalServerError.errorJson(
+                            "Mangler dødsbo mottaker for klage",
+                            "mangler_dodsbo_mottaker",
+                        )
+                        is KunneIkkeIverksetteAvvistKlage.KunneIkkeHenteMottaker -> InternalServerError.errorJson(
+                            "Kunne ikke hente mottaker for klage",
+                            "kunne_ikke_hente_mottaker",
+                        )
                     }
                     call.svar(resultat)
                 }
@@ -510,31 +545,107 @@ internal fun Route.klageRoutes(
     }
 
     post("$KLAGE_PATH/{klageId}/avslutt") {
-        data class Body(val begrunnelse: String)
         authorize(Brukerrolle.Saksbehandler) {
             call.withKlageId { klageId ->
-                call.withBody<Body> { body ->
-                    klageService.avslutt(
-                        klageId = KlageId(klageId),
-                        saksbehandler = call.suUserContext.saksbehandler,
-                        begrunnelse = body.begrunnelse,
-                    ).map {
-                        call.audit(it.fnr, AuditLogEvent.Action.UPDATE, it.id.value)
-                        call.svar(Resultat.json(OK, serialize(it.toJson())))
-                    }.mapLeft {
-                        call.svar(
-                            when (it) {
-                                KunneIkkeAvslutteKlage.FantIkkeKlage -> fantIkkeKlage
-                                is KunneIkkeAvslutteKlage.UgyldigTilstand -> ugyldigTilstandInternalServerError(
-                                    it.fra,
-                                    it.til,
-                                )
-                            },
+                call.withValidertBody<AvsluttKlageBody>(log) { body ->
+                    either {
+                        val avsluttetKlage = klageService.avslutt(
+                            klageId = KlageId(klageId),
+                            saksbehandler = call.suUserContext.saksbehandler,
+                            begrunnelse = body.begrunnelse,
                         )
+                            .mapLeft { kunneIkkeAvslutteKlage ->
+                                when (kunneIkkeAvslutteKlage) {
+                                    KunneIkkeAvslutteKlage.FantIkkeKlage -> fantIkkeKlage
+                                    is KunneIkkeAvslutteKlage.UgyldigTilstand -> ugyldigTilstand(
+                                        kunneIkkeAvslutteKlage.fra,
+                                        kunneIkkeAvslutteKlage.til,
+                                    )
+                                }
+                            }
+                            .bind()
+                        call.audit(avsluttetKlage.fnr, AuditLogEvent.Action.UPDATE, avsluttetKlage.id.value)
+                        Resultat.json(OK, serialize(avsluttetKlage.toJson()))
                     }
+                        .merge()
+                        .let { resultat -> call.svar(resultat) }
                 }
             }
         }
+    }
+}
+
+// konsistent rimelig lengde for infotrygd saksid
+internal const val INFOTRYGD_SAK_ID_LENGDE = 20
+
+fun UgyldigNyKlageRequest.tilFeilmelding(): Resultat {
+    val feil = when (this) {
+        UgyldigNyKlageRequest.JournalpostId -> this.feilMelding
+        is UgyldigNyKlageRequest.RelatertBehandlingId -> this.feilMelding
+        UgyldigNyKlageRequest.ManglendeRelatertBehandlingIdEllerEksternSak -> this.feilMelding
+        UgyldigNyKlageRequest.KanIkkeHaBegge -> this.feilMelding
+    }
+    return BadRequest.errorJson(feil, "ugyldig_parameter")
+}
+
+fun KunneIkkeOppretteKlage.tilFeilmelding(): Resultat {
+    return when (this) {
+        KunneIkkeOppretteKlage.FantIkkeSak -> fantIkkeSak
+        KunneIkkeOppretteKlage.FinnesAlleredeEnÅpenKlage -> BadRequest.errorJson(
+            "Det finnes allerede en åpen klage",
+            "finnes_allerede_en_åpen_klage",
+        )
+
+        KunneIkkeOppretteKlage.KunneIkkeOppretteOppgave -> kunneIkkeOppretteOppgave
+        KunneIkkeOppretteKlage.UgyldigMottattDato -> BadRequest.errorJson(
+            "Mottatt dato kan ikke være frem i tid",
+            "ugyldig_mottatt_dato",
+        )
+
+        is KunneIkkeOppretteKlage.FeilVedHentingAvJournalpost -> this.feil.toErrorJson()
+    }
+}
+
+fun KunneIkkeVurdereKlage.tilFeilmelding(): Resultat {
+    return when (this) {
+        KunneIkkeVurdereKlage.FantIkkeKlage -> fantIkkeKlage
+        KunneIkkeVurdereKlage.ForMangeUtfall -> BadRequest.errorJson(
+            "Kan ikke velge både omgjør og oppretthold.",
+            "kan_ikke_velge_både_omgjør_og_oppretthold",
+        )
+
+        KunneIkkeVurdereKlage.UgyldigOmgjøringsårsak -> BadRequest.errorJson(
+            "Ugyldig omgjøringsårsak",
+            "ugyldig_omgjøringsårsak",
+        )
+
+        KunneIkkeVurdereKlage.UgyldigOpprettholdelseshjemler -> BadRequest.errorJson(
+            "Ugyldig opprettholdelseshjemler",
+            "ugyldig_opprettholdelseshjemler",
+        )
+
+        is KunneIkkeVurdereKlage.UgyldigTilstand -> ugyldigTilstand(this.fra, this.til)
+    }
+}
+
+fun KunneIkkeVilkårsvurdereKlage.tilFeilmelding(): Resultat {
+    return when (this) {
+        KunneIkkeVilkårsvurdereKlage.FantIkkeKlage -> fantIkkeKlage
+        KunneIkkeVilkårsvurdereKlage.FantIkkeVedtak -> fantIkkeVedtak
+        is KunneIkkeVilkårsvurdereKlage.UgyldigTilstand -> ugyldigTilstand(
+            this.fra,
+            this.til,
+        )
+
+        KunneIkkeVilkårsvurdereKlage.KanIkkeAvviseEnKlageSomHarVærtOversendt -> BadRequest.errorJson(
+            "Kan ikke avvise en klage som har tidligere vært oversendt",
+            "kan_ikke_avvise_klage_som_har_vært_oversendt",
+        )
+
+        KunneIkkeVilkårsvurdereKlage.VedtakSkalIkkeSendeBrev -> BadRequest.errorJson(
+            "Vedtak som ikke skal sende brev mangler dato-felt for klage-vedtak. Disse vedtakene kan ikke klages på",
+            "vedtak_skal_ikke_sende_brev",
+        )
     }
 }
 
@@ -542,8 +653,7 @@ fun KunneIkkeLageBrevKommandoForKlage.toErrorJson(): Resultat {
     return when (this) {
         KunneIkkeLageBrevKommandoForKlage.FeilVedHentingAvVedtaksbrevDato,
         -> feilVedHentingAvVedtakDato
-
-        is KunneIkkeLageBrevKommandoForKlage.UgyldigTilstand -> InternalServerError.errorJson(
+        is KunneIkkeLageBrevKommandoForKlage.UgyldigTilstand -> BadRequest.errorJson(
             "Kan ikke gå fra tilstanden ${fra.simpleName}",
             "ugyldig_tilstand",
         )
@@ -565,5 +675,10 @@ fun KunneIkkeLageBrevutkast.toErrorJson(): Resultat {
         KunneIkkeLageBrevutkast.FantIkkeKlage -> fantIkkeKlage
         is KunneIkkeLageBrevutkast.FeilVedBrevRequest -> this.feil.toErrorJson()
         is KunneIkkeLageBrevutkast.KunneIkkeGenererePdf -> this.feil.tilResultat()
+        is KunneIkkeLageBrevutkast.KunneIkkeHenteMottaker ->
+            InternalServerError.errorJson(
+                message = "Kunne ikke hente mottaker for klage",
+                code = "Kunne_ikke_hente_mottaker",
+            )
     }
 }

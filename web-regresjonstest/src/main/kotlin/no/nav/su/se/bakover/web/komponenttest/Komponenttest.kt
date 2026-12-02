@@ -9,7 +9,6 @@ import no.nav.su.se.bakover.client.aap.AapApiInternClient
 import no.nav.su.se.bakover.client.aap.AapApiInternClientStub
 import no.nav.su.se.bakover.client.pesys.PesysClient
 import no.nav.su.se.bakover.client.pesys.PesysclientStub
-import no.nav.su.se.bakover.client.stubs.azure.AzureClientStub
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.dokument.application.DokumentServices
@@ -22,6 +21,7 @@ import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgres
 import no.nav.su.se.bakover.test.applicationConfig
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.persistence.dbMetricsStub
+import no.nav.su.se.bakover.test.persistence.withTestConnectionPool
 import no.nav.su.se.bakover.test.satsFactoryTest
 import no.nav.su.se.bakover.test.tilbakekreving.tilbakekrevingskomponenterMedClientStubs
 import no.nav.su.se.bakover.web.SharedRegressionTestData
@@ -74,6 +74,7 @@ class AppComponents private constructor(
             val accessCheckProxy = AccessCheckProxy(
                 personRepo = databaseRepos.person,
                 services = services,
+                tilbakekrevingsbehandlingRepo = databaseRepos.tilbakekrevingsbehandlingRepo,
             )
             val tilgangstyringService = tilgangstyringBuilder(services.person)
             val tilbakekrevingskomponenter =
@@ -256,7 +257,7 @@ internal fun withKomptestApplication(
         }
     },
     tilbakekrevingskomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, tilgangstyringService: TilgangstyringService) -> Tilbakekrevingskomponenter = { databaseRepos, services, tilgangstyringService ->
-        Tilbakekrevingskomponenter.create(
+        tilbakekrevingskomponenterMedClientStubs(
             clock = clock,
             sessionFactory = databaseRepos.sessionFactory,
             hendelsekonsumenterRepo = databaseRepos.hendelsekonsumenterRepo,
@@ -270,11 +271,8 @@ internal fun withKomptestApplication(
             fritekstService = services.fritekstService,
             mottakerService = services.mottakerService,
             personService = services.person,
-            dbMetrics = dbMetricsStub,
             tilgangstyringService = tilgangstyringService,
             sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
-            azureAd = AzureClientStub,
-            suProxyConfig = applicationConfig.clientsConfig.suProxyConfig,
         )
     },
     dokumentKomponenterBuilder: (databaseRepos: DatabaseRepos, services: Services, clients: Clients) -> Dokumentkomponenter = { databaseRepos, services, clients ->
@@ -319,21 +317,23 @@ internal fun withKomptestApplication(
     },
     test: ApplicationTestBuilder.(appComponents: AppComponents) -> Unit,
 ) {
-    testApplication(
-        appComponents = AppComponents.instance(
-            clock = clock,
-            dataSource = dataSource,
-            satsFactory = satsFactoryTest,
-            repoBuilder = repoBuilder,
-            clientBuilder = clientsBuilder,
-            serviceBuilder = serviceBuilder,
-            applicationConfig = applicationConfig,
-            tilbakekrevingskomponenterBuilder = tilbakekrevingskomponenterBuilder,
-            dokumentKomponenterBuilder = dokumentKomponenterBuilder,
-            tilgangstyringBuilder = tilgangstyringBuilder,
-        ),
-        test = test,
-    )
+    withTestConnectionPool(dataSource) { scopedDataSource ->
+        testApplication(
+            appComponents = AppComponents.instance(
+                clock = clock,
+                dataSource = scopedDataSource,
+                satsFactory = satsFactoryTest,
+                repoBuilder = repoBuilder,
+                clientBuilder = clientsBuilder,
+                serviceBuilder = serviceBuilder,
+                applicationConfig = applicationConfig,
+                tilbakekrevingskomponenterBuilder = tilbakekrevingskomponenterBuilder,
+                dokumentKomponenterBuilder = dokumentKomponenterBuilder,
+                tilgangstyringBuilder = tilgangstyringBuilder,
+            ),
+            test = test,
+        )
+    }
 }
 
 fun Application.testSusebakover(appComponents: AppComponents) {

@@ -1,8 +1,11 @@
 package no.nav.su.se.bakover.client
 
+import dokument.domain.PdfGenerator
 import no.nav.su.se.bakover.client.aap.AapApiInternClientStub
+import no.nav.su.se.bakover.client.antivirus.ClamAVClient
 import no.nav.su.se.bakover.client.antivirus.MockClamAVClient
 import no.nav.su.se.bakover.client.azure.AzureClient
+import no.nav.su.se.bakover.client.historisk.SupstonadHistoriskClientStub
 import no.nav.su.se.bakover.client.journalfør.notat.JournalførVedtaksnotatFakeClient
 import no.nav.su.se.bakover.client.journalfør.skatt.påsak.JournalførSkattedokumentPåSakFakeClient
 import no.nav.su.se.bakover.client.journalfør.skatt.utenforsak.JournalførSkattedokumentUtenforSakFakeClient
@@ -12,11 +15,13 @@ import no.nav.su.se.bakover.client.kodeverk.KodeverkHttpClient
 import no.nav.su.se.bakover.client.krr.KontaktOgReservasjonsregister
 import no.nav.su.se.bakover.client.pesys.PesysclientStub
 import no.nav.su.se.bakover.client.proxy.SuProxyClientStub
+import no.nav.su.se.bakover.client.stubs.azure.AzureClientStub
 import no.nav.su.se.bakover.client.stubs.dokdistfordeling.DokDistFordelingStub
 import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
+import no.nav.su.se.bakover.client.stubs.oppdrag.HistoriskSimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.SimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.UtbetalingStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveClientStub
@@ -29,9 +34,11 @@ import no.nav.su.se.bakover.common.domain.kafka.KafkaPublisher
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.metrics.SuMetrics
 import no.nav.su.se.bakover.common.nais.LeaderPodLookup
+import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
+import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientStub
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfClient
-import no.nav.su.se.bakover.dokument.infrastructure.client.PdfGenerator
 import no.nav.su.se.bakover.dokument.infrastructure.client.distribuering.DokDistFordelingClient
+import no.nav.su.se.bakover.dokument.infrastructure.client.forsteside.ForstesideGeneratorFakeClient
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.JournalpostIdGeneratorForFakes
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.brev.JournalførBrevFakeClient
 import no.nav.su.se.bakover.dokument.infrastructure.client.journalføring.kontrollnotat.JournalførKontrollnotatFakeClient
@@ -98,6 +105,7 @@ class StubClientsBuilder(
                 utbetalingerKjørtTilOgMed = { LocalDate.now(clock) },
                 utbetalingRepo = databaseRepos.utbetaling,
             ).also { log.warn("********** Using stub for ${SimuleringClient::class.java} **********") },
+            historiskSimuleringClient = HistoriskSimuleringStub(clock),
             utbetalingPublisher = UtbetalingStub.also { log.warn("********** Using stub for ${UtbetalingPublisher::class.java} **********") },
             dokDistFordeling = DokDistFordelingStub.also { log.warn("********** Using stub for ${DokDistFordelingClient::class.java} **********") },
             avstemmingPublisher = AvstemmingStub.also { log.warn("********** Using stub for ${AvstemmingPublisher::class.java} **********") },
@@ -112,7 +120,19 @@ class StubClientsBuilder(
             pesysklient = PesysclientStub(),
             aapApiInternClient = AapApiInternClientStub(),
             regoppslagKlient = RegoppslagKlientStub.also { log.warn("********** Using stub for ${RegoppslagKlientStub::class.java} **********") },
-            clamavClient = MockClamAVClient().also { log.warn("********** Using stub for ${no.nav.su.se.bakover.client.antivirus.ClamAVClient::class.java} **********") },
+            clamavClient = MockClamAVClient().also { log.warn("********** Using stub for ${ClamAVClient::class.java} **********") },
+            supstonadHistoriskClient = SupstonadHistoriskClientStub().also { log.warn("********** Using stub for ${SupstonadHistoriskClientStub::class.java} **********") },
+            forstesideGeneratorClient = ForstesideGeneratorFakeClient(),
+            pdfByggerKlient = if (applicationConfig.pdfByggerLocal) {
+                // Godkjent avvik lokal-pdf-bygger-ekte-klient: lokal pdf-bygger i utviklingsmodus kontrollerer ikke token.
+                PdfByggerKlientImpl(
+                    baseUrl = applicationConfig.clientsConfig.pdfByggerConfig.url,
+                    azureAd = AzureClientStub,
+                    clientId = applicationConfig.clientsConfig.pdfByggerConfig.clientId,
+                )
+            } else {
+                PdfByggerKlientStub
+            },
         )
     }
 }
