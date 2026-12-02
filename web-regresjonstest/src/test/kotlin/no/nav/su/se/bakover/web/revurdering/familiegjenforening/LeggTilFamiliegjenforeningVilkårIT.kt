@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.web.revurdering.familiegjenforening
 
+import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.deserialize
@@ -24,7 +25,6 @@ import no.nav.su.se.bakover.web.søknadsbehandling.opprettInnvilgetSøknadsbehan
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import javax.sql.DataSource
-import kotlin.test.assertEquals
 
 @ExtendWith(DbExtension::class)
 class LeggTilFamiliegjenforeningVilkårIT(private val dataSource: DataSource) {
@@ -65,20 +65,17 @@ class LeggTilFamiliegjenforeningVilkårIT(private val dataSource: DataSource) {
                         url = "/saker/$sakId/revurderinger/$revurderingId/familiegjenforening",
                         client = this.client,
                     ).also { revurderingJson ->
-                        assertEquals(
-                            FamiliegjenforeningVilkårRequest(
-                                vurderinger = listOf(
-                                    VurderingsperiodeFamiliegjenforeningJson(
-                                        periode = PeriodeJson(
-                                            fraOgMed = "2022-05-01",
-                                            tilOgMed = "2022-12-31",
-                                        ),
-                                        resultat = FamiliegjenforeningvilkårStatus.VilkårOppfylt,
+                        FamiliegjenforeningVilkårRequest(
+                            vurderinger = listOf(
+                                VurderingsperiodeFamiliegjenforeningJson(
+                                    periode = PeriodeJson(
+                                        fraOgMed = "2022-05-01",
+                                        tilOgMed = "2022-12-31",
                                     ),
+                                    resultat = FamiliegjenforeningvilkårStatus.VilkårOppfylt,
                                 ),
                             ),
-                            deserialize(RevurderingJson.hentFamiliegjenforeningVilkår(revurderingJson)),
-                        )
+                        ) shouldBe deserialize(RevurderingJson.hentFamiliegjenforeningVilkår(revurderingJson))
                     }
 
                     leggTilFamiliegjenforening(
@@ -91,21 +88,17 @@ class LeggTilFamiliegjenforeningVilkårIT(private val dataSource: DataSource) {
                         url = "/saker/$sakId/revurderinger/$revurderingId/familiegjenforening",
                         client = this.client,
                     ).also { revurderingJson ->
-
-                        assertEquals(
-                            FamiliegjenforeningVilkårRequest(
-                                vurderinger = listOf(
-                                    VurderingsperiodeFamiliegjenforeningJson(
-                                        periode = PeriodeJson(
-                                            fraOgMed = "2022-05-01",
-                                            tilOgMed = "2022-12-31",
-                                        ),
-                                        resultat = FamiliegjenforeningvilkårStatus.VilkårIkkeOppfylt,
+                        FamiliegjenforeningVilkårRequest(
+                            vurderinger = listOf(
+                                VurderingsperiodeFamiliegjenforeningJson(
+                                    periode = PeriodeJson(
+                                        fraOgMed = "2022-05-01",
+                                        tilOgMed = "2022-12-31",
                                     ),
+                                    resultat = FamiliegjenforeningvilkårStatus.VilkårIkkeOppfylt,
                                 ),
                             ),
-                            deserialize(RevurderingJson.hentFamiliegjenforeningVilkår(revurderingJson)),
-                        )
+                        ) shouldBe deserialize(RevurderingJson.hentFamiliegjenforeningVilkår(revurderingJson))
                     }
                 }
             }
