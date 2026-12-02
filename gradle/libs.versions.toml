@@ -7,14 +7,14 @@ kittinunf = "2.3.1"
 wiremock = "3.13.0"
 jupiter = "5.12.2"
 kotlin = "2.4.21"
-ktor = "3.2.0"
+ktor = "3.6.1"
 arrow = "1.2.4"
 jackson = "2.21.5"
 confluent = "7.9.0"
 micrometer = "1.17.1"
 flyway = "11.8.0"
 kotest = "5.9.1"
-brevbakerMarkupVersion = "2.3.0"
+brevbakerMarkupVersion = "2.7.0"
 
 [libraries]
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
@@ -114,7 +114,7 @@ embedded-postgres-binaries-darwin-arm64v8 = { group = "io.zonky.test.postgres", 
 
 xmlunit-matchers = { group = "org.xmlunit", name = "xmlunit-matchers", version = "2.10.3"}
 
-org-json = { group = "org.json", name = "json", version = "20250107"}
+org-json = { group = "org.json", name = "json", version = "20260719"}
 
 kotlinx-atomicfu = { group = "org.jetbrains.kotlinx", name = "atomicfu", version = "0.27.0"}
 

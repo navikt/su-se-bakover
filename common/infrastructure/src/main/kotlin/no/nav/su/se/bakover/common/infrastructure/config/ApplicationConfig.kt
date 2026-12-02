@@ -65,7 +65,6 @@ data class ApplicationConfig(
     val leaderPodLookupPath: String,
     val pdfgenLocal: Boolean,
     val pdfByggerLocal: Boolean,
-    val historiskAlderTestmodus: Boolean,
     val serviceUser: ServiceUserConfig,
     val azure: AzureConfig,
     val oppdrag: OppdragConfig,
@@ -75,6 +74,7 @@ data class ApplicationConfig(
     val kabalKafkaConfig: KabalKafkaConfig,
     val institusjonsoppholdKafkaConfig: InstitusjonsoppholdKafkaConfig,
 ) {
+
     enum class RuntimeEnvironment {
         Test, // unittester
         Local,
@@ -695,7 +695,6 @@ data class ApplicationConfig(
             leaderPodLookupPath = getEnvironmentVariableOrThrow("ELECTOR_PATH"),
             pdfgenLocal = false,
             pdfByggerLocal = false,
-            historiskAlderTestmodus = historiskAlderTestmodus(),
             serviceUser = ServiceUserConfig.createFromEnvironmentVariables(),
             azure = AzureConfig.createFromEnvironmentVariables(::getEnvironmentVariableOrThrow),
             oppdrag = OppdragConfig.createFromEnvironmentVariables(),
@@ -713,7 +712,6 @@ data class ApplicationConfig(
             leaderPodLookupPath = "",
             pdfgenLocal = getEnvironmentVariableOrDefault("PDFGEN_LOCAL", "false").toBooleanStrict(),
             pdfByggerLocal = getEnvironmentVariableOrDefault("PDFBYGGER_LOCAL", "false").toBooleanStrict(),
-            historiskAlderTestmodus = false,
             serviceUser = ServiceUserConfig.createLocalConfig(),
             azure = AzureConfig.createLocalConfig(::getEnvironmentVariableOrDefault),
             oppdrag = OppdragConfig.createLocalConfig(),

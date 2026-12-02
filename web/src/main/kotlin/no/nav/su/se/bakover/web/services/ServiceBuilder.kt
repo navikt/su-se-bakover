@@ -405,8 +405,6 @@ data object ServiceBuilder {
                 ),
                 historiskAlderProjeksjonRepo = historiskAlderProjeksjonRepo,
             ),
-            // TODO(HISTORISK_SIMULERING): Injiser historisk simulering via en avklart klientkontrakt.
-            // Gjenbruk eksisterende proxyklient i Nais og stub/fake i Local og Test.
             historiskInfotrygdRevurderingService = HistoriskInfotrygdRevurderingService(
                 sakRepo = databaseRepos.sak,
                 tidslinjeRepo = HistoriskInfotrygdTidslinjePostgresRepo(
@@ -414,6 +412,8 @@ data object ServiceBuilder {
                     dbMetrics = dbMetrics,
                 ),
                 revurderingRepo = historiskInfotrygdRevurderingRepo,
+                simuleringClient = clients.historiskSimuleringClient,
+                utbetalingRepo = databaseRepos.utbetaling,
                 vedtakServiceForInfotrygd = VedtakServiceForInfotrygdImpl(databaseRepos.vedtakRepo),
                 brevService = kjerneTjenester.brevService,
                 mottakerService = mottakerService,
@@ -510,14 +510,7 @@ data object ServiceBuilder {
             simuleringClient = clients.simuleringClient,
             utbetalingPublisher = clients.utbetalingPublisher,
         )
-        val pdfByggerService = PdfByggerService(
-            klient = clients.pdfByggerKlient,
-            gammelKlient = clients.pdfGenerator,
-            runtimeEnv = applicationConfig.runtimeEnvironment,
-            clock = clock,
-            brukPdfByggerLokalt = applicationConfig.pdfByggerLocal,
-            brukPdfgenLokalt = applicationConfig.pdfgenLocal,
-        )
+        val pdfByggerService = PdfByggerService(clients.pdfByggerKlient)
         val brevService = BrevServiceImpl(
             pdfGenerator = pdfByggerService,
             dokumentRepo = databaseRepos.dokumentRepo,

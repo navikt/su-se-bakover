@@ -4,6 +4,8 @@ import arrow.core.getOrElse
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.kroner
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -21,8 +23,6 @@ import tilbakekreving.domain.vedtaksbrev.fromBrevCommand
 import tilbakekreving.domain.vurdering.Vurdering
 import tilbakekreving.domain.vurdering.Vurderinger
 import java.util.UUID
-import kotlin.test.assertContains
-import kotlin.test.assertFalse
 
 @ExtendWith(PdfByggerExtension::class)
 internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKlientImpl) {
@@ -81,31 +81,31 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
     fun `skal generere riktig pdf for vedtaksbrev tilbakekreving når bruker skal betale tilbake`() {
         val pdfTekst = genererOgVerifiserSkalTilbakekrevePdf(dødsbo = false)
 
-        assertContains(pdfTekst, "Du må betale tilbake supplerende stønad")
-        assertContains(pdfTekst, "Du har rett til innsyn")
-        assertContains(pdfTekst, "Vedlegg Informasjon om klage og anke")
-        assertFalse(pdfTekst.contains("Boet"))
+        pdfTekst shouldContain "Du må betale tilbake supplerende stønad"
+        pdfTekst shouldContain "Du har rett til innsyn"
+        pdfTekst shouldContain "Vedlegg Informasjon om klage og anke"
+        pdfTekst shouldNotContain "Boet"
     }
 
     @Test
     fun `skal generere riktig pdf for vedtaksbrev tilbakekreving med dødsbo`() {
         val pdfTekst = genererOgVerifiserSkalTilbakekrevePdf(dødsbo = true)
 
-        assertContains(pdfTekst, "Boet må betale tilbake supplerende stønad")
-        assertContains(pdfTekst, "Boet har rett til innsyn")
-        assertFalse(pdfTekst.contains("Du har rett til innsyn"))
-        assertFalse(pdfTekst.contains("Vedlegg Informasjon om klage og anke"))
+        pdfTekst shouldContain "Boet må betale tilbake supplerende stønad"
+        pdfTekst shouldContain "Boet har rett til innsyn"
+        pdfTekst shouldNotContain "Du har rett til innsyn"
+        pdfTekst shouldNotContain "Vedlegg Informasjon om klage og anke"
     }
 
     @Test
     fun `skal generere riktig pdf for vedtaksbrev tilbakekreving når bruker ikke skal betale tilbake`() {
         val pdfTekst = genererOgVerifiserSkalIkkeTilbakekrevePdf(dødsbo = false)
 
-        assertContains(pdfTekst, "Du må ikke betale tilbake supplerende stønad")
-        assertContains(pdfTekst, "Du har rett til innsyn")
-        assertFalse(pdfTekst.contains("Vedlegg Informasjon om klage og anke"))
-        assertFalse(pdfTekst.contains("Vedlegg Oversikt over feilutbetalingen"))
-        assertFalse(pdfTekst.contains("Boet"))
+        pdfTekst shouldContain "Du må ikke betale tilbake supplerende stønad"
+        pdfTekst shouldContain "Du har rett til innsyn"
+        pdfTekst shouldNotContain "Vedlegg Informasjon om klage og anke"
+        pdfTekst shouldNotContain "Vedlegg Oversikt over feilutbetalingen"
+        pdfTekst shouldNotContain "Boet"
     }
 
     private fun genererOgVerifiserSkalTilbakekrevePdf(dødsbo: Boolean): String {
@@ -120,23 +120,23 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
         val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
-        }
+        }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
-        assertContains(pdfTekst, normalisert(requireNotNull(pdfInnhold.fritekst)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.månedsoversiktMedSum.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.månedsoversiktMedSum.sumNettoSkalTilbakekreve.kroner(utenDesimaler = true)))
+        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.fritekst))
+        pdfTekst shouldContain normalisert(pdfInnhold.månedsoversiktMedSum.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true))
+        pdfTekst shouldContain normalisert(pdfInnhold.månedsoversiktMedSum.sumNettoSkalTilbakekreve.kroner(utenDesimaler = true))
         pdfInnhold.månedsoversiktMedSum.sorterteMåneder.forEach {
-            assertContains(pdfTekst, normalisert(it.periode))
+            pdfTekst shouldContain normalisert(it.periode)
         }
-        assertContains(pdfTekst, "Vedlegg Oversikt over feilutbetalingen")
-        assertContains(pdfTekst, normalisert(pdfInnhold.saksbehandlerNavn))
-        assertContains(pdfTekst, normalisert(requireNotNull(pdfInnhold.attestantNavn)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fornavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.etternavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fødselsnummer))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.saksnummer.toString()))
+        pdfTekst shouldContain "Vedlegg Oversikt over feilutbetalingen"
+        pdfTekst shouldContain normalisert(pdfInnhold.saksbehandlerNavn)
+        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.attestantNavn))
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fornavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.etternavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fødselsnummer)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.saksnummer.toString())
 
         return pdfTekst
     }
@@ -153,18 +153,18 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
         val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
-        }
+        }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
-        assertContains(pdfTekst, normalisert(requireNotNull(pdfInnhold.fritekst)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.bruttoSkalIkkeTilbakekreveSummert.kroner(utenDesimaler = true)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.saksbehandlerNavn))
-        assertContains(pdfTekst, normalisert(requireNotNull(pdfInnhold.attestantNavn)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fornavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.etternavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fødselsnummer))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.saksnummer.toString()))
+        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.fritekst))
+        pdfTekst shouldContain normalisert(pdfInnhold.bruttoSkalIkkeTilbakekreveSummert.kroner(utenDesimaler = true))
+        pdfTekst shouldContain normalisert(pdfInnhold.saksbehandlerNavn)
+        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.attestantNavn))
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fornavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.etternavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fødselsnummer)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.saksnummer.toString())
 
         return pdfTekst
     }

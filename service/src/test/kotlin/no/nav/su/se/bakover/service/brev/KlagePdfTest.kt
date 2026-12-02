@@ -1,5 +1,7 @@
 import arrow.core.getOrElse
 import dokument.domain.generer.PersonaliaPdfInnhold
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -13,8 +15,6 @@ import no.nav.su.se.bakover.service.brev.tilPdfBestilling
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.LocalDate
-import kotlin.test.assertContains
-import kotlin.test.assertFalse
 
 @ExtendWith(PdfByggerExtension::class)
 internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
@@ -53,32 +53,32 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
     fun `skal generere riktig pdf for oversendelse av klage med dødsbo`() {
         val pdfTekst = genererOgVerifiserKlagePdf(dødsbo = true)
 
-        assertContains(pdfTekst, "Boet har rett til innsyn")
-        assertFalse(pdfTekst.contains("Du har rett til innsyn"))
+        pdfTekst shouldContain "Boet har rett til innsyn"
+        pdfTekst shouldNotContain "Du har rett til innsyn"
     }
 
     @Test
     fun `skal generere riktig pdf for oversendelse av klage uten dødsbo`() {
         val pdfTekst = genererOgVerifiserKlagePdf(dødsbo = false)
 
-        assertContains(pdfTekst, "Du har rett til innsyn")
-        assertFalse(pdfTekst.contains("Boet har rett til innsyn"))
+        pdfTekst shouldContain "Du har rett til innsyn"
+        pdfTekst shouldNotContain "Boet har rett til innsyn"
     }
 
     @Test
     fun `skal generere riktig pdf for avvist klage med dødsbo`() {
         val pdfTekst = genererOgVerifiserAvvistKlagePdf(dødsbo = true)
 
-        assertContains(pdfTekst, "Nav har avvist dødsboets klage")
-        assertFalse(pdfTekst.contains("Nav har avvist klagen din"))
+        pdfTekst shouldContain "Nav har avvist dødsboets klage"
+        pdfTekst shouldNotContain "Nav har avvist klagen din"
     }
 
     @Test
     fun `skal generere riktig pdf for avvist klage uten dødsbo`() {
         val pdfTekst = genererOgVerifiserAvvistKlagePdf(dødsbo = false)
 
-        assertContains(pdfTekst, "Nav har avvist klagen din")
-        assertFalse(pdfTekst.contains("Nav har avvist dødsboets klage"))
+        pdfTekst shouldContain "Nav har avvist klagen din"
+        pdfTekst shouldNotContain "Nav har avvist dødsboets klage"
     }
 
     private fun genererOgVerifiserKlagePdf(dødsbo: Boolean): String {
@@ -92,18 +92,18 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
         val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
-        }
+        }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
-        assertContains(pdfTekst, normalisert(pdfInnhold.fritekst))
-        assertContains(pdfTekst, normalisert(pdfInnhold.klageDato))
-        assertContains(pdfTekst, normalisert(pdfInnhold.saksbehandlerNavn))
-        assertContains(pdfTekst, normalisert(requireNotNull(pdfInnhold.attestantNavn)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fornavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.etternavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fødselsnummer))
-        assertContains(pdfTekst, normalisert(pdfInnhold.saksnummer.toString()))
+        pdfTekst shouldContain normalisert(pdfInnhold.fritekst)
+        pdfTekst shouldContain normalisert(pdfInnhold.klageDato)
+        pdfTekst shouldContain normalisert(pdfInnhold.saksbehandlerNavn)
+        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.attestantNavn))
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fornavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.etternavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fødselsnummer)
+        pdfTekst shouldContain normalisert(pdfInnhold.saksnummer.toString())
 
         return pdfTekst
     }
@@ -119,20 +119,17 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
         val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
-        }
+        }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
-        assertContains(pdfTekst, normalisert(pdfInnhold.fritekst))
-        assertContains(pdfTekst, normalisert(pdfInnhold.saksbehandlerNavn))
-        assertContains(pdfTekst, normalisert(requireNotNull(pdfInnhold.attestantNavn)))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fornavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.etternavn))
-        assertContains(pdfTekst, normalisert(pdfInnhold.personalia.fødselsnummer))
-        assertContains(
-            pdfTekst,
-            normalisert(pdfInnhold.saksnummer.toString()),
-        )
+        pdfTekst shouldContain normalisert(pdfInnhold.fritekst)
+        pdfTekst shouldContain normalisert(pdfInnhold.saksbehandlerNavn)
+        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.attestantNavn))
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fornavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.etternavn)
+        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fødselsnummer)
+        pdfTekst shouldContain normalisert(pdfInnhold.saksnummer.toString())
 
         return pdfTekst
     }
