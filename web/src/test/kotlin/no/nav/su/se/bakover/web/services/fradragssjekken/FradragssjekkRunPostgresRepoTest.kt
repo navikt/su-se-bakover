@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.web.services.fradragssjekken
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.deserialize
@@ -27,7 +28,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import javax.sql.DataSource
-import kotlin.test.assertFailsWith
 
 @ExtendWith(DbExtension::class)
 internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSource) {
@@ -205,7 +205,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
             opprettet = opprettet,
         )
 
-        val feil = assertFailsWith<BatchUpdateException> {
+        val feil = shouldThrow<BatchUpdateException> {
             repo.lagreSaksresultater(
                 saker = listOf(saksresultat),
                 måned = januar(2026),
@@ -551,7 +551,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
 
         repo.lagreKjoring(lagKjoring(måned = måned, dryRun = false), lagFradragssjekkOppsummering(emptyList()))
 
-        assertFailsWith<PSQLException> {
+        shouldThrow<PSQLException> {
             repo.lagreKjoring(lagKjoring(måned = måned, dryRun = false), lagFradragssjekkOppsummering(emptyList()))
         }
     }

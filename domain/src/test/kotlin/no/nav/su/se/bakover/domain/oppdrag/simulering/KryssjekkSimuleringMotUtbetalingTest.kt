@@ -2,6 +2,8 @@ package no.nav.su.se.bakover.domain.oppdrag.simulering
 
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.su.se.bakover.common.Rekkefølge
 import no.nav.su.se.bakover.common.domain.tid.desember
@@ -34,8 +36,6 @@ import økonomi.domain.simulering.SimulertUtbetaling
 import økonomi.domain.utbetaling.TidslinjeForUtbetalinger
 import java.time.LocalDate
 import java.time.Month
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 internal class KryssjekkSimuleringMotUtbetalingTest {
 
@@ -100,7 +100,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
 
         val svar = sjekkUtbetalingMotSimulering(simulering, test!!)
         val feilklasse = svar.shouldBeLeft()
-        assertEquals(feilklasse.size, 1)
+        feilklasse.size shouldBe 1
         feilklasse.first().shouldBeInstanceOf<ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode.UliktBeløp>()
     }
 
@@ -161,7 +161,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
 
         val svar = sjekkUtbetalingMotSimulering(simulering, test!!)
         val feilklasse = svar.shouldBeLeft()
-        assertEquals(feilklasse.size, 1)
+        feilklasse.size shouldBe 1
         feilklasse.first().shouldBeInstanceOf<ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode.UlikPeriode>()
     }
 
@@ -218,9 +218,9 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
 
         val svar = sjekkUtbetalingMotSimulering(simulering, test!!)
         val feilklasse = svar.shouldBeLeft()
-        assertEquals(feilklasse.size, 2)
-        assertTrue { feilklasse.any { it is ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode.UliktBeløp } }
-        assertTrue { feilklasse.any { it is ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode.UlikPeriode } }
+        feilklasse.size shouldBe 2
+        feilklasse.any { it is ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode.UliktBeløp }.shouldBeTrue()
+        feilklasse.any { it is ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode.UlikPeriode }.shouldBeTrue()
     }
 
     @Test
@@ -230,7 +230,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
         val simuleringsÅr = 2025
         val naa = LocalDate.of(simuleringsÅr, Month.SEPTEMBER, 1)
         val juni = SimulertMåned(
-            måned = no.nav.su.se.bakover.common.tid.periode.juni(simuleringsÅr),
+            måned = juni(simuleringsÅr),
             utbetaling = SimulertUtbetaling(
                 fagSystemId = fagsystemId,
                 utbetalesTilId = fnr,
@@ -294,7 +294,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
         val rekkefølge = Rekkefølge.generator()
         val første = utbetalingslinjeNy(
             opprettet = 1.september(simuleringsÅr).atStartOfDay(zoneIdOslo).toTidspunkt(),
-            periode = no.nav.su.se.bakover.common.tid.periode.juni(simuleringsÅr)..oktober(simuleringsÅr),
+            periode = juni(simuleringsÅr)..oktober(simuleringsÅr),
             beløp = 0,
             rekkefølge = rekkefølge.neste(),
         )
@@ -317,7 +317,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
 
         // Simuleringsdata: kun juni og juli (første måneder i linjen), resten mangler
         val juni = SimulertMåned(
-            måned = no.nav.su.se.bakover.common.tid.periode.juni(simuleringsÅr),
+            måned = juni(simuleringsÅr),
             utbetaling = SimulertUtbetaling(
                 fagSystemId = fagsystemId,
                 utbetalesTilId = fnr,
@@ -383,7 +383,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
         // Opphør-linje som strekker seg fra juni til oktober, beløp > 0 (f.eks. opphør i fremtidige måneder)
         val opphørsLinje = utbetalingslinjeNy(
             opprettet = 1.september(simuleringsÅr).atStartOfDay(zoneIdOslo).toTidspunkt(),
-            periode = no.nav.su.se.bakover.common.tid.periode.juni(simuleringsÅr)..oktober(simuleringsÅr),
+            periode = juni(simuleringsÅr)..oktober(simuleringsÅr),
             beløp = 25262, // Linjen har fortsatt beløp, selv om simulering mangler fremtidige måneder
             rekkefølge = rekkefølge.neste(),
         )
@@ -495,7 +495,7 @@ internal class KryssjekkSimuleringMotUtbetalingTest {
 
         // Simuleringsdata: kun juni og juli (første måneder i linjen), resten mangler
         val juni = SimulertMåned(
-            måned = no.nav.su.se.bakover.common.tid.periode.juni(simuleringsÅr),
+            måned = juni(simuleringsÅr),
             utbetaling = SimulertUtbetaling(
                 fagSystemId = fagsystemId,
                 utbetalesTilId = fnr,
