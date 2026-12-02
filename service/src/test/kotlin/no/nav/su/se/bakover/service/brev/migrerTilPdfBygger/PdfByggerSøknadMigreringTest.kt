@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.service.brev.migrerTilPdfBygger
 
 import arrow.core.getOrElse
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.bygger.PdfBestilling
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
 import no.nav.su.se.bakover.service.brev.PdfByggerExtension
@@ -16,10 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith
 import java.nio.file.Files
 import java.nio.file.Path
 
-/**
- * Søknad testes for seg fordi den har ett testsett per sakstype (uføre og alder),
- * mens [PdfByggerMigreringTest] har ett testsett per [DokumentMal].
- */
 @Tag("pdf-integrasjon")
 @ExtendWith(PdfByggerExtension::class)
 class PdfByggerSøknadMigreringTest(private val klient: PdfByggerKlientImpl) {

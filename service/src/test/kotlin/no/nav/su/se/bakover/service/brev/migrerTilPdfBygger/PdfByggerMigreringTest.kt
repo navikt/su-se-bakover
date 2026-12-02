@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.service.brev.migrerTilPdfBygger
 
 import arrow.core.getOrElse
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
@@ -38,31 +37,21 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.extension.ExtendWith
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.to
 
-val testDataTypet: Map<DokumentMal, Pair<PdfInnhold, List<String>>> = mapOf(
-    DokumentMal.Revurdering.Forhåndsvarsel to Pair(forhåndsvarselPdf, forventetForhåndsvarselVerdier),
-    DokumentMal.Tidsstyrt.InnkallingTilKontrollsamtale to Pair(
-        innkallingKontrollsamtalePdf,
-        innkallingKontrollsamtaleVerdier,
-    ),
-    DokumentMal.Lokalkontor.Kontrollnotat to Pair(kontrollnotatPdf, kontrollnotatVerdier),
-    DokumentMal.Søknadsbehandling.InnvilgetVedtak to Pair(vedtakInnvilgelsePdf, vedtakInnvilgelseVerdier),
-    DokumentMal.FritekstDokument("Jeg er fritekst-dokumentets tittel") to Pair(
-        fritekstDokumentPdf,
-        fritekstDokumentVerdier,
-    ),
-    DokumentMal.Søknadsbehandling.AvslagsVedtak to Pair(vedtakAvslagPdf, vedtakAvslagVerdier),
-    DokumentMal.Skattegrunnlag() to Pair(skattegrunnlagPdf, skattegrunnlagVerdier),
-    DokumentMal.Søknadsbehandling.TrukketSøknad to Pair(søknadTrukketPdf, søknadTrukketVerdier),
-    DokumentMal.Søknadsbehandling.AvvistSøknadVedtak to Pair(avvistSøknadVedtakPdf, avvistSøknadVedtakVerdier),
-    DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode to Pair(
-        påminnelseOmNyStønadsperiodePdf,
-        påminnelseOmNyStønadsperiodeVerdier,
-    ),
-    DokumentMal.Revurdering.Opphørsvedtak to Pair(opphørsvedtakPdf, opphørsvedtakVerdier),
-    DokumentMal.Revurdering.Inntekt to Pair(revurderingAvInntektPdf, revurderingAvInntektVerdier),
-    DokumentMal.Revurdering.Avslutt to Pair(avsluttRevurderingPdf, avsluttRevurderingVerdier),
+val testDataTypet: Map<PdfInnhold, List<String>> = mapOf(
+    forhåndsvarselPdf to forventetForhåndsvarselVerdier,
+    innkallingKontrollsamtalePdf to innkallingKontrollsamtaleVerdier,
+    kontrollnotatPdf to kontrollnotatVerdier,
+    vedtakInnvilgelsePdf to vedtakInnvilgelseVerdier,
+    fritekstDokumentPdf to fritekstDokumentVerdier,
+    vedtakAvslagPdf to vedtakAvslagVerdier,
+    skattegrunnlagPdf to skattegrunnlagVerdier,
+    søknadTrukketPdf to søknadTrukketVerdier,
+    avvistSøknadVedtakPdf to avvistSøknadVedtakVerdier,
+    påminnelseOmNyStønadsperiodePdf to påminnelseOmNyStønadsperiodeVerdier,
+    opphørsvedtakPdf to opphørsvedtakVerdier,
+    revurderingAvInntektPdf to revurderingAvInntektVerdier,
+    avsluttRevurderingPdf to avsluttRevurderingVerdier,
 )
 
 @Tag("pdf-integrasjon")
@@ -72,11 +61,11 @@ class PdfByggerMigreringTest(private val klient: PdfByggerKlientImpl) {
 
     @TestFactory
     fun `pdf fra pdf-bygger inneholder samme tekst som pdf fra pdfgen typet data`() =
-        testDataTypet.mapNotNull { (mal, testData) ->
-            val (pdfInnhold, forventetInnholdVerdier) = testData
-            DynamicTest.dynamicTest(mal.javaClass.name) {
+        testDataTypet.map { (pdfInnhold, forventetInnholdVerdier) ->
+            val navn = pdfInnhold.javaClass.simpleName
+            DynamicTest.dynamicTest(navn) {
                 val bestilling = pdfInnhold.lagPdfBestilling()
-                sammenlignGammelOgNyPdf(mal.javaClass.name, bestilling, forventetInnholdVerdier)
+                sammenlignGammelOgNyPdf(navn, bestilling, forventetInnholdVerdier)
             }
         }
 
