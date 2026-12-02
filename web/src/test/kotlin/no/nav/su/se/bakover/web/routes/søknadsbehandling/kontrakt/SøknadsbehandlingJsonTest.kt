@@ -130,6 +130,8 @@ internal class SøknadsbehandlingJsonTest {
                     "depositumsBeløp": 1000.0,
                     "verdiPåEiendom": 3,
                     "eiendomBrukesTil": "",
+                    "harBoligIUtlandet": null,
+                    "boligIUtlandetLand": null,
                     "kjøretøy": [
                       {
                         "verdiPåKjøretøy": 25000,
@@ -154,6 +156,8 @@ internal class SøknadsbehandlingJsonTest {
                       "depositumsBeløp": 0,
                       "verdiPåEiendom": 0,
                       "eiendomBrukesTil": "",
+                      "harBoligIUtlandet": null,
+                      "boligIUtlandetLand": null,
                       "kjøretøy": [],
                       "innskuddsBeløp": 0,
                       "verdipapirBeløp": 0,
@@ -523,6 +527,8 @@ internal class SøknadsbehandlingJsonTest {
                     "depositumsBeløp": 1000.0,
                     "verdiPåEiendom": 3,
                     "eiendomBrukesTil": "",
+                    "harBoligIUtlandet": null,
+                    "boligIUtlandetLand": null,
                     "kjøretøy": [
                       {
                         "verdiPåKjøretøy": 25000,
@@ -547,6 +553,8 @@ internal class SøknadsbehandlingJsonTest {
                       "depositumsBeløp": 0,
                       "verdiPåEiendom": 0,
                       "eiendomBrukesTil": "",
+                      "harBoligIUtlandet": null,
+                      "boligIUtlandetLand": null,
                       "kjøretøy": [],
                       "innskuddsBeløp": 0,
                       "verdipapirBeløp": 0,

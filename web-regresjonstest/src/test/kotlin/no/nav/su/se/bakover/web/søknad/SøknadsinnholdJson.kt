@@ -134,6 +134,8 @@ private fun søknadsinnholdUføreJson(
         "depositumsBeløp":1000.0,
         "verdiPåEiendom":3,
         "eiendomBrukesTil":"",
+        "harBoligIUtlandet":null,
+        "boligIUtlandetLand":null,
         "kjøretøy":[
           {
             "verdiPåKjøretøy":2500,
@@ -155,6 +157,8 @@ private fun søknadsinnholdUføreJson(
           "depositumsBeløp":0,
           "verdiPåEiendom":0,
           "eiendomBrukesTil":"",
+          "harBoligIUtlandet":null,
+          "boligIUtlandetLand":null,
           "kjøretøy":[
 
           ],

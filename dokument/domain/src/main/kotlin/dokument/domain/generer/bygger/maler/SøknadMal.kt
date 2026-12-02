@@ -119,6 +119,9 @@ private data class Formuetekster(
     val eierBolig: String,
     val borIBolig: String,
     val eierEiendom: String,
+    val eierEiendomINorge: String,
+    val harBoligIUtlandet: String,
+    val boligIUtlandetLand: String,
     val eiendomKr: Boolean,
     val depositum: String,
     val depositumBeløp: String,
@@ -136,6 +139,9 @@ private data class Formuetekster(
             eierBolig = "Eier du en bolig?",
             borIBolig = "Bor du i boligen?",
             eierEiendom = "Eier du andre eiendommer i Norge eller i andre land?",
+            eierEiendomINorge = "Eier du andre eiendommer i Norge?",
+            harBoligIUtlandet = "Har du bolig i utlandet?",
+            boligIUtlandetLand = "Hvilket land ligger boligen(e) i?",
             eiendomKr = false,
             depositum = "Har du en depositumskonto som leietaker?",
             depositumBeløp = "Beløp på depositumskontoen",
@@ -152,6 +158,9 @@ private data class Formuetekster(
             eierBolig = "Eier ektefelle/samboer en bolig?",
             borIBolig = "Bor ektefelle/samboer i boligen?",
             eierEiendom = "Eier ektefelle/samboer andre eiendommer i Norge eller i andre land?",
+            eierEiendomINorge = "Eier ektefelle/samboer andre eiendommer i Norge?",
+            harBoligIUtlandet = "Har ektefelle/samboer bolig i utlandet?",
+            boligIUtlandetLand = "Hvilket land ligger boligen(e) i?",
             eiendomKr = true,
             depositum = "Har ektefelle/samboer depositumskonto som leietaker?",
             depositumBeløp = "Beløpet på depositumskontoen",
@@ -366,10 +375,19 @@ private fun Innhold.formue(formue: Formue, t: Formuetekster) = seksjon(t.tittel)
         rad("Boligens formueverdi", formue.verdiPåBolig.kr())
         rad("Hva brukes boligen til?", formue.boligBrukesTil ?: "")
     }
-    jaNeiSpørsmål(t.eierEiendom, formue.verdiPåEiendom.sann())
+    jaNeiSpørsmål(
+        if (formue.harBoligIUtlandet == null) t.eierEiendom else t.eierEiendomINorge,
+        formue.verdiPåEiendom.sann(),
+    )
     if (formue.verdiPåEiendom.sann()) {
         rad("Eiendommenes samlede verdi", if (t.eiendomKr) formue.verdiPåEiendom.kr() else formue.verdiPåEiendom.kroner())
         rad("Hva brukes eiendommene til?", formue.eiendomBrukesTil ?: "")
+    }
+    if (formue.harBoligIUtlandet != null) {
+        jaNeiSpørsmål(t.harBoligIUtlandet, formue.harBoligIUtlandet)
+        if (formue.harBoligIUtlandet == true) {
+            rad(t.boligIUtlandetLand, formue.boligIUtlandetLand ?: "")
+        }
     }
     if (!formue.eierBolig) {
         jaNeiSpørsmål(t.depositum, formue.depositumsBeløp.sann())
