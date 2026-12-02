@@ -374,16 +374,14 @@ internal class StansAvYtelseServiceTest {
         )
 
         verify(callback).invoke(any())
-        val eventCaptor = argumentCaptor<StatistikkEvent>()
-        val iverksatt = eventCaptor.allValues[0]
-        val event = iverksatt.shouldBeType<StatistikkEvent.Behandling.Stans.Iverksatt>().also {
-            it.vedtak.shouldBeType<VedtakStansAvYtelse>()
-            it.revurdering shouldBe response
-        }
+        val eventCaptor = argumentCaptor<StatistikkEvent.Behandling>()
+        verify(serviceAndMocks.sakStatistikkService).lagre(eventCaptor.capture(), eq(kode6Vurdering), eq(tx))
+        val event = eventCaptor.firstValue.shouldBeType<StatistikkEvent.Behandling.Stans.Iverksatt>()
+        event.vedtak.shouldBeType<VedtakStansAvYtelse>()
+        event.revurdering shouldBe response
         if (!automatisk) {
             verify(serviceAndMocks.sakStatistikkService).vurderKode6ForStønadsbehandling(simulertStans)
         }
-        verify(serviceAndMocks.sakStatistikkService).lagre(event, kode6Vurdering, tx)
         verifyNoMoreInteractions(serviceAndMocks.sakStatistikkService)
         serviceAndMocks.verifyNoMoreInteractions()
     }

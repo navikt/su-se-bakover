@@ -257,14 +257,7 @@ class SakServiceImpl(
     }
 
     override fun opprettSakForSøknad(sak: NySak) {
-        sakRepo.opprettSakForSøknad(sak).also {
-            hentSak(sak.id).fold(
-                ifLeft = { log.error("Opprettet sak men feilet ved henting av den.") },
-                ifRight = {
-                    // TODO: håndtere vi ikke dette i ny løsning?
-                },
-            )
-        }
+        sakRepo.opprettSakForSøknad(sak)
     }
 
     override fun opprettSak(sak: SakInfoNy): Either<KunneIkkeOppretteSak, SakInfo> {
@@ -277,13 +270,6 @@ class SakServiceImpl(
 
             val opprettetSak = sakRepo.hentSakInfoForIdent(sak.fnr, sak.type, sessionContext)
                 ?: return@withSessionContext KunneIkkeOppretteSak.UkjentFeil.left()
-
-            hentSak(opprettetSak.sakId, sessionContext)
-                .onLeft { feil ->
-                    log.error("Opprettet sak ${opprettetSak.sakId} men feilet ved henting av den: $feil")
-                }.onRight { sak ->
-                    // TODO: ingen på den nye?
-                }
 
             opprettetSak.right()
         }

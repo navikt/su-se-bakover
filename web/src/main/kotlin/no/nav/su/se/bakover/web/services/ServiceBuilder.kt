@@ -209,7 +209,6 @@ data object ServiceBuilder {
             satsFactory = satsFactory,
             clock = clock,
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
-            clients = clients,
         )
         val gjenopptaYtelseService = buildGjenopptaYtelseService(
             databaseRepos = databaseRepos,
@@ -725,7 +724,6 @@ data object ServiceBuilder {
         vedtakService: VedtakServiceImpl,
         mottakerService: MottakerServiceImpl,
         kontrollsamtaleSetup: KontrollsamtaleSetup,
-        clients: Clients, // TODO. fiks
         formuegrenserFactory: FormuegrenserFactory,
         satsFactory: SatsFactory,
         clock: Clock,
