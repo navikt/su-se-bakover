@@ -45,8 +45,6 @@ import no.nav.su.se.bakover.domain.sak.SakRepo
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.fnr.KunneIkkeOppdatereFødselsnummer
 import no.nav.su.se.bakover.domain.sak.fnr.OppdaterFødselsnummerPåSakCommand
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingId
 import no.nav.su.se.bakover.domain.vedtak.GjeldendeVedtaksdata
@@ -69,13 +67,6 @@ class SakServiceImpl(
     private val virusScanService: VirusScanService,
 ) : SakService {
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
 
     override fun hentSak(sakId: UUID): Either<FantIkkeSak, Sak> {
         return sakRepo.hentSak(sakId)?.right() ?: FantIkkeSak.left()
@@ -270,7 +261,7 @@ class SakServiceImpl(
             hentSak(sak.id).fold(
                 ifLeft = { log.error("Opprettet sak men feilet ved henting av den.") },
                 ifRight = {
-                    observers.forEach { observer -> observer.handle(StatistikkEvent.SakOpprettet(it)) }
+                    // TODO: håndtere vi ikke dette i ny løsning?
                 },
             )
         }
@@ -291,9 +282,7 @@ class SakServiceImpl(
                 .onLeft { feil ->
                     log.error("Opprettet sak ${opprettetSak.sakId} men feilet ved henting av den: $feil")
                 }.onRight { sak ->
-                    observers.forEach { observer ->
-                        observer.handle(StatistikkEvent.SakOpprettet(sak), sessionContext)
-                    }
+                    // TODO: ingen på den nye?
                 }
 
             opprettetSak.right()

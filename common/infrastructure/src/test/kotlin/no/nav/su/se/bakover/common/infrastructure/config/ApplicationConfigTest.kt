@@ -8,11 +8,9 @@ import no.nav.su.se.bakover.common.domain.config.TilbakekrevingConfig
 import no.nav.su.se.bakover.common.infrastructure.brukerrolle.AzureGroups
 import no.nav.su.se.bakover.common.infrastructure.git.GitCommit
 import org.apache.kafka.common.serialization.StringDeserializer
-import org.apache.kafka.common.serialization.StringSerializer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
-import java.time.Duration
 
 // Environment bruker static context og er ikke thread safe
 @Execution(value = ExecutionMode.SAME_THREAD)
@@ -139,16 +137,6 @@ class ApplicationConfigTest {
             pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
         ),
         kafkaConfig = ApplicationConfig.KafkaConfig(
-            producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg(
-                sslConfig + mapOf(
-                    "bootstrap.servers" to "brokers",
-                    "security.protocol" to "SSL",
-                    "acks" to "all",
-                    "key.serializer" to StringSerializer::class.java,
-                    "value.serializer" to StringSerializer::class.java,
-                ),
-                retryTaskInterval = Duration.ofSeconds(15),
-            ),
             consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(
                 kafkaConfig + mapOf(
                     "value.deserializer" to KafkaAvroDeserializer::class.java,
@@ -346,7 +334,6 @@ class ApplicationConfigTest {
                     pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
                 ),
                 kafkaConfig = ApplicationConfig.KafkaConfig(
-                    producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg((emptyMap())),
                     consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(emptyMap()),
                 ),
                 kabalKafkaConfig = ApplicationConfig.KabalKafkaConfig(emptyMap()),

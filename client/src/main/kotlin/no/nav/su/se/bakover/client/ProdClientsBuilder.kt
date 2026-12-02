@@ -8,7 +8,6 @@ import no.nav.su.se.bakover.client.journalfør.skatt.påsak.JournalførSkattedok
 import no.nav.su.se.bakover.client.journalfør.skatt.utenforsak.JournalførSkattedokumentUtenforSakHttpClient
 import no.nav.su.se.bakover.client.journalpost.QueryJournalpostHttpClient
 import no.nav.su.se.bakover.client.kabal.KabalHttpClient
-import no.nav.su.se.bakover.client.kafka.KafkaPublisherClient
 import no.nav.su.se.bakover.client.kodeverk.KodeverkHttpClient
 import no.nav.su.se.bakover.client.krr.KontaktOgReservasjonsregisterClient
 import no.nav.su.se.bakover.client.nais.LeaderPodLookupClient
@@ -172,7 +171,6 @@ data class ProdClientsBuilder(
             identClient = MicrosoftGraphApiClient(azureAd),
             kontaktOgReservasjonsregister = kontaktOgReservasjonsregisterClient,
             leaderPodLookup = LeaderPodLookupClient(applicationConfig.leaderPodLookupPath),
-            kafkaPublisher = KafkaPublisherClient(applicationConfig.kafkaConfig.producerCfg),
             klageClient = klageClient,
             queryJournalpostClient = journalpostClient,
             skatteOppslag = SkatteClient(

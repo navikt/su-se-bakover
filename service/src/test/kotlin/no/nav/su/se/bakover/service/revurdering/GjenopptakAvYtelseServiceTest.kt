@@ -25,7 +25,6 @@ import no.nav.su.se.bakover.domain.revurdering.repo.RevurderingRepo
 import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.TikkendeKlokke
@@ -57,7 +56,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -287,12 +285,6 @@ internal class GjenopptakAvYtelseServiceTest {
             },
         )
         verify(serviceAndMocks.revurderingRepo).lagre(eq(response), anyOrNull())
-        verify(serviceAndMocks.observer).handle(
-            argThat { event ->
-                event shouldBe StatistikkEvent.Behandling.Gjenoppta.Opprettet(response)
-            },
-            any(),
-        )
         serviceAndMocks.verifyNoMoreInteractions()
     }
 
@@ -457,7 +449,6 @@ internal class GjenopptakAvYtelseServiceTest {
             ).right()
         }
         val vedtakServiceMock: VedtakService = mock()
-        val observerMock: StatistikkEventObserver = mock()
 
         ServiceMocks(
             sakService = mock {
@@ -470,7 +461,7 @@ internal class GjenopptakAvYtelseServiceTest {
             },
             clock = clock,
         ).let { serviceAndMocks ->
-            serviceAndMocks.revurderingService.addObserver(observerMock)
+
             val response = serviceAndMocks.revurderingService.iverksettGjenopptakAvYtelse(
                 revurderingId = simulertGjenopptak.id,
                 attestant = NavIdentBruker.Attestant(simulertGjenopptak.saksbehandler.navIdent),
@@ -514,7 +505,7 @@ internal class GjenopptakAvYtelseServiceTest {
             verify(callback).invoke(any())
 
             val eventCaptor = argumentCaptor<StatistikkEvent>()
-            verify(observerMock, times(1)).handle(eventCaptor.capture(), any())
+
             val statistikkEvent = eventCaptor.allValues[0]
             statistikkEvent.shouldBeType<StatistikkEvent.Behandling.Gjenoppta.Iverksatt>().also {
                 it.vedtak.shouldBeEqualToIgnoringFields(
@@ -551,7 +542,7 @@ internal class GjenopptakAvYtelseServiceTest {
         val sakService: SakService = defaultMock(),
         val sessionFactory: SessionFactory = TestSessionFactory(),
         val sakStatistikkService: SakStatistikkService = mock(),
-        val observer: StatistikkEventObserver = mock(),
+
     ) {
         val revurderingService = GjenopptaYtelseServiceImpl(
             utbetalingService = utbetalingService,
@@ -561,7 +552,7 @@ internal class GjenopptakAvYtelseServiceTest {
             sakService = sakService,
             sessionFactory = sessionFactory,
             sakStatistikkService = sakStatistikkService,
-        ).apply { addObserver(observer) }
+        )
 
         fun all() = listOf(
             utbetalingService,

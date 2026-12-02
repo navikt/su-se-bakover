@@ -18,7 +18,6 @@ import no.nav.su.se.bakover.client.pesys.PesysClient
 import no.nav.su.se.bakover.client.pesys.PesysclientStub
 import no.nav.su.se.bakover.client.stubs.azure.AzureClientStub
 import no.nav.su.se.bakover.client.stubs.dokdistfordeling.DokDistFordelingStub
-import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
@@ -291,7 +290,6 @@ data class TestClientsBuilder(
         identClient = IdentClientStub,
         kontaktOgReservasjonsregister = KontaktOgReservasjonsregisterStub,
         leaderPodLookup = LeaderPodLookupStub,
-        kafkaPublisher = KafkaPublisherStub,
         klageClient = KlageClientStub,
         queryJournalpostClient = QueryJournalpostClientStub,
         skatteOppslag = SkatteClientStub(clock),

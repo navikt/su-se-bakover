@@ -18,7 +18,6 @@ import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknad.LukkSøknadCommand
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
@@ -202,7 +201,6 @@ internal class LukkSøknadServiceImpl_lagBrevutkastTest {
             on { lagDokumentPdf(any(), anyOrNull()) } doReturn dokumentUtenMetadataVedtak().right()
         },
         sessionFactory: SessionFactory = TestSessionFactory(),
-        private val lukkSøknadServiceObserver: StatistikkEventObserver = mock(),
     ) {
         init {
             søknad?.also {
@@ -224,7 +222,7 @@ internal class LukkSøknadServiceImpl_lagBrevutkastTest {
             søknadsbehandlingService = søknadsbehandlingService,
             sessionFactory = sessionFactory,
             sakStatistikkService = sakStatistikkService,
-        ).apply { addObserver(lukkSøknadServiceObserver) }
+        )
 
         val allMocks = listOf(
             søknadService,
@@ -232,7 +230,6 @@ internal class LukkSøknadServiceImpl_lagBrevutkastTest {
             brevService,
             oppgaveService,
             søknadsbehandlingService,
-            lukkSøknadServiceObserver,
         ).toTypedArray()
 
         fun lagBrevutkast(): Pair<Fnr, PdfA> = lukkSøknadService.lagBrevutkast(

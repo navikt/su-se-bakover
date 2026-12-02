@@ -10,7 +10,6 @@ import no.nav.su.se.bakover.domain.klage.KlageRepo
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.service.notat.VedtaksnotatJournalføringService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.TestSessionFactory
@@ -50,7 +49,6 @@ internal data class KlageServiceMocks(
         on { hentPerson(any(), any()) } doReturn personMedAdresse().right()
     },
     val queryJournalpostClient: QueryJournalpostClient = defaultMock(),
-    val observer: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} },
     val dokumentHendelseRepo: DokumentHendelseRepo = defaultMock(),
     val clock: Clock = fixedClock,
     val sakStatistikkRepo: SakStatistikkService = mock(),
@@ -71,9 +69,7 @@ internal data class KlageServiceMocks(
         clock = clock,
         sakStatistikkService = sakStatistikkRepo,
         vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
-    ).apply {
-        addObserver(observer)
-    }
+    )
 
     private fun all() = listOf(
         sakServiceMock,

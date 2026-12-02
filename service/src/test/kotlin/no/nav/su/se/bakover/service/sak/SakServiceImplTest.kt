@@ -32,7 +32,6 @@ import no.nav.su.se.bakover.domain.sak.JournalførOgSendOpplastetPdfSomBrevComma
 import no.nav.su.se.bakover.domain.sak.KunneIkkeHenteGjeldendeVedtaksdata
 import no.nav.su.se.bakover.domain.sak.OpprettDokumentRequest
 import no.nav.su.se.bakover.domain.sak.SakRepo
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.vedtak.VedtakRepo
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonAnnet
@@ -176,15 +175,12 @@ internal class SakServiceImplTest {
             on { opprettSakForSøknad(any()) } doThrow RuntimeException("hehe exception")
         }
 
-        val observer: StatistikkEventObserver = mock()
-
         val sakService = SakServiceImpl(sakRepo, mock(), fixedClock, mock(), mock(), mock(), mock(), mock(), mock(), mock())
-        sakService.addObserver(observer)
+
         assertThrows<RuntimeException> {
             sakService.opprettSakForSøknad(mock())
             verify(sakRepo).opprettSakForSøknad(any())
             verifyNoMoreInteractions(sakRepo)
-            verifyNoInteractions(observer)
         }
     }
 
