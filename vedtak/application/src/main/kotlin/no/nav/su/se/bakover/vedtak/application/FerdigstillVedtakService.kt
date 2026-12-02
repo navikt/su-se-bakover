@@ -44,12 +44,13 @@ interface FerdigstillVedtakService {
     ): Either<KunneIkkeFerdigstilleVedtak, VedtakSomKanRevurderes>
 
     /**
-     * TODO jah: Brukes kun av IverksettSøknadsbehandlingServiceImpl, flytt dit?
+     * Lukker behandlingens oppgave med systembruker, slik at det ikke kreves at innlogget bruker (f.eks. attestant) har tilgang til oppgaven i Gosys.
+     * @return null dersom behandlingen ikke har oppgave som skal lukkes, eller oppgaven allerede er ferdigstilt.
      */
-    fun lukkOppgaveMedBruker(
+    fun lukkOppgaveMedSystembruker(
         behandling: Stønadsbehandling,
         tilordnetRessurs: OppdaterOppgaveInfo.TilordnetRessurs,
-    ): Either<KunneIkkeLukkeOppgave, Unit>
+    ): Either<KunneIkkeLukkeOppgave, OppgaveId?>
 }
 
 class FerdigstillVedtakServiceImpl(
@@ -103,15 +104,6 @@ class FerdigstillVedtakServiceImpl(
                 vedtak
             }
         }
-    }
-
-    override fun lukkOppgaveMedBruker(
-        behandling: Stønadsbehandling,
-        tilordnetRessurs: OppdaterOppgaveInfo.TilordnetRessurs,
-    ): Either<KunneIkkeLukkeOppgave, Unit> {
-        return lukkOppgaveIntern(behandling) {
-            oppgaveService.lukkOppgave(it, tilordnetRessurs).map { }
-        }.map { /* Unit */ }
     }
 
     private fun Utbetaling.trengerIkkeFerdigstilles(): Boolean {
@@ -242,10 +234,7 @@ class FerdigstillVedtakServiceImpl(
         }
     }
 
-    /**
-     * @return null dersom behandlingen ikke har oppgave som skal lukkes.
-     */
-    private fun lukkOppgaveMedSystembruker(
+    override fun lukkOppgaveMedSystembruker(
         behandling: Stønadsbehandling,
         tilordnetRessurs: OppdaterOppgaveInfo.TilordnetRessurs,
     ): Either<KunneIkkeLukkeOppgave, OppgaveId?> {
