@@ -30,9 +30,11 @@ import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.vedtak.KunneIkkeFerdigstilleVedtak
 import no.nav.su.se.bakover.domain.vedtak.KunneIkkeFerdigstilleVedtakMedUtbetaling
 import no.nav.su.se.bakover.oppgave.domain.KunneIkkeLukkeOppgave
+import no.nav.su.se.bakover.oppgave.domain.KunneIkkeOppdatereOppgave
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.argThat
+import no.nav.su.se.bakover.test.attestant
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
@@ -406,25 +408,57 @@ internal class FerdigstillVedtakServiceImplTest {
 
         FerdigstillVedtakServiceMocks(
             oppgaveService = mock {
-                on { lukkOppgave(any(), any()) } doAnswer {
+                on { lukkOppgaveMedSystembruker(any(), any()) } doAnswer {
                     KunneIkkeLukkeOppgave.FeilVedHentingAvOppgave(it.getArgument(0)).left()
                 }
             },
         ) {
-            service.lukkOppgaveMedBruker(
+            service.lukkOppgaveMedSystembruker(
                 behandling = behandling,
-                tilordnetRessurs = OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(behandling.saksbehandler.navIdent),
+                tilordnetRessurs = OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent),
             ) shouldBe KunneIkkeLukkeOppgave.FeilVedHentingAvOppgave(behandling.oppgaveId)
                 .left()
 
             inOrder(
                 *all(),
             ) {
-                verify(oppgaveService).lukkOppgave(
+                verify(oppgaveService).lukkOppgaveMedSystembruker(
                     argThat { it shouldBe behandling.oppgaveId },
-                    argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(behandling.saksbehandler.navIdent) },
+                    argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent) },
                 )
             }
+        }
+    }
+
+    @Test
+    fun `lukk oppgave med systembruker svarer med null dersom oppgaven allerede er ferdigstilt`() {
+        val behandling = søknadsbehandlingIverksattInnvilget().second
+
+        FerdigstillVedtakServiceMocks(
+            oppgaveService = mock {
+                on { lukkOppgaveMedSystembruker(any(), any()) } doAnswer {
+                    KunneIkkeLukkeOppgave.FeilVedOppdateringAvOppgave(
+                        oppgaveId = it.getArgument(0),
+                        originalFeil = KunneIkkeOppdatereOppgave.OppgaveErFerdigstilt(
+                            ferdigstiltTidspunkt = fixedTidspunkt,
+                            ferdigstiltAv = behandling.saksbehandler,
+                            jsonRequest = null,
+                            jsonResponse = "{}",
+                        ),
+                    ).left()
+                }
+            },
+        ) {
+            service.lukkOppgaveMedSystembruker(
+                behandling = behandling,
+                tilordnetRessurs = OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent),
+            ) shouldBe null.right()
+
+            verify(oppgaveService).lukkOppgaveMedSystembruker(
+                argThat { it shouldBe behandling.oppgaveId },
+                argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent) },
+            )
+            org.mockito.kotlin.verifyNoMoreInteractions(oppgaveService)
         }
     }
 

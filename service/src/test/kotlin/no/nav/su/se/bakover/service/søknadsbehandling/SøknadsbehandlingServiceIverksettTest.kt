@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.nonEmptyListOf
 import arrow.core.right
+import behandling.domain.BehandlingMedOppgave
 import behandling.domain.Stønadsbehandling
 import dokument.domain.Brevtype
 import dokument.domain.Dokument
@@ -38,6 +39,7 @@ import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.notat.ReferanseType
 import no.nav.su.se.bakover.domain.oppdrag.simulering.KontrollsimuleringFeilet
 import no.nav.su.se.bakover.domain.oppdrag.simulering.KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet
+import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveV2Data
 import no.nav.su.se.bakover.domain.oppgave.OppgaveV2Service
 import no.nav.su.se.bakover.domain.sak.SakService
@@ -506,7 +508,10 @@ internal class SøknadsbehandlingServiceIverksettTest {
                 },
                 anyOrNull(),
             )
-            verify(serviceAndMocks.ferdigstillVedtakService).lukkOppgaveMedBruker(any(), any())
+            verify(serviceAndMocks.ferdigstillVedtakService).lukkOppgaveMedSystembruker(
+                any(),
+                eq(OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent)),
+            )
             verify(serviceAndMocks.observer).handle(
                 argThat {
                     it shouldBe StatistikkEvent.Behandling.Søknad.Iverksatt.Avslag(
@@ -1276,8 +1281,8 @@ private data class ServiceAndMocks(
     },
     val ferdigstillVedtakService: FerdigstillVedtakService = mock { mock ->
         doAnswer {
-            (it.arguments[0]).right()
-        }.whenever(mock).lukkOppgaveMedBruker(any(), any())
+            (it.arguments[0] as BehandlingMedOppgave).oppgaveId.right()
+        }.whenever(mock).lukkOppgaveMedSystembruker(any(), any())
     },
     val sakService: SakService = mock {
         if (sakOgSøknadsbehandling != null) {
