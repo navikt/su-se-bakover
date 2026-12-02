@@ -48,7 +48,7 @@ val innkallingKontrollsamtale = { _: String, pdfInnhold: InnkallingTilKontrollsa
             "Dokumentasjon på ut- og hjemreise hvis du har vært i utlandet de fire siste månedene.",
             "Dokumentasjon på alle norske og utenlandske inntekter, inkludert pensjon som ikke utbetales av Nav, " +
                 "både for deg og eventuell ektefelle/samboer.",
-            "Utskrift som viser saldo (hvor mye penger) du og eventuell ektefelle/samboer har på konto.",
+            "Utskrift som viser saldoer (hvor mye penger) du og eventuell ektefelle/samboer har på alle dine eller deres kontoer.",
             "Den siste skattemeldingen, både for deg og eventuell ektefelle/samboer, hvis du ikke har levert dette tidligere.",
         )
         hilsen(saksbehandler = null, visPostadresse = false)
