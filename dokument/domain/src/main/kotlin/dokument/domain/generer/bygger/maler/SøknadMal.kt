@@ -39,7 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 data class SøknadPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val saksnummer: Saksnummer,
     val søknadsId: UUID,
     val navn: Person.Navn,

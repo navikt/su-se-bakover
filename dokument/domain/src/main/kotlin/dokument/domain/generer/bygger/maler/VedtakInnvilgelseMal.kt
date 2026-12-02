@@ -33,7 +33,7 @@ data class InnvilgetSøknadsbehandlingPdfInnhold(
     val fritekst: String,
     val satsoversikt: SatsoversiktBrev,
     val harFradrag: Boolean,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
     override val dokumentMal = DokumentMal.Søknadsbehandling.InnvilgetVedtak
 }

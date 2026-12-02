@@ -34,7 +34,7 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val dato: String,
     val kravgrunnlag: KravgrunnlagBrev?,
     val dødsbo: Boolean,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
     override val dokumentMal = DokumentMal.Tilbakekreving.Forhåndsvarsel(dødsbo)
 }

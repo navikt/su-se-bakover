@@ -13,7 +13,7 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class ForhåndsvarselPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val fritekst: String,

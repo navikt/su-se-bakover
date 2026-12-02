@@ -18,7 +18,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import person.domain.Person
 
 data class KontrollnotatPdfInnholdNy(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val saksnummer: Saksnummer,
     val navn: Person.Navn,
     val dagensDatoOgTidspunkt: String,

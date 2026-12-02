@@ -19,7 +19,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
     "sakstype",
 )
 data class FritekstPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val tittel: String,

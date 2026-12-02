@@ -28,7 +28,7 @@ import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val attestantNavn: String?,

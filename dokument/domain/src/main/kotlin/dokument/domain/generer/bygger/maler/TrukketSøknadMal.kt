@@ -15,7 +15,7 @@ data class TrukketSøknadPdfInnhold(
     val datoSøknadOpprettet: String,
     val trukketDato: String,
     val saksbehandlerNavn: String,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
     override val dokumentMal = DokumentMal.Søknadsbehandling.TrukketSøknad
 }

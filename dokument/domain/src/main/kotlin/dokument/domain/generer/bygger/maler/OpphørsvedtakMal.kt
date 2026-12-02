@@ -35,7 +35,7 @@ enum class OpphørsgrunnBrev {
 }
 
 data class OpphørsvedtakPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val opphørsgrunner: List<OpphørsgrunnBrev>,
     val avslagsparagrafer: List<Int>,

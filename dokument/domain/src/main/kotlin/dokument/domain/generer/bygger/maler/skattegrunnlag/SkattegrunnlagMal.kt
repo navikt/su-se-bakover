@@ -25,7 +25,7 @@ import java.util.UUID
 data class SkattegrunnlagsPdfInnhold(
     val saksnummer: String?,
     val behandlingstype: BehandlingstypeForSkattemelding,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val behandlingsId: UUID?,
     val vedtaksId: UUID?,
     val hentet: Tidspunkt,

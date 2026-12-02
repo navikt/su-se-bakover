@@ -13,7 +13,7 @@ import no.nav.brev.brevbaker.markup.outline.Text
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class InnkallingTilKontrollsamtalePdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
 ) : PdfInnhold {
     override val dokumentMal = DokumentMal.Tidsstyrt.InnkallingTilKontrollsamtale

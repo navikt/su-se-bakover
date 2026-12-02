@@ -10,7 +10,7 @@ import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class VedtakVedReguleringPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val fraOgMed: String,
     val alderEndretFraOgMed: String,
     val personalia: PersonaliaPdfInnhold,

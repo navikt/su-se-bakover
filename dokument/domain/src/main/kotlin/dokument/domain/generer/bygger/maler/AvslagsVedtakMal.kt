@@ -39,7 +39,7 @@ data class AvslagSøknadsbehandlingPdfInnhold(
     val forventetInntektStørreEnn0: Boolean?,
     val formueVerdier: FormueForBrev?,
     val satsoversikt: SatsoversiktBrev?,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
 
     override val dokumentMal = DokumentMal.Søknadsbehandling.AvslagsVedtak

@@ -11,7 +11,7 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class PåminnelseNyStønadsperiodePdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val utløpsdato: String,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
@@ -49,7 +49,7 @@ val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStøn
             paragraph("Dette må du gjøre", FontType.BOLD)
             paragraph("Slik bestiller du time for møte:")
             punktliste(
-                "Ring til Nav på tlf. ${telefonnummer(pdfInnhold)} for å bestille time.",
+                "Ring til Nav på tlf. ${telefonnummer(pdfInnhold.sakstype)} for å bestille time.",
                 "Si fra til oss hvis du trenger tolk på møtet.",
             )
         }

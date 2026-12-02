@@ -14,7 +14,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 sealed interface KlagePdfInnhold : PdfInnhold {
     data class Oppretthold(
-        override val sakstype: Sakstype,
+        val sakstype: Sakstype,
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
@@ -28,7 +28,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
     }
 
     data class Avvist(
-        override val sakstype: Sakstype,
+        val sakstype: Sakstype,
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
