@@ -77,6 +77,87 @@ den lokale pdf-bygger-containeren, ikke autentiseringen i backend eller i dev og
 Den ekte klienten lokalt er et godkjent avvik fra Kotlin-instruksjonene: `lokal-pdf-bygger-ekte-klient` i
 `.github/ai-historikk/avvik.jsonl`.
 
+## Oppdatere referanse-PDF ved tilsiktet tekstendring
+
+`PdfByggerMigreringTest` sammenligner PDF fra HBS-generatoren og pdf-bygger mot samme forventede ordliste. Ved en tilsiktet tekstendring må begge malene, ordlisten og referanse-PDF-en oppdateres.
+
+Eksemplet under gjelder `innkallingKontrollsamtale`. Kjør terminalkommandoene fra roten av `su-se-bakover`.
+
+### 1. Oppdater malene og forventet tekst
+
+Endre samme tekst i:
+
+- Kotlin-malen i `dokument/domain/src/main/kotlin/dokument/domain/generer/bygger/maler/`.
+- HBS-malen i `../su-pdfgen/templates/supdfgen/`.
+- Ordlisten i `service/src/test/kotlin/no/nav/su/se/bakover/service/brev/migrerTilPdfBygger/testdata/`.
+
+### 2. Hent JSON fra testdataene
+
+Åpne `PdfByggerMigreringTest.kt` i IntelliJ.
+
+Sett breakpoint på:
+
+```kotlin
+val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+```
+
+Høyreklikk breakpointet og sett denne betingelsen:
+
+```kotlin
+mal.navn == "innkallingKontrollsamtale"
+```
+
+Start testmetoden med **Debug**. Docker må kjøre.
+
+Når testen stopper, åpne **Evaluate Expression** og evaluer:
+
+```kotlin
+pdfInnhold.toJson()
+```
+
+Kopier resultatet til:
+
+```text
+service/build/pdf-integrasjon/innkallingKontrollsamtale-input.json
+```
+
+Lagre filen. Den skal inneholde JSON-objektet, uten ytre anførselstegn eller escape-tegn som `\"`. Ikke bruk reelle personopplysninger.
+
+### 3. Bygg HBS-generatoren på nytt
+
+HBS-malene kopieres inn i Docker-imaget ved bygging. En kjørende container får derfor ikke tekstendringen automatisk.
+
+Stopp eksisterende su-pdfgen med **Ctrl+C** i terminalen der den kjører. Bygg og start den på nytt:
+
+```sh
+bash ../su-pdfgen/run_development.sh
+```
+
+La generatoren kjøre. Bruk en annen terminal til neste steg.
+
+### 4. Generer kontroll-PDF fra HBS
+
+Med su-pdfgen klar på port 8081:
+
+```sh
+curl --fail --show-error -H 'Content-Type: application/json' --data-binary '@service/build/pdf-integrasjon/innkallingKontrollsamtale-input.json' --output service/build/pdf-integrasjon/innkallingKontrollsamtale-gammel-kontroll.pdf http://localhost:8081/api/v1/genpdf/supdfgen/innkallingKontrollsamtale
+```
+
+Åpne kontroll-PDF-en. Kontroller at den tilsiktede teksten er oppdatert, at øvrig innhold er riktig, og at linjebryting og sideskift er leselige.
+
+### 5. Erstatt referansen og kjør testen
+
+Etter vellykket generering og visuell kontroll:
+
+```sh
+cp service/build/pdf-integrasjon/innkallingKontrollsamtale-gammel-kontroll.pdf service/src/test/resources/pdfByggerMigreringTest/innkallingKontrollsamtale-gammel.pdf
+./gradlew :service:test --tests '*PdfByggerMigreringTest' spotlessCheck
+```
+
+Sammenlign også `innkallingKontrollsamtale-gammel.pdf` og `innkallingKontrollsamtale-ny.pdf` i `service/build/pdf-integrasjon/`.
+
+Oppdater referansen bare ved en tilsiktet endring. Ikke kopier PDF-en fra den nye byggeren over HBS-referansen: testen skal fortsatt kontrollere de to generatorene uavhengig.
+
 ## Database (Postgres)
 
 Lokal database startes med `docker compose up`
