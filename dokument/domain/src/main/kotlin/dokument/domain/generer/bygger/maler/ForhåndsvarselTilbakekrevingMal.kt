@@ -71,7 +71,7 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.kravgrunnlag?.let { kravgrunnlag ->
             paragraph("Du har fått utbetalt for mye supplerende stønad. Vi vurderer å kreve tilbake dette beløpet.")
-            paragraph("Beløpet er ${kravgrunnlag.sumBruttoSkalTilbakekreve} kroner før skatt.")
+            paragraph("Beløpet er ${kravgrunnlag.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true)} kroner før skatt.")
             paragraph("Du finner flere detaljer om feilutbetalt beløp lenger ned i brevet.")
             title3("Hva har skjedd")
         }
@@ -106,7 +106,6 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
         )
         paragraph("Du har rett til å se sakens dokumenter etter bestemmelsene i forvaltningsloven § 18.")
         slikKanDuUttaleDeg(pdfInnhold.sakstype)
-        postadresse()
     }
 }
 
@@ -158,25 +157,30 @@ private val forhåndsvarselDødsbo =
             paragraph("Dette følger av lov om supplerende stønad § 13.")
             title3("Slik uttaler boet seg")
             paragraph(
-                "Dødsboet har rett til å uttale seg, skriftlig eller muntlig, " +
+                "Boet har rett til å uttale seg, skriftlig eller muntlig, " +
                     "før vi tar den endelige avgjørelsen om tilbakebetaling. " +
                     "Fristen for å gi uttale er 14 dager etter at boet har mottatt dette brevet.",
             )
-            paragraph(
-                "Dødsboet kan uttale seg muntlig ved fremmøte hos det lokale Nav-kontoret, " +
-                    "ved å ringe telefonnummeret nedenfor, eller det kan sende et skriftlig svar sammen med forside. " +
-                    "Boet finner forsiden under \"Skjema og søknad\" ved å velge \"Pensjon\" og deretter " +
-                    "\"Supplerende stønad til personer med kort botid i Norge\". Bruk valget \"Ettersendelse\", \"Ettersend på papir\" " +
-                    "og \"Annet\". Fyll ut aktuelle punkter og fødselsnummeret til avdøde før boet velger \"Neste\". " +
-                    "Last ned \"Førsteside til saken din\" og skriv ut denne.",
+            paragraph("Boet har rett til å se sakens dokumenter etter bestemmelsene i forvaltningsloven § 18.")
+            paragraph("Slik kan boet komme med en uttalelse:")
+            punktliste(
+                "Boet kan gi tilbakemelding via Nav sin nettside www.nav.no/melde. " +
+                    "Velg tema «Pensjon» og aktuell tjeneste.",
+                "Send et skriftlig svar ved å bruke vedlagte forside " +
+                    if (pdfInnhold.sakstype == Sakstype.UFØRE) {
+                        forsideEttersendelseUføre
+                    } else {
+                        forsideEttersendelseAlder
+                    } +
+                    " eller du kan sende inn dokumentasjon i tjenesten www.nav.no/ettersende.",
             )
+            paragraph("Boet kan få hjelp ved å ringe ${telefonnummer(pdfInnhold.sakstype)} eller boet kan kontakte det nærmeste Nav-kontor.")
+
             title3("Hva skjer videre i saken?")
             paragraph(
                 "Vi vil vurdere saken og sende boet et vedtak. Hvis boet må betale tilbake hele eller deler av beløpet, får " +
                     "boet beskjed i vedtaket om hvordan tilbakebetalingen skal skje.",
             )
-            title3("Boet har rett til innsyn")
-            paragraph("Boet har som hovedregel rett til å se dokumentene i saken etter reglene i forvaltningsloven § 18.")
             title3("Har boet spørsmål?")
             paragraph(
                 "Kontakt oss gjerne på nav.no eller på telefon ${telefonnummer(pdfInnhold.sakstype)}. " +
@@ -187,21 +191,18 @@ private val forhåndsvarselDødsbo =
         }
     }
 
+private val forsideEttersendelseUføre = "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
+private val forsideEttersendelseAlder = "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
+
 private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
+    val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder
     paragraph("Slik kan du uttale deg:")
     punktliste(
-        "Logg deg inn på nav.no eller",
-        "Send et skriftlig svar",
-        "Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt",
+        "Du kan gi tilbakemelding via Nav sin nettside nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
+        "Send et skriftlig svar ved å bruke vedlagte forside $forside " +
+            "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
     )
-    paragraph(
-        "Hvis du vil sende skriftlig svar, må du bruke forsiden fra " +
-            if (sakstype == Sakstype.UFØRE) {
-                "https://www.nav.no/ettersende#supplerende-stonad-for-ufore-flyktninger-under-67-ar"
-            } else {
-                "https://www.nav.no/ettersende#supplerende-stonad-for-personer-over-67-ar-med-kort-botid-i-norge"
-            },
-    )
+    paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
 }
 
 fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachment> {

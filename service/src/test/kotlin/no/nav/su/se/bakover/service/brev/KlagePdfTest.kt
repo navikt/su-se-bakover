@@ -92,7 +92,7 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
         val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
-        }
+        }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
@@ -119,7 +119,7 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
         val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
-        }
+        }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")

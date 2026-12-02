@@ -49,7 +49,6 @@ class ApplicationConfigTest {
         leaderPodLookupPath = "leaderPodLookupPath",
         pdfgenLocal = false,
         pdfByggerLocal = false,
-        historiskAlderTestmodus = false,
         serviceUser = ServiceUserConfig(
             username = "username",
             password = "password",
@@ -263,7 +262,8 @@ class ApplicationConfigTest {
                 "AZURE_GROUP_STATISTIKK" to statistikkgruppe,
             ),
         ) {
-            ApplicationConfig.createLocalConfig() shouldBe expectedApplicationConfig.copy(
+            val faktisk = ApplicationConfig.createLocalConfig()
+            val forventet = expectedApplicationConfig.copy(
                 runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Local,
                 naisCluster = null,
                 leaderPodLookupPath = "",
@@ -355,6 +355,7 @@ class ApplicationConfigTest {
                     "INSTITUSJONSOPPHOLD_TOPIC",
                 ),
             )
+            faktisk shouldBe forventet
         }
     }
 }

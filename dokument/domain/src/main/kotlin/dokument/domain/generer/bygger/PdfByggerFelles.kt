@@ -28,43 +28,17 @@ const val STANDARDTITTEL = "Supplerende stønad"
 
 class UgyldigInput(melding: String) : IllegalArgumentException(melding)
 
-fun GenerellData.ellers(annen: GenerellData): GenerellData = if (finnes) this else annen
-
-fun telefonnummer(sakstype: GenerellData): String = if (sakstype.er("ALDER")) "55 55 33 34" else "55 55 33 33"
 fun telefonnummer(pdfInnhold: PdfInnhold): String = telefonnummer(pdfInnhold.sakstype)
 fun telefonnummer(sakstype: Sakstype): String = if (sakstype == Sakstype.ALDER) "55 55 33 34" else "55 55 33 33"
 
-fun personaliaNavn(data: GenerellData): String =
-    "${personaliaFelt(data, "fornavn").tekst} ${personaliaFelt(data, "etternavn").tekst}".trim()
-
 fun personaliaNavn(personalia: PersonaliaPdfInnhold): String =
     "${personalia.fornavn} ${personalia.etternavn}".trim()
-
-fun parsePersonaliaDato(data: GenerellData): LocalDate? =
-    personaliaFelt(data, "dato").tilStreng()?.let {
-        parsePersonaliaDato(it)
-    }
 
 fun parsePersonaliaDato(personaliaDato: String): LocalDate =
     // TODO kan på sikt bare bli LocalDate i PersonaliaPdfInnhold når su-pdfgen ikke lenger er i bruk
     runCatching { LocalDate.parse(personaliaDato.trim(), personaliaDatoFormat) }.getOrElse { _ ->
         throw UgyldigInput("personalia.dato må være på formatet dd.MM.yyyy, var '$personaliaDato'")
     }
-
-fun personaliaFelt(data: GenerellData, felt: String): GenerellData =
-    data["personalia"][felt].takeIf { it.finnes } ?: data[felt]
-
-fun saksnummer(data: GenerellData): String? =
-    personaliaFelt(data, "saksnummer").tilStreng()?.also {
-        if (it.length > 20) throw UgyldigInput("saksnummer kan ikke være lengre enn 20 tegn")
-    }
-
-fun Innhold.fritekst(verdi: GenerellData) {
-    val tekst = verdi.tekst.replace("\r\n", "\n")
-    tekst.split(Regex("\n[ \t]*\n")).forEach { avsnitt ->
-        paragraph { linjer(avsnitt) }
-    }
-}
 
 fun Innhold.fritekst(verdi: String) {
     val tekst = verdi.replace("\r\n", "\n")
@@ -78,10 +52,6 @@ fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
         if (indeks > 0) newLine()
         text(linje, fontType)
     }
-}
-
-fun Innhold.fødselsnummerAvsnitt(personalia: GenerellData) {
-    paragraph("Fødselsnummer ${personalia["fødselsnummer"].tekst} (oppgi fødselsnummer ved henvendelser til oss)")
 }
 
 fun Innhold.fødselsnummerAvsnitt(personalia: PersonaliaPdfInnhold) {
@@ -109,30 +79,51 @@ fun Innhold.postadresse() {
     }
 }
 
-fun Innhold.fellesKlageinfo(sakstype: Sakstype, ekstraVedtaksInfoForKlage: String? = null) {
-    title2("Du har rett til å klage")
-    paragraph("Du kan klage innen 6 uker fra den datoen du mottok vedtaket. Du finner skjema og informasjon på www.nav.no/klage.")
+fun Innhold.fellesKlageinfo(sakstype: Sakstype, ekstraVedtaksInfoForKlage: String? = null, dødsbo: Boolean = false) {
+    if (dødsbo) {
+        title2("Boet har rett til å klage")
+        paragraph(
+            "Boet kan klage innen 6 uker fra den datoen boet mottok vedtaket. Boet finner skjema og informasjon på www.nav.no/klage.",
+        )
+        paragraph("Klagen kan sendes digitalt via innlogging på nettsiden vår www.nav.no, eller i posten. ")
+    } else {
+        title2("Du har rett til å klage")
+        paragraph("Du kan klage innen 6 uker fra den datoen du mottok vedtaket. Du finner skjema og informasjon på www.nav.no/klage.")
+    }
+    // TODO: PdfBygger ryddejobb.
     ekstraVedtaksInfoForKlage?.let {
         paragraph(it)
     }
-    rettTilInnsyn()
-    harDuSpørsmål(sakstype)
+    rettTilInnsyn(dødsbo)
+    harDuSpørsmål(sakstype, dødsbo)
 }
 
-private fun Innhold.rettTilInnsyn() {
-    title2("Du har rett til innsyn")
-    paragraph("På www.nav.no/minside kan du se dokumentene i saken din.")
-}
-
-fun Innhold.harDuSpørsmål(sakstype: Sakstype) {
-    title2("Har du spørsmål?")
-    paragraph {
-        text("Du finner nyttig informasjon på ")
-        text(
-            if (sakstype == Sakstype.ALDER) "www.nav.no/supplerende-stonad-over-67." else "www.nav.no/supplerende-stonad-flyktninger.",
-        )
+fun Innhold.rettTilInnsyn(dødsbo: Boolean) {
+    if (dødsbo) {
+        title2("Boet har rett til innsyn")
+        paragraph("På www.nav.no/minside kan boet se dokumentene i saken til den avdøde.")
+    } else {
+        title2("Du har rett til innsyn")
+        paragraph("På www.nav.no/minside kan du se dokumentene i saken din.")
     }
-    paragraph("Du kan også kontakte oss på ${telefonnummer(sakstype)}.")
+}
+
+fun Innhold.harDuSpørsmål(sakstype: Sakstype, dødsbo: Boolean = false) {
+    if (dødsbo) {
+        title2("Har boet spørsmål?")
+        paragraph("Boet finner nyttig informasjon på www.nav.no")
+        paragraph(
+            "Hvis boet ikke finner svar på spørsmålet, kontakt oss gjerne via kanalene som oppgis på www.nav.no/kontaktoss. ",
+        )
+        paragraph("Boet kan også kontakte oss på ${telefonnummer(sakstype)}.")
+    } else {
+        title2("Har du spørsmål?")
+        paragraph(
+            "Du finner nyttig informasjon på " +
+                if (sakstype == Sakstype.ALDER) "www.nav.no/supplerende-stonad-over-67." else "www.nav.no/supplerende-stonad-flyktninger.",
+        )
+        paragraph("Du kan også kontakte oss på ${telefonnummer(sakstype)}.")
+    }
 }
 
 fun Innhold.punktliste(vararg punkter: String) = punktliste(punkter.map { listOf(it) })

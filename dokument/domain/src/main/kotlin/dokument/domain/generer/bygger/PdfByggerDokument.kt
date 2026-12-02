@@ -14,33 +14,9 @@ import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 
 fun dokument(
-    data: GenerellData,
-    tittel: String?,
-    medPersonalia: Boolean = true,
-    innhold: Innhold.() -> Unit,
-): PdfBestilling.Dokument {
-    val personalia = data["personalia"]
-    val visPersonalia = medPersonalia && personalia.finnes
-    val gyldigTittel = tittel?.trim()?.takeIf { it.isNotBlank() }
-    return PdfBestilling.Dokument(
-        documentPDFRequest(
-            document = document(
-                tittel = gyldigTittel ?: STANDARDTITTEL,
-                visTittel = gyldigTittel != null,
-                visLogo = visPersonalia,
-                gjelderNavn = if (visPersonalia) personaliaNavn(data) else null,
-                saksnummer = if (visPersonalia) saksnummer(data)?.let { documentSaksnummer(it) } else null,
-                dokumentDato = if (visPersonalia) parsePersonaliaDato(data) else null,
-                build = innhold,
-            ),
-            spraak = Markup.Spraak.BOKMAL,
-        ),
-    )
-}
-
-fun dokument(
     tittel: String?,
     personalia: PersonaliaPdfInnhold?,
+    dødsbo: Boolean = false,
     innhold: Innhold.() -> Unit,
 ): PdfBestilling.Dokument {
     val gyldigTittel = tittel?.trim()?.takeIf { it.isNotBlank() }
@@ -50,7 +26,13 @@ fun dokument(
                 tittel = gyldigTittel ?: STANDARDTITTEL,
                 visTittel = gyldigTittel != null,
                 visLogo = personalia != null,
-                gjelderNavn = personalia?.let { personaliaNavn(personalia) },
+                gjelderNavn = personalia?.let {
+                    if (dødsbo) {
+                        "${personaliaNavn(it)} v/dødsbo"
+                    } else {
+                        personaliaNavn(personalia)
+                    }
+                },
                 saksnummer = personalia?.let { documentSaksnummer(it.saksnummer.toString()) },
                 dokumentDato = personalia?.let { parsePersonaliaDato(it.dato) },
                 build = innhold,

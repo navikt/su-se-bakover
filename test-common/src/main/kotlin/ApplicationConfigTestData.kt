@@ -13,7 +13,6 @@ fun applicationConfig() = ApplicationConfig(
     leaderPodLookupPath = "leaderPodLookupPath",
     pdfgenLocal = false,
     pdfByggerLocal = false,
-    historiskAlderTestmodus = false,
     serviceUser = ServiceUserConfig(
         username = "serviceUserTestUsername",
         password = "serviceUserTestPassword",
