@@ -14,7 +14,7 @@ confluent = "7.9.0"
 micrometer = "1.17.1"
 flyway = "11.8.0"
 kotest = "5.9.1"
-brevbakerMarkupVersion = "2.3.0"
+brevbakerMarkupVersion = "2.7.0"
 
 [libraries]
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
