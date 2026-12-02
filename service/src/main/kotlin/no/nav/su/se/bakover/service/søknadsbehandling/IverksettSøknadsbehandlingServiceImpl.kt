@@ -126,7 +126,11 @@ class IverksettSøknadsbehandlingServiceImpl(
             lagreDokumentMedKopi = { dokument, tx ->
                 lagreVedtaksbrevMedKopi(dokument, tx, null)
             },
-            lukkOppgave = ferdigstillVedtakService::lukkOppgaveMedBruker, // TODO: Flytt denne ut.
+            // Systembruker: attestanten har ikke nødvendigvis tilgang til oppgaven i Gosys. Samme som ved innvilgelse.
+            lukkOppgave = { behandling, tilordnetRessurs ->
+                // TODO: Flytt denne ut.
+                ferdigstillVedtakService.lukkOppgaveMedSystembruker(behandling, tilordnetRessurs).map { }
+            },
             lagreSakstatistikk = { statistikk, tx ->
                 sakStatistikkService.lagre(statistikk, kode6Vurdering, tx)
             },
