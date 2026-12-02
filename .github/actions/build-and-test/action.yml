@@ -21,7 +21,7 @@ runs:
         gradle-version: wrapper
         cache-provider: basic
         cache-read-only: false
-        gradle-home-cache-cleanup: true
+        cache-cleanup: true
     - shell: bash
       env:
         GITHUB_PACKAGES_READ_TOKEN: ${{ inputs.github-token }}
