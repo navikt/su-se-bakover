@@ -99,7 +99,7 @@ internal class RevurderingSendTilAttesteringTest {
                 verify(mocks.revurderingRepo).lagre(argThat { it shouldBe actual }, anyOrNull())
             }
 
-            // verifyNoMoreInteractions(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService) todo må fikses her
+            verifyNoMoreInteractions(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService)
         }
     }
 
