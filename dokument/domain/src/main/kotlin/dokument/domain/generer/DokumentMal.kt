@@ -45,26 +45,20 @@ import dokument.domain.generer.bygger.maler.vedtaksbrevTilbakekrevingsbehandling
  *
  * Hver mal tilsvarer en template definert i pdf-generatoren frem til det erstattes av PdfBygger.
  *
- * @property navn Navn på malen slik den identifiseres mot pdf-generator. Vil kunne fjernes når vi er helt over på PdfBygger.
- *
  * @property tittel Tittel brukt til journalføring og visning i Gosys.
- *
  */
 sealed interface DokumentMal {
-    val navn: String
     val tittel: String
 
     // Dokumenter som sendes inn fra lokalkontor av veileder
     sealed interface Lokalkontor : DokumentMal {
         data object Søknad : Lokalkontor {
-            override val navn = "soknad"
             override val tittel = "Søknad om supplerende stønad"
             fun lagBestilling(innhold: SøknadPdfInnhold): PdfBestilling =
                 soknad(innhold)
         }
 
         data object Kontrollnotat : Lokalkontor {
-            override val navn = "kontrollnotat"
             override val tittel = "Kontrollnotat"
 
             fun lagBestilling(innhold: KontrollnotatPdfInnholdNy): PdfBestilling =
@@ -75,7 +69,6 @@ sealed interface DokumentMal {
     // Brev som brukes i sammenheng med behandling av en søknad
     sealed interface Søknadsbehandling : DokumentMal {
         data object InnvilgetVedtak : Søknadsbehandling {
-            override val navn = "vedtakInnvilgelse"
             override val tittel = "Vedtaksbrev for søknad om supplerende stønad"
 
             fun lagBestilling(innhold: InnvilgetSøknadsbehandlingPdfInnhold): PdfBestilling =
@@ -83,14 +76,12 @@ sealed interface DokumentMal {
         }
 
         data object AvslagsVedtak : Søknadsbehandling {
-            override val navn = "vedtakAvslag"
             override val tittel = "Avslag supplerende stønad"
 
             fun lagBestilling(innhold: AvslagSøknadsbehandlingPdfInnhold): PdfBestilling = vedtakAvslag(tittel, innhold)
         }
 
         data object TrukketSøknad : Søknadsbehandling {
-            override val navn = "søknadTrukket"
             override val tittel = "Bekrefter at søknad er trukket"
 
             fun lagBestilling(innhold: TrukketSøknadPdfInnhold): PdfBestilling =
@@ -99,7 +90,6 @@ sealed interface DokumentMal {
 
         // Brukes kun til avvisning uten behandlingsflyt pga manglende dokumentasjon fra bruker
         data object AvvistSøknadVedtak : Søknadsbehandling {
-            override val navn = "avvistSøknadVedtak"
             override val tittel = "Søknaden din om supplerende stønad er avvist"
 
             fun lagBestilling(innhold: AvvistSøknadVedtakPdfInnhold): PdfBestilling =
@@ -110,7 +100,6 @@ sealed interface DokumentMal {
     // Brev som brukes i sammenheng med behandling av en endringer (revurderingslyt)
     sealed interface Revurdering : DokumentMal {
         data object Forhåndsvarsel : Revurdering {
-            override val navn = "forhåndsvarsel"
             override val tittel = "Varsel om at vi vil ta opp din supplerende stønad til ny vurdering"
 
             fun lagBestilling(innhold: ForhåndsvarselPdfInnhold): PdfBestilling =
@@ -119,7 +108,6 @@ sealed interface DokumentMal {
 
         // TODO PdfBygger ryddejobb - endre navn fra revurderingAvInntekt da det kan være andre årsaker, litt misvisende
         data object Inntekt : Revurdering {
-            override val navn = "revurderingAvInntekt"
             override val tittel = "Vi har vurdert den supplerende stønaden din på nytt"
 
             fun lagBestilling(innhold: RevurderingAvInntektPdfInnhold): PdfBestilling =
@@ -127,7 +115,6 @@ sealed interface DokumentMal {
         }
 
         data object Opphørsvedtak : Revurdering {
-            override val navn = "opphørsvedtak"
             override val tittel = "Vedtak om opphør av supplerende stønad"
 
             fun lagBestilling(innhold: OpphørsvedtakPdfInnhold): PdfBestilling =
@@ -135,7 +122,6 @@ sealed interface DokumentMal {
         }
 
         data object Avslutt : Revurdering {
-            override val navn = "avsluttRevurdering"
             override val tittel = "Ikke grunnlag for revurdering"
 
             fun lagBestilling(innhold: AvsluttRevurderingPdfInnhold): PdfBestilling =
@@ -147,9 +133,6 @@ sealed interface DokumentMal {
         data class Forhåndsvarsel(
             val dødsbo: Boolean,
         ) : DokumentMal {
-            // TODO PdfBygger ryddejobb - trenger ikke to navn etter su-pdfgen
-            override val navn =
-                if (dødsbo) "forhåndsvarselTilbakekrevingsbehandlingDødsbo" else "forhåndsvarselTilbakekrevingsbehandling"
             override val tittel =
                 if (dødsbo) "Varsel om mulig tilbakekreving til dødsbo" else "Varsel om mulig tilbakekreving"
 
@@ -160,11 +143,6 @@ sealed interface DokumentMal {
         data class Vedtaksbrev(
             val dødsbo: Boolean,
         ) : DokumentMal {
-            override val navn = if (dødsbo) {
-                "vedtaksbrevTilbakekrevingsbehandlingDødsbo"
-            } else {
-                "vedtaksbrevTilbakekrevingsbehandling"
-            }
             override val tittel = if (dødsbo) {
                 "Tilbakekreving av Supplerende stønad til dødsbo"
             } else {
@@ -178,7 +156,6 @@ sealed interface DokumentMal {
 
     sealed interface Klage : DokumentMal {
         data object Oppretthold : Klage {
-            override val navn = "sendtTilKlageinstans"
             override val tittel = "Oversendelsesbrev til klager"
 
             fun lagBestiling(innhold: KlagePdfInnhold.Oppretthold): PdfBestilling =
@@ -186,7 +163,6 @@ sealed interface DokumentMal {
         }
 
         data object Avvist : Klage {
-            override val navn = "avvistKlage"
             override val tittel = "Avvist klage"
 
             fun lagBestiling(innhold: KlagePdfInnhold.Avvist): PdfBestilling = avvistKlage(tittel, innhold)
@@ -199,7 +175,6 @@ sealed interface DokumentMal {
          *  Se [no.nav.su.se.bakover.kontrollsamtale.infrastructure.jobs.KontrollsamtaleinnkallingJob]
          */
         data object InnkallingTilKontrollsamtale : Tidsstyrt {
-            override val navn = "innkallingKontrollsamtale"
             override val tittel = "Supplerende stønad – innkalling til samtale"
 
             fun lagBestilling(innhold: InnkallingTilKontrollsamtalePdfInnhold): PdfBestilling =
@@ -210,7 +185,6 @@ sealed interface DokumentMal {
          *  Se [no.nav.su.se.bakover.web.services.SendPåminnelseNyStønadsperiodeJob]
          */
         data object PåminnelseNyStønadsperiode : Tidsstyrt {
-            override val navn = "påminnelseOmNyStønadsperiode"
             override val tittel = "Påminnelse om ny stønadsperiode"
 
             fun lagBestilling(innhold: PåminnelseNyStønadsperiodePdfInnhold): PdfBestilling =
@@ -219,7 +193,6 @@ sealed interface DokumentMal {
     }
 
     data class FritekstDokument(val nyTittel: String) : DokumentMal {
-        override val navn = "fritekstDokument"
         override val tittel = nyTittel
 
         fun lagBestilling(innhold: FritekstPdfInnhold): PdfBestilling =
@@ -227,7 +200,6 @@ sealed interface DokumentMal {
     }
 
     data class Skattegrunnlag(val nyTittel: String? = null) : DokumentMal {
-        override val navn = "skattegrunnlag"
         override val tittel = nyTittel ?: "Skattegrunnlag"
 
         fun lagBestilling(innhold: SkattegrunnlagsPdfInnhold): PdfBestilling =
@@ -235,7 +207,6 @@ sealed interface DokumentMal {
     }
 
     data object VedtaksbrevReguleringAldersfradrag : DokumentMal {
-        override val navn = "vedtaksbrevReguleringAldersfradrag"
         override val tittel = "Vedtak for regulering etter endret alderspensjon"
 
         fun lagBestilling(innhold: VedtakVedReguleringPdfInnhold): PdfBestilling =

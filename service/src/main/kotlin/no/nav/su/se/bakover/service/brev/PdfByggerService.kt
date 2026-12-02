@@ -37,11 +37,11 @@ class PdfByggerService(
         val mal = pdfInnhold.dokumentMal
         val bestilling = pdfInnhold.tilPdfBestilling()
         if (bestilling == null) {
-            log.error("Aktivert PDF-mal {} mangler bygger for innholdstype {}", mal.navn, pdfInnhold.javaClass.name)
+            log.error("Aktivert PDF-mal {} mangler bygger for innholdstype {}", mal.javaClass.name, pdfInnhold.javaClass.name)
             return KunneIkkeGenererePdf.left()
         }
         return klient.lagPdf(bestilling).mapLeft {
-            log.error("Kunne ikke generere PDF med pdf-bygger for mal ${mal.navn}.")
+            log.error("Kunne ikke generere PDF med pdf-bygger for mal ${mal.javaClass.name}.")
             KunneIkkeGenererePdf
         }
     }

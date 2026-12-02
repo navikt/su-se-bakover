@@ -43,15 +43,24 @@ import kotlin.to
 
 val testDataTypet: Map<DokumentMal, Pair<PdfInnhold, List<String>>> = mapOf(
     DokumentMal.Revurdering.Forhåndsvarsel to Pair(forhåndsvarselPdf, forventetForhåndsvarselVerdier),
-    DokumentMal.Tidsstyrt.InnkallingTilKontrollsamtale to Pair(innkallingKontrollsamtalePdf, innkallingKontrollsamtaleVerdier),
+    DokumentMal.Tidsstyrt.InnkallingTilKontrollsamtale to Pair(
+        innkallingKontrollsamtalePdf,
+        innkallingKontrollsamtaleVerdier,
+    ),
     DokumentMal.Lokalkontor.Kontrollnotat to Pair(kontrollnotatPdf, kontrollnotatVerdier),
     DokumentMal.Søknadsbehandling.InnvilgetVedtak to Pair(vedtakInnvilgelsePdf, vedtakInnvilgelseVerdier),
-    DokumentMal.FritekstDokument("Jeg er fritekst-dokumentets tittel") to Pair(fritekstDokumentPdf, fritekstDokumentVerdier),
+    DokumentMal.FritekstDokument("Jeg er fritekst-dokumentets tittel") to Pair(
+        fritekstDokumentPdf,
+        fritekstDokumentVerdier,
+    ),
     DokumentMal.Søknadsbehandling.AvslagsVedtak to Pair(vedtakAvslagPdf, vedtakAvslagVerdier),
     DokumentMal.Skattegrunnlag() to Pair(skattegrunnlagPdf, skattegrunnlagVerdier),
     DokumentMal.Søknadsbehandling.TrukketSøknad to Pair(søknadTrukketPdf, søknadTrukketVerdier),
     DokumentMal.Søknadsbehandling.AvvistSøknadVedtak to Pair(avvistSøknadVedtakPdf, avvistSøknadVedtakVerdier),
-    DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode to Pair(påminnelseOmNyStønadsperiodePdf, påminnelseOmNyStønadsperiodeVerdier),
+    DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode to Pair(
+        påminnelseOmNyStønadsperiodePdf,
+        påminnelseOmNyStønadsperiodeVerdier,
+    ),
     DokumentMal.Revurdering.Opphørsvedtak to Pair(opphørsvedtakPdf, opphørsvedtakVerdier),
     DokumentMal.Revurdering.Inntekt to Pair(revurderingAvInntektPdf, revurderingAvInntektVerdier),
     DokumentMal.Revurdering.Avslutt to Pair(avsluttRevurderingPdf, avsluttRevurderingVerdier),
@@ -62,47 +71,32 @@ val testDataTypet: Map<DokumentMal, Pair<PdfInnhold, List<String>>> = mapOf(
 class PdfByggerMigreringTest(private val klient: PdfByggerKlientImpl) {
     private val utdata = Path.of("build/pdf-integrasjon").also { Files.createDirectories(it) }
 
-    private fun gammelPdf(malnavn: String): ByteArray {
-        return requireNotNull(
-            javaClass.classLoader.getResourceAsStream("pdfByggerMigreringTest/$malnavn-gammel.pdf"),
-        ).use {
-            it.readAllBytes()
-        }
-    }
-
     @TestFactory
     fun `pdf fra pdf-bygger inneholder samme tekst som pdf fra pdfgen typet data`() =
         testDataTypet.mapNotNull { (mal, testData) ->
             val (pdfInnhold, forventetInnholdVerdier) = testData
-            DynamicTest.dynamicTest(mal.navn) {
+            DynamicTest.dynamicTest(mal.javaClass.name) {
                 val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
-                sammenlignGammelOgNyPdf(mal.navn, bestilling, forventetInnholdVerdier)
+                sammenlignGammelOgNyPdf(mal.javaClass.name, bestilling, forventetInnholdVerdier)
             }
         }
 
     private fun sammenlignGammelOgNyPdf(
-        mal: String,
+        navn: String,
         bestilling: PdfBestilling,
         forventet: List<String>,
     ) {
-        val gammelPdf = gammelPdf(mal)
-        Files.write(utdata.resolve("$mal-gammel.pdf"), gammelPdf)
-        val gammelResultat = sammenlignOrd(forventet, PdfTekst.ord(gammelPdf))
-
         val nyPdf = klient.lagPdf(bestilling).getOrElse { throw IllegalStateException("PdfBygger feilet") }.getContent()
-        Files.write(utdata.resolve("$mal-ny.pdf"), nyPdf)
+        Files.write(utdata.resolve("$navn.pdf"), nyPdf)
         val nyResultat = sammenlignOrd(forventet, PdfTekst.ord(nyPdf))
 
         val tillatt = Ramme.tillatteOrd(bestilling)
         val uventetNy = nyResultat.ekstra.filterNot { it in tillatt }
-        val uventetGammel = gammelResultat.ekstra.filterNot { it in tillatt }
 
         val feil = buildList {
-            if (gammelResultat.mangler.isNotEmpty()) add("gammel PDF mangler: ${gammelResultat.mangler}")
             if (nyResultat.mangler.isNotEmpty()) add("ny PDF mangler: ${nyResultat.mangler}")
-            if (uventetGammel.isNotEmpty()) add("gammel PDF har uventet tekst: $uventetGammel")
             if (uventetNy.isNotEmpty()) add("ny PDF har uventet tekst: $uventetNy")
         }
-        if (feil.isNotEmpty()) throw AssertionError("$mal:\n" + feil.joinToString("\n"))
+        if (feil.isNotEmpty()) throw AssertionError("$navn:\n" + feil.joinToString("\n"))
     }
 }

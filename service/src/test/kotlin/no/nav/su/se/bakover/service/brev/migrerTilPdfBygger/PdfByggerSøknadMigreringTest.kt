@@ -35,10 +35,9 @@ class PdfByggerSøknadMigreringTest(private val klient: PdfByggerKlientImpl) {
     fun `pdf fra pdf-bygger inneholder samme tekst som pdf fra pdfgen for søknad`() =
         testdata.map { (sakstype, data) ->
             val (pdfInnhold, forventet) = data
-            val malOgSakstype = "${DokumentMal.Lokalkontor.Søknad.navn}-$sakstype"
-            DynamicTest.dynamicTest(malOgSakstype) {
+            DynamicTest.dynamicTest(sakstype) {
                 val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
-                pdfHarForventaVerdier(malOgSakstype, bestilling, forventet)
+                pdfHarForventaVerdier(sakstype, bestilling, forventet)
             }
         }
 
