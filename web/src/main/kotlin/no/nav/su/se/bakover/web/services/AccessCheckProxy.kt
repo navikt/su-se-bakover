@@ -968,7 +968,7 @@ open class AccessCheckProxy(
                     return services.ferdigstillVedtak.ferdigstillVedtak(vedtakId)
                 }
 
-                override fun lukkOppgaveMedBruker(
+                override fun lukkOppgaveMedSystembruker(
                     behandling: Stønadsbehandling,
                     tilordnetRessurs: OppdaterOppgaveInfo.TilordnetRessurs,
                 ) = kastKanKunKallesFraAnnenService()
