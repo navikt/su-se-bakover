@@ -2,11 +2,9 @@ package dokument.domain.generer.bygger
 
 import java.time.format.DateTimeFormatter
 
+// TODO PdfBygger ryddejobb - ta i bruk disse når LocalDate formateres i malene
 private val norskDato: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private val årMåned: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM")
-
-fun GenerellData.kroner(utenDesimaler: Boolean = false): String =
-    tilStreng()?.let { kroner(it, utenDesimaler) } ?: ""
 
 fun Int.kroner(utenDesimaler: Boolean = false): String = kroner(toString(), utenDesimaler)
 
@@ -20,24 +18,8 @@ private fun kroner(streng: String, utenDesimaler: Boolean): String {
     return "$heltall,$desimaler"
 }
 
-fun GenerellData.storForbokstav(): String =
-    strengEllerNull()?.storForbokstav() ?: ""
-
 fun String.storForbokstav(): String =
     lowercase().replaceFirstChar { it.uppercase() }
-
-fun GenerellData.isoTilDato(): String {
-    val streng = strengEllerNull() ?: return ""
-    return try {
-        if (streng.split("-").size == 2) {
-            norskDato.format(årMåned.parse(streng))
-        } else {
-            norskDato.format(DateTimeFormatter.ISO_DATE.parse(streng))
-        }
-    } catch (_: Exception) {
-        norskDato.format(DateTimeFormatter.ISO_DATE.parse("$streng-01"))
-    }
-}
 
 fun avslagsparagrafer(paragrafer: List<Int>): String {
     if (paragrafer.isEmpty()) return ""
