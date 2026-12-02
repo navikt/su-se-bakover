@@ -66,6 +66,7 @@ import no.nav.su.se.bakover.domain.klage.KunneIkkeBekrefteKlagesteg
 import no.nav.su.se.bakover.domain.klage.KunneIkkeFerdigstilleOmgjøringsKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeIverksetteAvvistKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLeggeTilFritekstForAvvist
+import no.nav.su.se.bakover.domain.klage.KunneIkkeOppdatereKlagebrev
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOppretteKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOversendeKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeSendeKlageTilAttestering
@@ -1336,6 +1337,21 @@ open class AccessCheckProxy(
                 ): Either<KunneIkkeLeggeTilFritekstForAvvist, AvvistKlage> {
                     assertHarTilgangTilKlage(klageId)
                     return services.klageService.leggTilAvvistFritekstTilBrev(klageId, saksbehandler, fritekst)
+                }
+
+                override fun oppdaterFritekstTilBrev(
+                    sakId: UUID,
+                    klageId: KlageId,
+                    attestant: NavIdentBruker.Attestant,
+                    fritekst: String,
+                ): Either<KunneIkkeOppdatereKlagebrev, KlageTilAttestering> {
+                    assertHarTilgangTilKlage(klageId)
+                    return services.klageService.oppdaterFritekstTilBrev(
+                        sakId = sakId,
+                        klageId = klageId,
+                        attestant = attestant,
+                        fritekst = fritekst,
+                    )
                 }
 
                 override fun sendTilAttestering(
