@@ -9,7 +9,6 @@ import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.forventetSo
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.forventetSoknadUføreVerdier
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.soknadAlderPdf
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.soknadUførePdf
-import no.nav.su.se.bakover.service.brev.tilPdfBestilling
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestFactory
@@ -36,7 +35,7 @@ class PdfByggerSøknadMigreringTest(private val klient: PdfByggerKlientImpl) {
         testdata.map { (sakstype, data) ->
             val (pdfInnhold, forventet) = data
             DynamicTest.dynamicTest(sakstype) {
-                val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+                val bestilling = pdfInnhold.lagPdfBestilling()
                 pdfHarForventaVerdier(sakstype, bestilling, forventet)
             }
         }

@@ -4,7 +4,7 @@ import arrow.core.left
 import arrow.core.right
 import dokument.domain.PdfGenerator
 import dokument.domain.forsteside.PostForstesideResponse
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import dokument.domain.journalføring.kontrollnotat.JournalførKontrollnotatClient
 import dokument.domain.journalføring.kontrollnotat.JournalførKontrollnotatCommand
 import io.kotest.matchers.shouldBe
@@ -104,7 +104,7 @@ internal class KontrollsamtaleNotatIdempotensTest {
 
     private fun service(
         pdfGenerator: PdfGenerator = mock {
-            on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+            on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
         },
     ): KontrollsamtaleNotatServiceImpl {
         val forsteside = PostForstesideResponse(pdfBytes, "1234567890")

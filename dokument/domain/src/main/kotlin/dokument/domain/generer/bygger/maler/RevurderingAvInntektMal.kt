@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
@@ -25,11 +24,17 @@ data class RevurderingAvInntektPdfInnhold(
     val satsoversikt: SatsoversiktBrev,
     val harFradrag: Boolean,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Revurdering.Inntekt
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = revurderingAvInntekt(this)
+
+    companion object {
+        const val TITTEL = "Vi har vurdert den supplerende stønaden din på nytt"
+    }
 }
 
-val revurderingAvInntekt = { tittel: String, pdfInnhold: RevurderingAvInntektPdfInnhold ->
-    dokument(tittel, personalia = pdfInnhold.personalia) {
+val revurderingAvInntekt = { pdfInnhold: RevurderingAvInntektPdfInnhold ->
+    dokument(pdfInnhold.tittel, personalia = pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.fritekst?.let { fritekst(it) }
         beregning(

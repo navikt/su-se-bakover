@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
@@ -42,7 +41,13 @@ data class AvslagSøknadsbehandlingPdfInnhold(
     val sakstype: Sakstype,
 ) : PdfInnhold {
 
-    override val dokumentMal = DokumentMal.Søknadsbehandling.AvslagsVedtak
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = vedtakAvslag(this)
+
+    companion object {
+        const val TITTEL = "Avslag supplerende stønad"
+    }
 }
 
 data class FormueForBrev(
@@ -81,7 +86,7 @@ enum class AvslagsgrunnBrev {
     FAMILIEGJENFORENING,
 }
 
-val vedtakAvslag = { _: String, pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
+val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
     val halvG = pdfInnhold.halvGrunnbeløp.kroner(true)
     dokument("Vi har avslått søknaden din om supplerende stønad", pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)

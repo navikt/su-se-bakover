@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.dokument
@@ -49,7 +48,13 @@ data class SøknadPdfInnhold(
     val søknadOpprettet: String,
     val søknadInnhold: SøknadInnhold,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Lokalkontor.Søknad
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = soknad(this)
+
+    companion object {
+        const val TITTEL = "Søknad om supplerende stønad"
+    }
 }
 val soknad = { pdfInnhold: SøknadPdfInnhold ->
     val innhold = pdfInnhold.søknadInnhold

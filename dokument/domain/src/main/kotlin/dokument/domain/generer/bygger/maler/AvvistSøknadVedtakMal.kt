@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -16,10 +15,16 @@ data class AvvistSøknadVedtakPdfInnhold(
     val saksbehandlerNavn: String,
     val fritekst: String?,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Søknadsbehandling.AvvistSøknadVedtak
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = avvistSøknadVedtak(this)
+
+    companion object {
+        const val TITTEL = "Søknaden din om supplerende stønad er avvist"
+    }
 }
 
-val avvistSøknadVedtak = { _: String, pdfInnhold: AvvistSøknadVedtakPdfInnhold ->
+val avvistSøknadVedtak = { pdfInnhold: AvvistSøknadVedtakPdfInnhold ->
     val tittel = "Vi har avslått søknaden din om supplerende stønad"
     dokument(tittel, pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)

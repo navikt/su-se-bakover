@@ -1,7 +1,6 @@
 package dokument.domain.generer.bygger.maler
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -22,13 +21,13 @@ data class FritekstPdfInnhold(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
-    val tittel: String,
+    override val tittel: String,
     val fritekst: String,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.FritekstDokument(tittel)
+    override fun lagPdfBestilling() = fritekstDokument(this)
 }
 
-val fritekstDokument = { _: String, pdfInnhold: FritekstPdfInnhold ->
+val fritekstDokument = { pdfInnhold: FritekstPdfInnhold ->
     dokument(pdfInnhold.tittel, pdfInnhold.personalia) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)

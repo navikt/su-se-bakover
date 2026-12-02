@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler.skattegrunnlag
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.dokument
@@ -34,12 +33,16 @@ data class SkattegrunnlagsPdfInnhold(
     val eps: SkattPdfDataJson?,
     val begrunnelse: String?,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Skattegrunnlag(
-        nyTittel = if (søkers == null && eps != null) "Skattegrunnlag - EPS" else null,
-    )
+    override val tittel = if (søkers == null && eps != null) "$TITTEL - EPS" else TITTEL
+
+    override fun lagPdfBestilling() = skattegrunnlag(this)
+
+    companion object {
+        const val TITTEL = "Skattegrunnlag"
+    }
 }
 
-val skattegrunnlag = { _: String, pdfInnhold: SkattegrunnlagsPdfInnhold ->
+val skattegrunnlag = { pdfInnhold: SkattegrunnlagsPdfInnhold ->
     dokument("", personalia = null) {
         pdfInnhold.søkers?.let { søkers ->
             title2("Skattegrunnlag for ${søkers.fnr}")

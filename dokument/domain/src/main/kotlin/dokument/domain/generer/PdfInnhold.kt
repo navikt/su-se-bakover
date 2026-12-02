@@ -1,7 +1,7 @@
 package dokument.domain.generer
 
-import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
+import dokument.domain.generer.bygger.PdfBestilling
 import no.nav.su.se.bakover.common.serialize
 
 // TODO PdfBygger ryddejobb - Fjerne Json props når vi slutter å arkivere denne som json
@@ -11,6 +11,6 @@ import no.nav.su.se.bakover.common.serialize
 interface PdfInnhold {
     fun toJson(): String = serialize(this)
 
-    @get:JsonIgnore
-    val dokumentMal: DokumentMal // TODO erstatt med tittel..
+    val tittel: String
+    fun lagPdfBestilling(): PdfBestilling
 }

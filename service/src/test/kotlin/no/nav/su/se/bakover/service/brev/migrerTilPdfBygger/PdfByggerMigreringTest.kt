@@ -32,7 +32,6 @@ import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.vedtakAvsla
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.vedtakAvslagVerdier
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.vedtakInnvilgelsePdf
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.vedtakInnvilgelseVerdier
-import no.nav.su.se.bakover.service.brev.tilPdfBestilling
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestFactory
@@ -76,7 +75,7 @@ class PdfByggerMigreringTest(private val klient: PdfByggerKlientImpl) {
         testDataTypet.mapNotNull { (mal, testData) ->
             val (pdfInnhold, forventetInnholdVerdier) = testData
             DynamicTest.dynamicTest(mal.javaClass.name) {
-                val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+                val bestilling = pdfInnhold.lagPdfBestilling()
                 sammenlignGammelOgNyPdf(mal.javaClass.name, bestilling, forventetInnholdVerdier)
             }
         }

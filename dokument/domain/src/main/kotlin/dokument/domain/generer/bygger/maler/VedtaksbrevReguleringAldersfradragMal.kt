@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
@@ -19,10 +18,16 @@ data class VedtakVedReguleringPdfInnhold(
     val satsoversikt: SatsoversiktBrev,
     val attestantNavn: String,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.VedtaksbrevReguleringAldersfradrag
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = vedtaksbrevReguleringAldersfradrag(this)
+
+    companion object {
+        const val TITTEL = "Vedtak for regulering etter endret alderspensjon"
+    }
 }
 
-val vedtaksbrevReguleringAldersfradrag = { _: String, pdfInnhold: VedtakVedReguleringPdfInnhold ->
+val vedtaksbrevReguleringAldersfradrag = { pdfInnhold: VedtakVedReguleringPdfInnhold ->
     dokument("Vi har vurdert din supplerende stønad på nytt", pdfInnhold.personalia) {
         paragraph("test")
     }

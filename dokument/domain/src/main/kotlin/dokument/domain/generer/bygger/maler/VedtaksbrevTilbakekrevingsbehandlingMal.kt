@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.brev
@@ -42,7 +41,13 @@ data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
      */
     val bruttoSkalIkkeTilbakekreveSummert: Int,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tilbakekreving.Vedtaksbrev(dødsbo)
+    override val tittel = if (dødsbo) "$TITTEL til dødsbo" else TITTEL
+
+    override fun lagPdfBestilling() = vedtaksbrevTilbakekrevingsbehandling(this)
+
+    companion object {
+        const val TITTEL = "Tilbakekreving av Supplerende stønad"
+    }
 }
 
 data class MånedsoversiktMedSum(
@@ -63,7 +68,7 @@ data class EnkeltMånedsoversikt(
     val nettoSkalTilbakekreve: Int,
 )
 
-val vedtaksbrevTilbakekrevingsbehandling = { _: String, pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
+val vedtaksbrevTilbakekrevingsbehandling = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
     when (pdfInnhold.dødsbo) {
         false -> vedtaksbrevBruker(pdfInnhold)
         true -> vedtaksbrevDødsbo(pdfInnhold)

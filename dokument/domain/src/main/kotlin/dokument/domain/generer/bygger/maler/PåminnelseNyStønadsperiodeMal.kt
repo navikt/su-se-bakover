@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -17,10 +16,16 @@ data class PåminnelseNyStønadsperiodePdfInnhold(
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = påminnelseOmNyStønadsperiode(this)
+
+    companion object {
+        const val TITTEL = "Påminnelse om ny stønadsperiode"
+    }
 }
 
-val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
+val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
     dokument("Du må søke supplerende stønad på nytt", personalia = pdfInnhold.personalia) {
         if (pdfInnhold.uføreSomFyller67) {
             paragraph(
