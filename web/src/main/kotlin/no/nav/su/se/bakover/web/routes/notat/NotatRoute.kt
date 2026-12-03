@@ -12,7 +12,7 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -181,15 +181,15 @@ internal fun Route.notatRoutes(
                         when (part) {
                             is PartData.FormItem -> {
                                 if (part.name == "filnavn") filnavn = part.value
-                                part.dispose()
+                                part.release()
                             }
                             is PartData.FileItem -> {
                                 filnavn = filnavn ?: part.originalFileName
                                 mimeType = part.contentType?.toString()?.substringBefore(";")
-                                innhold = part.provider().readRemaining().readByteArray()
-                                part.dispose()
+                                innhold = part.provider().readBuffer().readByteArray()
+                                part.release()
                             }
-                            else -> part.dispose()
+                            else -> part.release()
                         }
                     }
 

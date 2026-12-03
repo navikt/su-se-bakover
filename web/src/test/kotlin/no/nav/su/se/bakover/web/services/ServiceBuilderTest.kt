@@ -71,7 +71,6 @@ internal class ServiceBuilderTest {
             clients = Clients(
                 azureAd = mock(),
                 personOppslag = mock(),
-                pdfGenerator = mock(),
                 journalførClients = JournalførClients(
                     skattedokumentUtenforSak = mock(),
                     skattedokumentPåSak = mock(),
@@ -84,6 +83,7 @@ internal class ServiceBuilderTest {
                 oppgaveV2Client = mock(),
                 kodeverk = mock(),
                 simuleringClient = mock(),
+                historiskSimuleringClient = mock(),
                 utbetalingPublisher = mock(),
                 dokDistFordeling = mock(),
                 avstemmingPublisher = mock(),

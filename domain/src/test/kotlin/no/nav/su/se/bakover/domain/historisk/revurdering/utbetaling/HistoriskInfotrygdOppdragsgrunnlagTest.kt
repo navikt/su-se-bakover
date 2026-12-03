@@ -35,6 +35,9 @@ internal class HistoriskInfotrygdOppdragsgrunnlagTest {
         revurdering.beregning shouldBe beregning
     }
 
+    // TODO:SOS vedta rev rev: Etter førsteutkastet trengs en flyttest fra første iverksettelse til ny revurdering.
+    // Kontroller korrigering av lagrede SU-linjer, videreføring av senere utbetalinger og simulering av hele linjeperioden.
+    // Behold denne testen av at Infotrygd-opphør avvises når månedene allerede er overtatt av SU.
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
     fun `bare første revurdering før SU overtar kan gi Infotrygd-opphør`(opphør: Boolean) {

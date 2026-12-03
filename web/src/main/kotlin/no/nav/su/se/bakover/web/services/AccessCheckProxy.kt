@@ -584,7 +584,7 @@ open class AccessCheckProxy(
                     kastKanKunKallesFraAnnenService()
                 }
 
-                override fun leggTilForsideSomVedleggPåOpplastetPdf(
+                override fun leggTilForsideSomVedlegg(
                     pdf: PdfA,
                     brukerId: String,
                     sakstype: Sakstype,

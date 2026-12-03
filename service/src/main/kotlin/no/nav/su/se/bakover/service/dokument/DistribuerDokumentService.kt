@@ -88,6 +88,7 @@ class DistribuerDokumentService(
         dokumentRepo.hentDokumentdistribusjonForDokumentId(dokumentId)?.let {
             return distribuerDokumentForDokumentRepo(it, command.distribueringsadresse)
         }
+        // TODO hvilken dokumenter bruker denne? Noe annet enn TK?
         dokumentHendelseRepo.hentDokumentHendelserForSakId(command.sakId).hentSerieForDokumentId(dokumentId)?.let {
             return distribuerDokumentForHendelse(it, command.distribueringsadresse)
         }

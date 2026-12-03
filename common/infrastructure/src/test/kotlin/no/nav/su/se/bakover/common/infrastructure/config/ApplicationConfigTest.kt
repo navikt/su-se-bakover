@@ -47,9 +47,7 @@ class ApplicationConfigTest {
         naisCluster = ApplicationConfig.NaisCluster.Prod,
         gitCommit = GitCommit("87a3a5155bf00b4d6854efcc24e8b929549c9302"),
         leaderPodLookupPath = "leaderPodLookupPath",
-        pdfgenLocal = false,
         pdfByggerLocal = false,
-        historiskAlderTestmodus = false,
         serviceUser = ServiceUserConfig(
             username = "username",
             password = "password",
@@ -94,7 +92,6 @@ class ApplicationConfigTest {
                 url = "http://pdl-api.default.svc.nais.local",
                 clientId = "pdlClientId",
             ),
-            pdfgenUrl = "http://su-pdfgen.supstonad.svc.nais.local",
             skjermingConfig = ApplicationConfig.ClientsConfig.SkjermingConfig(
                 url = "skjermingUrl",
                 clientId = "skjermingClientId",
@@ -263,7 +260,8 @@ class ApplicationConfigTest {
                 "AZURE_GROUP_STATISTIKK" to statistikkgruppe,
             ),
         ) {
-            ApplicationConfig.createLocalConfig() shouldBe expectedApplicationConfig.copy(
+            val faktisk = ApplicationConfig.createLocalConfig()
+            val forventet = expectedApplicationConfig.copy(
                 runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Local,
                 naisCluster = null,
                 leaderPodLookupPath = "",
@@ -303,7 +301,6 @@ class ApplicationConfigTest {
                         url = "mocked",
                         clientId = "mocked",
                     ),
-                    pdfgenUrl = "mocked",
                     skjermingConfig = ApplicationConfig.ClientsConfig.SkjermingConfig(
                         url = "skjermingUrl",
                         clientId = "skjermingClientId",
@@ -355,6 +352,7 @@ class ApplicationConfigTest {
                     "INSTITUSJONSOPPHOLD_TOPIC",
                 ),
             )
+            faktisk shouldBe forventet
         }
     }
 }

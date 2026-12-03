@@ -2,7 +2,7 @@ package no.nav.su.se.bakover.service.kontrollsamtalenotat
 
 import arrow.core.right
 import dokument.domain.forsteside.PostForstesideResponse
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
@@ -93,7 +93,7 @@ internal class KontrollsamtaleNotatServiceImplTest {
             },
 
             pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+                on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
             },
 
             forstesideGeneratorService = mock {
@@ -185,7 +185,7 @@ internal class KontrollsamtaleNotatServiceImplTest {
                 on { oppdaterJournalpostId(any(), any()) } doReturn false
             },
             pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+                on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forstesideResponse.right()
@@ -273,7 +273,7 @@ internal class KontrollsamtaleNotatServiceImplTest {
             repository = repository,
 
             pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+                on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forstesideResponse.right()
@@ -367,7 +367,7 @@ internal class KontrollsamtaleNotatServiceImplTest {
             repository = repository,
 
             pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+                on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forstesideResponse.right()
@@ -448,7 +448,7 @@ internal class KontrollsamtaleNotatServiceImplTest {
             },
 
             pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+                on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
             },
 
             forstesideGeneratorService = mock {
