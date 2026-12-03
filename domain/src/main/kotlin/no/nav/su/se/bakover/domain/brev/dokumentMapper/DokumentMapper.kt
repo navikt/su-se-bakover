@@ -111,7 +111,7 @@ fun PdfA.tilDokument(
             brevtype = Brevtype.FRITEKST_VEDTAK,
         )
 
-        else -> throw IllegalStateException("Ukjent GenererDokumentCommand for sak ${command.saksnummer}. ")
+        else -> throw IllegalStateException("Ukjent BrevCommand for sak ${command.saksnummer}. ")
     }
 }
 

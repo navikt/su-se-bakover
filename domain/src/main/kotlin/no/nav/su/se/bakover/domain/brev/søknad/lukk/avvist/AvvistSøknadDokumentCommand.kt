@@ -1,5 +1,5 @@
 @file:Suppress("PackageDirectoryMismatch")
-// Må ligge i samme pakke som GenererDokumentCommand (siden det er et sealed interface), men trenger ikke ligge i samme mappe.
+// Må ligge i samme pakke som BrevCommand (siden det er et sealed interface), men trenger ikke ligge i samme mappe.
 
 package no.nav.su.se.bakover.domain.brev.command
 

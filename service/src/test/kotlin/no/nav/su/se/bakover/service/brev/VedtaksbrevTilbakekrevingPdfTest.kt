@@ -14,7 +14,6 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.PdfTekst
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.vurderingerMedKrav
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -115,7 +114,6 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
                 personalia = personalia,
                 saksbehandlerNavn = "Malenia, blade of Miquella",
                 attestantNavn = "James Eugene Raynor",
-                clock = fixedClock,
             )
         val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
@@ -148,7 +146,6 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
                 personalia = personalia,
                 saksbehandlerNavn = "Malenia, blade of Miquella",
                 attestantNavn = "James Eugene Raynor",
-                clock = fixedClock,
             )
         val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
