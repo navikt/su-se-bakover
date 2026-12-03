@@ -1,11 +1,11 @@
 package no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata
 
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import person.domain.Person
 
-val kontrollnotatPdf = KontrollnotatPdfInnholdNy(
+val kontrollnotatPdf = KontrollnotatPdfInnhold(
     sakstype = Sakstype.UFØRE,
     saksnummer = Saksnummer(2021),
     navn = Person.Navn(
