@@ -56,6 +56,9 @@ internal fun Application.configureAuthentication(
                     require(getGroupsFromJWT(credentials).any { allowedGroups.contains(it) }) {
                         "jwt-auth su-se-framover: Valid group not found in claims"
                     }
+                    requireNotNull(credentials.payload.getClaim("NAVident").asString()) {
+                        "jwt-auth su-se-framover: Missing NAVident in token"
+                    }
                     JWTPrincipal(credentials.payload)
                 } catch (e: Throwable) {
                     log.debug("jwt-auth su-se-framover: Validation error during authentication", e)
