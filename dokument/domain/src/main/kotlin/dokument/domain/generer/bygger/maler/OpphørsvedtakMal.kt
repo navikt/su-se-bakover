@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
@@ -35,7 +34,7 @@ enum class OpphørsgrunnBrev {
 }
 
 data class OpphørsvedtakPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val opphørsgrunner: List<OpphørsgrunnBrev>,
     val avslagsparagrafer: List<Int>,
@@ -50,12 +49,18 @@ data class OpphørsvedtakPdfInnhold(
     val satsoversikt: SatsoversiktBrev,
     val harFradrag: Boolean,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Revurdering.Opphørsvedtak
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = opphørsvedtak(this)
+
+    companion object {
+        const val TITTEL = "Vedtak om opphør av supplerende stønad"
+    }
 }
 
-val opphørsvedtak = { tittel: String, pdfInnhold: OpphørsvedtakPdfInnhold ->
+val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
 
-    dokument(tittel, personalia = pdfInnhold.personalia) {
+    dokument(pdfInnhold.tittel, personalia = pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         if (pdfInnhold.opphørsgrunner.contains(OpphørsgrunnBrev.FAMILIEGJENFORENING)) {
             paragraph("Vi har opphørt stønaden din fordi oppholdstillatelsen din ikke gir deg rett til supplerende stønad.")

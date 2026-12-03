@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -11,16 +10,22 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class PåminnelseNyStønadsperiodePdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val utløpsdato: String,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = påminnelseOmNyStønadsperiode(this)
+
+    companion object {
+        const val TITTEL = "Påminnelse om ny stønadsperiode"
+    }
 }
 
-val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
+val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
     dokument("Du må søke supplerende stønad på nytt", personalia = pdfInnhold.personalia) {
         if (pdfInnhold.uføreSomFyller67) {
             paragraph(
@@ -49,7 +54,7 @@ val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStøn
             paragraph("Dette må du gjøre", FontType.BOLD)
             paragraph("Slik bestiller du time for møte:")
             punktliste(
-                "Ring til Nav på tlf. ${telefonnummer(pdfInnhold)} for å bestille time.",
+                "Ring til Nav på tlf. ${telefonnummer(pdfInnhold.sakstype)} for å bestille time.",
                 "Si fra til oss hvis du trenger tolk på møtet.",
             )
         }
