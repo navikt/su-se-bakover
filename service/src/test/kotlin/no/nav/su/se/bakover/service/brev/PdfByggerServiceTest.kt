@@ -1,12 +1,8 @@
 package no.nav.su.se.bakover.service.brev
 
-import arrow.core.left
 import arrow.core.right
-import dokument.domain.KunneIkkeGenererePdf
 import dokument.domain.PdfGenerator
 import dokument.domain.PensjonPdfByggerKlient
-import dokument.domain.generer.DokumentMal
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.forhåndsvarsel
 import dokument.domain.generer.bygger.maler.fritekstDokument
 import dokument.domain.generer.bygger.maler.innkallingKontrollsamtale
@@ -43,17 +39,11 @@ internal class PdfByggerServiceTest {
     @Test
     fun `velger riktig malbygger for støttede innholdsmodeller`() {
         val forventninger = listOf(
-            kontrollnotatPdf to kontrollnotat(kontrollnotatPdf.dokumentMal.tittel, kontrollnotatPdf),
-            forhåndsvarselPdf to forhåndsvarsel(forhåndsvarselPdf.dokumentMal.tittel, forhåndsvarselPdf),
-            innkallingKontrollsamtalePdf to innkallingKontrollsamtale(
-                innkallingKontrollsamtalePdf.dokumentMal.tittel,
-                innkallingKontrollsamtalePdf,
-            ),
-            fritekstDokumentPdf to fritekstDokument(fritekstDokumentPdf.dokumentMal.tittel, fritekstDokumentPdf),
-            revurderingAvInntektPdf to revurderingAvInntekt(
-                revurderingAvInntektPdf.dokumentMal.tittel,
-                revurderingAvInntektPdf,
-            ),
+            kontrollnotatPdf to kontrollnotat(kontrollnotatPdf),
+            forhåndsvarselPdf to forhåndsvarsel(forhåndsvarselPdf),
+            innkallingKontrollsamtalePdf to innkallingKontrollsamtale(innkallingKontrollsamtalePdf),
+            fritekstDokumentPdf to fritekstDokument(fritekstDokumentPdf),
+            revurderingAvInntektPdf to revurderingAvInntekt(revurderingAvInntektPdf),
         )
         val pdf = PdfA(lagPdf(antallSider = 1))
         val klient = mock<PensjonPdfByggerKlient> {
@@ -91,23 +81,6 @@ internal class PdfByggerServiceTest {
 
         verify(klient).lagPdf(soknad(innhold))
         verifyNoInteractions(gammelKlient)
-    }
-
-    @Test
-    fun `aktivert mal med ukjent innholdstype returnerer Left`() {
-        val klient = mock<PensjonPdfByggerKlient>()
-        val gammelKlient = mock<PdfGenerator>()
-        val service = PdfByggerService(klient)
-
-        listOf(DokumentMal.Lokalkontor.Kontrollnotat, DokumentMal.Lokalkontor.Søknad).forEach { mal ->
-            val innhold = object : PdfInnhold {
-                override val dokumentMal = mal
-                override val sakstype = Sakstype.UFØRE
-            }
-            service.genererPdf(innhold) shouldBe KunneIkkeGenererePdf.left()
-        }
-
-        verifyNoInteractions(klient, gammelKlient)
     }
 
     private fun lagPdf(antallSider: Int): ByteArray = PDDocument().use { dokument ->

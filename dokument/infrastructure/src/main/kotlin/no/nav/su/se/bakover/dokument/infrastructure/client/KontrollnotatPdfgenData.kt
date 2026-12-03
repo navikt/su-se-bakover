@@ -1,15 +1,15 @@
 package no.nav.su.se.bakover.dokument.infrastructure.client
 
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.serialize
 import person.domain.Person
 
-internal fun KontrollnotatPdfInnholdNy.tilPdfgenJson(): String =
+internal fun KontrollnotatPdfInnhold.tilPdfgenJson(): String =
     serialize(tilPdfgenData())
 
-private fun KontrollnotatPdfInnholdNy.tilPdfgenData(): KontrollnotatPdfgenData =
+private fun KontrollnotatPdfInnhold.tilPdfgenData(): KontrollnotatPdfgenData =
     KontrollnotatPdfgenData(
         sakstype = sakstype,
         saksnummer = saksnummer,

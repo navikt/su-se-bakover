@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.dokument
@@ -17,8 +16,8 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import person.domain.Person
 
-data class KontrollnotatPdfInnholdNy(
-    override val sakstype: Sakstype,
+data class KontrollnotatPdfInnhold(
+    val sakstype: Sakstype,
     val saksnummer: Saksnummer,
     val navn: Person.Navn,
     val dagensDatoOgTidspunkt: String,
@@ -37,11 +36,16 @@ data class KontrollnotatPdfInnholdNy(
     val skatteOpplysninger: Boolean,
     val fritekst: String?,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Lokalkontor.Kontrollnotat
+    override val tittel = TITTEL
+    override fun lagPdfBestilling() = kontrollnotat(this)
+
+    companion object {
+        const val TITTEL = "Kontrollnotat"
+    }
 }
 
-val kontrollnotat = { tittel: String, pdfInnhold: KontrollnotatPdfInnholdNy ->
-    dokument(tittel, personalia = null) {
+val kontrollnotat = { pdfInnhold: KontrollnotatPdfInnhold ->
+    dokument(pdfInnhold.tittel, personalia = null) {
         table {
             header {
                 column("Kontrollnotat")
