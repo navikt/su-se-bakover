@@ -14,11 +14,11 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
-import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.forhåndsvarselPdf
-import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.fritekstDokumentPdf
-import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.innkallingKontrollsamtalePdf
-import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.kontrollnotatPdf
-import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata.revurderingAvInntektPdf
+import no.nav.su.se.bakover.service.brev.maltest.eksempler.forhåndsvarselPdf
+import no.nav.su.se.bakover.service.brev.maltest.eksempler.fritekstDokumentPdf
+import no.nav.su.se.bakover.service.brev.maltest.eksempler.innkallingKontrollsamtalePdf
+import no.nav.su.se.bakover.service.brev.maltest.eksempler.kontrollnotatPdf
+import no.nav.su.se.bakover.service.brev.maltest.eksempler.revurderingAvInntektPdf
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.søknad.søknadinnholdUføre
