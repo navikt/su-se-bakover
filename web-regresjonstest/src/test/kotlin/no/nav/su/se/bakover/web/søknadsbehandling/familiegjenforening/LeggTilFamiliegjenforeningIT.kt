@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.web.søknadsbehandling.familiegjenforening
 
+import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.deserialize
@@ -28,7 +29,6 @@ import org.json.JSONObject
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import javax.sql.DataSource
-import kotlin.test.assertEquals
 
 @ExtendWith(DbExtension::class)
 class LeggTilFamiliegjenforeningIT(private val dataSource: DataSource) {
@@ -66,7 +66,7 @@ class LeggTilFamiliegjenforeningIT(private val dataSource: DataSource) {
                         expectedSakId = sakId,
                         expectedGrunnlagsdataOgVilkårsvurderinger = tomGrunnlagsdataOgVilkårsvurderingerResponse(),
                         expectedSakstype = Sakstype.ALDER.value,
-                        expectedSaksbehandler = "$DEFAULT_IDENT",
+                        expectedSaksbehandler = DEFAULT_IDENT,
                     )
 
                     val fraOgMed: String = 1.januar(2022).toString()
@@ -89,19 +89,18 @@ class LeggTilFamiliegjenforeningIT(private val dataSource: DataSource) {
                         brukerrolle = Brukerrolle.Saksbehandler,
                         client = this.client,
                     ).also { behandlingJson ->
-                        assertEquals(
-                            FamiliegjenforeningVilkårRequest(
-                                vurderinger = listOf(
-                                    VurderingsperiodeFamiliegjenforeningJson(
-                                        periode = PeriodeJson(
-                                            fraOgMed = fraOgMed,
-                                            tilOgMed = tilOgMed,
-                                        ),
-                                        resultat = FamiliegjenforeningvilkårStatus.VilkårOppfylt,
+                        FamiliegjenforeningVilkårRequest(
+                            vurderinger = listOf(
+                                VurderingsperiodeFamiliegjenforeningJson(
+                                    periode = PeriodeJson(
+                                        fraOgMed = fraOgMed,
+                                        tilOgMed = tilOgMed,
                                     ),
+                                    resultat = FamiliegjenforeningvilkårStatus.VilkårOppfylt,
                                 ),
                             ),
-                            deserialize(BehandlingJson.hentFamiliegjenforeningVilkår(behandlingJson)),
+                        ) shouldBe deserialize<FamiliegjenforeningVilkårRequest>(
+                            BehandlingJson.hentFamiliegjenforeningVilkår(behandlingJson),
                         )
                     }
 
@@ -114,19 +113,18 @@ class LeggTilFamiliegjenforeningIT(private val dataSource: DataSource) {
                         brukerrolle = Brukerrolle.Saksbehandler,
                         client = this.client,
                     ).also { behandlingJson ->
-                        assertEquals(
-                            FamiliegjenforeningVilkårRequest(
-                                vurderinger = listOf(
-                                    VurderingsperiodeFamiliegjenforeningJson(
-                                        periode = PeriodeJson(
-                                            fraOgMed = fraOgMed,
-                                            tilOgMed = tilOgMed,
-                                        ),
-                                        resultat = FamiliegjenforeningvilkårStatus.VilkårIkkeOppfylt,
+                        FamiliegjenforeningVilkårRequest(
+                            vurderinger = listOf(
+                                VurderingsperiodeFamiliegjenforeningJson(
+                                    periode = PeriodeJson(
+                                        fraOgMed = fraOgMed,
+                                        tilOgMed = tilOgMed,
                                     ),
+                                    resultat = FamiliegjenforeningvilkårStatus.VilkårIkkeOppfylt,
                                 ),
                             ),
-                            deserialize(BehandlingJson.hentFamiliegjenforeningVilkår(behandlingJson)),
+                        ) shouldBe deserialize<FamiliegjenforeningVilkårRequest>(
+                            BehandlingJson.hentFamiliegjenforeningVilkår(behandlingJson),
                         )
                     }
                 }
