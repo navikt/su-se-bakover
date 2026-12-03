@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -13,16 +12,22 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class ForhåndsvarselPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val fritekst: String,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Revurdering.Forhåndsvarsel
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = forhåndsvarsel(this)
+
+    companion object {
+        const val TITTEL = "Varsel om at vi vil ta opp din supplerende stønad til ny vurdering"
+    }
 }
 
-val forhåndsvarsel = { tittel: String, pdfInnhold: ForhåndsvarselPdfInnhold ->
-    dokument(tittel, pdfInnhold.personalia) {
+val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
+    dokument(pdfInnhold.tittel, pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har fått opplysninger som gjør det nødvendig å vurdere saken din på nytt.")
         fritekst(pdfInnhold.fritekst)

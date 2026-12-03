@@ -5,7 +5,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import no.nav.su.se.bakover.common.domain.tid.periode.EmptyPerioder.tilOgMed
 import no.nav.su.se.bakover.common.domain.tid.toBrevformat
 import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
 import java.time.Clock
@@ -29,9 +28,6 @@ fun ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand.fromBrevCommand(
         kravgrunnlag = kravgrunnlag?.toBrev(),
         sakstype = sakstype,
         dødsbo = dødsbo,
-        // TODO kan fjernes med su-pdfgen
-        fraOgMed = kravgrunnlag?.periode?.fraOgMed?.toString(),
-        tilOgMed = kravgrunnlag?.periode?.tilOgMed?.toString(),
     )
 }
 

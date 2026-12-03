@@ -117,7 +117,7 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
                 attestantNavn = "James Eugene Raynor",
                 clock = fixedClock,
             )
-        val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
@@ -150,7 +150,7 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
                 attestantNavn = "James Eugene Raynor",
                 clock = fixedClock,
             )
-        val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
