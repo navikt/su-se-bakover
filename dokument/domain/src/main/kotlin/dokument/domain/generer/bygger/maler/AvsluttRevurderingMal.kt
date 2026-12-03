@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -15,15 +14,21 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
  * hvis revurderingen ikke er forhåndsvarslet, er det ikke noe brev.
  */
 data class AvsluttRevurderingPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val fritekst: String?,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Revurdering.Avslutt
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = avsluttRevurdering(this)
+
+    companion object {
+        const val TITTEL = "Ikke grunnlag for revurdering"
+    }
 }
 
-val avsluttRevurdering = { _: String, pdfInnhold: AvsluttRevurderingPdfInnhold ->
+val avsluttRevurdering = { pdfInnhold: AvsluttRevurderingPdfInnhold ->
     val tittel = "Varsel om at ny vurdering av din supplerende stønad er blitt avsluttet"
     dokument(tittel, pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)

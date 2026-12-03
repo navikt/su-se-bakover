@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
@@ -34,9 +33,14 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val dato: String,
     val kravgrunnlag: KravgrunnlagBrev?,
     val dødsbo: Boolean,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tilbakekreving.Forhåndsvarsel(dødsbo)
+    override val tittel = if (dødsbo) "$TITTEL til dødsbo" else TITTEL
+    override fun lagPdfBestilling() = forhåndsvarselTilbakekreving(this)
+
+    companion object {
+        const val TITTEL = "Varsel om mulig tilbakekreving"
+    }
 }
 
 data class KravgrunnlagBrev(
@@ -50,7 +54,7 @@ data class BeregningFeilutbetaltBeløp(
     val bruttoSkalTilbakekreve: Int,
 )
 
-val forhåndsvarselTilbakekreving = { _: String, pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
+val forhåndsvarselTilbakekreving = { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
     when (pdfInnhold.dødsbo) {
         false -> forhåndsvarselBruker(pdfInnhold)
         true -> forhåndsvarselDødsbo(pdfInnhold)
@@ -189,7 +193,8 @@ private val forhåndsvarselDødsbo =
     }
 
 private val forsideEttersendelseUføre = "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
-private val forsideEttersendelseAlder = "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
+private val forsideEttersendelseAlder =
+    "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
 
 private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
     val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder

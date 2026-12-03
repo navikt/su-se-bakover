@@ -112,7 +112,7 @@ internal class ForhåndsvarselTilbakekrevingPdfTest(private val klient: PdfBygge
         ) as ForhåndsvarselTilbakekrevingPdfInnhold
 
     private fun lagPdfTekst(pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold): String {
-        val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
