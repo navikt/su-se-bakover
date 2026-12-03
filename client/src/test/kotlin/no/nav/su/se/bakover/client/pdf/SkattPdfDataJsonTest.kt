@@ -1,13 +1,17 @@
 package no.nav.su.se.bakover.client.pdf
 
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattPdfDataJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagPdfJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SpesifiseringPdfJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.ÅrsgrunnlagStadie
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.extensions.trimWhitespace
+import no.nav.su.se.bakover.common.jsonNode
 import no.nav.su.se.bakover.common.serialize
+import no.nav.su.se.bakover.test.person
 import no.nav.su.se.bakover.test.skatt.nySamletSkattegrunnlagForÅrOgStadieOppgjør
 import no.nav.su.se.bakover.test.skatt.nySamletSkattegrunnlagForÅrOgStadieOppgjørMedFeilIÅrsgrunnlag
 import org.junit.jupiter.api.Test
@@ -52,6 +56,24 @@ internal class SkattPdfDataJsonTest {
     @Test
     fun `mapper årsgrunnlag`() {
         nySamletSkattegrunnlagForÅrOgStadieOppgjør().tilPdfJson() shouldBe harSkattegrunnlag
+    }
+
+    @Test
+    fun `serialiserer typefelt for begge variantene av årsgrunnlag i listen`() {
+        val person = person()
+        val pdfData = SkattPdfDataJson(
+            fnr = person.ident.fnr,
+            navn = person.navn,
+            årsgrunnlag = listOf(harSkattegrunnlag, harIkkeSkattegrunnlag),
+        )
+        val faktiskJson = jsonNode(serialize(pdfData))
+
+        withClue("årsgrunnlag[0].type") {
+            faktiskJson.at("/årsgrunnlag/0/type").textValue() shouldBe "HarSkattegrunnlag"
+        }
+        withClue("årsgrunnlag[1].type") {
+            faktiskJson.at("/årsgrunnlag/1/type").textValue() shouldBe "HarIkkeSkattegrunnlag"
+        }
     }
 
     @Test

@@ -43,6 +43,8 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
+import org.skyscreamer.jsonassert.JSONAssert
+import org.skyscreamer.jsonassert.JSONCompareMode
 import person.domain.PersonService
 import vilkår.skatt.application.GenererSkattPdfRequest
 import vilkår.skatt.domain.DokumentSkattRepo
@@ -484,16 +486,12 @@ internal class SkattDokumentServiceImplTest {
 
             verify(journalførSkattDokumentService).journalfør(
                 argThat<JournalførSkattedokumentUtenforSakCommand> {
-                    it shouldBe JournalførSkattedokumentUtenforSakCommand.create(
-                        fnr = fnr,
-                        sakstype = Sakstype.ALDER,
-                        fagsystemId = "fagsystemId",
-                        dokument = Dokument.UtenMetadata.Informasjon.Annet(
-                            id = it.dokument.id,
-                            opprettet = fixedTidspunkt,
-                            tittel = "Skattegrunnlag",
-                            generertDokument = pdf,
-                            generertDokumentJson = """
+                    val forventetDokument = Dokument.UtenMetadata.Informasjon.Annet(
+                        id = it.dokument.id,
+                        opprettet = fixedTidspunkt,
+                        tittel = "Skattegrunnlag",
+                        generertDokument = pdf,
+                        generertDokumentJson = """
                                 {
                                   "sakstype": "ALDER",
                                   "saksnummer":"fagsystemId",
@@ -550,7 +548,20 @@ internal class SkattDokumentServiceImplTest {
                                   "begrunnelse":"begrunnelse",
                                   "tittel":"Skattegrunnlag"
                                 }
-                            """.trimIndent().trimWhitespace(),
+                        """.trimIndent().trimWhitespace(),
+                    )
+                    JSONAssert.assertEquals(
+                        "generertDokumentJson",
+                        forventetDokument.generertDokumentJson,
+                        it.dokument.generertDokumentJson,
+                        JSONCompareMode.STRICT,
+                    )
+                    it shouldBe JournalførSkattedokumentUtenforSakCommand.create(
+                        fnr = fnr,
+                        sakstype = Sakstype.ALDER,
+                        fagsystemId = "fagsystemId",
+                        dokument = forventetDokument.copy(
+                            generertDokumentJson = it.dokument.generertDokumentJson,
                         ),
                     )
                 },
