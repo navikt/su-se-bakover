@@ -2,7 +2,6 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.harFradrag
@@ -17,12 +16,14 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
-import no.nav.su.se.bakover.domain.brev.jsonRequest.formatMonthYear
 import no.nav.su.se.bakover.domain.brev.toBrev
 import vilkår.common.domain.Avslagsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
 import vilkår.formue.domain.Formueverdier
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
     /**
@@ -42,9 +43,9 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
     ) : IverksettSøknadsbehandlingDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, InnvilgetSøknadsbehandlingPdfInnhold> {
             val tildato = beregning.periode.tilOgMed
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             val innhold = InnvilgetSøknadsbehandlingPdfInnhold(
@@ -55,8 +56,8 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 fritekst = fritekst,
                 satsoversikt = satsoversikt.toBrev(),
                 harFradrag = beregningsperioder.harFradrag(),
@@ -83,14 +84,14 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
     ) : IverksettSøknadsbehandlingDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, AvslagSøknadsbehandlingPdfInnhold> {
             val avslagsgrunner = avslag.avslagsgrunner
             val innhold = AvslagSøknadsbehandlingPdfInnhold(
                 personalia = personalia,
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 avslagsgrunner = avslagsgrunner.map { it.toBrev() },
                 avslagsparagrafer = avslagsgrunner.getDistinkteParagrafer(),
                 harFlereAvslagsgrunner = avslagsgrunner.size > 1,
@@ -148,3 +149,6 @@ fun Avslagsgrunn.toBrev(): AvslagsgrunnBrev = when (this) {
     Avslagsgrunn.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER -> AvslagsgrunnBrev.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER
     Avslagsgrunn.FAMILIEGJENFORENING -> AvslagsgrunnBrev.FAMILIEGJENFORENING
 }
+
+fun LocalDate.formatMonthYear(): String =
+    this.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("nb-NO")))

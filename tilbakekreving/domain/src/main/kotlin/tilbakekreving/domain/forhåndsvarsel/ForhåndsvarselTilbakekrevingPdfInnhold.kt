@@ -6,13 +6,11 @@ import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
 import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
-import java.time.Clock
 import javax.jms.IllegalStateException
 
 fun ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand.fromBrevCommand(
     personalia: PersonaliaPdfInnhold,
     saksbehandlerNavn: String,
-    clock: Clock,
 ): PdfInnhold {
     if (dødsbo) {
         kravgrunnlag?.periode

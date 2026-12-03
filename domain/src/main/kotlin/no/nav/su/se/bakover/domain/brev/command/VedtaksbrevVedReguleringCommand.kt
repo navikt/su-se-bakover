@@ -1,8 +1,7 @@
-package no.nav.su.se.bakover.domain.brev.jsonRequest
+package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
@@ -28,18 +27,18 @@ data class VedtaksbrevVedReguleringCommand(
 ) : BrevCommand.MedSaksbehandlerOgAttestant {
     override fun lagInnholdOgPdfBestilling(
         personalia: PersonaliaPdfInnhold,
-        saksbehandlerNavn: String,
-        attestantNavn: String,
-    ): Pair<PdfBestilling, PdfInnhold> {
+        saksbehandler: String,
+        attestant: String,
+    ): Pair<PdfBestilling, VedtakVedReguleringPdfInnhold> {
         val innhold = VedtakVedReguleringPdfInnhold(
             sakstype = sakstype,
             fraOgMed = fraOgMed.format(ddMMyyyyFormatter),
             alderEndretFraOgMed = fraOgMed.minusMonths(1).formatMonthYear(),
             personalia = personalia,
-            saksbehandlerNavn = saksbehandlerNavn,
+            saksbehandlerNavn = saksbehandler,
             beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold,
             satsoversikt = satsoversikt.toBrev(),
-            attestantNavn = attestantNavn,
+            attestantNavn = attestant,
         )
         return innhold.lagPdfBestilling() to innhold
     }

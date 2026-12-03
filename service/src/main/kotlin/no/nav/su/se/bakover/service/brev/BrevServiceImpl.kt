@@ -17,6 +17,7 @@ import dokument.domain.brev.HentDokumenterForIdType
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.SammenslåPdf
+import no.nav.su.se.bakover.client.stubs.person.IdentClientStub.hentNavnForNavIdent
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -47,19 +48,21 @@ class BrevServiceImpl(
         command: BrevCommand,
         id: UUID,
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> = either {
-        val personalia = hentPersonalia(command).bind()
         val (pdfBestilling, pdfInnhold) = when (command) {
-            is BrevCommand.BrevUtenSignatur -> command.lagInnholdOgPdfBestilling(personalia)
-            is BrevCommand.MedSaksbehandler -> {
-                val saksbehandler = hentNavnForNavIdent(command.saksbehandler).bind()
-                command.lagInnholdOgPdfBestilling(personalia, saksbehandler)
-            }
+            is BrevCommand.BrevUtenSignatur -> command.lagInnholdOgPdfBestilling(
+                personalia = hentPersonalia(command).bind(),
+            )
 
-            is BrevCommand.MedSaksbehandlerOgAttestant -> {
-                val saksbehandler = hentNavnForNavIdent(command.saksbehandler).bind()
-                val attestant = hentNavnForNavIdent(command.attestant).bind()
-                command.lagInnholdOgPdfBestilling(personalia, saksbehandler, attestant)
-            }
+            is BrevCommand.MedSaksbehandler -> command.lagInnholdOgPdfBestilling(
+                personalia = hentPersonalia(command).bind(),
+                saksbehandler = hentNavnForNavIdent(command.saksbehandler).bind(),
+            )
+
+            is BrevCommand.MedSaksbehandlerOgAttestant -> command.lagInnholdOgPdfBestilling(
+                personalia = hentPersonalia(command).bind(),
+                saksbehandler = hentNavnForNavIdent(command.saksbehandler).bind(),
+                attestant = hentNavnForNavIdent(command.attestant).bind(),
+            )
         }
         return pdfByggerKlient.lagPdf(pdfBestilling).mapLeft {
             // TODO mer persis left

@@ -5,10 +5,10 @@ import behandling.revurdering.domain.getDistinkteParagrafer
 import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.harFradrag
+import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import dokument.domain.generer.bygger.tilBrevperiode
@@ -19,7 +19,6 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
-import no.nav.su.se.bakover.domain.brev.jsonRequest.tilBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 
 sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
@@ -48,15 +47,15 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
     ) : IverksettRevurderingDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, RevurderingAvInntektPdfInnhold> {
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             val innhold = RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 beregningsperioder = beregningsperioder,
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
@@ -85,9 +84,9 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
     ) : IverksettRevurderingDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, OpphørsvedtakPdfInnhold> {
             val beregningsperioder = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
@@ -105,8 +104,8 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
                 harFradrag = beregningsperioder.harFradrag(),
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 fritekst = fritekst,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 halvGrunnbeløp = halvtGrunnbeløp,
@@ -115,5 +114,23 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
             )
             return innhold.lagPdfBestilling() to innhold
         }
+    }
+}
+
+fun Opphørsgrunn.tilBrev(): OpphørsgrunnBrev {
+    return when (this) {
+        Opphørsgrunn.FOR_HØY_INNTEKT -> OpphørsgrunnBrev.FOR_HØY_INNTEKT
+        Opphørsgrunn.SU_UNDER_MINSTEGRENSE -> OpphørsgrunnBrev.SU_UNDER_MINSTEGRENSE
+        Opphørsgrunn.UTENLANDSOPPHOLD -> OpphørsgrunnBrev.UTENLANDSOPPHOLD
+        Opphørsgrunn.MANGLENDE_DOKUMENTASJON -> OpphørsgrunnBrev.MANGLENDE_DOKUMENTASJON
+        Opphørsgrunn.OPPHOLDSTILLATELSE -> OpphørsgrunnBrev.OPPHOLDSTILLATELSE
+        Opphørsgrunn.FLYKTNING -> OpphørsgrunnBrev.FLYKTNING
+        Opphørsgrunn.BOR_OG_OPPHOLDER_SEG_I_NORGE -> OpphørsgrunnBrev.BOR_OG_OPPHOLDER_SEG_I_NORGE
+        Opphørsgrunn.PERSONLIG_OPPMØTE -> OpphørsgrunnBrev.PERSONLIG_OPPMØTE
+        Opphørsgrunn.INNLAGT_PÅ_INSTITUSJON -> OpphørsgrunnBrev.INNLAGT_PÅ_INSTITUSJON
+        Opphørsgrunn.ALDERSPENSJON -> OpphørsgrunnBrev.ALDERSPENSJON
+        Opphørsgrunn.FAMILIEGJENFORENING -> OpphørsgrunnBrev.FAMILIEGJENFORENING
+        Opphørsgrunn.UFØRHET -> OpphørsgrunnBrev.UFØRHET
+        Opphørsgrunn.FORMUE -> OpphørsgrunnBrev.FORMUE
     }
 }

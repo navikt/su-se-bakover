@@ -4,7 +4,6 @@ import behandling.revurdering.domain.Opphørsgrunn
 import behandling.revurdering.domain.getDistinkteParagrafer
 import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.PdfBestilling
@@ -18,7 +17,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.jsonRequest.tilBrev
+import no.nav.su.se.bakover.domain.brev.command.tilBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 
 /**
@@ -45,14 +44,14 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
 
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, RevurderingAvInntektPdfInnhold> {
             val innhold = RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 beregningsperioder = beregningsperioder,
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
@@ -81,9 +80,9 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
 
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, OpphørsvedtakPdfInnhold> {
             val brevperioder = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
@@ -100,8 +99,8 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 harEktefelle = harEktefelle,
                 beregningsperioder = brevperioder,
                 harFradrag = brevperioder.harFradrag(),
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 fritekst = fritekst,
                 forventetInntektStørreEnn0 = false,
                 halvGrunnbeløp = halvtGrunnbeløp,

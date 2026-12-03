@@ -4,7 +4,6 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
@@ -29,7 +28,7 @@ data class PåminnelseNyStønadsperiodeDokumentCommand(
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : BrevCommand.BrevUtenSignatur {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): Pair<PdfBestilling, PdfInnhold> {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): Pair<PdfBestilling, PåminnelseNyStønadsperiodePdfInnhold> {
         val innhold = PåminnelseNyStønadsperiodePdfInnhold(
             sakstype = sakstype,
             personalia = personalia,

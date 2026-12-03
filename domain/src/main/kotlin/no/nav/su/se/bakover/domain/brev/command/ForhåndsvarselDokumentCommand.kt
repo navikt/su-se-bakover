@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
@@ -20,7 +19,7 @@ data class ForhåndsvarselDokumentCommand(
     override val saksbehandler: NavIdentBruker.Saksbehandler,
     val fritekst: String,
 ) : BrevCommand.MedSaksbehandler {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, PdfInnhold> {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, ForhåndsvarselPdfInnhold> {
         val innhold = ForhåndsvarselPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,

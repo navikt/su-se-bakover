@@ -1,7 +1,6 @@
 package tilbakekreving.domain.vedtaksbrev
 
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
@@ -41,14 +40,14 @@ data class VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
 
     override fun lagInnholdOgPdfBestilling(
         personalia: PersonaliaPdfInnhold,
-        saksbehandlerNavn: String,
-        attestantNavn: String,
-    ): Pair<PdfBestilling, PdfInnhold> {
+        saksbehandler: String,
+        attestant: String,
+    ): Pair<PdfBestilling, VedtaksbrevTilbakekrevingsbehandlingPdfInnhold> {
         val innhold = VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
-            saksbehandlerNavn = saksbehandlerNavn,
-            attestantNavn = attestantNavn,
+            saksbehandlerNavn = saksbehandler,
+            attestantNavn = attestant,
             fritekst = fritekst,
             månedsoversiktMedSum = vurderingerMedKrav.månedsoversiktMedSum(),
             skalTilbakekreve = skalTilbakekreve,

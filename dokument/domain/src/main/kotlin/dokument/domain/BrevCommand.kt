@@ -32,8 +32,8 @@ sealed interface BrevCommand {
         val attestant: NavIdentBruker.Attestant? // kan være nullable pga forhåndsvisning før attestering
         fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
+            saksbehandler: String,
+            attestant: String,
         ): Pair<PdfBestilling, PdfInnhold>
     }
 }

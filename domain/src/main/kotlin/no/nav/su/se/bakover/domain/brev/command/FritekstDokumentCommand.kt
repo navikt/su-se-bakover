@@ -2,7 +2,6 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
 import dokument.domain.Distribusjonstype
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
@@ -23,7 +22,7 @@ data class FritekstDokumentCommand(
     val fritekst: String,
     val distribusjonstype: Distribusjonstype,
 ) : BrevCommand.MedSaksbehandler {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, PdfInnhold> {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, FritekstPdfInnhold> {
         val innhold = FritekstPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,

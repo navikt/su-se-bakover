@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
@@ -30,14 +29,14 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
     ) : KlageDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, KlagePdfInnhold.Oppretthold> {
             val innhold = KlagePdfInnhold.Oppretthold(
                 sakstype = sakstype,
                 personalia = personalia,
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 fritekst = fritekst,
                 klageDato = klageDato.ddMMyyyy(),
                 vedtakDato = vedtaksbrevDato?.ddMMyyyy(),
@@ -62,14 +61,14 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
     ) : KlageDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandlerNavn: String,
-            attestantNavn: String,
-        ): Pair<PdfBestilling, PdfInnhold> {
+            saksbehandler: String,
+            attestant: String,
+        ): Pair<PdfBestilling, KlagePdfInnhold.Avvist> {
             val innhold = KlagePdfInnhold.Avvist(
                 sakstype = sakstype,
                 personalia = personalia,
-                saksbehandlerNavn = saksbehandlerNavn,
-                attestantNavn = attestantNavn,
+                saksbehandlerNavn = saksbehandler,
+                attestantNavn = attestant,
                 fritekst = fritekst,
                 saksnummer = saksnummer.nummer,
                 dødsbo = dødsbo,
