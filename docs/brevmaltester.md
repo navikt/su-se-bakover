@@ -26,11 +26,11 @@ Egenskapene E1–E8 kjøres først på grensetilfellene (eksempelet, alt tomt og
 |---|---|
 | E1 | Malen lager en bestilling uten å feile |
 | E2 | Samme innhold gir lik bestilling |
-| E3 | Ingen tomme blokker eller linjeskift først eller sist i et avsnitt |
+| E3 | Ingen tomme blokker, linjeskift først eller sist i et avsnitt eller overskrifter uten innhold |
 | E4 | Tabellradene har like mange celler som kolonner |
 | E5 | Ingen `null` eller `toString()` i teksten |
 | E6 | Saksinformasjonen finnes og samsvarer med personalia, eller mangler når malen ikke skal ha den |
-| E7 | Innsendt tekst står i brevet, i samme rekkefølge og like mange ganger |
+| E7 | Innsendt tekst står i brevet i samme rekkefølge, og hver linje står like mange ganger som i den innsendte teksten |
 | E8 | Bestillingen kan serialiseres slik klienten gjør |
 
 Generatoren i `MalVariasjoner.kt` varierer bare det eksempelet allerede har: `null` og tomme lister forblir
@@ -40,6 +40,13 @@ tomme. En gren eksempelet låser fast, dekkes med et eget eksempel eller en type
 Kompletthetstesten krever et eksempel for hver malklasse og for variantene som deler klasse, men gir et
 vesentlig annet brev: søknad per sakstype, klage og tilbakekreving for bruker og dødsbo, og vedtak om
 tilbakekreving med og uten krav.
+
+### Kjente avvik
+
+Noen maler har overskrifter som står uten innhold når friteksten er tom, og det må avklares faglig hva som er
+riktig. Slike avvik står i `KjenteAvvik.kt` med mal, overskrift og begrunnelse. E3 godtar dem, og testen
+`kjente avvik` i `MalEgenskapTest` viser hvert av dem som en hoppet test med begrunnelsen. Et nytt avvik gjør E3
+rød. Er et avvik rettet, men står fortsatt i listen, blir testen også rød, slik at listen holdes oppdatert.
 
 ## Funksjon per mal
 

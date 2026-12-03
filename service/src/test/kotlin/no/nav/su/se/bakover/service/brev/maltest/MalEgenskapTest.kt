@@ -6,10 +6,14 @@ import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import io.github.classgraph.ClassGraph
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.kotest.property.checkAll
 import kotlinx.coroutines.runBlocking
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.DynamicContainer
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
@@ -49,6 +53,27 @@ internal class MalEgenskapTest {
                 },
             )
         }
+
+    /**
+     * Viser hvert kjent avvik som en hoppet test med begrunnelse. Finnes ikke avviket lenger, blir testen rød,
+     * slik at det fjernes fra [kjenteAvvik].
+     */
+    @TestFactory
+    fun `kjente avvik`(): List<DynamicTest> = kjenteAvvik.map { avvik ->
+        DynamicTest.dynamicTest("${avvik.mal.simpleName}: «${avvik.overskrift}»") {
+            val eksempler = malEksempler.filter { it.innhold::class == avvik.mal }
+            withClue("Fant ingen eksempler for ${avvik.mal.simpleName}") { eksempler.shouldNotBeEmpty() }
+            val finnes = eksempler.flatMap { avviksvarianter(it) }
+                .any { avvik.overskrift in bestillingFor(it).overskrifterUtenInnhold() }
+            withClue("Avviket finnes ikke lenger. Fjern det fra kjenteAvvik.") { finnes shouldBe true }
+            Assumptions.abort<Unit>("Kjent avvik: ${avvik.begrunnelse}")
+        }
+    }
+
+    /** De faste variantene, og eksempelet med tom og blank innsendt tekst. */
+    private fun avviksvarianter(eksempel: MalEksempel<*>): List<PdfInnhold> =
+        fasteVarianter(eksempel).map { it.innhold } +
+            listOf("", "   ").filter { eksempel.innsendtTekst != null }.map { medInnsendtTekst(eksempel, it) }
 
     @Test
     fun `alle maler og funksjonelle varianter har et eksempel`() {

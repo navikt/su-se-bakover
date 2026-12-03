@@ -32,8 +32,13 @@ internal val malEgenskaper: List<MalEgenskap> = listOf(
         utenIder(bestillingFor(innhold)) shouldBe utenIder(bestillingFor(innhold))
     },
 
-    MalEgenskap("E3 ingen tomme blokker eller ugyldige linjeskift") { _, innhold ->
-        bestillingFor(innhold).blokkproblemer().shouldBeEmpty()
+    MalEgenskap("E3 ingen tomme blokker, ugyldige linjeskift eller overskrifter uten innhold") { _, innhold ->
+        val bestilling = bestillingFor(innhold)
+        bestilling.blokkproblemer().shouldBeEmpty()
+        val kjente = kjenteOverskrifterUtenInnhold(innhold)
+        withClue("overskrifter uten innhold (se KjenteAvvik.kt)") {
+            bestilling.overskrifterUtenInnhold().filterNot { it in kjente }.shouldBeEmpty()
+        }
     },
 
     MalEgenskap("E4 tabellradene har like mange celler som kolonner") { _, innhold ->
@@ -77,12 +82,21 @@ internal val malEgenskaper: List<MalEgenskap> = listOf(
             withClue("«$linje» mangler etter posisjon $fra") { (treff >= 0) shouldBe true }
             fra = treff + linje.length
         }
+        // Telles mot innsendt tekst som helhet, slik at en linje som er del av en annen linje telles likt på begge sider.
+        val innsendtSamlet = normaliser(linjer.joinToString(" "))
+        linjer.distinct().forEach { linje ->
+            withClue("«$linje» skal stå like mange ganger som i innsendt tekst") {
+                tekst.antallForekomster(linje) shouldBe innsendtSamlet.antallForekomster(linje)
+            }
+        }
     },
 
     MalEgenskap("E8 bestillingen kan serialiseres slik klienten gjør") { _, innhold ->
         serialize(bestillingFor(innhold).forespørsel()).shouldNotBeBlank()
     },
 )
+
+private fun String.antallForekomster(del: String): Int = split(del).size - 1
 
 /** Elementene i markup-treet har id-er. Sammenligningen skal ikke avhenge av dem. */
 private fun utenIder(bestilling: PdfBestilling): JsonNode =

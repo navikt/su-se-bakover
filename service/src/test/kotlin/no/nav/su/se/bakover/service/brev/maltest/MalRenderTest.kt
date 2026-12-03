@@ -12,7 +12,6 @@ import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.DynamicContainer
 import org.junit.jupiter.api.DynamicTest
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.parallel.Execution
@@ -31,7 +30,6 @@ import org.junit.jupiter.api.parallel.ResourceLock
  *
  * Variantene er faste, så en feil her kan alltid gjenskapes med samme kode.
  */
-@Tag("pdf-integrasjon")
 @ExtendWith(PdfByggerExtension::class)
 @ResourceLock(PDF_BYGGER_RESSURS)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -86,9 +84,15 @@ private val typografiskeVarianter = mapOf(
     '‑' to '-',
 )
 
+/**
+ * Zero-width space (U+200B). Tegnet er usynlig i PDF-en, men følger med i den uttrukne teksten
+ * og må fjernes før sammenligning. Skrevet som escape fordi tegnet ikke synes i editoren.
+ */
+private const val NULLBREDDE_MELLOMROM = "\u200B"
+
 /** pdf-bygger legger inn usynlige skilletegn og harde mellomrom. */
 private fun vask(tekst: String): String =
-    normaliser(tekst.replace("​", "").map { typografiskeVarianter[it] ?: it }.joinToString(""))
+    normaliser(tekst.replace(NULLBREDDE_MELLOMROM, "").map { typografiskeVarianter[it] ?: it }.joinToString(""))
 
 private fun sporingslinjerFinnesI(pdfTekst: String) {
     val tekst = vask(pdfTekst)

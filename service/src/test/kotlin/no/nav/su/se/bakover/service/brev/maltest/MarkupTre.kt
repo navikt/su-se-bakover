@@ -110,6 +110,35 @@ private fun blokkproblemer(blokk: Block): List<String> = buildList {
     if (blokk is Block.Table && blokk.rows.isEmpty()) add("$navn uten rader")
 }
 
+/**
+ * Overskrifter som ikke har noe innhold under seg: neste blokk er en overskrift på samme eller høyere nivå,
+ * eller overskriften står sist i brevet, dokumentet eller vedlegget. Returnerer teksten i overskriftene.
+ */
+internal fun PdfBestilling.overskrifterUtenInnhold(): List<String> = blokklister().flatMap { blokker ->
+    blokker.mapIndexedNotNull { indeks, blokk ->
+        val nivå = overskriftsnivå(blokk) ?: return@mapIndexedNotNull null
+        val nesteNivå = blokker.getOrNull(indeks + 1)?.let { overskriftsnivå(it) ?: Int.MAX_VALUE }
+        if (nesteNivå == null || nesteNivå <= nivå) {
+            (blokk as? Markup.TextContainer)?.content?.somTekst() ?: blokk.type.name
+        } else {
+            null
+        }
+    }
+}
+
+/** Hovedteksten og hvert vedlegg hver for seg, slik at en overskrift sist i hovedteksten ikke låner innhold. */
+private fun PdfBestilling.blokklister(): List<List<Block>> = when (this) {
+    is PdfBestilling.Brev -> listOf(request.letterMarkup.blocks) + request.attachments.map { it.blocks }
+    is PdfBestilling.Dokument -> listOf(request.document.blocks)
+}
+
+private fun overskriftsnivå(blokk: Block): Int? = when (blokk) {
+    is Block.Title2 -> 2
+    is Block.Title3 -> 3
+    is Block.Title4 -> 4
+    else -> null
+}
+
 private fun tekstproblemer(hva: String, innhold: List<Text>): List<String> {
     val meningsfullt = innhold.filterNot { it !is Text.NewLine && it.text.isBlank() }
     return buildList {
