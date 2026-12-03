@@ -26,7 +26,7 @@ import java.util.UUID
 internal class OppdaterKlagebrevTest {
 
     @Test
-    fun `brevredigering håndterer lagring og samtidig endring`() {
+    fun `brevredigering håndterer vellykket og avvist lagring`() {
         val nyTekst = "Rettet brevtekst"
         val attestant = NavIdentBruker.Attestant("annen-attestant")
         val klager = listOf<KlageTilAttestering>(
@@ -78,7 +78,7 @@ internal class OppdaterKlagebrevTest {
     }
 
     @Test
-    fun `saksbehandler kan ikke redigere klagebrev som egen attestant`() {
+    fun `håndhever at saksbehandler og attestant skal være ulike personer også ved brevredigering`() {
         val nyTekst = "Rettet brevtekst"
         val klager = listOf<KlageTilAttestering>(
             avvistKlageTilAttestering().second,
