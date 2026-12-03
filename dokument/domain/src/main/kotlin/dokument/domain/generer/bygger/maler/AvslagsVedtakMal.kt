@@ -87,7 +87,6 @@ enum class AvslagsgrunnBrev {
 }
 
 val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
-    val halvG = pdfInnhold.halvGrunnbeløp.kroner(true)
     dokument("Vi har avslått søknaden din om supplerende stønad", pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har avslått fordi:")
