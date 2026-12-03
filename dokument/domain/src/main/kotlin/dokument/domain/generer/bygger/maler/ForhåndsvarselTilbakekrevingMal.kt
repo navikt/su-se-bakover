@@ -35,9 +35,6 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val kravgrunnlag: KravgrunnlagBrev?,
     val dødsbo: Boolean,
     override val sakstype: Sakstype,
-    // TODO PdfBygger ryddejobb - kan fjernes med su-pdfgen
-    val fraOgMed: String? = null,
-    val tilOgMed: String? = null,
 ) : PdfInnhold {
     override val dokumentMal = DokumentMal.Tilbakekreving.Forhåndsvarsel(dødsbo)
 }
