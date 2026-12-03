@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.domain.brev.dokumentMapper
 
+import dokument.domain.BrevCommand
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -26,8 +26,8 @@ import java.util.UUID
 
 fun PdfA.tilDokument(
     id: UUID = UUID.randomUUID(),
+    command: BrevCommand,
     pdfInnhold: PdfInnhold,
-    command: GenererDokumentCommand,
     clock: Clock,
 ): Dokument.UtenMetadata {
     return when (command) {

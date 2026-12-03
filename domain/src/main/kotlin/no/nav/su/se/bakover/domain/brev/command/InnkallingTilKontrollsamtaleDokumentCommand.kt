@@ -1,6 +1,7 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
+import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.InnkallingTilKontrollsamtalePdfInnhold
@@ -16,11 +17,11 @@ data class InnkallingTilKontrollsamtaleDokumentCommand(
     override val saksnummer: Saksnummer,
     override val sakstype: Sakstype,
 ) : BrevCommand.BrevUtenSignatur {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): PdfBestilling {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): Pair<PdfBestilling, PdfInnhold> {
         val innhold = InnkallingTilKontrollsamtalePdfInnhold(
             personalia = personalia,
             sakstype = sakstype,
         )
-        return innhold.lagPdfBestilling()
+        return innhold.lagPdfBestilling() to innhold
     }
 }

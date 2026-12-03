@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
+import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.harFradrag
@@ -31,19 +32,19 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
         override val fødselsnummer: Fnr,
         override val saksnummer: Saksnummer,
         override val sakstype: Sakstype,
+        override val saksbehandler: NavIdentBruker.Saksbehandler,
+        override val attestant: NavIdentBruker.Attestant?,
         val beregning: Beregning,
         val harEktefelle: Boolean,
         val forventetInntektStørreEnn0: Boolean,
-        val saksbehandler: NavIdentBruker.Saksbehandler,
-        val attestant: NavIdentBruker.Attestant?,
         val satsoversikt: Satsoversikt,
         val fritekst: String,
     ) : IverksettSøknadsbehandlingDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandler: String,
-            attestant: String,
-        ): PdfBestilling {
+            saksbehandlerNavn: String,
+            attestantNavn: String,
+        ): Pair<PdfBestilling, PdfInnhold> {
             val tildato = beregning.periode.tilOgMed
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             val innhold = InnvilgetSøknadsbehandlingPdfInnhold(
@@ -54,14 +55,14 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
-                saksbehandlerNavn = saksbehandler,
-                attestantNavn = attestant,
+                saksbehandlerNavn = saksbehandlerNavn,
+                attestantNavn = attestantNavn,
                 fritekst = fritekst,
                 satsoversikt = satsoversikt.toBrev(),
                 harFradrag = beregningsperioder.harFradrag(),
                 sakstype = sakstype,
             )
-            return innhold.lagPdfBestilling()
+            return innhold.lagPdfBestilling() to innhold
         }
     }
 
@@ -72,9 +73,9 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
         override val fødselsnummer: Fnr,
         override val saksnummer: Saksnummer,
         override val sakstype: Sakstype,
+        override val saksbehandler: NavIdentBruker.Saksbehandler,
+        override val attestant: NavIdentBruker.Attestant?,
         val avslag: behandling.søknadsbehandling.domain.avslag.Avslag,
-        val saksbehandler: NavIdentBruker.Saksbehandler,
-        val attestant: NavIdentBruker.Attestant?,
         // Kun relevant for uføre
         val forventetInntektStørreEnn0: Boolean?,
         val satsoversikt: Satsoversikt?,
@@ -82,14 +83,14 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
     ) : IverksettSøknadsbehandlingDokumentCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
-            saksbehandler: String,
-            attestant: String,
-        ): PdfBestilling {
+            saksbehandlerNavn: String,
+            attestantNavn: String,
+        ): Pair<PdfBestilling, PdfInnhold> {
             val avslagsgrunner = avslag.avslagsgrunner
             val innhold = AvslagSøknadsbehandlingPdfInnhold(
                 personalia = personalia,
-                saksbehandlerNavn = saksbehandler,
-                attestantNavn = attestant,
+                saksbehandlerNavn = saksbehandlerNavn,
+                attestantNavn = attestantNavn,
                 avslagsgrunner = avslagsgrunner.map { it.toBrev() },
                 avslagsparagrafer = avslagsgrunner.getDistinkteParagrafer(),
                 harFlereAvslagsgrunner = avslagsgrunner.size > 1,
@@ -104,7 +105,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 satsoversikt = satsoversikt?.toBrev(),
                 sakstype = sakstype,
             )
-            return innhold.lagPdfBestilling()
+            return innhold.lagPdfBestilling() to innhold
         }
     }
 }

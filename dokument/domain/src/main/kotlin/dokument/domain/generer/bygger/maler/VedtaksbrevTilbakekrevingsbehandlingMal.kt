@@ -32,7 +32,6 @@ data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
     val saksbehandlerNavn: String,
     val attestantNavn: String?,
     val fritekst: String?,
-    val dato: String,
     val månedsoversiktMedSum: MånedsoversiktMedSum,
     val skalTilbakekreve: Boolean,
     val dødsbo: Boolean,
