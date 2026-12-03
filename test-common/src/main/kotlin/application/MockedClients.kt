@@ -12,7 +12,6 @@ import org.mockito.Mockito.mock
 fun mockedClients() = Clients(
     azureAd = AzureClientStub,
     personOppslag = mock(),
-    pdfGenerator = mock(),
     journalførClients = JournalførClients(
         skattedokumentUtenforSak = mock(),
         skattedokumentPåSak = mock(),
@@ -25,6 +24,7 @@ fun mockedClients() = Clients(
     oppgaveV2Client = OppgaveV2ClientStub,
     kodeverk = mock(),
     simuleringClient = mock(),
+    historiskSimuleringClient = mock(),
     utbetalingPublisher = mock(),
     dokDistFordeling = mock(),
     avstemmingPublisher = mock(),

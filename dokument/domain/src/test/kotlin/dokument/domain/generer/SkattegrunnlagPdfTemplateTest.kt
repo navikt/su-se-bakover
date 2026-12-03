@@ -10,11 +10,11 @@ class SkattegrunnlagPdfTemplateTest {
 
     @Test
     fun `bruker tittel som sendes med, ellers default`() {
-        nySkattegrunnlagsPdfInnholdForFrioppslag().dokumentMal.tittel shouldBe "Skattegrunnlag"
+        nySkattegrunnlagsPdfInnholdForFrioppslag().tittel shouldBe "Skattegrunnlag"
         nySkattegrunnlagsPdfInnholdForFrioppslag(
             skattegrunnlagSøker = null,
             skattegrunnlagEps = nySkattegrunnlag(),
-        ).dokumentMal.tittel shouldBe "Skattegrunnlag - EPS"
+        ).tittel shouldBe "Skattegrunnlag - EPS"
     }
 
     @Test

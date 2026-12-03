@@ -5,6 +5,7 @@ import arrow.core.right
 import dokument.domain.PdfByggerKlientFeil
 import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.generer.bygger.PdfBestilling
+import no.nav.su.se.bakover.common.domain.PdfA
 
 object PdfByggerKlientStub : PensjonPdfByggerKlient {
 
@@ -23,7 +24,7 @@ object PdfByggerKlientStub : PensjonPdfByggerKlient {
                 %EOF
         """.trimIndent()
 
-    override fun lagPdf(bestilling: PdfBestilling): Either<PdfByggerKlientFeil, ByteArray> {
-        return pdf.toByteArray().right()
+    override fun lagPdf(bestilling: PdfBestilling): Either<PdfByggerKlientFeil, PdfA> {
+        return PdfA(pdf.toByteArray()).right()
     }
 }

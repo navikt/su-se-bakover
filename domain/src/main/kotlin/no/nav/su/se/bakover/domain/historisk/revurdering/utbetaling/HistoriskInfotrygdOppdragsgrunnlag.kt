@@ -50,6 +50,8 @@ class HistoriskInfotrygdOppdragsgrunnlag private constructor(
                 it is HistoriskVedtakSomRevurderes.HistoriskRevurderingsvedtak
             }
             if (harSuKilde) {
+                // TODO:SOS vedta rev rev: Etter førsteutkastet må SU-kilde få en egen flyt for korrigering av lagrede SU-linjer.
+                // Behold avvisningen her, slik at måneder vi har overtatt ikke får et nytt Infotrygd-opphør.
                 return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.SuKildeIkkeStøttetIUtkast.left()
             }
             beregning.månedsresultater.forEach { (måned, nyttResultat) ->

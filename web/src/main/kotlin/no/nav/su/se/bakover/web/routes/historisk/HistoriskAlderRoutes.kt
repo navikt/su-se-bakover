@@ -11,6 +11,7 @@ import io.ktor.server.routing.route
 import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -41,7 +42,7 @@ internal data class HentHistoriskeAldersmånedsbeløpRequest(
 internal fun Route.historiskAlderRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    historiskAlderTestmodus: Boolean,
+    miljø: ApplicationConfig.RuntimeEnvironment,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -55,7 +56,7 @@ internal fun Route.historiskAlderRoutes(
                             fnr = fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
-                            historiskAlderTestmodus = historiskAlderTestmodus,
+                            miljø = miljø,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
@@ -94,7 +95,7 @@ internal fun Route.historiskAlderRoutes(
                             fnr = fnr,
                             supstonadHistoriskService = supstonadHistoriskService,
                             personService = personService,
-                            historiskAlderTestmodus = historiskAlderTestmodus,
+                            miljø = miljø,
                         )
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
@@ -141,6 +142,7 @@ internal fun Route.historiskAlderRoutes(
                     )
 
                     /* TODO: må sjekke dette via raskt oppslag via vedtak personident mot stonad tabell før man henter data
+                    sjekkTilgangTilHistoriskPerson kan brukes men må fikse oppslaget først
                     personService.sjekkTilgangTilPerson(oppslag.personident, Sakstype.ALDER).fold(
                         ifLeft = {
                             call.audit(oppslag.personident, AuditLogEvent.Action.SEARCH, null)
@@ -164,14 +166,14 @@ internal fun Route.historiskAlderRoutes(
     }
 }
 
+// TODOS cross use. check it.
 internal fun sjekkTilgangTilHistoriskPerson(
     fnr: Fnr,
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    historiskAlderTestmodus: Boolean,
+    miljø: ApplicationConfig.RuntimeEnvironment,
 ): Either<KunneIkkeHentePerson, Unit> = if (
-    historiskAlderTestmodus &&
-    supstonadHistoriskService.harHistoriskAlderssak(fnr.value)
+    supstonadHistoriskService.harHistoriskAlderssak(fnr.value) && miljø.erDevEllerLokalt()
 ) {
     Unit.right()
 } else {

@@ -10,6 +10,10 @@ plugins {
 
 version = "0.0.1"
 
+repositories {
+    mavenCentral()
+}
+
 subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
     apply(plugin = "com.diffplug.spotless")

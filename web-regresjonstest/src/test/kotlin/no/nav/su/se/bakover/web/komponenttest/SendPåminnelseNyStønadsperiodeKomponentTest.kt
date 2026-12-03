@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.web.komponenttest
 
-import dokument.domain.generer.DokumentMal
+import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import io.kotest.inspectors.forNone
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -116,13 +116,13 @@ class SendPåminnelseNyStønadsperiodeKomponentTest(private val dataSource: Data
             )
 
             appComponents.databaseRepos.dokumentRepo.hentForSak(sakUtløperIJobbmåned.first).forNone {
-                it.tittel shouldContain DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel
+                it.tittel shouldContain PåminnelseNyStønadsperiodePdfInnhold.TITTEL
             }
             appComponents.databaseRepos.dokumentRepo.hentForSak(sakUtløperMånedenEtter.first).single {
-                it.tittel.contains(DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel)
+                it.tittel.contains(PåminnelseNyStønadsperiodePdfInnhold.TITTEL)
             }
             appComponents.databaseRepos.dokumentRepo.hentForSak(sakUtløperSenere.first).forNone {
-                it.tittel shouldContain DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel
+                it.tittel shouldContain PåminnelseNyStønadsperiodePdfInnhold.TITTEL
             }
 
             val nySakUtløperMånedenEtter = opprettInnvilgetSøknadsbehandling(
@@ -162,16 +162,16 @@ class SendPåminnelseNyStønadsperiodeKomponentTest(private val dataSource: Data
             )
 
             appComponents.databaseRepos.dokumentRepo.hentForSak(sakUtløperIJobbmåned.first).forNone {
-                it.tittel shouldContain DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel
+                it.tittel shouldContain PåminnelseNyStønadsperiodePdfInnhold.TITTEL
             }
             appComponents.databaseRepos.dokumentRepo.hentForSak(sakUtløperMånedenEtter.first).single {
-                it.tittel.contains(DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel)
+                it.tittel.contains(PåminnelseNyStønadsperiodePdfInnhold.TITTEL)
             }
             appComponents.databaseRepos.dokumentRepo.hentForSak(sakUtløperSenere.first).forNone {
-                it.tittel shouldContain DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel
+                it.tittel shouldContain PåminnelseNyStønadsperiodePdfInnhold.TITTEL
             }
             appComponents.databaseRepos.dokumentRepo.hentForSak(nySakUtløperMånedenEtter.first).single {
-                it.tittel.contains(DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel)
+                it.tittel.contains(PåminnelseNyStønadsperiodePdfInnhold.TITTEL)
             }
         }
     }

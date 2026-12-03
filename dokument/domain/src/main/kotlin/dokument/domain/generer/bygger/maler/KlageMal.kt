@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -14,7 +13,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 sealed interface KlagePdfInnhold : PdfInnhold {
     data class Oppretthold(
-        override val sakstype: Sakstype,
+        val sakstype: Sakstype,
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
@@ -24,11 +23,17 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val vedtakDato: String?,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
-        override val dokumentMal = DokumentMal.Klage.Oppretthold
+        override val tittel = TITTEL
+
+        override fun lagPdfBestilling() = sendtTilKlageinstans(this)
+
+        companion object {
+            const val TITTEL = "Oversendelsesbrev til klager"
+        }
     }
 
     data class Avvist(
-        override val sakstype: Sakstype,
+        val sakstype: Sakstype,
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
@@ -36,11 +41,17 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val fritekst: String,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
-        override val dokumentMal = DokumentMal.Klage.Avvist
+        override val tittel = TITTEL
+
+        override fun lagPdfBestilling() = avvistKlage(this)
+
+        companion object {
+            const val TITTEL = "Avvist klage"
+        }
     }
 }
 
-val sendtTilKlageinstans = { _: String, pdfInnhold: KlagePdfInnhold.Oppretthold ->
+val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
     val tittel = "Vi har sendt saken til Nav Klageinstans"
     val vedtakDato = pdfInnhold.vedtakDato ?: ""
     dokument(tittel, pdfInnhold.personalia) {
@@ -99,7 +110,7 @@ val sendtTilKlageinstans = { _: String, pdfInnhold: KlagePdfInnhold.Oppretthold 
         hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }
-val avvistKlage = { _: String, pdfInnhold: KlagePdfInnhold.Avvist ->
+val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
     val tittel = if (pdfInnhold.dødsbo) {
         "Nav har avvist dødsboets klage"
     } else {

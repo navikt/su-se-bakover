@@ -235,7 +235,7 @@ class SakServiceImpl(
         val pdfMedForsideVedlegg = if (request.leggVedForsideSomVedlegg) {
             val sak = sakRepo.hentSak(request.sakId)
                 ?: throw IllegalStateException("Fant ikke sak ${request.sakId}")
-            brevService.leggTilForsideSomVedleggPåOpplastetPdf(
+            brevService.leggTilForsideSomVedlegg(
                 pdf = request.pdf,
                 brukerId = sak.fnr.toString(),
                 sakstype = sak.type,

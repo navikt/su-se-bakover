@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger
 
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
 import no.nav.brev.brevbaker.markup.dsl.TableBuilder
@@ -28,43 +27,16 @@ const val STANDARDTITTEL = "Supplerende stønad"
 
 class UgyldigInput(melding: String) : IllegalArgumentException(melding)
 
-fun GenerellData.ellers(annen: GenerellData): GenerellData = if (finnes) this else annen
-
-fun telefonnummer(sakstype: GenerellData): String = if (sakstype.er("ALDER")) "55 55 33 34" else "55 55 33 33"
-fun telefonnummer(pdfInnhold: PdfInnhold): String = telefonnummer(pdfInnhold.sakstype)
 fun telefonnummer(sakstype: Sakstype): String = if (sakstype == Sakstype.ALDER) "55 55 33 34" else "55 55 33 33"
-
-fun personaliaNavn(data: GenerellData): String =
-    "${personaliaFelt(data, "fornavn").tekst} ${personaliaFelt(data, "etternavn").tekst}".trim()
 
 fun personaliaNavn(personalia: PersonaliaPdfInnhold): String =
     "${personalia.fornavn} ${personalia.etternavn}".trim()
-
-fun parsePersonaliaDato(data: GenerellData): LocalDate? =
-    personaliaFelt(data, "dato").tilStreng()?.let {
-        parsePersonaliaDato(it)
-    }
 
 fun parsePersonaliaDato(personaliaDato: String): LocalDate =
     // TODO kan på sikt bare bli LocalDate i PersonaliaPdfInnhold når su-pdfgen ikke lenger er i bruk
     runCatching { LocalDate.parse(personaliaDato.trim(), personaliaDatoFormat) }.getOrElse { _ ->
         throw UgyldigInput("personalia.dato må være på formatet dd.MM.yyyy, var '$personaliaDato'")
     }
-
-fun personaliaFelt(data: GenerellData, felt: String): GenerellData =
-    data["personalia"][felt].takeIf { it.finnes } ?: data[felt]
-
-fun saksnummer(data: GenerellData): String? =
-    personaliaFelt(data, "saksnummer").tilStreng()?.also {
-        if (it.length > 20) throw UgyldigInput("saksnummer kan ikke være lengre enn 20 tegn")
-    }
-
-fun Innhold.fritekst(verdi: GenerellData) {
-    val tekst = verdi.tekst.replace("\r\n", "\n")
-    tekst.split(Regex("\n[ \t]*\n")).forEach { avsnitt ->
-        paragraph { linjer(avsnitt) }
-    }
-}
 
 fun Innhold.fritekst(verdi: String) {
     val tekst = verdi.replace("\r\n", "\n")
@@ -78,10 +50,6 @@ fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
         if (indeks > 0) newLine()
         text(linje, fontType)
     }
-}
-
-fun Innhold.fødselsnummerAvsnitt(personalia: GenerellData) {
-    paragraph("Fødselsnummer ${personalia["fødselsnummer"].tekst} (oppgi fødselsnummer ved henvendelser til oss)")
 }
 
 fun Innhold.fødselsnummerAvsnitt(personalia: PersonaliaPdfInnhold) {

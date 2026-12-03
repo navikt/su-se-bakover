@@ -13,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import no.nav.su.se.bakover.common.CORRELATION_ID_HEADER
 import no.nav.su.se.bakover.common.auth.AzureAd
+import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.infrastructure.correlation.getOrCreateCorrelationIdFromThreadLocal
 import no.nav.su.se.bakover.common.jsonNode
 import no.nav.su.se.bakover.common.serialize
@@ -29,7 +30,7 @@ class PdfByggerKlientImpl(
 ) : PensjonPdfByggerKlient {
     private val log = LoggerFactory.getLogger(this::class.java)
 
-    override fun lagPdf(bestilling: PdfBestilling): Either<PdfByggerKlientFeil, ByteArray> {
+    override fun lagPdf(bestilling: PdfBestilling): Either<PdfByggerKlientFeil, PdfA> {
         // TODO ta stilling til om vi ønsker å bruke begge eller bare en
         val (sti, request) = when (bestilling) {
             is PdfBestilling.Brev -> "v2/produserBrev" to serialize(bestilling.request)
@@ -50,9 +51,10 @@ class PdfByggerKlientImpl(
 
             result.fold(
                 {
-                    requireNotNull(jsonNode(it)["bytes"]?.binaryValue()) {
+                    val bytes = requireNotNull(jsonNode(it)["bytes"]?.binaryValue()) {
                         "Svar fra pdf-bygger mangler PDF-bytes"
-                    }.right()
+                    }
+                    PdfA(bytes).right()
                 },
                 {
                     log.error("pdf-bygger svarte ${response.statusCode} på /$sti. Se sikkerlogg for detaljer.")
