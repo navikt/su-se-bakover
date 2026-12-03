@@ -52,14 +52,15 @@ rød. Er et avvik rettet, men står fortsatt i listen, blir testen også rød, s
 
 Når en feil kan endre hva mottakeren får beskjed om, skal malen ha en egen funksjonstest på markup-treet.
 Testen sjekker utfall i tittelen, forventede vedlegg og at beløp står i riktig sammenheng, med forskjellige
-verdier for beløp som kan byttes om. I dag gjelder dette:
+verdier for beløp som kan byttes om. Den sjekker også det mottakeren har krav på å se, som rett til innsyn,
+datoer brevet viser til og hvem som har signert. I dag gjelder dette:
 
 - `VedtaksbrevTilbakekrevingMalTest`: bruker som skal betale, bruker som slipper og dødsbo som skal betale
 - `ForhåndsvarselTilbakekrevingMalTest`: bruker, dødsbo og varsel uten kravgrunnlag
-- `KlageMalTest`: tittel, adressat og rettigheter for bruker og dødsbo
+- `KlageMalTest`: tittel, adressat og rettigheter for bruker og dødsbo, klagedato og signatur
 
-Hjelpefunksjonene i `MarkupTre.kt` (`tittel()`, `vedleggstitler()`, `avsnittMed()`, `tabellrader()` og
-`tekst()`) gjør slike tester korte.
+Hjelpefunksjonene i `MarkupTre.kt` (`tittel()`, `vedleggstitler()`, `avsnittMed()`, `tabellrader()`,
+`tekst()` og `signerende()`) gjør slike tester korte. Signaturfeltet i et brev er ikke en del av `tekst()`.
 
 ## Rendering
 

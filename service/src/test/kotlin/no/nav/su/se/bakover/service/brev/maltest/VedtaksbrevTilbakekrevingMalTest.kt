@@ -45,6 +45,7 @@ internal class VedtaksbrevTilbakekrevingMalTest {
 
     private val klagevedlegg = "Vedlegg: Informasjon om klage og anke"
     private val oversiktsvedlegg = "Vedlegg: Oversikt over feilutbetalingen"
+    private val brukersInnsyn = "Du har rett til innsyn"
 
     private fun innhold(skalTilbakekreve: Boolean, dødsbo: Boolean) = VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
         sakstype = Sakstype.UFØRE,
@@ -79,6 +80,10 @@ internal class VedtaksbrevTilbakekrevingMalTest {
         val oversikt = bestilling.oversiktsrader()
         oversikt.map { it.first() } shouldContainExactly listOf(januar.periode, februar.periode, "sum")
         oversikt.last() shouldBe summeringsrad
+
+        bestilling.tekst() shouldContain brukersInnsyn
+        bestilling.tekst() shouldNotContain "Boet"
+        bestilling.signerende() shouldContainExactly listOf(SAKSBEHANDLER, ATTESTANT)
     }
 
     @Test
@@ -90,6 +95,9 @@ internal class VedtaksbrevTilbakekrevingMalTest {
         bestilling.avsnittMed("ikke skal betale tilbake for mye utbetalt") shouldContain ikkeTilbakekrevdBrutto
         bestilling.tekst() shouldNotContain brutto
         bestilling.tekst() shouldNotContain netto
+        bestilling.tekst() shouldContain brukersInnsyn
+        bestilling.tekst() shouldNotContain "Boet"
+        bestilling.signerende() shouldContainExactly listOf(SAKSBEHANDLER, ATTESTANT)
     }
 
     @Test
@@ -105,6 +113,6 @@ internal class VedtaksbrevTilbakekrevingMalTest {
         bestilling.oversiktsrader().last() shouldBe summeringsrad
 
         bestilling.tekst() shouldContain "Boet har rett til innsyn"
-        bestilling.tekst() shouldNotContain "Du har rett til innsyn"
+        bestilling.tekst() shouldNotContain brukersInnsyn
     }
 }

@@ -47,6 +47,7 @@ internal class ForhåndsvarselTilbakekrevingMalTest {
         )
         bestilling.tekst() shouldContain "Slik kan du uttale deg"
         bestilling.tekst() shouldNotContain "Boet"
+        bestilling.signerende() shouldContainExactly listOf(SAKSBEHANDLER)
     }
 
     @Test

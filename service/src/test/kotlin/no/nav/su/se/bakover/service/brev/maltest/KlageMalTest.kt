@@ -29,6 +29,20 @@ internal class KlageMalTest {
     }
 
     @Test
+    fun `oversendelse viser når klagen ble mottatt`() {
+        val innhold = klageOversendt(dødsbo = false)
+
+        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato
+    }
+
+    @Test
+    fun `klagebrevene er signert av saksbehandler og attestant`() {
+        listOf(klageOversendt(dødsbo = false), klageAvvist(dødsbo = false)).forEach {
+            bestillingFor(it).avsnittMed("Med vennlig hilsen") shouldContain "$SAKSBEHANDLER og $ATTESTANT"
+        }
+    }
+
+    @Test
     fun `avvist klage fra bruker har brukers tittel og adressat`() {
         val bestilling = bestillingFor(klageAvvist(dødsbo = false))
 

@@ -5,6 +5,7 @@ import dokument.domain.generer.bygger.PdfBestilling
 import no.nav.brev.brevbaker.document.DocumentSaksnummer
 import no.nav.brev.brevbaker.markup.Markup
 import no.nav.brev.brevbaker.markup.Saksinformasjon
+import no.nav.brev.brevbaker.markup.Signatur
 import no.nav.brev.brevbaker.markup.outline.Block
 import no.nav.brev.brevbaker.markup.outline.Text
 
@@ -146,6 +147,21 @@ private fun tekstproblemer(hva: String, innhold: List<Text>): List<String> {
         if (meningsfullt.firstOrNull() is Text.NewLine) add("$hva starter med linjeskift")
         if (meningsfullt.lastOrNull() is Text.NewLine) add("$hva slutter med linjeskift")
     }
+}
+
+/**
+ * Navnene i signaturfeltet til et brev: saksbehandler og eventuelt attestant. Signaturen er ikke en del av
+ * [tekst]. Dokumenter har ikke signaturfelt, men signeres i teksten med `hilsen()`.
+ */
+internal fun PdfBestilling.signerende(): List<String> = when (this) {
+    is PdfBestilling.Brev -> {
+        val signatur: Any? = request.letterMarkup.signatur
+        (signatur as? Signatur)?.saksbehandlerSignatur.let {
+            listOfNotNull(it?.saksbehandlerNavn, it?.attesterendeSaksbehandlerNavn)
+        }
+    }
+
+    is PdfBestilling.Dokument -> throw AssertionError("Dokumenter har ikke signaturfelt, se avsnittet fra hilsen()")
 }
 
 /** Navn, fødselsnummer og saksnummer slik de havner i topptekst eller saksinformasjon. */
