@@ -318,7 +318,7 @@ internal class SakStatistikkServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `klage på tilbakekreving vurderer bare EPS i de faktiske kravgrunnlagsperiodene`(viaVedtak: Boolean) {
+    fun `klage på tilbakekreving vurderer alle EPS på vedtakslinjen`(viaVedtak: Boolean) {
         val januar = januar(2021)
         val februar = februar(2021)
         val mars = mars(2021)
@@ -366,9 +366,10 @@ internal class SakStatistikkServiceTest {
             service.vurderKode6ForRelatertBehandling(sak, tilbakekrevingsvedtak.behandling.id.value)
         }
 
-        vurdering.harKode6 shouldBe false
+        vurdering.harKode6 shouldBe true
         verify(personOppslag).person(sak.fnr, sak.type)
         verify(personOppslag).person(epsIJanuar, sak.type)
+        verify(personOppslag).person(epsIFebruar, sak.type)
         verify(personOppslag).person(epsIMars, sak.type)
         org.mockito.kotlin.verifyNoMoreInteractions(personOppslag)
         verifyNoInteractions(repo, sakRepo)
@@ -462,7 +463,7 @@ internal class SakStatistikkServiceTest {
     }
 
     @Test
-    fun `tilbakekreving vurderer bare EPS i de faktiske kravgrunnlagsperiodene`() {
+    fun `tilbakekreving vurderer alle EPS på vedtakslinjen`() {
         val januar = januar(2021)
         val februar = februar(2021)
         val mars = mars(2021)
@@ -490,23 +491,6 @@ internal class SakStatistikkServiceTest {
                 søknadsbehandlinger = månedsvedtak.map { it.second.behandling },
             ),
         )
-        val tilbakekreving = OpprettetTilbakekrevingsbehandling.MedKravgrunnlag(
-            id = TilbakekrevingsbehandlingId.generer(),
-            sakId = sakMedStønadsvedtak.id,
-            fnr = sakMedStønadsvedtak.fnr,
-            saksnummer = sakMedStønadsvedtak.saksnummer,
-            opprettet = fixedTidspunkt,
-            opprettetAv = fiktivSaksbehandler,
-            versjon = Hendelsesversjon.ny(),
-            hendelseId = HendelseId.generer(),
-            kravgrunnlag = kravgrunnlag(
-                grunnlagsperioder = nonEmptyListOf(
-                    grunnlagsperiode(periode = januar),
-                    grunnlagsperiode(periode = mars),
-                ),
-            ),
-            erKravgrunnlagUtdatert = false,
-        )
 
         ordinærePersoner()
         whenever(personOppslag.person(epsIFebruar, sakMedStønadsvedtak.type))
@@ -514,10 +498,11 @@ internal class SakStatistikkServiceTest {
                 person().copy(adressebeskyttelse = Adressebeskyttelse.STRENGT_FORTROLIG.name).right(),
 
             )
-        val vurdering = service.vurderKode6ForTilbakekreving(tilbakekreving, sakMedStønadsvedtak)
-        vurdering.harKode6 shouldBe false
+        val vurdering = service.vurderKode6ForTilbakekreving(sakMedStønadsvedtak)
+        vurdering.harKode6 shouldBe true
         verify(personOppslag).person(sakMedStønadsvedtak.fnr, sakMedStønadsvedtak.type)
         verify(personOppslag).person(epsIJanuar, sakMedStønadsvedtak.type)
+        verify(personOppslag).person(epsIFebruar, sakMedStønadsvedtak.type)
         verify(personOppslag).person(epsIMars, sakMedStønadsvedtak.type)
         verifyNoMoreInteractions(personOppslag)
     }
@@ -552,7 +537,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(tilbakekreving, sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -613,7 +598,7 @@ internal class SakStatistikkServiceTest {
                 ?.mapNotNull { it.eps },
         )
 
-        val vurdering = service.vurderKode6ForTilbakekreving(tilbakekreving, sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -653,7 +638,7 @@ internal class SakStatistikkServiceTest {
             .thenReturn(personMedAdresse().copy(adressebeskyttelse = gradering.name).right())
 
         val ordinærStatistikk = hendelse.toBehandlingsstatistikkOverordnet(fixedClock)
-        val vurdering = service.vurderKode6ForTilbakekreving(tilbakekreving, sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
         vurdering.harKode6 shouldBe false
 
         service.lagre(hendelse, vurdering, sessionContext = null)

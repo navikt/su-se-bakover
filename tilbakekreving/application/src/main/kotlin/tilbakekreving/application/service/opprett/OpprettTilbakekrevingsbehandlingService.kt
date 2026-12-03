@@ -46,6 +46,10 @@ class OpprettTilbakekrevingsbehandlingService(
             return KunneIkkeOppretteTilbakekrevingsbehandling.FinnesAlleredeEnÅpenBehandling.left()
         }
 
+        if (sak.vedtakstidslinje() == null) {
+            return KunneIkkeOppretteTilbakekrevingsbehandling.ManglerVedtaksgrunnlag.left()
+        }
+
         return opprettTilbakekrevingsbehandling(
             command = command,
             forrigeVersjon = sak.versjon,
@@ -62,7 +66,6 @@ class OpprettTilbakekrevingsbehandlingService(
                     sakstype = sak.type,
                 )
             val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(
-                opprettetBehandling,
                 sak,
             )
             sessionFactory.withTransactionContext { tx ->

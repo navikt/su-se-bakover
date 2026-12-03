@@ -1,5 +1,6 @@
 package tilbakekreving.application.service
 
+import arrow.core.left
 import arrow.core.nonEmptyListOf
 import arrow.core.right
 import io.kotest.assertions.arrow.core.shouldBeRight
@@ -9,6 +10,7 @@ import no.nav.su.se.bakover.common.domain.tid.februar
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
+import no.nav.su.se.bakover.domain.vedtak.Avslagsvedtak
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
@@ -21,6 +23,7 @@ import no.nav.su.se.bakover.test.fixedClockAt
 import no.nav.su.se.bakover.test.hendelse.defaultHendelseMetadata
 import no.nav.su.se.bakover.test.kravgrunnlag.sakMedUteståendeKravgrunnlag
 import no.nav.su.se.bakover.test.saksbehandler
+import no.nav.su.se.bakover.test.vedtakSøknadsbehandlingIverksattAvslagUtenBeregning
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -33,6 +36,7 @@ import person.domain.PersonService
 import tilbakekreving.application.service.opprett.OpprettTilbakekrevingsbehandlingService
 import tilbakekreving.domain.OpprettetTilbakekrevingsbehandlingHendelse
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
+import tilbakekreving.domain.opprettelse.KunneIkkeOppretteTilbakekrevingsbehandling
 import tilbakekreving.domain.opprettelse.OpprettTilbakekrevingsbehandlingCommand
 import tilgangstyring.application.TilgangstyringService
 import java.time.Clock
@@ -65,7 +69,7 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
         )
         val vurdering = Kode6Vurdering(true)
         whenever(
-            mocks.sakStatistikkService.vurderKode6ForTilbakekreving(any(), any()),
+            mocks.sakStatistikkService.vurderKode6ForTilbakekreving(any()),
         ).thenReturn(vurdering)
 
         mocks.service().opprett(
@@ -107,7 +111,6 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
             anyOrNull(),
         )
         verify(mocks.sakStatistikkService).vurderKode6ForTilbakekreving(
-            any(),
             eq(sakMedKravgrunnlag),
         )
         verify(mocks.sakStatistikkService).lagre(
@@ -115,6 +118,37 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
             vurdering = eq(vurdering),
             sessionContext = anyOrNull(),
         )
+        mocks.verifyNoMoreInteractions()
+    }
+
+    @Test
+    fun `kan ikke opprette tilbakekrevingsbehandling for sak med bare avslagsvedtak`() {
+        val clock = TikkendeKlokke(fixedClockAt(1.februar(2021)))
+        val (sakMedAvslag, _) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning(clock = clock)
+        sakMedAvslag.vedtakListe.all { it is Avslagsvedtak } shouldBe true
+
+        val mocks = mockedServices(
+            tilgangstyringService = mock {
+                on { assertHarTilgangTilSak(any()) } doReturn Unit.right()
+            },
+            sakService = mock {
+                on { hentSak(any<UUID>()) } doReturn sakMedAvslag.right()
+            },
+            clock = clock,
+        )
+
+        mocks.service().opprett(
+            command = OpprettTilbakekrevingsbehandlingCommand(
+                sakId = sakMedAvslag.id,
+                opprettetAv = saksbehandler,
+                correlationId = correlationId(),
+                brukerroller = nonEmptyListOf(Brukerrolle.Saksbehandler),
+                klientensSisteSaksversjon = sakMedAvslag.versjon,
+                relatertId = sakMedAvslag.vedtakListe.single().id,
+            ),
+        ) shouldBe KunneIkkeOppretteTilbakekrevingsbehandling.ManglerVedtaksgrunnlag.left()
+
+        verify(mocks.sakService).hentSak(argThat<UUID> { it shouldBe sakMedAvslag.id })
         mocks.verifyNoMoreInteractions()
     }
 
