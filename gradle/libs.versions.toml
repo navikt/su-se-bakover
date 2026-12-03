@@ -13,7 +13,7 @@ jackson = "2.21.5"
 confluent = "7.9.0"
 micrometer = "1.17.1"
 flyway = "11.8.0"
-kotest = "5.9.1"
+kotest = "6.2.7"
 brevbakerMarkupVersion = "2.7.0"
 
 [libraries]
