@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.dokument
@@ -15,12 +14,18 @@ data class TrukketSøknadPdfInnhold(
     val datoSøknadOpprettet: String,
     val trukketDato: String,
     val saksbehandlerNavn: String,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Søknadsbehandling.TrukketSøknad
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = søknadTrukket(this)
+
+    companion object {
+        const val TITTEL = "Bekrefter at søknad er trukket"
+    }
 }
 
-val søknadTrukket = { _: String, pdfInnhold: TrukketSøknadPdfInnhold ->
+val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
     val tittel = "Søknaden din om supplerende stønad er trukket"
     dokument(tittel, pdfInnhold.personalia) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
