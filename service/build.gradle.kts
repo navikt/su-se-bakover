@@ -57,4 +57,5 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers:2.0.5")
     testImplementation(rootProject.libs.brevbaker.markup.model)
     testImplementation(rootProject.libs.kotest.property)
+    testImplementation(rootProject.libs.classgraph)
 }

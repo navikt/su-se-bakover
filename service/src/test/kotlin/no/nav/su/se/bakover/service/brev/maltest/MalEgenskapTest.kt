@@ -1,11 +1,11 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
+import io.github.classgraph.ClassGraph
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.property.checkAll
 import kotlinx.coroutines.runBlocking
@@ -65,7 +65,7 @@ internal class MalEgenskapTest {
     )
 
     private fun dekning(innhold: PdfInnhold): Dekning {
-        val mal = innhold.dokumentMal::class
+        val mal = innhold::class
         return when (innhold) {
             is SøknadPdfInnhold -> Dekning(mal, sakstype = innhold.sakstype)
             is ForhåndsvarselTilbakekrevingPdfInnhold -> Dekning(mal, dødsbo = innhold.dødsbo)
@@ -79,36 +79,43 @@ internal class MalEgenskapTest {
     }
 
     /**
-     * Alle bladklasser i [DokumentMal], og de funksjonelle variantene som deler klasse.
+     * Alle konkrete [PdfInnhold]-klasser i [MALPAKKE], og de funksjonelle variantene som deler klasse.
      * En ny mal eller variant uten eksempel gjør testen rød.
      */
     private fun påkrevdDekning(): Set<Dekning> {
         val varianter: Map<KClass<*>, List<Dekning>> = mapOf(
-            DokumentMal.Lokalkontor.Søknad::class to Sakstype.entries.map {
-                Dekning(DokumentMal.Lokalkontor.Søknad::class, sakstype = it)
+            SøknadPdfInnhold::class to Sakstype.entries.map {
+                Dekning(SøknadPdfInnhold::class, sakstype = it)
             },
-            DokumentMal.Tilbakekreving.Forhåndsvarsel::class to listOf(false, true).map {
-                Dekning(DokumentMal.Tilbakekreving.Forhåndsvarsel::class, dødsbo = it)
+            ForhåndsvarselTilbakekrevingPdfInnhold::class to listOf(false, true).map {
+                Dekning(ForhåndsvarselTilbakekrevingPdfInnhold::class, dødsbo = it)
             },
-            DokumentMal.Tilbakekreving.Vedtaksbrev::class to listOf(
-                Dekning(DokumentMal.Tilbakekreving.Vedtaksbrev::class, dødsbo = false, skalTilbakekreve = true),
-                Dekning(DokumentMal.Tilbakekreving.Vedtaksbrev::class, dødsbo = false, skalTilbakekreve = false),
-                Dekning(DokumentMal.Tilbakekreving.Vedtaksbrev::class, dødsbo = true, skalTilbakekreve = true),
+            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class to listOf(
+                Dekning(VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class, dødsbo = false, skalTilbakekreve = true),
+                Dekning(VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class, dødsbo = false, skalTilbakekreve = false),
+                Dekning(VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class, dødsbo = true, skalTilbakekreve = true),
             ),
-            DokumentMal.Klage.Oppretthold::class to listOf(false, true).map {
-                Dekning(DokumentMal.Klage.Oppretthold::class, dødsbo = it)
+            KlagePdfInnhold.Oppretthold::class to listOf(false, true).map {
+                Dekning(KlagePdfInnhold.Oppretthold::class, dødsbo = it)
             },
-            DokumentMal.Klage.Avvist::class to listOf(false, true).map {
-                Dekning(DokumentMal.Klage.Avvist::class, dødsbo = it)
+            KlagePdfInnhold.Avvist::class to listOf(false, true).map {
+                Dekning(KlagePdfInnhold.Avvist::class, dødsbo = it)
             },
         )
-        return bladklasser(DokumentMal::class).flatMap { varianter[it] ?: listOf(Dekning(it)) }.toSet()
+        return alleMaler().flatMap { varianter[it] ?: listOf(Dekning(it)) }.toSet()
     }
 
-    private fun bladklasser(klasse: KClass<*>): Set<KClass<*>> =
-        if (klasse.isSealed) klasse.sealedSubclasses.flatMap { bladklasser(it) }.toSet() else setOf(klasse)
+    /** [PdfInnhold] er ikke sealed, så malene finnes ved å skanne pakken der de bor. */
+    private fun alleMaler(): Set<KClass<*>> =
+        ClassGraph().enableClassInfo().acceptPackages(MALPAKKE).scan().use { skann ->
+            skann.getClassesImplementing(PdfInnhold::class.java)
+                .filter { !it.isInterface && !it.isAbstract }
+                .map { it.loadClass().kotlin }
+                .toSet()
+        }.also { check(SøknadPdfInnhold::class in it) { "Skanningen av $MALPAKKE fant ikke malene" } }
 
     private companion object {
         const val ANTALL_TILFELDIGE = 200
+        const val MALPAKKE = "dokument.domain.generer"
     }
 }

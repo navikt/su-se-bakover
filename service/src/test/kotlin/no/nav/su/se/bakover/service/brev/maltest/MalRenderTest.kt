@@ -55,7 +55,7 @@ internal class MalRenderTest(private val klient: PdfByggerKlientImpl) {
     private fun lagPdfTekst(innhold: PdfInnhold): String {
         val pdf = klient.lagPdf(bestillingFor(innhold)).getOrElse {
             throw AssertionError("E9: pdf-bygger avviste bestillingen. Svaret fra pdf-bygger står i sikkerloggen.")
-        }
+        }.getContent()
         return Loader.loadPDF(pdf).use { dokument ->
             dokument.numberOfPages shouldBeGreaterThan 0
             PDFTextStripper().getText(dokument)

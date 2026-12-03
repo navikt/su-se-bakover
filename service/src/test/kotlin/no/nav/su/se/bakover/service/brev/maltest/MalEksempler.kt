@@ -10,7 +10,7 @@ import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnh
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
@@ -58,7 +58,7 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
     listOf(
         malEksempel("Søknad, uføre", soknadUførePdf, saksinfo = { null }, ekstraVarianter = søknadsvarianter(soknadUførePdf)),
         malEksempel("Søknad, alder", soknadAlderPdf, saksinfo = { null }, ekstraVarianter = søknadsvarianter(soknadAlderPdf)),
-        malEksempel("Kontrollnotat", kontrollnotatPdf, saksinfo = { null }, KontrollnotatPdfInnholdNy::fritekst),
+        malEksempel("Kontrollnotat", kontrollnotatPdf, saksinfo = { null }, KontrollnotatPdfInnhold::fritekst),
         malEksempel("Innvilget søknad", vedtakInnvilgelsePdf, { it.personalia }, InnvilgetSøknadsbehandlingPdfInnhold::fritekst),
         malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, AvslagSøknadsbehandlingPdfInnhold::fritekst),
         malEksempel("Trukket søknad", søknadTrukketPdf, { it.personalia }),
