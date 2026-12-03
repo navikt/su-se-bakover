@@ -19,7 +19,6 @@ import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.json.shouldBeSimilarJsonTo
-import no.nav.su.se.bakover.test.jsonAssertEquals
 import no.nav.su.se.bakover.test.jwt.DEFAULT_IDENT
 import no.nav.su.se.bakover.web.SharedRegressionTestData.pdf
 import no.nav.su.se.bakover.web.komponenttest.AppComponents
@@ -198,40 +197,6 @@ private fun AppComponents.verifiserDokumenterPåSak(
     val sakIdSomUUID = UUID.fromString(sakId)
     this.databaseRepos.dokumentRepo.hentForSak(sakIdSomUUID).filterIsInstance<Dokument.MedMetadata.Vedtak>()
         .single { it.tittel == "Tilbakekreving av Supplerende stønad" }.let {
-            jsonAssertEquals(
-                expected = """
-                        {
-                          "personalia":{
-                            "dato":"01.02.2021",
-                            "fødselsnummer":"$fnr",
-                            "fornavn":"Tore",
-                            "etternavn":"Strømøy",
-                            "saksnummer":2021
-                          },
-                          "saksbehandlerNavn":"Testbruker, Lokal",
-                          "attestantNavn":"Testbruker, Lokal",
-                          "skalTilbakekreve": false,
-                          "dødsbo": false,
-                          "fritekst":"Regresjonstest: Fritekst til vedtaksbrev under tilbakekrevingsbehandling.",
-                          "dato":"1. februar 2021",
-                          "månedsoversiktMedSum":{
-                            "sorterteMåneder":[
-                              {
-                                "periode":"01.01.2021 - 31.01.2021",
-                                "vurdering":"SkalIkkeTilbakekreve",
-                                "bruttoSkalTilbakekreve":0,
-                                "nettoSkalTilbakekreve":0
-                              }
-                            ],
-                            "sumBruttoSkalTilbakekreve":0,
-                            "sumNettoSkalTilbakekreve":0
-                          },
-                          "sakstype":"UFØRE",
-                          "bruttoSkalIkkeTilbakekreveSummert": 2383
-                        }
-                """.trimIndent(),
-                actual = it.generertDokumentJson,
-            )
             it shouldBe Dokument.MedMetadata.Vedtak(
                 utenMetadata = Dokument.UtenMetadata.Vedtak(
                     // Denne blir generert når vi lager IverksattHendelse

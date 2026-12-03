@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger
 
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
 import no.nav.brev.brevbaker.markup.dsl.TableBuilder
@@ -28,7 +27,6 @@ const val STANDARDTITTEL = "Supplerende stønad"
 
 class UgyldigInput(melding: String) : IllegalArgumentException(melding)
 
-fun telefonnummer(pdfInnhold: PdfInnhold): String = telefonnummer(pdfInnhold.sakstype)
 fun telefonnummer(sakstype: Sakstype): String = if (sakstype == Sakstype.ALDER) "55 55 33 34" else "55 55 33 33"
 
 fun personaliaNavn(personalia: PersonaliaPdfInnhold): String =

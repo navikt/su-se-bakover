@@ -11,7 +11,6 @@ import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import no.nav.su.se.bakover.service.brev.PdfByggerExtension
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.PdfTekst
-import no.nav.su.se.bakover.service.brev.tilPdfBestilling
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.LocalDate
@@ -89,7 +88,7 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
                 saksbehandlerNavn = "Malenia, blade of Miquella",
                 attestantNavn = "James Eugene Raynor",
             )
-        val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
@@ -116,7 +115,7 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
                 saksbehandlerNavn = "Malenia, blade of Miquella",
                 attestantNavn = "James Eugene Raynor",
             )
-        val bestilling = requireNotNull(pdfInnhold.tilPdfBestilling())
+        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
