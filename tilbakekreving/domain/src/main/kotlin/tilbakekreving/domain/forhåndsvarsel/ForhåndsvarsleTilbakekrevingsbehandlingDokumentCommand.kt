@@ -1,6 +1,11 @@
 package tilbakekreving.domain.forhåndsvarsel
 
-import dokument.domain.GenererDokumentCommand
+import dokument.domain.BrevCommand
+import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.PdfBestilling
+import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
+import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
+import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -10,6 +15,7 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.hendelse.domain.SakshendelseCommand
 import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
 import java.util.UUID
+import javax.jms.IllegalStateException
 
 data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
     override val fødselsnummer: Fnr,
@@ -17,12 +23,41 @@ data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
     override val correlationId: CorrelationId?,
     override val sakId: UUID,
     override val sakstype: Sakstype,
-    val saksbehandler: NavIdentBruker.Saksbehandler,
+    override val saksbehandler: NavIdentBruker.Saksbehandler,
     val fritekst: String?,
     val kravgrunnlag: Kravgrunnlag?,
     val dødsbo: Boolean,
-) : GenererDokumentCommand,
+) : BrevCommand.MedSaksbehandler,
     SakshendelseCommand {
     override val utførtAv: NavIdentBruker? = null
     override val brukerroller: List<Brukerrolle> = emptyList()
+    override fun lagInnholdOgPdfBestilling(
+        personalia: PersonaliaPdfInnhold,
+        saksbehandler: String,
+    ): Pair<PdfBestilling, ForhåndsvarselTilbakekrevingPdfInnhold> {
+        if (dødsbo) {
+            kravgrunnlag?.periode
+                ?: throw IllegalStateException("Kan ikke forhåndsvarsle tilbakekreving dødsbo uten kravgrunnlag.")
+        }
+        val innhold = ForhåndsvarselTilbakekrevingPdfInnhold(
+            personalia = personalia,
+            saksbehandlerNavn = saksbehandler,
+            fritekst = fritekst,
+            kravgrunnlag = kravgrunnlag?.toBrev(),
+            sakstype = sakstype,
+            dødsbo = dødsbo,
+        )
+        return innhold.lagPdfBestilling() to innhold
+    }
 }
+
+private fun Kravgrunnlag.toBrev() = KravgrunnlagBrev(
+    sumBruttoSkalTilbakekreve = summertBruttoFeilutbetaling,
+    beregningFeilutbetaltBeløp = grunnlagsperioder.map {
+        BeregningFeilutbetaltBeløp(
+            periode = it.periode.ddMMyyyy(),
+            bruttoSkalTilbakekreve = it.bruttoFeilutbetaling,
+        )
+    },
+    periode = periode,
+)

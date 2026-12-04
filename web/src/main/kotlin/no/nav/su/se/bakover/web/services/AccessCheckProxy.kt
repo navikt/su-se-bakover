@@ -14,9 +14,9 @@ import behandling.revurdering.domain.bosituasjon.LeggTilBosituasjonerForRevurder
 import behandling.søknadsbehandling.domain.KunneIkkeStarteSøknadsbehandling
 import behandling.søknadsbehandling.domain.bosituasjon.KunneIkkeLeggeTilBosituasjongrunnlag
 import behandling.søknadsbehandling.domain.bosituasjon.LeggTilBosituasjonerCommand
+import dokument.domain.BrevCommand
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import dokument.domain.brev.Brevvalg
@@ -569,14 +569,14 @@ open class AccessCheckProxy(
             brev = object : BrevService {
 
                 override fun lagDokumentPdf(
-                    command: GenererDokumentCommand,
+                    command: BrevCommand,
                     id: UUID,
                 ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
                     kastKanKunKallesFraAnnenService()
                 }
 
                 override fun lagDokumentMedForsideSomVedlegg(
-                    command: GenererDokumentCommand,
+                    command: BrevCommand,
                     id: UUID,
                 ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
                     kastKanKunKallesFraAnnenService()

@@ -2,12 +2,12 @@ package no.nav.su.se.bakover.service.sak
 
 import arrow.core.left
 import arrow.core.right
+import dokument.domain.BrevCommand
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import dokument.domain.DokumentRepo
 import dokument.domain.Dokumenttilstand
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.brev.BrevService
 import dokument.domain.distribuering.Distribueringsadresse
 import dokument.domain.journalføring.Journalpost
@@ -324,7 +324,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentPdf(
-                    any<GenererDokumentCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn dokumentUtenMetadataInformasjonAnnet(tittel = "test-dokument-informasjon-annet").right()
@@ -353,7 +353,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentMedForsideSomVedlegg(
-                    any<GenererDokumentCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn dokumentUtenMetadataInformasjonAnnet(tittel = "test-dokument-informasjon-annet").right()
@@ -373,7 +373,7 @@ internal class SakServiceImplTest {
             ).shouldBeRight()
 
         verify(brevService).lagDokumentMedForsideSomVedlegg(
-            command = any<GenererDokumentCommand>(),
+            command = any<BrevCommand>(),
             id = anyOrNull(),
         )
     }
@@ -388,7 +388,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentPdf(
-                    any<GenererDokumentCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn expectedGenerertDokument.right()
