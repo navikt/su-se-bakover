@@ -500,7 +500,6 @@ data object ServiceBuilder {
             forstesideGeneratorService = ForstesideGeneratorService(
                 forstesideGeneratorClient = clients.forstesideGeneratorClient,
             ),
-            clock = clock,
         )
         val fritekstService = FritekstServiceImpl(
             repository = databaseRepos.fritekstRepo,

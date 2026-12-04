@@ -25,7 +25,6 @@ import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.domain.brev.dokumentMapper.tilDokument
 import person.domain.IdentClient
 import person.domain.PersonService
-import java.time.Clock
 import java.util.UUID
 
 /**
@@ -38,7 +37,6 @@ class BrevServiceImpl(
     private val dokumentRepo: DokumentRepo,
     private val personService: PersonService,
     private val identClient: IdentClient,
-    private val clock: Clock,
     private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : BrevService {
 
@@ -70,7 +68,6 @@ class BrevServiceImpl(
                 id = id,
                 command = command,
                 pdfInnhold = pdfInnhold,
-                clock = clock,
             )
         }
     }
