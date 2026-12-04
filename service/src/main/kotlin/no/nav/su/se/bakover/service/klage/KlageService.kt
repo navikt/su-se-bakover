@@ -15,6 +15,7 @@ import no.nav.su.se.bakover.domain.klage.KunneIkkeBekrefteKlagesteg
 import no.nav.su.se.bakover.domain.klage.KunneIkkeFerdigstilleOmgjøringsKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeIverksetteAvvistKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLeggeTilFritekstForAvvist
+import no.nav.su.se.bakover.domain.klage.KunneIkkeOppdatereKlagebrev
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOppretteKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOversendeKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeSendeKlageTilAttestering
@@ -49,6 +50,13 @@ interface KlageService {
         saksbehandler: NavIdentBruker.Saksbehandler,
         fritekst: String,
     ): Either<KunneIkkeLeggeTilFritekstForAvvist, AvvistKlage>
+
+    fun oppdaterFritekstTilBrev(
+        sakId: UUID,
+        klageId: KlageId,
+        attestant: NavIdentBruker.Attestant,
+        fritekst: String,
+    ): Either<KunneIkkeOppdatereKlagebrev, KlageTilAttestering>
 
     fun sendTilAttestering(
         klageId: KlageId,

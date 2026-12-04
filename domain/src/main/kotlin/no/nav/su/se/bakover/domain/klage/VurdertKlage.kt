@@ -304,6 +304,17 @@ sealed interface VurdertKlage :
         UtfyltOversendtTilKA,
         VurdertKlageFelter by forrigeSteg {
         override fun internalForrigeStegUtfylt(): Påbegynt = forrigeSteg
+        fun oppdaterFritekstTilBrev(fritekst: String): UtfyltTilOversending {
+            val oppdaterteVurderinger = VurderingerTilKlage.OversendtKA.create(
+                fritekstTilOversendelsesbrev = fritekst,
+                vedtaksvurdering = vurderinger.vedtaksvurdering,
+            )
+
+            return copy(
+                vurderinger = oppdaterteVurderinger,
+                fritekstTilVedtaksbrev = fritekst,
+            )
+        }
 
         companion object {
             fun create(
@@ -462,6 +473,12 @@ sealed interface VurdertKlage :
             return this
         }
         override fun internalForrigeStegBekreftet() = forrigeSteg
+
+        fun oppdaterFritekstTilBrev(fritekst: String): BekreftetTilOversending {
+            return copy(
+                forrigeSteg = forrigeSteg.oppdaterFritekstTilBrev(fritekst),
+            )
+        }
 
         /**
          * @param utførtAv brukes kun i attesteringsstegene
