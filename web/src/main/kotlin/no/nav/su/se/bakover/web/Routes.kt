@@ -115,7 +115,6 @@ internal fun Application.setupKtorRoutes(
                     avstemmingRoutes(accessProtectedServices.avstemming, clock)
                     driftRoutes(
                         søknadService = accessProtectedServices.søknad,
-                        resendStatistikkhendelserService = accessProtectedServices.resendStatistikkhendelserService,
                         ferdigstillVedtakService = accessProtectedServices.ferdigstillVedtak,
                         personhendelseService = accessProtectedServices.personhendelseService,
                         kontrollsamtaleDriftOversiktService = accessProtectedServices.kontrollsamtaleDriftOversiktService,

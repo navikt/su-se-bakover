@@ -71,7 +71,6 @@ internal class AccessCheckProxyTest {
         sendPåminnelserOmNyStønadsperiodeService = mock(),
         skatteService = mock(),
         kontrollsamtaleSetup = mock(),
-        resendStatistikkhendelserService = mock(),
         personhendelseService = mock(),
         stønadStatistikkJobService = mock(),
         fradragsjobbenService = mock(),

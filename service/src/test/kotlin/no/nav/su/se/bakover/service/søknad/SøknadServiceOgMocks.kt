@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.service.søknad
 
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.journalføring.søknad.JournalførSøknadClient
 import no.nav.su.se.bakover.common.persistence.SessionFactory
@@ -30,7 +30,7 @@ internal data class SøknadServiceOgMocks(
     val søknadsbehandlingRepo: SøknadsbehandlingRepo = defaultMock(),
     val sakService: SakService = defaultMock(),
     val sakFactory: SakFactory = SakFactory(clock = fixedClock),
-    val pdfGenerator: PdfGenerator = defaultMock(),
+    val pdfKlient: PensjonPdfByggerKlient = defaultMock(),
     val journalførSøknadClient: JournalførSøknadClient = defaultMock(),
     val personService: PersonService = defaultMock(),
     val oppgaveService: OppgaveService = defaultMock(),
@@ -47,7 +47,7 @@ internal data class SøknadServiceOgMocks(
         søknadRepo = søknadRepo,
         sakService = sakService,
         sakFactory = sakFactory,
-        pdfGenerator = pdfGenerator,
+        pdfByggerKlient = pdfKlient,
         journalførSøknadClient = journalførSøknadClient,
         personService = personService,
         oppgaveService = oppgaveService,
@@ -61,7 +61,7 @@ internal data class SøknadServiceOgMocks(
     fun allMocks() = listOf(
         søknadRepo,
         sakService,
-        pdfGenerator,
+        pdfKlient,
         journalførSøknadClient,
         personService,
         oppgaveService,

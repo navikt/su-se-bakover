@@ -6,7 +6,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import behandling.søknadsbehandling.domain.KunneIkkeStarteSøknadsbehandling
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.generer.SammenslåPdf
 import dokument.domain.journalføring.søknad.JournalførSøknadClient
@@ -28,14 +28,10 @@ import no.nav.su.se.bakover.domain.sak.SakFactory
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknad.SøknadRepo
 import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadInnhold
-import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdAlder
-import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdUføre
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.opprett.opprettNySøknadsbehandling
@@ -53,7 +49,7 @@ class SøknadServiceImpl(
     private val søknadRepo: SøknadRepo,
     private val sakService: SakService,
     private val sakFactory: SakFactory,
-    private val pdfGenerator: PdfGenerator,
+    private val pdfByggerKlient: PensjonPdfByggerKlient,
     private val journalførSøknadClient: JournalførSøknadClient,
     private val personService: PersonService,
     private val oppgaveService: OppgaveService,
@@ -64,12 +60,8 @@ class SøknadServiceImpl(
     private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : SøknadService {
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers = mutableListOf<StatistikkEventObserver>()
+
     private val femMinuttersForsinkelse = Duration.ofMinutes(5)
-
-    fun addObserver(observer: StatistikkEventObserver) = observers.add(observer)
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
 
     private fun opprettSøknadPåEksisterendeSak(
         sak: Sak,
@@ -114,10 +106,6 @@ class SøknadServiceImpl(
         identBruker: NavIdentBruker,
     ): Either<KunneIkkeOppretteSøknad, Pair<Saksnummer, Søknad.Ny>> {
         val innsendtFødselsnummer: Fnr = søknadInnhold.personopplysninger.fnr
-
-        if (!søknadInnhold.kanSendeInnSøknad()) {
-            return KunneIkkeOppretteSøknad.SøknadsinnsendingIkkeTillatt.left()
-        }
 
         val sakstypeDetErSøktPå = søknadInnhold.type()
         val person = personService.hentPerson(innsendtFødselsnummer, sakstypeDetErSøktPå).getOrElse {
@@ -205,7 +193,6 @@ class SøknadServiceImpl(
                     NavIdentBruker.Saksbehandler.systembruker(),
                 )
                 sakStatistikkService.lagre(event, kode6Vurdering, tx)
-                observers.notify(event, tx)
                 behandling
             }
         }
@@ -266,7 +253,7 @@ class SøknadServiceImpl(
         søknad: Søknad.Ny,
         person: Person,
     ): Either<KunneIkkeOppretteJournalpost, Søknad.Journalført.UtenOppgave> {
-        val søknadPdf = pdfGenerator.genererPdf(
+        val søknadPdf = pdfByggerKlient.lagPdf(
             lagSøknadPdfInnhold(
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,
@@ -275,7 +262,7 @@ class SøknadServiceImpl(
                 søknadOpprettet = søknad.opprettet,
                 søknadInnhold = søknad.søknadInnhold,
                 clock = clock,
-            ),
+            ).lagPdfBestilling(),
         ).getOrElse {
             log.error("Ny søknad: Kunne ikke generere PDF. Originalfeil: $it")
             return KunneIkkeOppretteJournalpost(søknad.sakId, søknad.id, "Kunne ikke generere PDF").left()
@@ -367,7 +354,7 @@ class SøknadServiceImpl(
                         log.error("Hent søknad-PDF: Fant ikke person")
                         return KunneIkkeLageSøknadPdf.FantIkkePerson.left()
                     }.flatMap { person ->
-                        pdfGenerator.genererPdf(
+                        pdfByggerKlient.lagPdf(
                             lagSøknadPdfInnhold(
                                 saksnummer = sak.saksnummer,
                                 sakstype = sak.type,
@@ -376,7 +363,7 @@ class SøknadServiceImpl(
                                 søknadOpprettet = søknad.opprettet,
                                 søknadInnhold = søknad.søknadInnhold,
                                 clock = clock,
-                            ),
+                            ).lagPdfBestilling(),
                         ).mapLeft {
                             log.error("Hent søknad-PDF: Kunne ikke generere PDF. Originalfeil: $it")
                             KunneIkkeLageSøknadPdf.KunneIkkeLagePdf
@@ -424,10 +411,5 @@ class SøknadServiceImpl(
                     }
                 }
             }
-    }
-
-    private fun SøknadInnhold.kanSendeInnSøknad(): Boolean = when (this) {
-        is SøknadsinnholdAlder -> true
-        is SøknadsinnholdUføre -> true
     }
 }

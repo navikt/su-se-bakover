@@ -24,7 +24,6 @@ import no.nav.su.se.bakover.service.klage.KlageService
 import no.nav.su.se.bakover.service.klage.KlageinstanshendelseService
 import no.nav.su.se.bakover.service.nøkkeltall.NøkkeltallService
 import no.nav.su.se.bakover.service.personhendelser.PersonhendelseService
-import no.nav.su.se.bakover.service.statistikk.ResendStatistikkhendelserService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
 import no.nav.su.se.bakover.service.søknad.AvslåSøknadManglendeDokumentasjonService
 import no.nav.su.se.bakover.service.søknad.SøknadService
@@ -76,7 +75,6 @@ data object TestServicesBuilder {
                 mock()
             override val utløptFristForKontrollsamtaleService: UtløptFristForKontrollsamtaleService = mock()
         },
-        resendStatistikkhendelserService: ResendStatistikkhendelserService = mock(),
         personhendelseService: PersonhendelseService = mock(),
         supstonadHistoriskService: SupstonadHistoriskService = mock(),
         historiskInfotrygdRevurderingService: HistoriskInfotrygdRevurderingService = mock(),
@@ -109,7 +107,6 @@ data object TestServicesBuilder {
         sendPåminnelserOmNyStønadsperiodeService = sendPåminnelserOmNyStønadsperiodeService,
         skatteService = skatteService,
         kontrollsamtaleSetup = kontrollsamtaleSetup,
-        resendStatistikkhendelserService = resendStatistikkhendelserService,
         personhendelseService = personhendelseService,
         stønadStatistikkJobService = mock(),
         sakstatistikkBigQueryService = sakStatistikkBigQueryService,

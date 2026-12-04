@@ -35,8 +35,6 @@ import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.lagUtbetalingForStans
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.vedtak.GjeldendeVedtaksdata
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.vedtak.application.VedtakService
@@ -62,12 +60,6 @@ class StansYtelseServiceImpl(
 ) : StansYtelseService {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
-
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(eventObserver: StatistikkEventObserver) {
-        observers.add(eventObserver)
-    }
 
     override fun vurderKode6ForAutomatiskStans(
         sak: Sak,
@@ -178,7 +170,7 @@ class StansYtelseServiceImpl(
         )
 
         val sakStatistikkEvent = StatistikkEvent.Behandling.Stans.Opprettet(simulertRevurdering)
-        observers.notify(sakStatistikkEvent, transactionContext)
+
         sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, transactionContext)
         return simulertRevurdering
     }
@@ -336,7 +328,6 @@ class StansYtelseServiceImpl(
                 )
 
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Stans.Iverksatt(vedtak)
-                observers.notify(sakStatistikkEvent, transactionContext)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, transactionContext)
                 val utbetalingsrequest = stansUtbetaling.sendUtbetaling().getOrElse {
                     throw KunneIkkeIverksetteStansYtelse.KunneIkkeUtbetale.exception()

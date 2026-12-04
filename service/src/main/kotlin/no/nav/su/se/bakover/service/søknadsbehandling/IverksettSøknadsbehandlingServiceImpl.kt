@@ -15,7 +15,6 @@ import no.nav.su.se.bakover.domain.oppgave.OppgaveV2Data
 import no.nav.su.se.bakover.domain.oppgave.OppgaveV2Service
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknadsbehandling.IverksattSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.iverksett.IverksattSøknadsbehandlingResponse
@@ -61,11 +60,6 @@ class IverksettSøknadsbehandlingServiceImpl(
 ) : IverksettSøknadsbehandlingService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
 
     override fun iverksett(
         command: IverksettSøknadsbehandlingCommand,
@@ -121,7 +115,6 @@ class IverksettSøknadsbehandlingServiceImpl(
             sessionFactory = sessionFactory,
             lagreSøknadsbehandling = søknadsbehandlingRepo::lagre,
             lagreVedtak = vedtakService::lagreITransaksjon,
-            statistikkObservers = observers,
             opprettPlanlagtKontrollsamtale = opprettPlanlagtKontrollsamtaleService::opprett,
             lagreDokumentMedKopi = { dokument, tx ->
                 lagreVedtaksbrevMedKopi(dokument, tx, null)

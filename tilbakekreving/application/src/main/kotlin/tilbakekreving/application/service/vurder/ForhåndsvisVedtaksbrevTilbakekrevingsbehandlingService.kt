@@ -6,6 +6,7 @@ import arrow.core.left
 import dokument.domain.Brevtype
 import dokument.domain.brev.BrevService
 import no.nav.su.se.bakover.common.domain.PdfA
+import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
 import no.nav.su.se.bakover.domain.mottaker.MottakerIdentifikator
@@ -70,7 +71,8 @@ class ForhåndsvisVedtaksbrevTilbakekrevingsbehandlingService(
                 else -> command.utførtAv
             },
             attestant = when (behandling) {
-                is TilbakekrevingsbehandlingTilAttestering -> command.utførtAv
+                // Attestanten forhåndsviser brevet, men command.utførtAv er typet som Saksbehandler
+                is TilbakekrevingsbehandlingTilAttestering -> NavIdentBruker.Attestant(command.utførtAv.navIdent)
                 else -> null
             },
             vurderingerMedKrav = behandling.vurderingerMedKrav

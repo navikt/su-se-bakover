@@ -31,7 +31,6 @@ fun mockedClients() = Clients(
     identClient = mock(),
     kontaktOgReservasjonsregister = mock(),
     leaderPodLookup = mock(),
-    kafkaPublisher = mock(),
     klageClient = mock(),
     queryJournalpostClient = mock(),
     skatteOppslag = mock(),

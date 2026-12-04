@@ -11,16 +11,12 @@ import no.nav.su.se.bakover.common.infrastructure.config.EnvironmentConfig.getEn
 import no.nav.su.se.bakover.common.infrastructure.git.GitCommit
 import org.apache.kafka.clients.CommonClientConfigs
 import org.apache.kafka.clients.consumer.ConsumerConfig
-import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.common.config.SslConfigs
 import org.apache.kafka.common.security.auth.SecurityProtocol
 import org.apache.kafka.common.serialization.StringDeserializer
-import org.apache.kafka.common.serialization.StringSerializer
 import org.jetbrains.kotlin.util.capitalizeDecapitalize.toLowerCaseAsciiOnly
 import org.slf4j.LoggerFactory
-import java.time.Duration
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 
 fun isGCP(): Boolean = getEnvironmentVariableOrDefault("NAIS_CLUSTER_NAME", "").toLowerCaseAsciiOnly().contains("gcp")
 fun isDev(): Boolean {
@@ -584,18 +580,10 @@ data class ApplicationConfig(
     }
 
     data class KafkaConfig(
-        val producerCfg: ProducerCfg,
         val consumerCfg: ConsumerCfg,
     ) {
         companion object {
             fun createFromEnvironmentVariables() = KafkaConfig(
-                producerCfg = ProducerCfg(
-                    kafkaConfig = CommonAivenKafkaConfig().configure() + mapOf(
-                        ProducerConfig.ACKS_CONFIG to "all",
-                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG to StringSerializer::class.java,
-                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG to StringSerializer::class.java,
-                    ),
-                ),
                 consumerCfg = ConsumerCfg(
                     CommonAivenKafkaConfig().configure() +
                         commonConsumerConfig(
@@ -615,15 +603,9 @@ data class ApplicationConfig(
             )
 
             fun createLocalConfig() = KafkaConfig(
-                producerCfg = ProducerCfg(emptyMap()),
                 consumerCfg = ConsumerCfg(emptyMap()),
             )
         }
-
-        data class ProducerCfg(
-            val kafkaConfig: Map<String, Any>,
-            val retryTaskInterval: Duration = Duration.of(15, ChronoUnit.SECONDS),
-        )
 
         data class ConsumerCfg(
             val kafkaConfig: Map<String, Any>,
@@ -685,6 +667,7 @@ data class ApplicationConfig(
                 NaisCluster.Prod -> RuntimeEnvironment.Prod
                 null -> RuntimeEnvironment.Local
             },
+            // TODO: fjerne git commit?
             gitCommit = getEnvironmentVariableOrNull("NAIS_APP_IMAGE")?.let { GitCommit.fromString(it) }.also {
                 if (it == null) log.error("Kunne ikke bestemme git commit hash fra environment variabel NAIS_APP_IMAGE.")
             },
@@ -726,19 +709,6 @@ data class ApplicationConfig(
                     else -> null
                 }
             }
-
-        private fun historiskAlderTestmodus(): Boolean {
-            val aktivert = getEnvironmentVariableOrDefault("HISTORISK_ALDER_TESTMODUS", "false").toBooleanStrict()
-            if (aktivert) {
-                require(naisCluster() == NaisCluster.Dev) {
-                    "HISTORISK_ALDER_TESTMODUS kan bare aktiveres i dev-gcp"
-                }
-                require(getEnvironmentVariableOrNull("NAIS_APP_NAME") == "su-se-bakover-q1") {
-                    "HISTORISK_ALDER_TESTMODUS kan bare aktiveres for su-se-bakover-q1"
-                }
-            }
-            return aktivert
-        }
 
         fun isRunningLocally() = naisCluster() == null
         fun isNotProd() = isRunningLocally() || naisCluster() == NaisCluster.Dev
