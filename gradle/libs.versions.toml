@@ -2,7 +2,7 @@
 format.version = "1.1"
 
 [versions]
-slf4j = "2.0.17"
+slf4j = "2.0.20"
 kittinunf = "2.3.1"
 wiremock = "3.13.0"
 jupiter = "5.12.2"
@@ -12,8 +12,8 @@ arrow = "1.2.4"
 jackson = "2.21.5"
 confluent = "7.9.0"
 micrometer = "1.17.1"
-flyway = "11.8.0"
-kotest = "5.9.1"
+flyway = "13.13.0"
+kotest = "6.2.7"
 brevbakerMarkupVersion = "2.7.0"
 
 [libraries]
@@ -87,7 +87,7 @@ com-ibm-mq-allclient = { group = "com.ibm.mq", name = "com.ibm.mq.allclient", ve
 
 avro = { group = "org.apache.avro", name = "avro", version = "1.12.1"}
 
-caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine", version = "3.2.0"}
+caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine", version = "3.3.1"}
 
 kotliquery = { group = "com.github.seratch", name = "kotliquery", version = "1.9.1"}
 

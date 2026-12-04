@@ -1,7 +1,5 @@
 package no.nav.su.se.bakover.test.klage
 
-import io.kotest.assertions.eq.actualIsNull
-import io.kotest.assertions.eq.expectedIsNull
 import io.kotest.matchers.equality.FieldsEqualityCheckConfig
 import io.kotest.matchers.equality.shouldBeEqualToComparingFields
 import io.kotest.matchers.equality.shouldBeEqualToIgnoringFields
@@ -36,19 +34,15 @@ fun List<Klage?>.shouldBeEqualComparingPublicFieldsAndInterface(expected: List<K
 }
 
 fun Klage?.shouldBeEqualComparingPublicFieldsAndInterface(expected: Klage?, ignoreProperty: KProperty<*>? = null) {
-    if (this == null) {
-        if (expected == null) {
-            return
-        } else {
-            actualIsNull(expected)
-        }
+    if (this == null || expected == null) {
+        this shouldBe expected
+        return
     }
-    if (expected == null) expectedIsNull(this!!)
 
     if (ignoreProperty != null) {
-        this!!.shouldBeEqualToIgnoringFields(expected!!, true, ignoreProperty)
+        this.shouldBeEqualToIgnoringFields(expected, true, ignoreProperty)
     } else {
-        this!!.shouldBeEqualToComparingFields(other = expected!!, FieldsEqualityCheckConfig(ignorePrivateFields = true))
+        this.shouldBeEqualToComparingFields(other = expected, FieldsEqualityCheckConfig(ignorePrivateFields = true))
     }
     when (this) {
         is OpprettetKlage -> this.shouldBe(expected)
