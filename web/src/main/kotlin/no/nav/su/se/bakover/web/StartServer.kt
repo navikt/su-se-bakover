@@ -32,6 +32,7 @@ import no.nav.su.se.bakover.hendelse.domain.HendelseRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelsekonsumenterRepo
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
 import no.nav.su.se.bakover.service.dokument.DistribuerDokumentService
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.web.metrics.DbMicrometerMetrics
 import no.nav.su.se.bakover.web.services.AccessCheckProxy
 import no.nav.su.se.bakover.web.services.ServiceBuilder
@@ -104,6 +105,12 @@ fun Application.susebakover(
             suMetrics = suMetrics,
         ).build(applicationConfig)
     },
+    sakStatistikkService: SakStatistikkService = SakStatistikkService(
+        sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+        clock = clock,
+        personOppslag = clients.personOppslag,
+        sakRepo = databaseRepos.sak,
+    ),
     services: Services = run {
         ServiceBuilder.build(
             databaseRepos = databaseRepos,
@@ -114,6 +121,7 @@ fun Application.susebakover(
             applicationConfig = applicationConfig,
             dbMetrics = dbMetrics,
             sakStatistikkRepo = databaseRepos.sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
         )
     },
     tilbakekrevingskomponenter: (
@@ -126,13 +134,14 @@ fun Application.susebakover(
         mapRåttKravgrunnlag: MapRåttKravgrunnlagTilHendelse,
         hendelseRepo: HendelseRepo,
         sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkService: SakStatistikkService,
         dokumentHendelseRepo: DokumentHendelseRepo,
         brevService: BrevService,
         fritekstService: FritekstService,
         mottakerService: MottakerService,
         personService: PersonService,
         tilgangstyringService: TilgangstyringService,
-    ) -> Tilbakekrevingskomponenter = { clockFunParam, sessionFactory, hendelsekonsumenterRepo, sak, oppgave, oppgaveHendelseRepo, mapRåttKravgrunnlagPåSakHendelse, hendelseRepo, sakStatistikkRepo, dokumentHendelseRepo, brevService, fritekstService, mottakerService, personService, _tilgangstyringService ->
+    ) -> Tilbakekrevingskomponenter = { clockFunParam, sessionFactory, hendelsekonsumenterRepo, sak, oppgave, oppgaveHendelseRepo, mapRåttKravgrunnlagPåSakHendelse, hendelseRepo, sakStatistikkRepo, sakStatistikkService, dokumentHendelseRepo, brevService, fritekstService, mottakerService, personService, _tilgangstyringService ->
         Tilbakekrevingskomponenter.create(
             clock = clockFunParam,
             sessionFactory = sessionFactory,
@@ -149,6 +158,7 @@ fun Application.susebakover(
             personService = personService,
             tilgangstyringService = _tilgangstyringService,
             sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
             azureAd = clients.azureAd,
             suProxyConfig = applicationConfig.clientsConfig.suProxyConfig,
         )
@@ -215,6 +225,7 @@ fun Application.susebakover(
         mapRåttKravgrunnlagPåSakHendelse,
         databaseRepos.hendelseRepo,
         databaseRepos.sakStatistikkRepo,
+        sakStatistikkService,
         databaseRepos.dokumentHendelseRepo,
         services.brev,
         services.fritekstService,

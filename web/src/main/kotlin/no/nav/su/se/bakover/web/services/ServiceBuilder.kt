@@ -115,13 +115,19 @@ data object ServiceBuilder {
         applicationConfig: ApplicationConfig,
         dbMetrics: DbMetrics,
         sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkService: SakStatistikkService = SakStatistikkService(
+            sakStatistikkRepo = sakStatistikkRepo,
+            clock = clock,
+            personOppslag = clients.personOppslag,
+            sakRepo = databaseRepos.sak,
+        ),
     ): Services {
         val kjerneTjenester = buildKjerneTjenester(
             databaseRepos = databaseRepos,
             clients = clients,
             clock = clock,
             applicationConfig = applicationConfig,
-            sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
         )
         val søknadService = buildSøknadService(
             databaseRepos = databaseRepos,
@@ -475,17 +481,11 @@ data object ServiceBuilder {
         clients: Clients,
         clock: Clock,
         applicationConfig: ApplicationConfig,
-        sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkService: SakStatistikkService,
     ): KjerneTjenester {
         val personService = PersonServiceImpl(
             personOppslag = clients.personOppslag,
             personRepo = databaseRepos.person,
-        )
-        val sakStatistikkService = SakStatistikkService(
-            sakStatistikkRepo = sakStatistikkRepo,
-            clock = clock,
-            personOppslag = clients.personOppslag,
-            sakRepo = databaseRepos.sak,
         )
         val sakStatistikkBigQueryGateway = when (applicationConfig.runtimeEnvironment) {
             ApplicationConfig.RuntimeEnvironment.Dev,
