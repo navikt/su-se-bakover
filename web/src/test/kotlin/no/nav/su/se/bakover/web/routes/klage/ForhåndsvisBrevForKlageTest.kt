@@ -97,10 +97,10 @@ internal class ForhåndsvisBrevForKlageTest {
     fun `finner ikke personinformasjon`() {
         verifiserFeilkode(
             feilkode = KunneIkkeLageBrevutkast.KunneIkkeGenererePdf(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ),
             status = HttpStatusCode.InternalServerError,
-            body = "{\"message\":\"Feil ved henting av personinformasjon\",\"code\":\"feil_ved_henting_av_personInformasjon\"}",
+            body = "{\"message\":\"Fant ikke person\",\"code\":\"fant_ikke_person\"}",
         )
     }
 

@@ -17,7 +17,6 @@ import dokument.domain.brev.HentDokumenterForIdType
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.SammenslåPdf
-import no.nav.su.se.bakover.client.stubs.person.IdentClientStub.hentNavnForNavIdent
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -26,7 +25,6 @@ import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.domain.brev.dokumentMapper.tilDokument
 import person.domain.IdentClient
 import person.domain.PersonService
-import java.time.Clock
 import java.util.UUID
 
 /**
@@ -39,7 +37,6 @@ class BrevServiceImpl(
     private val dokumentRepo: DokumentRepo,
     private val personService: PersonService,
     private val identClient: IdentClient,
-    private val clock: Clock,
     private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : BrevService {
 
@@ -65,39 +62,29 @@ class BrevServiceImpl(
             )
         }
         return pdfByggerKlient.lagPdf(pdfBestilling).mapLeft {
-            // TODO mer persis left
             KunneIkkeLageDokument.FeilVedGenereringAvPdf
         }.map { pdfA ->
             pdfA.tilDokument(
                 id = id,
                 command = command,
                 pdfInnhold = pdfInnhold,
-                clock = clock,
             )
         }
     }
 
-    private fun hentPersonalia(command: BrevCommand): Either<KunneIkkeLageDokument.FeilVedHentingAvInformasjon, PersonaliaPdfInnhold> =
-        personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map {
-            PersonaliaPdfInnhold.lagPersonalia(
-                fødselsnummer = command.fødselsnummer,
-                saksnummer = command.saksnummer,
-                fornavn = it.navn.fornavn,
-                etternavn = it.navn.etternavn,
-                clock = clock,
-            )
+    private fun hentPersonalia(command: BrevCommand): Either<KunneIkkeLageDokument.FantIkkePerson, PersonaliaPdfInnhold> =
+        personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map { person ->
+            PersonaliaPdfInnhold.lagPersonalia(command, person)
         }.mapLeft {
-            // FeilVedHentingAvInformasjon.KunneIkkeHentePerson(it).left() TODO mer presis left
-            KunneIkkeLageDokument.FeilVedHentingAvInformasjon
+            KunneIkkeLageDokument.FantIkkePerson
         }
 
-    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.FeilVedHentingAvInformasjon, String> =
+    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere, String> =
         when {
             ident == null -> "-".right()
             ident.navIdent == SU_SE_BAKOVER_CONSUMER_ID -> SU_SE_BAKOVER_CONSUMER_ID.right()
             else -> identClient.hentNavnForNavIdent(ident).mapLeft {
-                // FeilVedHentingAvInformasjon.KunneIkkeHenteNavnForSaksbehandlerEllerAttestant(it) TODO mer presis left
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon
+                KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere
             }
         }
 

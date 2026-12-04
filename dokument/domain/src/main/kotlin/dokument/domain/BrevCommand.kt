@@ -11,7 +11,7 @@ import no.nav.su.se.bakover.common.person.Fnr
 /**
  * Eies av domenet.
  * Brukes av domenelaget for å definere domenevariablene (typisk det vi har i databasen) i et brev.
- * Ting som Person og navn på ident holdes utenfor, da dette er ting som må hentes ekstern.
+ * Personalia og navn på saksbehandlere hentes id et brev lages.
  */
 sealed interface BrevCommand {
     val fødselsnummer: Fnr

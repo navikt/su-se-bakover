@@ -90,7 +90,6 @@ fun pdfInnholdTrukketSøknad() = TrukketSøknadPdfInnhold(
 )
 
 fun pdfInnholdPersonalia() = PersonaliaPdfInnhold(
-    dato = "01.01.2020",
     fødselsnummer = "12345678901",
     fornavn = "Tore",
     etternavn = "Strømøy",
