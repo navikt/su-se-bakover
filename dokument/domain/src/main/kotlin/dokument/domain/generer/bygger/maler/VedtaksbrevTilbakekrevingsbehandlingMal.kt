@@ -2,7 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.brev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
@@ -30,7 +30,7 @@ data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
-    val attestantNavn: String?,
+    val attestantNavn: String,
     val fritekst: String?,
     val månedsoversiktMedSum: MånedsoversiktMedSum,
     val skalTilbakekreve: Boolean,
@@ -75,7 +75,7 @@ val vedtaksbrevTilbakekrevingsbehandling = { pdfInnhold: VedtaksbrevTilbakekrevi
 }
 
 private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = if (pdfInnhold.skalTilbakekreve) {
             "Du må betale tilbake supplerende stønad"
         } else {
@@ -145,7 +145,7 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
 }
 
 private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = "Boet må betale tilbake supplerende stønad",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,

@@ -3,13 +3,12 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.dokument
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class RevurderingAvInntektPdfInnhold(
@@ -34,7 +33,13 @@ data class RevurderingAvInntektPdfInnhold(
 }
 
 val revurderingAvInntekt = { pdfInnhold: RevurderingAvInntektPdfInnhold ->
-    dokument(pdfInnhold.tittel, personalia = pdfInnhold.personalia) {
+    vedtaksbrev(
+        tittel = pdfInnhold.tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+        vedlegg = emptyList(),
+    ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.fritekst?.let { fritekst(it) }
         beregning(
@@ -45,10 +50,5 @@ val revurderingAvInntekt = { pdfInnhold: RevurderingAvInntektPdfInnhold ->
             beregningsperioder = pdfInnhold.beregningsperioder,
         )
         fellesKlageinfo(pdfInnhold.sakstype)
-        hilsen(
-            saksbehandler = pdfInnhold.saksbehandlerNavn,
-            attestant = pdfInnhold.attestantNavn,
-            visPostadresse = true,
-        )
     }
 }

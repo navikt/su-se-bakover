@@ -3,10 +3,9 @@ package dokument.domain.generer.bygger.maler
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.harDuSpørsmål
-import dokument.domain.generer.bygger.hilsen
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
@@ -28,10 +27,14 @@ data class FritekstPdfInnhold(
 }
 
 val fritekstDokument = { pdfInnhold: FritekstPdfInnhold ->
-    dokument(pdfInnhold.tittel, pdfInnhold.personalia) {
+    informasjonsbrev(
+        tittel = pdfInnhold.tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        vedlegg = emptyList(),
+    ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)
         harDuSpørsmål(pdfInnhold.sakstype)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn)
     }
 }

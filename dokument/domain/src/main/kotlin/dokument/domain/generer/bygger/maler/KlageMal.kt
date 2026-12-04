@@ -2,10 +2,10 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
@@ -37,7 +37,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
-        val attestantNavn: String?,
+        val attestantNavn: String,
         val fritekst: String,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
@@ -52,9 +52,14 @@ sealed interface KlagePdfInnhold : PdfInnhold {
 }
 
 val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
-    val tittel = "Vi har sendt saken til Nav Klageinstans"
     val vedtakDato = pdfInnhold.vedtakDato ?: ""
-    dokument(tittel, pdfInnhold.personalia) {
+    informasjonsbrev(
+        tittel = "Vi har sendt saken til Nav Klageinstans",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+        vedlegg = emptyList(),
+    ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         if (pdfInnhold.dødsbo) {
             paragraph(
@@ -107,7 +112,6 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
                     "lettere gi deg rask og god hjelp.",
             )
         }
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }
 val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
@@ -116,10 +120,16 @@ val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
     } else {
         "Nav har avvist klagen din"
     }
-    dokument(tittel, pdfInnhold.personalia, dødsbo = pdfInnhold.dødsbo) {
+    vedtaksbrev(
+        tittel = tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+        dødsbo = pdfInnhold.dødsbo,
+        vedlegg = emptyList(),
+    ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)
         fellesKlageinfo(pdfInnhold.sakstype, dødsbo = pdfInnhold.dødsbo)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }

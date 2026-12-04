@@ -2,10 +2,9 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
@@ -27,7 +26,12 @@ data class ForhåndsvarselPdfInnhold(
 }
 
 val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
-    dokument(pdfInnhold.tittel, pdfInnhold.personalia) {
+    informasjonsbrev(
+        tittel = pdfInnhold.tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        vedlegg = emptyList(),
+    ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har fått opplysninger som gjør det nødvendig å vurdere saken din på nytt.")
         fritekst(pdfInnhold.fritekst)
@@ -48,6 +52,5 @@ val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
         paragraph(
             "Du har i tidligere vedtak blitt orientert om plikten din til å melde fra om endringer i forhold som kan ha betydning for retten til eller størrelsen på ytelsen din.",
         )
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn)
     }
 }

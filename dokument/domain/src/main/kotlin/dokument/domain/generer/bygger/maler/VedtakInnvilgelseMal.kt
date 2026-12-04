@@ -3,9 +3,9 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.brev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
@@ -44,7 +44,7 @@ data class InnvilgetSøknadsbehandlingPdfInnhold(
 }
 
 val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = "Du får supplerende stønad",
         pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,

@@ -2,11 +2,10 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class AvvistSøknadVedtakPdfInnhold(
@@ -25,11 +24,17 @@ data class AvvistSøknadVedtakPdfInnhold(
 }
 
 val avvistSøknadVedtak = { pdfInnhold: AvvistSøknadVedtakPdfInnhold ->
-    val tittel = "Vi har avslått søknaden din om supplerende stønad"
-    dokument(tittel, pdfInnhold.personalia) {
+    // Dette er i praksis et vedtaksbrev men siden det er en avvisning pga for tidlig søknad og
+    // ikke avlsag etter vurdering av vilkår er det ingen attestant.
+    // Passer derfor bedre med informasjonsbrev
+    informasjonsbrev(
+        tittel = "Vi har avslått søknaden din om supplerende stønad",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        vedlegg = emptyList(),
+    ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.fritekst?.let { fritekst(it) }
         fellesKlageinfo(pdfInnhold.sakstype)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn)
     }
 }
