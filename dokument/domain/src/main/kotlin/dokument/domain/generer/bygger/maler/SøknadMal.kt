@@ -122,7 +122,6 @@ private data class Formuetekster(
     val tittel: String,
     val eierBolig: String,
     val borIBolig: String,
-    val eierEiendom: String,
     val eierEiendomINorge: String,
     val harBoligIUtlandet: String,
     val boligIUtlandetLand: String,
@@ -142,7 +141,6 @@ private data class Formuetekster(
             tittel = "Din formue",
             eierBolig = "Eier du en bolig?",
             borIBolig = "Bor du i boligen?",
-            eierEiendom = "Eier du andre eiendommer i Norge eller i andre land?",
             eierEiendomINorge = "Eier du andre eiendommer i Norge?",
             harBoligIUtlandet = "Har du bolig i utlandet?",
             boligIUtlandetLand = "Hvilket land ligger boligen(e) i?",
@@ -161,7 +159,6 @@ private data class Formuetekster(
             tittel = "Ektefelle/samboers formue",
             eierBolig = "Eier ektefelle/samboer en bolig?",
             borIBolig = "Bor ektefelle/samboer i boligen?",
-            eierEiendom = "Eier ektefelle/samboer andre eiendommer i Norge eller i andre land?",
             eierEiendomINorge = "Eier ektefelle/samboer andre eiendommer i Norge?",
             harBoligIUtlandet = "Har ektefelle/samboer bolig i utlandet?",
             boligIUtlandetLand = "Hvilket land ligger boligen(e) i?",
@@ -378,19 +375,20 @@ private fun Innhold.formue(formue: Formue, t: Formuetekster) = seksjon(t.tittel)
         rad("Hva brukes boligen til?", formue.boligBrukesTil ?: "")
     }
     jaNeiSpørsmål(
-        if (formue.harBoligIUtlandet == null) t.eierEiendom else t.eierEiendomINorge,
+        t.eierEiendomINorge,
         formue.verdiPåEiendom.erPositivt(),
     )
     if (formue.verdiPåEiendom.erPositivt()) {
         rad("Eiendommenes samlede verdi", if (t.eiendomKr) formue.verdiPåEiendom.kr() else formue.verdiPåEiendom.kroner())
         rad("Hva brukes eiendommene til?", formue.eiendomBrukesTil ?: "")
     }
-    if (formue.harBoligIUtlandet != null) {
-        jaNeiSpørsmål(t.harBoligIUtlandet, formue.harBoligIUtlandet)
-        if (formue.harBoligIUtlandet == true) {
-            rad(t.boligIUtlandetLand, formue.boligIUtlandetLand ?: "")
-        }
+
+    jaNeiSpørsmål(t.harBoligIUtlandet, formue.harBoligIUtlandet)
+
+    if (formue.harBoligIUtlandet == true) {
+        rad(t.boligIUtlandetLand, formue.boligIUtlandetLand ?: "")
     }
+
     if (!formue.eierBolig) {
         jaNeiSpørsmål(t.depositum, formue.depositumsBeløp.erPositivt())
         if (formue.depositumsBeløp.erPositivt()) rad(t.depositumBeløp, formue.depositumsBeløp.kr())
