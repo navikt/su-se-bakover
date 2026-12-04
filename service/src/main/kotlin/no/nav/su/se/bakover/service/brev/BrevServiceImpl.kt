@@ -79,7 +79,6 @@ class BrevServiceImpl(
         personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map { person ->
             PersonaliaPdfInnhold.lagPersonalia(command, person)
         }.mapLeft {
-            // FeilVedHentingAvInformasjon.KunneIkkeHentePerson(it).left() TODO mer presis left
             KunneIkkeLageDokument.FantIkkePerson
         }
 
@@ -88,7 +87,6 @@ class BrevServiceImpl(
             ident == null -> "-".right()
             ident.navIdent == SU_SE_BAKOVER_CONSUMER_ID -> SU_SE_BAKOVER_CONSUMER_ID.right()
             else -> identClient.hentNavnForNavIdent(ident).mapLeft {
-                // FeilVedHentingAvInformasjon.KunneIkkeHenteNavnForSaksbehandlerEllerAttestant(it) TODO mer presis left
                 KunneIkkeLageDokument.FantIkkePerson
             }
         }
