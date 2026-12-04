@@ -394,7 +394,10 @@ internal class KlagePostgresRepoTest(private val dataSource: DataSource) {
         val klageRepo = testDataHelper.klagePostgresRepo
 
         val klage = testDataHelper.persisterKlageOversendt()
-        val (klageinstanshendelseId, _) = testDataHelper.persisterUprosessertKlageinstanshendelse(klageId = klage.id)
+        val (klageinstanshendelseId, _) = testDataHelper.persisterUprosessertKlageinstanshendelse(
+            klageId = klage.id,
+            opprettet = fixedTidspunkt,
+        )
 
         val tolketKlageinstanshendelse = TolketKlageinstanshendelse.KlagebehandlingAvsluttet(
             id = klageinstanshendelseId,
