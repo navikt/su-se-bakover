@@ -254,7 +254,6 @@ import no.nav.su.se.bakover.service.personhendelser.DryrunResult
 import no.nav.su.se.bakover.service.personhendelser.PersonhendelseService
 import no.nav.su.se.bakover.service.regoppslag.RegoppslagServiceInterface
 import no.nav.su.se.bakover.service.statistikk.FritekstAvslagService
-import no.nav.su.se.bakover.service.statistikk.ResendStatistikkhendelserService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
 import no.nav.su.se.bakover.service.statistikk.SakstatistikkSvar
 import no.nav.su.se.bakover.service.statistikk.StatistikkVisningService
@@ -310,7 +309,6 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
-import kotlin.reflect.KClass
 
 open class AccessCheckProxy(
     private val personRepo: PersonRepo,
@@ -1660,28 +1658,6 @@ open class AccessCheckProxy(
 
                 override val utløptFristForKontrollsamtaleService: UtløptFristForKontrollsamtaleService
                     get() = kastKanKunKallesFraAnnenService()
-            },
-            resendStatistikkhendelserService =
-            object : ResendStatistikkhendelserService {
-                override fun resendIverksattSøknadsbehandling(fraOgMedDato: LocalDate) {
-                    // Driftsendepunkt, ingen direkteoppslag på person og ingen returdata
-                    services.resendStatistikkhendelserService.resendIverksattSøknadsbehandling(fraOgMedDato)
-                }
-
-                override fun resendStatistikkForVedtak(
-                    vedtakId: UUID,
-                    requiredType: KClass<*>?,
-                ): Either<Unit, Unit> {
-                    // Driftsendepunkt - returnerer ikke data, bare status
-                    return services.resendStatistikkhendelserService.resendStatistikkForVedtak(
-                        vedtakId,
-                        requiredType,
-                    )
-                }
-
-                override fun resendStatistikkForSak(fraOgMed: LocalDate, tilOgMed: LocalDate) {
-                    return services.resendStatistikkhendelserService.resendStatistikkForSak(fraOgMed, tilOgMed)
-                }
             },
             personhendelseService = object : PersonhendelseService {
                 override fun prosesserNyHendelse(fraOgMed: Måned, personhendelse: Personhendelse.IkkeTilknyttetSak) {

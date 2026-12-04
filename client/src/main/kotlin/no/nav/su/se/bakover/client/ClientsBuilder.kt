@@ -16,7 +16,6 @@ import no.nav.su.se.bakover.client.pesys.PesysClient
 import no.nav.su.se.bakover.client.proxy.SUProxyClient
 import no.nav.su.se.bakover.client.regoppslag.RegoppslagKlient
 import no.nav.su.se.bakover.common.auth.AzureAd
-import no.nav.su.se.bakover.common.domain.kafka.KafkaPublisher
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.nais.LeaderPodLookup
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
@@ -54,7 +53,6 @@ data class Clients(
     val identClient: IdentClient,
     val kontaktOgReservasjonsregister: KontaktOgReservasjonsregister,
     val leaderPodLookup: LeaderPodLookup,
-    val kafkaPublisher: KafkaPublisher,
     val klageClient: KlageClient,
     val queryJournalpostClient: QueryJournalpostClient,
     val skatteOppslag: Skatteoppslag,

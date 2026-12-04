@@ -29,7 +29,6 @@ import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.vedtak.VedtakStansAvYtelse
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.TestSessionFactory
@@ -102,7 +101,7 @@ internal class StansAvYtelseServiceTest {
             KunneIkkeStanseYtelse.UkjentFeil(feil.message.toString()).left()
 
         verify(mocks.sakStatistikkService).vurderKode6ForVedtaksdata(eq(sak), any())
-        verifyNoInteractions(sessionFactory, mocks.utbetalingService, mocks.revurderingRepo, mocks.vedtakService, mocks.observer)
+        verifyNoInteractions(sessionFactory, mocks.utbetalingService, mocks.revurderingRepo, mocks.vedtakService)
     }
 
     @Test
@@ -227,10 +226,6 @@ internal class StansAvYtelseServiceTest {
                 transactionContext = eq(tx),
             )
             val event = StatistikkEvent.Behandling.Stans.Opprettet(response)
-            verify(serviceAndMocks.observer).handle(
-                event,
-                tx,
-            )
             if (!automatisk) {
                 verify(serviceAndMocks.sakStatistikkService).vurderKode6ForVedtaksdata(eq(sak), any())
             }
@@ -379,17 +374,14 @@ internal class StansAvYtelseServiceTest {
         )
 
         verify(callback).invoke(any())
-        val eventCaptor = argumentCaptor<StatistikkEvent>()
-        verify(serviceAndMocks.observer, times(1)).handle(eventCaptor.capture(), eq(tx))
-        val iverksatt = eventCaptor.allValues[0]
-        val event = iverksatt.shouldBeType<StatistikkEvent.Behandling.Stans.Iverksatt>().also {
-            it.vedtak.shouldBeType<VedtakStansAvYtelse>()
-            it.revurdering shouldBe response
-        }
+        val eventCaptor = argumentCaptor<StatistikkEvent.Behandling>()
+        verify(serviceAndMocks.sakStatistikkService).lagre(eventCaptor.capture(), eq(kode6Vurdering), eq(tx))
+        val event = eventCaptor.firstValue.shouldBeType<StatistikkEvent.Behandling.Stans.Iverksatt>()
+        event.vedtak.shouldBeType<VedtakStansAvYtelse>()
+        event.revurdering shouldBe response
         if (!automatisk) {
             verify(serviceAndMocks.sakStatistikkService).vurderKode6ForStønadsbehandling(simulertStans)
         }
-        verify(serviceAndMocks.sakStatistikkService).lagre(event, kode6Vurdering, tx)
         verifyNoMoreInteractions(serviceAndMocks.sakStatistikkService)
         serviceAndMocks.verifyNoMoreInteractions()
     }
@@ -514,7 +506,6 @@ internal class StansAvYtelseServiceTest {
             on { vurderKode6ForVedtaksdata(any<Sak>(), any()) } doReturn ordinærKode6Vurdering
             on { vurderKode6ForStønadsbehandling(any<Stønadsbehandling>()) } doReturn ordinærKode6Vurdering
         },
-        val observer: StatistikkEventObserver = mock(),
     ) {
         val stansYtelseService = StansYtelseServiceImpl(
             utbetalingService = utbetalingService,
@@ -524,7 +515,7 @@ internal class StansAvYtelseServiceTest {
             clock = clock,
             sessionFactory = sessionFactory,
             sakStatistikkService = sakStatistikkService,
-        ).apply { addObserver(observer) }
+        )
 
         fun all() = listOf(
             utbetalingService,
@@ -534,7 +525,7 @@ internal class StansAvYtelseServiceTest {
         ).toTypedArray()
 
         fun verifyNoMoreInteractions() {
-            org.mockito.kotlin.verifyNoMoreInteractions(
+            verifyNoMoreInteractions(
                 *all(),
             )
         }

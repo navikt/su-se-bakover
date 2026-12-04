@@ -24,8 +24,6 @@ import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
 import no.nav.su.se.bakover.domain.vedtak.Avslagsvedtak
@@ -59,11 +57,6 @@ class VedtakServiceImpl(
 ) : VedtakService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
 
     override fun lagre(vedtak: Vedtak) {
         return vedtakRepo.lagre(vedtak)
@@ -240,7 +233,6 @@ class VedtakServiceImpl(
                     saksbehandler,
                     relatertId = vedtak.behandling.id.value,
                 )
-                observers.notify(sakStatistikkEvent, tx)
                 val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(søknadsbehandling.id, tx)
                 sakStatistikkRepo.lagreSakStatistikk(sakStatistikkEvent.toBehandlingsstatistikkOverordnet(clock, førsteLinje), tx)
             }
