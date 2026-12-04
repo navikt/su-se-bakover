@@ -240,7 +240,7 @@ internal class BrevServiceImplTest {
                     satsFactory = satsFactoryTestPåDato(),
                     fritekst = "",
                 ),
-            ) shouldBe KunneIkkeLageDokument.FantIkkePerson.left()
+            ) shouldBe KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere.left()
             verify(it.personService).hentPersonMedSystembruker(vedtak.behandling.fnr, Sakstype.UFØRE)
             verify(it.identClient).hentNavnForNavIdent(vedtak.behandling.saksbehandler)
             it.verifyNoMoreInteraction()
@@ -373,7 +373,6 @@ internal class BrevServiceImplTest {
             personService = personService,
             identClient = identClient,
             forstesideGeneratorService = forstesideGeneratorService,
-            clock = clock,
         )
 
         fun verifyNoMoreInteraction() {

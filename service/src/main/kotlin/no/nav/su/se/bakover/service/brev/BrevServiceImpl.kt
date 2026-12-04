@@ -82,12 +82,12 @@ class BrevServiceImpl(
             KunneIkkeLageDokument.FantIkkePerson
         }
 
-    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.FantIkkePerson, String> =
+    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere, String> =
         when {
             ident == null -> "-".right()
             ident.navIdent == SU_SE_BAKOVER_CONSUMER_ID -> SU_SE_BAKOVER_CONSUMER_ID.right()
             else -> identClient.hentNavnForNavIdent(ident).mapLeft {
-                KunneIkkeLageDokument.FantIkkePerson
+                KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere
             }
         }
 
