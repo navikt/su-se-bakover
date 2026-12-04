@@ -7,8 +7,6 @@ import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
-import no.nav.su.se.bakover.domain.revurdering.UnderkjentRevurdering
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.oppgave.domain.Oppgavetype
 import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.argThat
@@ -48,7 +46,6 @@ internal class UnderkjennRevurderingTest {
             oppgaveService = mock {
                 on { oppdaterOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = mock(),
         ).also { mocks ->
             val actual = mocks.revurderingService.underkjenn(
                 revurderingId = tilAttestering.id,
@@ -57,15 +54,9 @@ internal class UnderkjennRevurderingTest {
 
             actual shouldBe tilAttestering.underkjenn(attestering)
 
-            inOrder(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService, mocks.observer) {
+            inOrder(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService) {
                 verify(mocks.revurderingRepo).hent(argThat { it shouldBe tilAttestering.id })
                 verify(mocks.revurderingRepo).lagre(argThat { it shouldBe actual }, anyOrNull())
-                verify(mocks.observer).handle(
-                    argThat {
-                        it shouldBe StatistikkEvent.Behandling.Revurdering.Underkjent.Innvilget(actual as UnderkjentRevurdering.Innvilget)
-                    },
-                    any(),
-                )
                 verify(mocks.oppgaveService).oppdaterOppgave(
                     argThat { it shouldBe oppgaveIdRevurdering },
                     argThat {

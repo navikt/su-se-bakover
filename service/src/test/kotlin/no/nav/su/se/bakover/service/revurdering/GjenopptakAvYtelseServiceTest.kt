@@ -24,8 +24,8 @@ import no.nav.su.se.bakover.domain.revurdering.gjenopptak.KunneIkkeSimulereGjeno
 import no.nav.su.se.bakover.domain.revurdering.repo.RevurderingRepo
 import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakService
+import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.TikkendeKlokke
@@ -57,9 +57,9 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import vedtak.domain.VedtakSomKanRevurderes
 import økonomi.application.utbetaling.UtbetalingService
@@ -287,12 +287,6 @@ internal class GjenopptakAvYtelseServiceTest {
             },
         )
         verify(serviceAndMocks.revurderingRepo).lagre(eq(response), anyOrNull())
-        verify(serviceAndMocks.observer).handle(
-            argThat { event ->
-                event shouldBe StatistikkEvent.Behandling.Gjenoppta.Opprettet(response)
-            },
-            any(),
-        )
         serviceAndMocks.verifyNoMoreInteractions()
     }
 
@@ -433,6 +427,7 @@ internal class GjenopptakAvYtelseServiceTest {
     fun `happy path for iverksettelse`() {
         val periode = februar(2021)..desember(2021)
         val clock = tikkendeFixedClock()
+        val kode6Vurdering = Kode6Vurdering(true)
         val (sak, simulertGjenopptak) = simulertGjenopptakAvYtelseFraVedtakStansAvYtelse(
             periodeForStans = periode,
             clock = clock,
@@ -457,7 +452,6 @@ internal class GjenopptakAvYtelseServiceTest {
             ).right()
         }
         val vedtakServiceMock: VedtakService = mock()
-        val observerMock: StatistikkEventObserver = mock()
 
         ServiceMocks(
             sakService = mock {
@@ -468,9 +462,11 @@ internal class GjenopptakAvYtelseServiceTest {
             revurderingRepo = mock {
                 doNothing().whenever(it).lagre(any(), any())
             },
+            sakStatistikkService = mock {
+                on { vurderKode6ForStønadsbehandling(simulertGjenopptak) } doReturn kode6Vurdering
+            },
             clock = clock,
         ).let { serviceAndMocks ->
-            serviceAndMocks.revurderingService.addObserver(observerMock)
             val response = serviceAndMocks.revurderingService.iverksettGjenopptakAvYtelse(
                 revurderingId = simulertGjenopptak.id,
                 attestant = NavIdentBruker.Attestant(simulertGjenopptak.saksbehandler.navIdent),
@@ -513,21 +509,23 @@ internal class GjenopptakAvYtelseServiceTest {
             )
             verify(callback).invoke(any())
 
-            val eventCaptor = argumentCaptor<StatistikkEvent>()
-            verify(observerMock, times(1)).handle(eventCaptor.capture(), any())
-            val statistikkEvent = eventCaptor.allValues[0]
+            val eventCaptor = argumentCaptor<StatistikkEvent.Behandling>()
+            verify(serviceAndMocks.sakStatistikkService).vurderKode6ForStønadsbehandling(simulertGjenopptak)
+            verify(serviceAndMocks.sakStatistikkService).lagre(
+                eventCaptor.capture(),
+                eq(kode6Vurdering),
+                eq(TestSessionFactory.transactionContext),
+            )
+            val statistikkEvent = eventCaptor.firstValue
             statistikkEvent.shouldBeType<StatistikkEvent.Behandling.Gjenoppta.Iverksatt>().also {
                 it.vedtak.shouldBeEqualToIgnoringFields(
-                    VedtakSomKanRevurderes.fromGjenopptak(
-                        revurdering = response,
-                        utbetalingId = simulertUtbetaling.id,
-                        clock = clock,
-                    ),
+                    expectedVedtak,
                     VedtakSomKanRevurderes::id,
                     VedtakSomKanRevurderes::opprettet,
                     VedtakSomKanRevurderes::avsluttetTidspunkt,
                 )
             }
+            verifyNoMoreInteractions(serviceAndMocks.sakStatistikkService)
             serviceAndMocks.verifyNoMoreInteractions()
         }
     }
@@ -551,7 +549,7 @@ internal class GjenopptakAvYtelseServiceTest {
         val sakService: SakService = defaultMock(),
         val sessionFactory: SessionFactory = TestSessionFactory(),
         val sakStatistikkService: SakStatistikkService = mock(),
-        val observer: StatistikkEventObserver = mock(),
+
     ) {
         val revurderingService = GjenopptaYtelseServiceImpl(
             utbetalingService = utbetalingService,
@@ -561,7 +559,7 @@ internal class GjenopptakAvYtelseServiceTest {
             sakService = sakService,
             sessionFactory = sessionFactory,
             sakStatistikkService = sakStatistikkService,
-        ).apply { addObserver(observer) }
+        )
 
         fun all() = listOf(
             utbetalingService,

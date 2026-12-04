@@ -25,8 +25,6 @@ import no.nav.su.se.bakover.domain.mottaker.MottakerIdentifikator
 import no.nav.su.se.bakover.domain.mottaker.MottakerOrgnummerDomain
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.vedtak.Klagevedtak
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.argThat
@@ -35,7 +33,6 @@ import no.nav.su.se.bakover.test.bekreftetAvvistVilkårsvurdertKlage
 import no.nav.su.se.bakover.test.bekreftetVilkårsvurdertKlageTilVurdering
 import no.nav.su.se.bakover.test.bekreftetVurdertKlage
 import no.nav.su.se.bakover.test.dokumentUtenMetadataVedtak
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.iverksattAvvistKlage
@@ -269,7 +266,6 @@ internal class IverksettAvvistKlageTest {
         ).second.oppdaterFritekstTilBrev(nyTekst)
         val attestant = NavIdentBruker.Attestant("attestant")
         val pdfA = PdfA("myDoc".toByteArray())
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val dokumentUtenMetadataVedtak = dokumentUtenMetadataVedtak(pdf = pdfA)
         val mocks = KlageServiceMocks(
             klageRepoMock = mock {
@@ -286,7 +282,6 @@ internal class IverksettAvvistKlageTest {
             vedtakServiceMock = mock {
                 doNothing().whenever(it).lagre(any())
             },
-            observer = observerMock,
         )
 
         val actual = mocks.service.iverksettAvvistKlage(klage.id, attestant).getOrFail()
@@ -364,19 +359,6 @@ internal class IverksettAvvistKlageTest {
             argThat { it shouldBe TestSessionFactory.transactionContext },
         )
         verify(mocks.oppgaveService).lukkOppgave(argThat { it shouldBe expected.oppgaveId }, argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent) })
-        verify(observerMock).handle(
-            argThat {
-                it shouldBe StatistikkEvent.Behandling.Klage.Avvist(
-                    Klagevedtak.Avvist.fromIverksattAvvistKlage(
-                        iverksattAvvistKlage = actual,
-                        clock = fixedClock,
-                    ).copy(
-                        id = (it as StatistikkEvent.Behandling.Klage.Avvist).vedtak.id,
-                    ),
-                )
-            },
-            any(),
-        )
         mocks.verifyNoMoreInteractions()
     }
 
@@ -416,7 +398,6 @@ internal class IverksettAvvistKlageTest {
         val (_, klage) = avvistKlageTilAttestering(fritekstTilBrev = "dette er min fritekst")
         val attestant = NavIdentBruker.Attestant("attestant")
         val pdfA = PdfA("myDoc".toByteArray())
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val dokumentUtenMetadataVedtak = dokumentUtenMetadataVedtak(pdf = pdfA)
         val dødsboMottaker = LagreMottaker(
             navn = "Test Testesen",
@@ -474,7 +455,6 @@ internal class IverksettAvvistKlageTest {
                     )
                 } doReturn dødsboMottaker.right()
             },
-            observer = observerMock,
         )
 
         val actual = mocks.service.iverksettAvvistKlage(klage.id, attestant).getOrFail()
@@ -556,19 +536,6 @@ internal class IverksettAvvistKlageTest {
         verify(mocks.oppgaveService).lukkOppgave(
             argThat { it shouldBe expected.oppgaveId },
             argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent) },
-        )
-        verify(observerMock).handle(
-            argThat {
-                it shouldBe StatistikkEvent.Behandling.Klage.Avvist(
-                    Klagevedtak.Avvist.fromIverksattAvvistKlage(
-                        iverksattAvvistKlage = actual,
-                        clock = fixedClock,
-                    ).copy(
-                        id = (it as StatistikkEvent.Behandling.Klage.Avvist).vedtak.id,
-                    ),
-                )
-            },
-            any(),
         )
         mocks.verifyNoMoreInteractions()
     }
