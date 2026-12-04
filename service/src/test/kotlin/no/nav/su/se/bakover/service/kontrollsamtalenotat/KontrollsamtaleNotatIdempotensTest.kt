@@ -2,9 +2,9 @@ package no.nav.su.se.bakover.service.kontrollsamtalenotat
 
 import arrow.core.left
 import arrow.core.right
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.forsteside.PostForstesideResponse
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.journalføring.kontrollnotat.JournalførKontrollnotatClient
 import dokument.domain.journalføring.kontrollnotat.JournalførKontrollnotatCommand
 import io.kotest.matchers.shouldBe
@@ -103,8 +103,8 @@ internal class KontrollsamtaleNotatIdempotensTest {
     private val pdf = PdfA(pdfBytes)
 
     private fun service(
-        pdfGenerator: PdfGenerator = mock {
-            on { genererPdf(any<KontrollnotatPdfInnhold>()) } doReturn pdf.right()
+        pdfByggerKlient: PensjonPdfByggerKlient = mock {
+            on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
         },
     ): KontrollsamtaleNotatServiceImpl {
         val forsteside = PostForstesideResponse(pdfBytes, "1234567890")
@@ -118,7 +118,7 @@ internal class KontrollsamtaleNotatIdempotensTest {
                 on { hentPersonMedSystembruker(any(), any()) } doReturn person.right()
             },
             repository = repository,
-            pdfGenerator = pdfGenerator,
+            pdfByggerKlient = pdfByggerKlient,
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forsteside.right()
             },

@@ -8,7 +8,6 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import no.nav.su.se.bakover.service.brev.PdfByggerExtension
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.PdfTekst
 import org.junit.jupiter.api.Test
@@ -81,14 +80,13 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
     }
 
     private fun genererOgVerifiserKlagePdf(dødsbo: Boolean): String {
-        val pdfInnhold = sendtTilKlageinstansCommand
+        val (bestilling, pdfInnhold) = sendtTilKlageinstansCommand
             .copy(dødsbo = dødsbo)
-            .fromBrevCommand(
+            .lagInnholdOgPdfBestilling(
                 personalia = personalia,
-                saksbehandlerNavn = "Malenia, blade of Miquella",
-                attestantNavn = "James Eugene Raynor",
+                saksbehandler = "Malenia, blade of Miquella",
+                attestant = "James Eugene Raynor",
             )
-        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
@@ -108,14 +106,13 @@ internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
     }
 
     private fun genererOgVerifiserAvvistKlagePdf(dødsbo: Boolean): String {
-        val pdfInnhold = avvistKlageCommand
+        val (bestilling, pdfInnhold) = avvistKlageCommand
             .copy(dødsbo = dødsbo)
-            .fromBrevCommand(
+            .lagInnholdOgPdfBestilling(
                 personalia = personalia,
-                saksbehandlerNavn = "Malenia, blade of Miquella",
-                attestantNavn = "James Eugene Raynor",
+                saksbehandler = "Malenia, blade of Miquella",
+                attestant = "James Eugene Raynor",
             )
-        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()

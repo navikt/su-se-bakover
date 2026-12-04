@@ -2,10 +2,10 @@ package no.nav.su.se.bakover.service.søknad
 
 import arrow.core.left
 import arrow.core.right
-import dokument.domain.KunneIkkeGenererePdf
+import dokument.domain.PdfByggerKlientFeil
 import dokument.domain.forsteside.PostForstesideResponse
 import dokument.domain.generer.SammenslåPdf
-import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.journalføring.søknad.JournalførSøknadCommand
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -27,7 +27,6 @@ import no.nav.su.se.bakover.domain.sak.FantIkkeSak
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.søknad.Søknad
-import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknadsbehandling.VilkårsvurdertSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.opprett.opprettNySøknadsbehandling
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
@@ -297,8 +296,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
             personService = mock {
                 on { hentPersonMedSystembruker(eq(fnr), any()) } doReturn person.right()
             },
-            pdfGenerator = mock {
-                on { genererPdf(any<SøknadPdfInnhold>()) } doReturn KunneIkkeGenererePdf.left()
+            pdfKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn PdfByggerKlientFeil.left()
             },
         ).also {
             it.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling() shouldBe OpprettManglendeJournalpostOgOppgaveOgSøknadsbehandlingResultat(
@@ -316,18 +315,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 verify(it.søknadRepo).hentSøknaderUtenJournalpost()
                 verify(it.sakService).hentSak(argThat<UUID> { it shouldBe sakId })
                 verify(it.personService).hentPersonMedSystembruker(argThat { it shouldBe fnr }, eq(Sakstype.UFØRE))
-                verify(it.pdfGenerator).genererPdf(
-                    argThat<SøknadPdfInnhold> {
-                        it shouldBe lagSøknadPdfInnhold(
-                            saksnummer = sak.saksnummer,
-                            sakstype = sak.type,
-                            søknadsId = it.søknadsId,
-                            navn = person.navn,
-                            søknadOpprettet = nySøknad.opprettet,
-                            søknadInnhold = søknadInnhold,
-                            clock = fixedClock,
-                        )
-                    },
+                verify(it.pdfKlient).lagPdf(
+                    any<PdfBestilling>(),
                 )
                 verify(it.søknadRepo).hentSøknaderMedJournalpostMenUtenOppgave()
                 verify(it.søknadRepo).hentSøknaderUtenBehandling(opprettetFør)
@@ -408,8 +397,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
             oppgaveService = mock {
                 on { opprettOppgaveMedSystembruker(any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            pdfGenerator = mock {
-                on { genererPdf(any<SøknadPdfInnhold>()) } doReturn pdf.right()
+            pdfKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForSøknadUføre(any()) } doReturn førstesideResponse.right()
@@ -428,18 +417,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 verify(it.søknadRepo).hentSøknaderUtenJournalpost()
                 verify(it.sakService).hentSak(argThat<UUID> { it shouldBe sakId })
                 verify(it.personService).hentPersonMedSystembruker(argThat { it shouldBe fnr }, eq(Sakstype.UFØRE))
-                verify(it.pdfGenerator).genererPdf(
-                    argThat<SøknadPdfInnhold> {
-                        it shouldBe lagSøknadPdfInnhold(
-                            saksnummer = sak.saksnummer,
-                            sakstype = sak.type,
-                            søknadsId = it.søknadsId,
-                            navn = person.navn,
-                            søknadOpprettet = nySøknad.opprettet,
-                            søknadInnhold = søknadInnhold,
-                            clock = fixedClock,
-                        )
-                    },
+                verify(it.pdfKlient).lagPdf(
+                    any<PdfBestilling>(),
                 )
                 verify(it.forstesideGeneratorService).genererForSøknadUføre(
                     argThat { it shouldBe nySøknad.fnr.toString() },
