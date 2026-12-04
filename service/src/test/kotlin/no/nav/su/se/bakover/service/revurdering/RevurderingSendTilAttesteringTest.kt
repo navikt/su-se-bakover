@@ -23,7 +23,6 @@ import no.nav.su.se.bakover.domain.revurdering.brev.BrevvalgBehandling
 import no.nav.su.se.bakover.domain.revurdering.opphør.RevurderingsutfallSomIkkeStøttes
 import no.nav.su.se.bakover.domain.revurdering.steg.InformasjonSomRevurderes
 import no.nav.su.se.bakover.domain.revurdering.steg.Revurderingsteg
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.oppgave.domain.KunneIkkeOppdatereOppgave
 import no.nav.su.se.bakover.oppgave.domain.Oppgavetype
 import no.nav.su.se.bakover.test.argThat
@@ -77,8 +76,6 @@ internal class RevurderingSendTilAttesteringTest {
                     fritekst = "medFritekst",
                 ).right()
             },
-
-            observer = mock(),
         ).also { mocks ->
             val actual = mocks.revurderingService.sendTilAttestering(
                 SendTilAttesteringRequest(
@@ -87,7 +84,7 @@ internal class RevurderingSendTilAttesteringTest {
                 ),
             ).getOrFail()
 
-            inOrder(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService, mocks.observer) {
+            inOrder(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService) {
                 verify(mocks.revurderingRepo).hent(argThat { it shouldBe simulertRevurdering.id })
                 verify(mocks.oppgaveService).oppdaterOppgave(
                     argThat { it shouldBe oppgaveIdRevurdering },
@@ -100,15 +97,6 @@ internal class RevurderingSendTilAttesteringTest {
                     },
                 )
                 verify(mocks.revurderingRepo).lagre(argThat { it shouldBe actual }, anyOrNull())
-
-                verify(mocks.observer).handle(
-                    argThat {
-                        it shouldBe StatistikkEvent.Behandling.Revurdering.TilAttestering.Innvilget(
-                            actual as RevurderingTilAttestering.Innvilget,
-                        )
-                    },
-                    any(),
-                )
             }
 
             verifyNoMoreInteractions(mocks.revurderingRepo, mocks.personService, mocks.oppgaveService)

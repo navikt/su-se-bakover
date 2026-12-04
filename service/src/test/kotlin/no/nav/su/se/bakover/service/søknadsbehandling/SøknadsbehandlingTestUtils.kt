@@ -4,7 +4,6 @@ import dokument.domain.brev.BrevService
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.TestSessionFactory
@@ -25,7 +24,7 @@ internal fun createSøknadsbehandlingService(
     utbetalingService: UtbetalingService = mock(),
     oppgaveService: OppgaveService = mock(),
     personService: PersonService = mock(),
-    observer: StatistikkEventObserver = mock(),
+
     brevService: BrevService = mock(),
     clock: Clock = fixedClock,
     sakService: SakService = mock(),
@@ -49,7 +48,7 @@ internal fun createSøknadsbehandlingService(
     skatteService = skatteService,
     fritekstService = fritekstService,
     sakStatistikkService = sakStatistikkService,
-).apply { addObserver(observer) }
+)
 
 internal data class SøknadsbehandlingServiceAndMocks(
     val søknadsbehandlingRepo: SøknadsbehandlingRepo = defaultMock(),
@@ -57,7 +56,7 @@ internal data class SøknadsbehandlingServiceAndMocks(
     val utbetalingService: UtbetalingService = defaultMock(),
     val oppgaveService: OppgaveService = defaultMock(),
     val personService: PersonService = defaultMock(),
-    val observer: StatistikkEventObserver = mock(),
+
     val brevService: BrevService = defaultMock(),
     val clock: Clock = fixedClock,
     val sakService: SakService = defaultMock(),
@@ -81,7 +80,7 @@ internal data class SøknadsbehandlingServiceAndMocks(
         skatteService = skatteService,
         fritekstService = fritekstService,
         sakStatistikkService = sakStatistikkService,
-    ).apply { addObserver(observer) }
+    )
 
     fun allMocks(): Array<Any> {
         return listOf(
@@ -89,7 +88,6 @@ internal data class SøknadsbehandlingServiceAndMocks(
             utbetalingService,
             oppgaveService,
             personService,
-            observer,
             brevService,
             sakService,
         ).toTypedArray()
@@ -101,7 +99,6 @@ internal data class SøknadsbehandlingServiceAndMocks(
             utbetalingService,
             oppgaveService,
             personService,
-            observer,
             brevService,
             sakService,
         )

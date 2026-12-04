@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.web.routes
 
-import arrow.core.right
 import io.kotest.matchers.shouldBe
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -13,7 +12,6 @@ import no.nav.su.se.bakover.common.infrastructure.web.ErrorJson
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.notat.NotatService
 import no.nav.su.se.bakover.domain.notat.ReferanseType
-import no.nav.su.se.bakover.service.statistikk.ResendStatistikkhendelserService
 import no.nav.su.se.bakover.service.statistikk.StønadStatistikkJobService
 import no.nav.su.se.bakover.web.TestServicesBuilder
 import no.nav.su.se.bakover.web.defaultRequest
@@ -22,7 +20,6 @@ import no.nav.su.se.bakover.web.testSusebakoverWithMockedDb
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.timeout
 import org.mockito.kotlin.verify
@@ -34,64 +31,39 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class UgyldigRouteInputTest {
+
     @Test
-    fun `alle statistikkjobber svarer accepted før arbeidet er fullført`() {
-        data class DatoBody(val fraOgMed: LocalDate)
-        data class VedtakBody(val vedtak: String)
-        data class SakBody(val fraOgMed: LocalDate, val tilOgMed: LocalDate)
+    fun `generering av stønadsstatistikk svarer accepted før arbeidet er fullført`() {
+        data class Body(val fraOgMed: LocalDate, val tilOgMed: LocalDate)
         val ferdigsignal = CountDownLatch(1)
-        val antallJobber = 4
-        val fullførteJobber = CountDownLatch(antallJobber)
-        fun ventPåFullføring() {
-            check(ferdigsignal.await(30, TimeUnit.SECONDS)) { "Jobben fikk ikke fullføringssignal" }
-            fullførteJobber.countDown()
-        }
-        val service = mock<ResendStatistikkhendelserService> {
-            on { resendIverksattSøknadsbehandling(any()) } doAnswer { ventPåFullføring() }
-            on { resendStatistikkForVedtak(any(), isNull()) } doAnswer {
-                ventPåFullføring()
-                Unit.right()
+        val fullførtJobb = CountDownLatch(1)
+        val service = mock<StønadStatistikkJobService> {
+            on { lagStatistikkForFlereMåneder(any(), any()) } doAnswer {
+                check(ferdigsignal.await(30, TimeUnit.SECONDS)) { "Jobben fikk ikke fullføringssignal" }
+                fullførtJobb.countDown()
             }
-            on { resendStatistikkForSak(any(), any()) } doAnswer { ventPåFullføring() }
-        }
-        val stønadStatistikkService = mock<StønadStatistikkJobService> {
-            on { lagStatistikkForFlereMåneder(any(), any()) } doAnswer { ventPåFullføring() }
         }
         val dato = LocalDate.of(2026, 1, 1)
-        val vedtakId = UUID.randomUUID()
+        val måned = YearMonth.from(dato)
         try {
             testApplication {
                 application {
                     testSusebakoverWithMockedDb(
-                        services = TestServicesBuilder.services(resendStatistikkhendelserService = service)
-                            .copy(stønadStatistikkJobService = stønadStatistikkService),
+                        services = TestServicesBuilder.services().copy(stønadStatistikkJobService = service),
                     )
                 }
-                listOf(
-                    "/drift/resend-statistikk/vedtak/søknadsbehandling" to serialize(DatoBody(dato)),
-                    "/drift/resend-statistikk/vedtak" to serialize(VedtakBody(vedtakId.toString())),
-                    "/drift/resend-statistikk/sak" to serialize(SakBody(dato, dato)),
-                    "/drift/statistikk/stønad/lag" to serialize(SakBody(dato, dato)),
-                ).forEach { (path, body) ->
-                    defaultRequest(HttpMethod.Post, path, listOf(Brukerrolle.Drift)) {
-                        setBody(body)
-                    }.apply {
-                        status shouldBe HttpStatusCode.Accepted
-                    }
+                defaultRequest(HttpMethod.Post, "/drift/statistikk/stønad/lag", listOf(Brukerrolle.Drift)) {
+                    setBody(serialize(Body(dato, dato)))
+                }.apply {
+                    status shouldBe HttpStatusCode.Accepted
                 }
-                verify(service, timeout(5000)).resendIverksattSøknadsbehandling(dato)
-                verify(service, timeout(5000)).resendStatistikkForVedtak(vedtakId)
-                verify(service, timeout(5000)).resendStatistikkForSak(dato, dato)
-                verify(stønadStatistikkService, timeout(5000)).lagStatistikkForFlereMåneder(
-                    YearMonth.from(dato),
-                    YearMonth.from(dato),
-                )
-                fullførteJobber.count shouldBe antallJobber.toLong()
+                verify(service, timeout(5000)).lagStatistikkForFlereMåneder(måned, måned)
+                fullførtJobb.count shouldBe 1L
             }
         } finally {
             ferdigsignal.countDown()
         }
-        check(fullførteJobber.await(10, TimeUnit.SECONDS)) { "Statistikkjobbene ble ikke avsluttet" }
+        check(fullførtJobb.await(10, TimeUnit.SECONDS)) { "Statistikkjobben ble ikke avsluttet" }
     }
 
     @Test
@@ -123,40 +95,6 @@ class UgyldigRouteInputTest {
             }
         }
         verifyNoInteractions(notatService)
-    }
-
-    @Test
-    fun `resending av statistikk validerer dato og alle identifikatorer før jobbstart`() {
-        data class DatoBody(val fraOgMed: String)
-        data class VedtakBody(val vedtak: String)
-        val service = mock<ResendStatistikkhendelserService>()
-        val gyldigId = UUID.randomUUID()
-        testApplication {
-            application {
-                testSusebakoverWithMockedDb(
-                    services = TestServicesBuilder.services(resendStatistikkhendelserService = service),
-                )
-            }
-            defaultRequest(
-                HttpMethod.Post,
-                "/drift/resend-statistikk/vedtak/søknadsbehandling",
-                listOf(Brukerrolle.Drift),
-            ) {
-                setBody(serialize(DatoBody("2026-02-30")))
-            }.apply {
-                status shouldBe HttpStatusCode.BadRequest
-                deserialize<ErrorJson>(bodyAsText()).code shouldBe "ugyldig_datoformat"
-            }
-            listOf("", "ugyldig", "$gyldigId,ugyldig").forEach { ider ->
-                defaultRequest(HttpMethod.Post, "/drift/resend-statistikk/vedtak", listOf(Brukerrolle.Drift)) {
-                    setBody(serialize(VedtakBody(ider)))
-                }.apply {
-                    status shouldBe HttpStatusCode.BadRequest
-                    deserialize<ErrorJson>(bodyAsText()).code shouldBe "ugyldig_vedtak_id"
-                }
-            }
-        }
-        verifyNoInteractions(service)
     }
 
     @Test

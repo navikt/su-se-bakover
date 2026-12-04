@@ -38,7 +38,10 @@ Infotrygd revurdering:
 
 ## Statistikk
 
-Se https://confluence.adeo.no/spaces/TESUS/pages/514138632/su-topics
+Behandlingsstatistikk lagres i PostgreSQL og overføres til BigQuery. Månedlig
+stønadsstatistikk har en egen flyt med databaselagring og oversendelse til BigQuery.
+Se [Statistikk](docs/statistikk.md) for dataflyt, kodeinnganger og status for de
+gamle Kafka-topicene.
 
 ## Regel i kode
 

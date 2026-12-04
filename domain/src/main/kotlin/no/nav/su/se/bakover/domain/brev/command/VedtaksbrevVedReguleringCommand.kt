@@ -1,8 +1,9 @@
-package no.nav.su.se.bakover.domain.brev.jsonRequest
+package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
-import dokument.domain.GenererDokumentCommand
+import dokument.domain.BrevCommand
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -19,11 +20,29 @@ data class VedtaksbrevVedReguleringCommand(
     override val saksnummer: Saksnummer,
     override val sakstype: Sakstype,
     val fraOgMed: LocalDate,
-    val saksbehandler: NavIdentBruker,
-    val attestant: NavIdentBruker.Attestant?,
+    override val saksbehandler: NavIdentBruker.Saksbehandler,
+    override val attestant: NavIdentBruker.Attestant?,
     val beregning: Beregning,
     val satsoversikt: Satsoversikt,
-) : GenererDokumentCommand
+) : BrevCommand.MedSaksbehandlerOgAttestant {
+    override fun lagInnholdOgPdfBestilling(
+        personalia: PersonaliaPdfInnhold,
+        saksbehandler: String,
+        attestant: String,
+    ): Pair<PdfBestilling, VedtakVedReguleringPdfInnhold> {
+        val innhold = VedtakVedReguleringPdfInnhold(
+            sakstype = sakstype,
+            fraOgMed = fraOgMed.format(ddMMyyyyFormatter),
+            alderEndretFraOgMed = fraOgMed.minusMonths(1).formatMonthYear(),
+            personalia = personalia,
+            saksbehandlerNavn = saksbehandler,
+            beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold,
+            satsoversikt = satsoversikt.toBrev(),
+            attestantNavn = attestant,
+        )
+        return innhold.lagPdfBestilling() to innhold
+    }
+}
 
 fun VedtaksbrevVedReguleringCommand.fromBrevCommand(
     personalia: PersonaliaPdfInnhold,

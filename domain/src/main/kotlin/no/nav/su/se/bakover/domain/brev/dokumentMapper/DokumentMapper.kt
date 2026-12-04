@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.domain.brev.dokumentMapper
 
+import dokument.domain.BrevCommand
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -17,7 +17,7 @@ import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokum
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
-import no.nav.su.se.bakover.domain.brev.jsonRequest.VedtaksbrevVedReguleringCommand
+import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
 import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
@@ -26,8 +26,8 @@ import java.util.UUID
 
 fun PdfA.tilDokument(
     id: UUID = UUID.randomUUID(),
+    command: BrevCommand,
     pdfInnhold: PdfInnhold,
-    command: GenererDokumentCommand,
     clock: Clock,
 ): Dokument.UtenMetadata {
     return when (command) {
@@ -111,7 +111,7 @@ fun PdfA.tilDokument(
             brevtype = Brevtype.FRITEKST_VEDTAK,
         )
 
-        else -> throw IllegalStateException("Ukjent GenererDokumentCommand for sak ${command.saksnummer}. ")
+        else -> throw IllegalStateException("Ukjent BrevCommand for sak ${command.saksnummer}. ")
     }
 }
 
