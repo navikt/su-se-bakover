@@ -871,6 +871,8 @@ private val formue = Formue.tryCreate(
     eiendomBrukesTil = null,
     harBoligIUtlandet = null,
     boligIUtlandetLand = null,
+    verdiPåBoligIUtlandet = null,
+    boligIUtlandetBrukesTil = null,
     kjøretøy = listOf(
         Kjøretøy(verdiPåKjøretøy = 25000, kjøretøyDeEier = "99001122"),
         Kjøretøy(verdiPåKjøretøy = 50000, kjøretøyDeEier = "00112233"),
@@ -911,6 +913,8 @@ private val ektefelle = Ektefelle(
         eiendomBrukesTil = "",
         harBoligIUtlandet = null,
         boligIUtlandetLand = null,
+        verdiPåBoligIUtlandet = null,
+        boligIUtlandetBrukesTil = null,
         kjøretøy = emptyList(),
         innskuddsBeløp = 0,
         verdipapirBeløp = 0,

@@ -101,6 +101,8 @@ fun søknadsinnholdAlderJson(brukerFnr: String, epsFnr: String): String {
                         "eiendomBrukesTil":"",
                         "harBoligIUtlandet":null,
                         "boligIUtlandetLand":null,
+                        "verdiPåBoligIUtlandet":null,
+                        "boligIUtlandetBrukesTil":null,
                         "kjøretøy": [
                             {
                                 "verdiPåKjøretøy":  25000,
@@ -127,6 +129,8 @@ fun søknadsinnholdAlderJson(brukerFnr: String, epsFnr: String): String {
                         "eiendomBrukesTil":"",
                         "harBoligIUtlandet":null,
                         "boligIUtlandetLand":null,
+                        "verdiPåBoligIUtlandet":null,
+                        "boligIUtlandetBrukesTil":null,
                         "kjøretøy": [],
                         "innskuddsBeløp": 0,
                         "verdipapirBeløp": 0,

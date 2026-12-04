@@ -387,6 +387,8 @@ private fun Innhold.formue(formue: Formue, t: Formuetekster) = seksjon(t.tittel)
 
     if (formue.harBoligIUtlandet == true) {
         rad(t.boligIUtlandetLand, formue.boligIUtlandetLand ?: "")
+        rad("Eiendommenes samlede verdi", formue.verdiPåBoligIUtlandet.kr())
+        rad("Hva brukes eiendommene til?", formue.boligIUtlandetBrukesTil ?: "")
     }
 
     if (!formue.eierBolig) {

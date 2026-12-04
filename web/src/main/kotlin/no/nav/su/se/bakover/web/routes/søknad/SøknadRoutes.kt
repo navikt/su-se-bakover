@@ -464,9 +464,14 @@ private fun FeilVedOpprettelseAvFormue.tilResultat() = when (this) {
         "bolig_i_utlandet_land_er_ikke_utfylt",
     )
 
-    FeilVedOpprettelseAvFormue.BoligIUtlandetLandSkalIkkeVæreUtfylt -> BadRequest.errorJson(
-        "Land skal ikke være utfylt når det ikke er registrert bolig i utlandet",
+    FeilVedOpprettelseAvFormue.BoligIUtlandetFelterSkalIkkeVæreUtfylt -> BadRequest.errorJson(
+        "Land, verdi og beskrivelse skal ikke være utfylt når det ikke er registrert bolig i utlandet",
         "bolig_i_utlandet_land_skal_ikke_være_utfylt",
+    )
+
+    FeilVedOpprettelseAvFormue.BoligIUtlandetVerdiEllerBeskrivelseErIkkeUtfylt -> BadRequest.errorJson(
+        "Verdi eller beskrivelse av bolig i utlandet er ikke utfylt",
+        "bolig_i_utlandet_verdi_eller_beskrivelse_er_ikke_utfylt",
     )
 }
 

@@ -132,6 +132,8 @@ internal class SøknadsbehandlingJsonTest {
                     "eiendomBrukesTil": "",
                     "harBoligIUtlandet": null,
                     "boligIUtlandetLand": null,
+                    "verdiPåBoligIUtlandet": null,
+                    "boligIUtlandetBrukesTil": null,
                     "kjøretøy": [
                       {
                         "verdiPåKjøretøy": 25000,
@@ -158,6 +160,8 @@ internal class SøknadsbehandlingJsonTest {
                       "eiendomBrukesTil": "",
                       "harBoligIUtlandet": null,
                       "boligIUtlandetLand": null,
+                      "verdiPåBoligIUtlandet": null,
+                      "boligIUtlandetBrukesTil": null,
                       "kjøretøy": [],
                       "innskuddsBeløp": 0,
                       "verdipapirBeløp": 0,
@@ -529,6 +533,8 @@ internal class SøknadsbehandlingJsonTest {
                     "eiendomBrukesTil": "",
                     "harBoligIUtlandet": null,
                     "boligIUtlandetLand": null,
+                    "verdiPåBoligIUtlandet": null,
+                    "boligIUtlandetBrukesTil": null,
                     "kjøretøy": [
                       {
                         "verdiPåKjøretøy": 25000,
@@ -555,6 +561,8 @@ internal class SøknadsbehandlingJsonTest {
                       "eiendomBrukesTil": "",
                       "harBoligIUtlandet": null,
                       "boligIUtlandetLand": null,
+                      "verdiPåBoligIUtlandet": null,
+                      "boligIUtlandetBrukesTil": null,
                       "kjøretøy": [],
                       "innskuddsBeløp": 0,
                       "verdipapirBeløp": 0,

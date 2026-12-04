@@ -122,6 +122,8 @@ fun formue() = Formue.tryCreate(
     eiendomBrukesTil = "",
     harBoligIUtlandet = null,
     boligIUtlandetLand = null,
+    verdiPåBoligIUtlandet = null,
+    boligIUtlandetBrukesTil = null,
     kjøretøy = listOf(
         Kjøretøy(
             verdiPåKjøretøy = 25000,
@@ -145,6 +147,8 @@ fun ektefelle() = Ektefelle(
         eiendomBrukesTil = "",
         harBoligIUtlandet = null,
         boligIUtlandetLand = null,
+        verdiPåBoligIUtlandet = null,
+        boligIUtlandetBrukesTil = null,
         kjøretøy = listOf(),
         innskuddsBeløp = 0,
         verdipapirBeløp = 0,

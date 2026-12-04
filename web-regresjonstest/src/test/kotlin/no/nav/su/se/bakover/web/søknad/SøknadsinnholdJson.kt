@@ -136,6 +136,8 @@ private fun søknadsinnholdUføreJson(
         "eiendomBrukesTil":"",
         "harBoligIUtlandet":null,
         "boligIUtlandetLand":null,
+        "verdiPåBoligIUtlandet":null,
+        "boligIUtlandetBrukesTil":null,
         "kjøretøy":[
           {
             "verdiPåKjøretøy":2500,
@@ -159,6 +161,8 @@ private fun søknadsinnholdUføreJson(
           "eiendomBrukesTil":"",
           "harBoligIUtlandet":null,
           "boligIUtlandetLand":null,
+          "verdiPåBoligIUtlandet":null,
+          "boligIUtlandetBrukesTil":null,
           "kjøretøy":[
 
           ],
