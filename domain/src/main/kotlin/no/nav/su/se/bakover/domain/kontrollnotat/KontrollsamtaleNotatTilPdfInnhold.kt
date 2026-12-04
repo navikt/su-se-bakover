@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.domain.kontrollnotat
 
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer, navn: Person.Navn, clock: Clock) =
-    KontrollnotatPdfInnholdNy(
+    KontrollnotatPdfInnhold(
         sakstype = sakstype,
         saksnummer = saksnummer,
         navn = navn,
