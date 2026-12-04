@@ -13,7 +13,6 @@ import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyyFormatter
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionContext.Companion.withSession
@@ -54,6 +53,7 @@ import no.nav.su.se.bakover.domain.klage.OversendtKlageUtenKlageinstanshendelse
 import no.nav.su.se.bakover.domain.klage.VilkårsvurdertKlage
 import no.nav.su.se.bakover.domain.klage.VurdertKlage
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 internal class KlagePostgresRepo(
@@ -414,7 +414,7 @@ internal class KlagePostgresRepo(
         return dbMetrics.timeQuery("hentVedtaksbrevDatoSomDetKlagesPå") {
             sessionFactory.withSession {
                 """
-                select d.generertdokumentjson->'personalia'->>'dato' as vedtaksbrevdato
+                select d.opprettet::date as vedtaksbrevdato
                   from klage k
                   join vedtak v on k.vedtakid = v.id
                   join dokument d on d.vedtakid = v.id
@@ -424,7 +424,7 @@ internal class KlagePostgresRepo(
                 """.trimIndent()
                     .hent(mapOf("id" to klageId.value), it) { row ->
                         row.string("vedtaksbrevdato").let {
-                            LocalDate.parse(it, ddMMyyyyFormatter) // Eksempel: 17.10.2022
+                            LocalDate.parse(it, DateTimeFormatter.ofPattern("yyyy-MM-dd")) // Eksempel: 2022-10-17
                         }
                     }
             }

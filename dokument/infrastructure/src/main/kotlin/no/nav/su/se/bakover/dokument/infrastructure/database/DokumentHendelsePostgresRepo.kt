@@ -234,8 +234,6 @@ class DokumentHendelsePostgresRepo(
         }
     }
 
-    private val vedaksbrevdatoFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-
     /**
      * @param sakId Vi tar inn sakId også siden den er indeksert.
      */
@@ -247,7 +245,7 @@ class DokumentHendelsePostgresRepo(
         return sessionContext.withOptionalSession(sessionFactory) {
             // generertDokumentJson er lagret som en string (escaped json)
             """
-            select (((data->>'generertDokumentJson')::jsonb)->'personalia'->>'dato') as vedtaksbrevdato
+            select h.hendelsestidspunkt::date as vedtaksbrevdato
             from hendelse h
             where sakid = :sakId 
             and type = '$GenerertDokument'
@@ -258,7 +256,7 @@ class DokumentHendelsePostgresRepo(
                 it,
             ) {
                 val uformatertDato = it.string("vedtaksbrevdato")
-                LocalDate.parse(uformatertDato, vedaksbrevdatoFormatter)
+                LocalDate.parse(uformatertDato, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
             }
         }
     }
