@@ -24,7 +24,7 @@ Backend for saksbehandling av supplerende stønad (SU). Frontend er
 | [Drift](docs/drift.md) | Kubernetes, metrikker, alerts og IBM MQ |
 | [Vedlikehold](docs/vedlikehold.md) | Dependabot og oppgradering av Gradle, Kotlin og Java |
 | [Historikk](docs/historikk.md) | utdatert oppsett  |
-| [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, oppstart, lokal database og oppdatering av referanse-PDF-er |
+| [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, oppstart og lokal database |
 
 Moduldokumentasjon:
 
