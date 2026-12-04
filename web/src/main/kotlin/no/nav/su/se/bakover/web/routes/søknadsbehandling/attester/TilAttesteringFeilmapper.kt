@@ -8,6 +8,11 @@ import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.domain.søknadsbehandling.tilAttestering.KunneIkkeSendeSøknadsbehandlingTilAttestering
 
+internal val feilutbetalingerKanIkkeSendesTilAttestering: Resultat = InternalServerError.errorJson(
+    "Simuleringen inneholder feilutbetalinger og kan ikke sendes til attestering.",
+    "feilutbetalinger_og_kan_ikke_sendes_til_attestering",
+)
+
 fun KunneIkkeSendeSøknadsbehandlingTilAttestering.tilResultat(): Resultat {
     return when (this) {
         KunneIkkeSendeSøknadsbehandlingTilAttestering.InneholderUfullstendigBosituasjon -> Feilresponser.inneholderUfullstendigeBosituasjoner
@@ -16,10 +21,7 @@ fun KunneIkkeSendeSøknadsbehandlingTilAttestering.tilResultat(): Resultat {
             this.til,
         )
 
-        is KunneIkkeSendeSøknadsbehandlingTilAttestering.Feilutbetalinger -> InternalServerError.errorJson(
-            "Simuleringen inneholder feilutbetalinger og kan ikke sendes til attestering.",
-            "feilutbetalinger_og_kan_ikke_sendes_til_attestering",
-        )
+        is KunneIkkeSendeSøknadsbehandlingTilAttestering.Feilutbetalinger -> feilutbetalingerKanIkkeSendesTilAttestering
         is KunneIkkeSendeSøknadsbehandlingTilAttestering.ManglerFritekstTilVedtaksbrev -> BadRequest.errorJson(
             "Mangler fritekst til vedtaksbrev.",
             "mangler_fritekst_til_vedtaksbrev",
