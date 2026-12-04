@@ -87,6 +87,34 @@ internal class KlagePostgresRepo(
         }
     }
 
+    override fun oppdaterFritekstTilBrev(
+        klage: KlageTilAttestering,
+        fritekst: String,
+        transactionContext: TransactionContext,
+    ): Boolean {
+        return dbMetrics.timeQuery("oppdaterKlagebrev") {
+            transactionContext.withTransaction { transaction ->
+                val antallOppdaterte = """
+                update klage
+                set fritekstTilBrev = :fritekst
+                where id = :id
+                  and type = :forventetType
+                  and saksbehandler = :saksbehandler
+                """.trimIndent().oppdatering(
+                    params = mapOf(
+                        "id" to klage.id.value,
+                        "fritekst" to fritekst,
+                        "forventetType" to klage.databasetype(),
+                        "saksbehandler" to klage.saksbehandler,
+                    ),
+                    session = transaction,
+                )
+
+                antallOppdaterte == 1
+            }
+        }
+    }
+
     private fun lagreOpprettetKlage(klage: OpprettetKlage, session: Session) {
         """
             insert into klage(id,  sakid, sakstype,  opprettet,  journalpostid,  oppgaveid,  saksbehandler,  datoKlageMottatt,  type, versjon, infotrygdSakId)
@@ -222,6 +250,11 @@ internal class KlagePostgresRepo(
     }
 
     private fun lagreTilAttestering(klage: KlageTilAttestering, session: Session) {
+        val fritekst = when (klage) {
+            is KlageTilAttestering.Avvist -> klage.fritekstTilVedtaksbrev
+            is KlageTilAttestering.Vurdert -> klage.vurderinger.fritekstTilOversendelsesbrev
+        }
+
         """
             update
                 klage
@@ -230,6 +263,7 @@ internal class KlagePostgresRepo(
                 type=:type,
                 saksbehandler=:saksbehandler,
                 attestering=to_jsonb(:attestering::jsonb),
+                fritekstTilBrev=:fritekst,
                 infotrygdSakId=:infotrygdSakId
             where id=:id
         """.trimIndent()
@@ -241,6 +275,7 @@ internal class KlagePostgresRepo(
                     "saksbehandler" to klage.saksbehandler,
                     "attestering" to klage.attesteringer.toDatabaseJson(),
                     "infotrygdSakId" to klage.infotrygdSakId,
+                    "fritekst" to fritekst,
                 ),
                 session,
             )

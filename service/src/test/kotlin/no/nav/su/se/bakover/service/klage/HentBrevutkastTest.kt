@@ -15,6 +15,7 @@ import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLageBrevKommandoForKlage
 import no.nav.su.se.bakover.domain.klage.brev.KunneIkkeLageBrevutkast
+import no.nav.su.se.bakover.domain.sak.oppdaterKlage
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.attestant
 import no.nav.su.se.bakover.test.avvistKlage
@@ -381,7 +382,10 @@ internal class HentBrevutkastTest {
 
     @Test
     fun `kan hente brevutkast fra vurdert klage til attestering`() {
-        val (sak, klage) = vurdertKlageTilAttestering()
+        val (opprinneligSak, opprinneligKlage) = vurdertKlageTilAttestering()
+        val nyTekst = "Brevtekst rettet av attestanten"
+        val klage = opprinneligKlage.oppdaterFritekstTilBrev(nyTekst)
+        val sak = opprinneligSak.oppdaterKlage(klage)
 
         assertAndVerifyBrevutkast(
             sak = sak,
@@ -392,7 +396,7 @@ internal class HentBrevutkastTest {
                 sakstype = Sakstype.UFØRE,
                 saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
                 attestant = null,
-                fritekst = "fritekstTilBrev",
+                fritekst = nyTekst,
                 klageDato = 15.januar(2021),
                 vedtaksbrevDato = 1.januar(2021),
                 saksnummer = Saksnummer(12345676),
@@ -405,7 +409,10 @@ internal class HentBrevutkastTest {
 
     @Test
     fun `kan hente brevutkast fra avvist til attestering`() {
-        val (sak, klage) = avvistKlageTilAttestering()
+        val (opprinneligSak, opprinneligKlage) = avvistKlageTilAttestering()
+        val nyTekst = "Brevtekst rettet av attestanten"
+        val klage = opprinneligKlage.oppdaterFritekstTilBrev(nyTekst)
+        val sak = opprinneligSak.oppdaterKlage(klage)
 
         assertAndVerifyBrevutkast(
             sak = sak,
@@ -415,7 +422,7 @@ internal class HentBrevutkastTest {
                 sakstype = Sakstype.UFØRE,
                 saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
                 attestant = null,
-                fritekst = "dette er en fritekst med person opplysninger",
+                fritekst = nyTekst,
                 saksnummer = Saksnummer(12345676),
                 dødsbo = false,
             ),

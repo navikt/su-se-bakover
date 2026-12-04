@@ -9,6 +9,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeTypeOf
+import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -490,5 +491,54 @@ internal class KlagePostgresRepoTest(private val dataSource: DataSource) {
         val hentet = klageRepo.hentKlage(klage.id)!!
         hentet.shouldBeTypeOf<VurdertKlage.BekreftetTilOversending>()
         hentet.klageinstanshendelser.shouldBeEmpty()
+    }
+
+    @Test
+    fun `lagrer brevtekst til attestering men avviser lagring etter godkjenning`() {
+        val testDataHelper = TestDataHelper(dataSource)
+        val klageRepo = testDataHelper.klagePostgresRepo
+        val nyTekst = "Rettet brevtekst"
+        val forsinketTekst = "Denne endringen skal ikke lagres"
+        val attestering = Attestering.Iverksatt(
+            attestant = NavIdentBruker.Attestant("annen-attestant"),
+            opprettet = fixedTidspunkt,
+        )
+        val klager = listOf<KlageTilAttestering>(
+            testDataHelper.persisterKlageTilAttesteringAvvist(),
+            testDataHelper.persisterKlageTilAttesteringVurdert(erOppretthold = true),
+            testDataHelper.persisterKlageTilAttesteringVurdert(erOppretthold = false),
+        )
+
+        klager.forEach { klage ->
+            val oppdatertKlage = klage.oppdaterFritekstTilBrev(nyTekst)
+
+            klageRepo.oppdaterFritekstTilBrev(
+                klage = klage,
+                fritekst = nyTekst,
+            ) shouldBe true
+
+            val hentetKlage = klageRepo.hentKlage(klage.id)
+                .shouldBeInstanceOf<KlageTilAttestering>()
+
+            hentetKlage.getFritekstTilBrev().getOrFail() shouldBe nyTekst
+            hentetKlage.shouldBeEqualComparingPublicFieldsAndInterface(oppdatertKlage)
+
+            val ferdigbehandletKlage = when (hentetKlage) {
+                is KlageTilAttestering.Avvist ->
+                    hentetKlage.iverksett(attestering).getOrFail()
+
+                is KlageTilAttestering.Vurdert ->
+                    hentetKlage.oversend(attestering).getOrFail()
+            }
+            klageRepo.lagre(ferdigbehandletKlage)
+
+            klageRepo.oppdaterFritekstTilBrev(
+                klage = klage,
+                fritekst = forsinketTekst,
+            ) shouldBe false
+
+            klageRepo.hentKlage(klage.id)
+                .shouldBeEqualComparingPublicFieldsAndInterface(ferdigbehandletKlage)
+        }
     }
 }
