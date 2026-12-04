@@ -5,14 +5,13 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.Innhold
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.dokument
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -59,8 +58,13 @@ data class OpphørsvedtakPdfInnhold(
 }
 
 val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
-
-    dokument(pdfInnhold.tittel, personalia = pdfInnhold.personalia) {
+    vedtaksbrev(
+        tittel = pdfInnhold.tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+        vedlegg = emptyList(),
+    ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         if (pdfInnhold.opphørsgrunner.contains(OpphørsgrunnBrev.FAMILIEGJENFORENING)) {
             paragraph("Vi har opphørt stønaden din fordi oppholdstillatelsen din ikke gir deg rett til supplerende stønad.")
@@ -90,11 +94,6 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)
-        hilsen(
-            saksbehandler = pdfInnhold.saksbehandlerNavn,
-            attestant = pdfInnhold.attestantNavn,
-            visPostadresse = true,
-        )
     }
 }
 

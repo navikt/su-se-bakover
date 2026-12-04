@@ -3,7 +3,7 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
-import dokument.domain.generer.bygger.brev
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.kroner
@@ -61,11 +61,10 @@ val forhåndsvarselTilbakekreving = { pdfInnhold: ForhåndsvarselTilbakekrevingP
 }
 
 private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
-    brev(
+    informasjonsbrev(
         tittel = "Varsel om at Nav vurderer å kreve tilbake feilutbetalt supplerende stønad",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        attestant = null,
         vedlegg = vedleggOmFeilutbetaltBeløp(pdfInnhold.kravgrunnlag),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
@@ -111,11 +110,10 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
 
 private val forhåndsvarselDødsbo =
     { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
-        brev(
+        informasjonsbrev(
             tittel = "Vi vurderer om boet må betale tilbake supplerende stønad",
             personalia = pdfInnhold.personalia,
             saksbehandler = pdfInnhold.saksbehandlerNavn,
-            attestant = null,
             vedlegg = vedleggOmFeilutbetaltBeløp(pdfInnhold.kravgrunnlag),
         ) {
             if (pdfInnhold.kravgrunnlag != null) {

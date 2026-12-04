@@ -2,9 +2,8 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -25,8 +24,12 @@ data class InnkallingTilKontrollsamtalePdfInnhold(
 }
 
 val innkallingKontrollsamtale = { pdfInnhold: InnkallingTilKontrollsamtalePdfInnhold ->
-    val tittel = "Du må bestille time for kontrollsamtale hos Nav"
-    dokument(tittel, pdfInnhold.personalia) {
+    informasjonsbrev(
+        tittel = "Du må bestille time for kontrollsamtale hos Nav",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = null,
+        vedlegg = emptyList(),
+    ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(
             "Alle som får supplerende stønad, må komme på kontrollsamtale hos Nav to ganger i året. " +
@@ -56,6 +59,5 @@ val innkallingKontrollsamtale = { pdfInnhold: InnkallingTilKontrollsamtalePdfInn
             "Utskrift som viser saldo (hvor mye penger) på alle kontoer du og eventuell ektefelle/samboer har.",
             "Den siste skattemeldingen, både for deg og eventuell ektefelle/samboer, hvis du ikke har levert dette tidligere.",
         )
-        hilsen(saksbehandler = null, visPostadresse = false)
     }
 }

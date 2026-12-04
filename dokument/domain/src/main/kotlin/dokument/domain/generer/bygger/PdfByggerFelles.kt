@@ -14,7 +14,6 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
-import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import satser.domain.Satsgrunn
 import java.time.LocalDate
@@ -23,7 +22,6 @@ import java.time.format.DateTimeFormatter
 private val personaliaDatoFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
 const val AVSENDERENHET = "Nav Familie- og pensjonsytelser Ålesund"
-const val STANDARDTITTEL = "Supplerende stønad"
 
 class UgyldigInput(melding: String) : IllegalArgumentException(melding)
 
@@ -54,21 +52,6 @@ fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
 
 fun Innhold.fødselsnummerAvsnitt(personalia: PersonaliaPdfInnhold) {
     paragraph("Fødselsnummer ${personalia.fødselsnummer} (oppgi fødselsnummer ved henvendelser til oss)")
-}
-
-fun Innhold.hilsen(saksbehandler: String?, attestant: String? = null, visPostadresse: Boolean = true) {
-    val navn = when {
-        saksbehandler == null -> null
-        saksbehandler == SU_SE_BAKOVER_CONSUMER_ID -> attestant ?: ""
-        attestant != null && saksbehandler != attestant -> "$saksbehandler og $attestant"
-        else -> saksbehandler
-    }
-    paragraph {
-        text("Med vennlig hilsen")
-        newLine()
-        text(if (navn == null) AVSENDERENHET else "$navn hos $AVSENDERENHET".trim())
-    }
-    if (visPostadresse) postadresse()
 }
 
 fun Innhold.postadresse() {

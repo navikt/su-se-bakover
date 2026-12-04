@@ -2,7 +2,7 @@ package dokument.domain.generer.bygger.maler.skattegrunnlag
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.maler.seksjon
 import no.nav.brev.brevbaker.markup.dsl.cell
@@ -43,7 +43,7 @@ data class SkattegrunnlagsPdfInnhold(
 }
 
 val skattegrunnlag = { pdfInnhold: SkattegrunnlagsPdfInnhold ->
-    dokument("", personalia = null) {
+    dokument(pdfInnhold.tittel) {
         pdfInnhold.søkers?.let { søkers ->
             title2("Skattegrunnlag for ${søkers.fnr}")
             skattemeldingForNav(pdfInnhold)

@@ -2,9 +2,8 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -26,8 +25,12 @@ data class TrukketSøknadPdfInnhold(
 }
 
 val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
-    val tittel = "Søknaden din om supplerende stønad er trukket"
-    dokument(tittel, pdfInnhold.personalia) {
+    informasjonsbrev(
+        tittel = "Søknaden din om supplerende stønad er trukket",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        vedlegg = emptyList(),
+    ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(
             "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.datoSøknadOpprettet}. " +
@@ -47,6 +50,5 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
             "Skulle du ha spørsmål, er du velkommen til å kontakte oss på telefon ${telefonnummer(pdfInnhold.sakstype)}.",
         )
         paragraph("Husk at du også kan finne mer informasjon på våre hjemmesider nav.no.")
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn)
     }
 }
