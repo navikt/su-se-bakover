@@ -11,8 +11,6 @@ import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingTilAttestering
@@ -48,14 +46,12 @@ class SøknadsbehandlingServiceAttesteringTest {
 
         val personServiceMock: PersonService = mock()
         val oppgaveServiceMock: OppgaveService = mock()
-        val eventObserver: StatistikkEventObserver = mock()
 
         shouldThrow<IllegalArgumentException> {
             createSøknadsbehandlingService(
                 søknadsbehandlingRepo = søknadsbehandlingRepoMock,
                 oppgaveService = oppgaveServiceMock,
                 personService = personServiceMock,
-                observer = eventObserver,
             ).sendTilAttestering(
                 SøknadsbehandlingService.SendTilAttesteringRequest(
                     simulertBehandling.id,
@@ -66,7 +62,7 @@ class SøknadsbehandlingServiceAttesteringTest {
 
         verify(søknadsbehandlingRepoMock).hent(simulertBehandling.id)
 
-        verifyNoMoreInteractions(søknadsbehandlingRepoMock, personServiceMock, oppgaveServiceMock, eventObserver)
+        verifyNoMoreInteractions(søknadsbehandlingRepoMock, personServiceMock, oppgaveServiceMock)
     }
 
     @Test
@@ -77,7 +73,7 @@ class SøknadsbehandlingServiceAttesteringTest {
         val oppgaveServiceMock = mock<OppgaveService> {
             on { oppdaterOppgave(any(), any()) } doReturn KunneIkkeOppdatereOppgave.FeilVedHentingAvOppgave.left()
         }
-        val eventObserver: StatistikkEventObserver = mock()
+
         val fritekstServiceMock = mock<FritekstService> {
             on {
                 hentFritekst(any(), any(), anyOrNull())
@@ -91,7 +87,6 @@ class SøknadsbehandlingServiceAttesteringTest {
         val actual = createSøknadsbehandlingService(
             søknadsbehandlingRepo = søknadsbehandlingRepoMock,
             oppgaveService = oppgaveServiceMock,
-            observer = eventObserver,
             fritekstService = fritekstServiceMock,
         ).sendTilAttestering(
             SøknadsbehandlingService.SendTilAttesteringRequest(
@@ -104,7 +99,7 @@ class SøknadsbehandlingServiceAttesteringTest {
             it.saksbehandler shouldBe saksbehandler
         }
 
-        inOrder(søknadsbehandlingRepoMock, oppgaveServiceMock, eventObserver) {
+        inOrder(søknadsbehandlingRepoMock, oppgaveServiceMock) {
             verify(søknadsbehandlingRepoMock).hent(simulertBehandling.id)
             verify(oppgaveServiceMock).oppdaterOppgave(
                 argThat { it shouldBe actual.oppgaveId },
@@ -117,13 +112,7 @@ class SøknadsbehandlingServiceAttesteringTest {
                 },
             )
             verify(søknadsbehandlingRepoMock).lagre(eq(actual), anyOrNull())
-            verify(eventObserver).handle(
-                argThat {
-                    it shouldBe StatistikkEvent.Behandling.Søknad.TilAttestering.Innvilget(actual as SøknadsbehandlingTilAttestering.Innvilget)
-                },
-                any(),
-            )
         }
-        verifyNoMoreInteractions(søknadsbehandlingRepoMock, oppgaveServiceMock, eventObserver)
+        verifyNoMoreInteractions(søknadsbehandlingRepoMock, oppgaveServiceMock)
     }
 }

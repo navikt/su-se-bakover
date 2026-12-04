@@ -6,7 +6,6 @@ import behandling.søknadsbehandling.presentation.tilResultat
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.Created
-import io.ktor.http.HttpStatusCode.Companion.Forbidden
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.server.response.respondBytes
@@ -126,7 +125,7 @@ internal fun Route.søknadRoutes(
                             søknadsinnhold,
                             søknadsinnholdJson.forNav.identBruker(call),
                         )
-                            .mapLeft { kunneIkkeOppretteSøknad -> kunneIkkeOppretteSøknad.tilResultat(type) }
+                            .mapLeft { kunneIkkeOppretteSøknad -> kunneIkkeOppretteSøknad.tilResultat() }
                             .bind()
                         call.audit(søknad.fnr, AuditLogEvent.Action.CREATE, null)
                         call.sikkerlogg("Lagrer søknad ${søknad.id} på sak ${søknad.sakId}")
@@ -374,12 +373,9 @@ internal fun List<UgyldigInput>.tilUgyldigInputResultat(
     )
 }
 
-fun KunneIkkeOppretteSøknad.tilResultat(type: String) = when (this) {
+fun KunneIkkeOppretteSøknad.tilResultat() = when (this) {
     KunneIkkeOppretteSøknad.FantIkkePerson -> Feilresponser.fantIkkePerson
-    KunneIkkeOppretteSøknad.SøknadsinnsendingIkkeTillatt, KunneIkkeOppretteSøknad.FeilSakstype -> Forbidden.errorJson(
-        "Innsending av type søknad $type, er ikke tillatt",
-        "innsending_av_søknad_ikke_tillatt",
-    )
+    KunneIkkeOppretteSøknad.FeilSakstype -> Feilresponser.ugyldigSakstype
 }
 
 private fun KunneIkkeLageSøknadinnhold.tilResultat() = when (this) {

@@ -72,7 +72,6 @@ subprojects {
         implementation(rootProject.libs.logstash.logback.encoder)
         implementation(rootProject.libs.logback.syslog4j)
         implementation(rootProject.libs.dotenv.kotlin)
-        implementation(rootProject.libs.json.schema.validator)
         implementation(rootProject.libs.com.ibm.mq.allclient)
         implementation(rootProject.libs.kafka.clients) {
             exclude("org.apache.kafka", "kafka-raft")

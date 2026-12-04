@@ -58,7 +58,7 @@ Typisk ansvar:
 | Tilbakekreving | `tilbakekreving:*` |
 | Tilgang | `tilgangstyring:*`, `web` |
 | Person og oppgaver | `person:*`, `oppgave:*` |
-| Statistikk | `statistikk:*` |
+| Statistikk | `domain`, `service`, `database`, `statistikk:*` |
 | Historisk import | `domain`, `service`, `database`, `client`, `web` |
 
 `settings.gradle.kts` er autoritativ for hvilke moduler som finnes.
@@ -69,10 +69,23 @@ Typisk ansvar:
 - HTTP-klienter brukes blant annet mot PDL/personoppslag, Oppgave, Joark/SAF, Kabal,
   Pesys, AAP, KRR, skjerming og simulering.
 - Utbetalingsoppdrag sendes til Oppdrag gjennom økonomimodulens publisher.
-- Kafka brukes for enkelte asynkrone hendelser og statistikkflater.
+- Kafka brukes til personhendelser, klageinstanshendelser og institusjonsopphold.
+- Behandlingsstatistikk og månedlig stønadsstatistikk lagres i PostgreSQL og
+  overføres til BigQuery gjennom egne flyter.
 
 Konkrete klienter og konfigurasjon er kilde for faktisk autentiseringsmekanisme. Ikke
 anta at alle klienter bruker samme tokenflyt.
+
+## Statistikk
+
+`StatistikkEvent.Behandling` brukes fortsatt ved databaselagring.
+`SakStatistikkService` mapper hendelsene til `SakStatistikk`; den gamle
+Kafka-modellen `BehandlingsstatistikkDto` er ikke modellen i denne flyten.
+Kafka-observeren og produsenten for sak- og behandlingsstatistikk er fjernet fra
+koden, men topic-manifestene forvaltes separat i https://github.com/navikt/su-topics.
+Konfigurert lesetilgang der er ikke bevis på aktiv bruk eller avklart avvikling.
+
+Se `docs/statistikk.md` for dataflyt, kodeinnganger og status for topicene.
 
 ## Persistens
 
@@ -88,6 +101,10 @@ tapsfritt før konvertering. Dette er et avgrenset unntak fra typed-data-regelen
 - `settings.gradle.kts`
 - `build.gradle.kts`
 - `README.md`
+- `docs/statistikk.md`
+- `domain/src/main/kotlin/no/nav/su/se/bakover/domain/statistikk/SakStatistikk.kt`
+- `service/src/main/kotlin/no/nav/su/se/bakover/service/statistikk/`
+- `web/src/main/kotlin/no/nav/su/se/bakover/web/StartJobberOgConsumers.kt`
 - `client/.../ClientsBuilder.kt`
 - `common/infrastructure/.../persistence/`
 - `.nais/dev-gcp.yaml`
