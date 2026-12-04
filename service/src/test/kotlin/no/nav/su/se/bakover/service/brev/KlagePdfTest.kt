@@ -18,7 +18,6 @@ import java.time.LocalDate
 internal class KlagePdfTest(private val klient: PdfByggerKlientImpl) {
 
     private val personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

@@ -78,14 +78,8 @@ class BrevServiceImpl(
     }
 
     private fun hentPersonalia(command: BrevCommand): Either<KunneIkkeLageDokument.FeilVedHentingAvInformasjon, PersonaliaPdfInnhold> =
-        personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map {
-            PersonaliaPdfInnhold.lagPersonalia(
-                fødselsnummer = command.fødselsnummer,
-                saksnummer = command.saksnummer,
-                fornavn = it.navn.fornavn,
-                etternavn = it.navn.etternavn,
-                clock = clock,
-            )
+        personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map { person ->
+            PersonaliaPdfInnhold.lagPersonalia(command, person)
         }.mapLeft {
             // FeilVedHentingAvInformasjon.KunneIkkeHentePerson(it).left() TODO mer presis left
             KunneIkkeLageDokument.FeilVedHentingAvInformasjon

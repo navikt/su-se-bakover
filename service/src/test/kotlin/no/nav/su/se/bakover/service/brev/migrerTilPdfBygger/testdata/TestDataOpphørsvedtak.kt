@@ -10,7 +10,6 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

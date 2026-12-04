@@ -10,7 +10,6 @@ import java.time.LocalDate
 
 val forhåndsvarselTilbakekrevingDødsboPdf = ForhåndsvarselTilbakekrevingPdfInnhold(
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

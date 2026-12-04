@@ -13,7 +13,6 @@ import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
 val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2021",
         fødselsnummer = "12345678901",
         fornavn = "Planet",
         etternavn = "Planetus",
