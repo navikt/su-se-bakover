@@ -28,14 +28,10 @@ import no.nav.su.se.bakover.domain.sak.SakFactory
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknad.SøknadRepo
 import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadInnhold
-import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdAlder
-import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdUføre
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.opprett.opprettNySøknadsbehandling
@@ -64,12 +60,8 @@ class SøknadServiceImpl(
     private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : SøknadService {
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers = mutableListOf<StatistikkEventObserver>()
+
     private val femMinuttersForsinkelse = Duration.ofMinutes(5)
-
-    fun addObserver(observer: StatistikkEventObserver) = observers.add(observer)
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
 
     private fun opprettSøknadPåEksisterendeSak(
         sak: Sak,
@@ -114,10 +106,6 @@ class SøknadServiceImpl(
         identBruker: NavIdentBruker,
     ): Either<KunneIkkeOppretteSøknad, Pair<Saksnummer, Søknad.Ny>> {
         val innsendtFødselsnummer: Fnr = søknadInnhold.personopplysninger.fnr
-
-        if (!søknadInnhold.kanSendeInnSøknad()) {
-            return KunneIkkeOppretteSøknad.SøknadsinnsendingIkkeTillatt.left()
-        }
 
         val sakstypeDetErSøktPå = søknadInnhold.type()
         val person = personService.hentPerson(innsendtFødselsnummer, sakstypeDetErSøktPå).getOrElse {
@@ -205,7 +193,6 @@ class SøknadServiceImpl(
                     NavIdentBruker.Saksbehandler.systembruker(),
                 )
                 sakStatistikkService.lagre(event, kode6Vurdering, tx)
-                observers.notify(event, tx)
                 behandling
             }
         }
@@ -424,10 +411,5 @@ class SøknadServiceImpl(
                     }
                 }
             }
-    }
-
-    private fun SøknadInnhold.kanSendeInnSøknad(): Boolean = when (this) {
-        is SøknadsinnholdAlder -> true
-        is SøknadsinnholdUføre -> true
     }
 }

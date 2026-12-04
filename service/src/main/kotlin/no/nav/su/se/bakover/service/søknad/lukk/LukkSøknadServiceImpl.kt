@@ -14,8 +14,6 @@ import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.søknad.LukkSøknadCommand
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.LukketSøknadsbehandling
@@ -35,13 +33,6 @@ class LukkSøknadServiceImpl(
     private val sakStatistikkService: SakStatistikkService,
 ) : LukkSøknadService {
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers = mutableListOf<StatistikkEventObserver>()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
 
     override fun lukkSøknad(
         command: LukkSøknadCommand,
@@ -71,7 +62,6 @@ class LukkSøknadServiceImpl(
                     command.saksbehandler,
                     avvistForTidligSøknad,
                 )
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 // Bruk søknadsbehandlingens oppgaveId. For en vanlig (ikke-omgjøring) søknadsbehandling er
                 // denne identisk med søknad.oppgaveId. For en omgjøring opprettes en ny oppgave på behandlingen

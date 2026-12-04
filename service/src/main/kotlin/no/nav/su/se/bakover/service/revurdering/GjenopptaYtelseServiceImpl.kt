@@ -27,8 +27,6 @@ import no.nav.su.se.bakover.domain.revurdering.revurderes.toVedtakSomRevurderesM
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.lagUtbetalingForGjenopptak
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.vedtak.GjeldendeVedtaksdata
 import no.nav.su.se.bakover.domain.vedtak.VedtakStansAvYtelse
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
@@ -55,12 +53,6 @@ class GjenopptaYtelseServiceImpl(
 ) : GjenopptaYtelseService {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
-
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(eventObserver: StatistikkEventObserver) {
-        observers.add(eventObserver)
-    }
 
     override fun gjenopptaYtelse(
         request: GjenopptaYtelseRequest,
@@ -151,7 +143,7 @@ class GjenopptaYtelseServiceImpl(
             sessionFactory.withTransactionContext { tx ->
                 revurderingRepo.lagre(simulertRevurdering.first, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Gjenoppta.Opprettet(simulertRevurdering.first)
-                observers.notify(sakStatistikkEvent, tx)
+
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 
@@ -265,7 +257,7 @@ class GjenopptaYtelseServiceImpl(
                             tx = tx,
                         )
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Gjenoppta.Iverksatt(vedtak)
-                        observers.notify(sakStatistikkEvent, tx)
+
                         sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                         gjenopptak.sendUtbetaling().getOrElse {
                             throw IverksettTransactionException(

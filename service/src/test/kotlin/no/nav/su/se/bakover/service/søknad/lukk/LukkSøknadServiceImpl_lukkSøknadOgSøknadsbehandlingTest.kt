@@ -25,8 +25,6 @@ import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.oppdaterSøknadsbehandling
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknad.LukkSøknadCommand
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.LukketSøknadsbehandling
@@ -273,7 +271,7 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
             },
         ).let { serviceAndMocks ->
             serviceAndMocks.lukkSøknad() shouldBe serviceAndMocks.expectedSak()
-            serviceAndMocks.verifyAll(dokumentUtenMetadata = dokumentUtenMetadata, avslagTidligSøknad = true)
+            serviceAndMocks.verifyAll(dokumentUtenMetadata = dokumentUtenMetadata)
         }
     }
 
@@ -404,7 +402,7 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
             on { lukkOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
         },
         sessionFactory: SessionFactory = TestSessionFactory(),
-        private val lukkSøknadServiceObserver: StatistikkEventObserver = mock(),
+
     ) {
         init {
             søknad?.also {
@@ -427,7 +425,7 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
             søknadsbehandlingService = søknadsbehandlingService,
             sessionFactory = sessionFactory,
             sakStatistikkService = sakStatistikkService,
-        ).apply { addObserver(lukkSøknadServiceObserver) }
+        )
 
         fun lukkSøknad(): Triple<Søknad.Journalført.MedOppgave.Lukket, LukketSøknadsbehandling?, Fnr> =
             lukkSøknadService.lukkSøknad(
@@ -440,7 +438,6 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
             brevService,
             oppgaveService,
             søknadsbehandlingService,
-            lukkSøknadServiceObserver,
         ).toTypedArray()
 
         fun verifyHentSakForSøknad(søknadId: UUID = søknad!!.id) {
@@ -496,7 +493,6 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
         fun verifyAll(
             includeBrev: Boolean = true,
             dokumentUtenMetadata: Dokument.UtenMetadata? = null,
-            avslagTidligSøknad: Boolean = false,
         ) {
             inOrder(*allMocks) {
                 verifyHentSakForSøknad()
@@ -511,7 +507,6 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
                     verifyLagreDokument(dokumentUtenMetadata!!)
                 }
                 verifyLukkOppgave()
-                verifyStatistikkhendelse(avslagTidligSøknad)
             }
             verifyNoMoreInteractions()
         }
@@ -615,21 +610,6 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
                         )
                 },
                 tilordnetRessurs = argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(saksbehandler.navIdent) },
-            )
-        }
-
-        fun verifyStatistikkhendelse(
-            avslagTidligSøknad: Boolean,
-        ) {
-            verify(lukkSøknadServiceObserver).handle(
-                argThat {
-                    it shouldBe StatistikkEvent.Behandling.Søknad.Lukket(
-                        søknadsbehandling = expectedLukketSøknadsbehandling(),
-                        lukketAv = saksbehandler,
-                        avslagTidligSøknad = avslagTidligSøknad,
-                    )
-                },
-                any(),
             )
         }
 

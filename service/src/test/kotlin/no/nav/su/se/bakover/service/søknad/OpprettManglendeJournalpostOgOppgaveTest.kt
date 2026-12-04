@@ -26,7 +26,6 @@ import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import no.nav.su.se.bakover.domain.søknadsbehandling.VilkårsvurdertSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.opprett.opprettNySøknadsbehandling
@@ -165,7 +164,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
     @Test
     fun `oppretter manglende behandling og statistikk i samme transaksjon`() {
         val søknad = journalførtSøknad.medOppgave(oppgaveId)
-        val observer = mock<StatistikkEventObserver>()
+
         val kode6Vurdering = Kode6Vurdering(true)
         val serviceOgMocks = SøknadServiceOgMocks(
             søknadRepo = mock {
@@ -179,7 +178,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 on { vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold) } doReturn kode6Vurdering
             },
         )
-        serviceOgMocks.service.addObserver(observer)
 
         val resultat = serviceOgMocks.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling()
         val behandling = resultat.behandlingResultat.single().getOrFail()
@@ -190,7 +188,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
         behandling.opprettet shouldBe fixedTidspunkt
         val event = StatistikkEvent.Behandling.Søknad.Opprettet(behandling, NavIdentBruker.Saksbehandler.systembruker())
         val transactionContext = argumentCaptor<TransactionContext>()
-        inOrder(serviceOgMocks.søknadRepo, serviceOgMocks.søknadsbehandlingRepo, serviceOgMocks.sakStatistikkService, observer) {
+        inOrder(serviceOgMocks.søknadRepo, serviceOgMocks.søknadsbehandlingRepo, serviceOgMocks.sakStatistikkService) {
             verify(serviceOgMocks.søknadsbehandlingRepo).hentForSøknad(søknad.id)
             verify(serviceOgMocks.sakStatistikkService).vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold)
             verify(serviceOgMocks.søknadsbehandlingRepo).lagre(eq(behandling), transactionContext.capture())
@@ -199,7 +197,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 kode6Vurdering,
                 transactionContext.firstValue,
             )
-            verify(observer).handle(event, transactionContext.firstValue)
         }
         verifyNoInteractions(serviceOgMocks.oppgaveService, serviceOgMocks.journalførSøknadClient)
     }
@@ -207,7 +204,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
     @Test
     fun `feilet kode 6-vurdering avbryter reparasjon før behandling og statistikk lagres`() {
         val søknad = journalførtSøknad.medOppgave(oppgaveId)
-        val observer = mock<StatistikkEventObserver>()
+
         val serviceOgMocks = SøknadServiceOgMocks(
             søknadRepo = mock {
                 on { hentSøknaderUtenBehandling(opprettetFør) } doReturn listOf(søknad)
@@ -220,7 +217,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 on { vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold) } doThrow SakStatistikkService.KunneIkkeVurdereKode6()
             },
         )
-        serviceOgMocks.service.addObserver(observer)
 
         shouldThrow<SakStatistikkService.KunneIkkeVurdereKode6> {
             serviceOgMocks.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling()
@@ -228,7 +224,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
 
         verify(serviceOgMocks.søknadsbehandlingRepo, never()).lagre(any(), any())
         verify(serviceOgMocks.sakStatistikkService, never()).lagre(any(), any(), any())
-        verifyNoInteractions(observer, serviceOgMocks.oppgaveService, serviceOgMocks.journalførSøknadClient)
+        verifyNoInteractions(serviceOgMocks.oppgaveService, serviceOgMocks.journalførSøknadClient)
     }
 
     @Test
@@ -239,7 +235,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
             clock = fixedClock,
             saksbehandler = null,
         ).getOrFail().second
-        val observer = mock<StatistikkEventObserver>()
+
         val serviceOgMocks = SøknadServiceOgMocks(
             søknadRepo = mock {
                 on { hentSøknaderUtenBehandling(opprettetFør) } doReturn listOf(søknad)
@@ -251,12 +247,11 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 on { hentForSøknad(søknad.id) } doReturn behandling
             },
         )
-        serviceOgMocks.service.addObserver(observer)
 
         serviceOgMocks.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling().behandlingResultat shouldBe listOf(behandling.right())
 
         verify(serviceOgMocks.søknadsbehandlingRepo, never()).lagre(any(), any())
-        verifyNoInteractions(serviceOgMocks.sakStatistikkService, observer)
+        verifyNoInteractions(serviceOgMocks.sakStatistikkService)
     }
 
     @ParameterizedTest

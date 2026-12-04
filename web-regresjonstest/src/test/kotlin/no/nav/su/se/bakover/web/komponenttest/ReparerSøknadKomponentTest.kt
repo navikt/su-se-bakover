@@ -6,7 +6,6 @@ import dokument.domain.forsteside.PostForstesideResponse
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
-import no.nav.su.se.bakover.common.domain.kafka.KafkaPublisher
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.statistikk.SakStatistikk
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
@@ -38,15 +37,13 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.times
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.sql.DataSource
 
 @ExtendWith(DbExtension::class)
 internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
+
     @ParameterizedTest
     @EnumSource(Sakstype::class)
     fun `reparerer alle steg uten å duplisere behandling eller statistikk`(sakstype: Sakstype) {
@@ -84,7 +81,6 @@ internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
         }
         helper.søknadRepo.lukkSøknad(lukketSøknad)
         val søknadIder = setOf(nySak.søknad.id, journalførtSøknad.id, søknadMedOppgave.id)
-        val publisher = mock<KafkaPublisher>()
         val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("FoerstesideSoknadUfor.pdf")).use { it.readAllBytes() }
         val førsteside = PostForstesideResponse(pdfBytes, "løpenummer")
 
@@ -93,7 +89,6 @@ internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
             clock = reparasjonsklokke,
             clientsBuilder = { repos, clock, config ->
                 TestClientsBuilder(clock = clock, databaseRepos = repos).build(config).copy(
-                    kafkaPublisher = publisher,
                     forstesideGeneratorClient = mock {
                         on { genererForsteside(any()) } doReturn førsteside.right()
                     },
@@ -130,7 +125,6 @@ internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
             nyKjøring.behandlingResultat shouldBe emptyList()
             app.databaseRepos.søknadsbehandling.hentForSak(nySak.id).toSet() shouldBe behandlinger.toSet()
             app.databaseRepos.sakStatistikkRepo.hentSakStatistikk(nySak.id).toSet() shouldBe statistikk.toSet()
-            verify(publisher, times(søknadIder.size)).publiser(any(), any())
         }
     }
 
@@ -177,21 +171,14 @@ internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
         val sak = helper.persisterSakMedSøknadUtenJournalføringOgOppgave()
         helper.persisterJournalførtSøknadUtenOppgaveForEksisterendeSak(sakId = sak.id, fnr = sak.fnr)
         helper.persisterJournalførtSøknadMedOppgave(sakId = sak.id, fnr = sak.fnr)
-        val publisher = mock<KafkaPublisher>()
-        withKomptestApplication(
-            dataSource,
-            clock = fixedClock,
-            clientsBuilder = { repos, clock, config ->
-                TestClientsBuilder(clock = clock, databaseRepos = repos).build(config).copy(kafkaPublisher = publisher)
-            },
-        ) { app ->
+
+        withKomptestApplication(dataSource, clock = fixedClock) { app ->
             val resultat = app.services.søknad.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling()
             resultat.journalpostResultat shouldBe emptyList()
             resultat.oppgaveResultat shouldBe emptyList()
             resultat.behandlingResultat shouldBe emptyList()
             app.databaseRepos.søknadsbehandling.hentForSak(sak.id) shouldBe emptyList()
             app.databaseRepos.sakStatistikkRepo.hentSakStatistikk(sak.id) shouldBe emptyList()
-            verifyNoInteractions(publisher)
         }
     }
 
@@ -200,7 +187,6 @@ internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
         val opprettet = fixedTidspunkt.minus(10, ChronoUnit.MINUTES)
         val (sak, _) = TestDataHelper(dataSource, clock = opprettet.fixedClock()).persisterJournalførtSøknadMedOppgave()
         val feilVedNesteLagring = AtomicBoolean(true)
-        val publisher = mock<KafkaPublisher>()
         val feil = IllegalStateException("Statistikklagring feilet")
         withKomptestApplication(
             dataSource,
@@ -216,21 +202,16 @@ internal class ReparerSøknadKomponentTest(private val dataSource: DataSource) {
                     },
                 )
             },
-            clientsBuilder = { repos, clock, config ->
-                TestClientsBuilder(clock = clock, databaseRepos = repos).build(config).copy(kafkaPublisher = publisher)
-            },
         ) { app ->
             shouldThrow<IllegalStateException> {
                 app.services.søknad.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling()
             } shouldBe feil
             app.databaseRepos.søknadsbehandling.hentForSak(sak.id) shouldBe emptyList()
             app.databaseRepos.sakStatistikkRepo.hentSakStatistikk(sak.id) shouldBe emptyList()
-            verifyNoInteractions(publisher)
 
             val behandling = app.services.søknad.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling().behandlingResultat.single().getOrFail()
             app.databaseRepos.søknadsbehandling.hentForSak(sak.id) shouldBe listOf(behandling)
             app.databaseRepos.sakStatistikkRepo.hentSakStatistikk(sak.id).single().behandlingId shouldBe behandling.id.value
-            verify(publisher).publiser(any(), any())
         }
     }
 }
