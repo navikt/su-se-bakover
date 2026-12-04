@@ -216,7 +216,7 @@ internal class BrevServiceImplTest {
                     satsFactory = satsFactoryTestPåDato(),
                     fritekst = "",
                 ),
-            ) shouldBe KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+            ) shouldBe KunneIkkeLageDokument.FantIkkePerson.left()
         }
     }
 
@@ -240,7 +240,7 @@ internal class BrevServiceImplTest {
                     satsFactory = satsFactoryTestPåDato(),
                     fritekst = "",
                 ),
-            ) shouldBe KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+            ) shouldBe KunneIkkeLageDokument.FantIkkePerson.left()
             verify(it.personService).hentPersonMedSystembruker(vedtak.behandling.fnr, Sakstype.UFØRE)
             verify(it.identClient).hentNavnForNavIdent(vedtak.behandling.saksbehandler)
             it.verifyNoMoreInteraction()

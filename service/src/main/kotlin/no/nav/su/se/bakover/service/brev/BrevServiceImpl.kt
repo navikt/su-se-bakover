@@ -17,7 +17,6 @@ import dokument.domain.brev.HentDokumenterForIdType
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.SammenslåPdf
-import no.nav.su.se.bakover.client.stubs.person.IdentClientStub.hentNavnForNavIdent
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -65,7 +64,6 @@ class BrevServiceImpl(
             )
         }
         return pdfByggerKlient.lagPdf(pdfBestilling).mapLeft {
-            // TODO mer persis left
             KunneIkkeLageDokument.FeilVedGenereringAvPdf
         }.map { pdfA ->
             pdfA.tilDokument(
@@ -77,21 +75,21 @@ class BrevServiceImpl(
         }
     }
 
-    private fun hentPersonalia(command: BrevCommand): Either<KunneIkkeLageDokument.FeilVedHentingAvInformasjon, PersonaliaPdfInnhold> =
+    private fun hentPersonalia(command: BrevCommand): Either<KunneIkkeLageDokument.FantIkkePerson, PersonaliaPdfInnhold> =
         personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map { person ->
             PersonaliaPdfInnhold.lagPersonalia(command, person)
         }.mapLeft {
             // FeilVedHentingAvInformasjon.KunneIkkeHentePerson(it).left() TODO mer presis left
-            KunneIkkeLageDokument.FeilVedHentingAvInformasjon
+            KunneIkkeLageDokument.FantIkkePerson
         }
 
-    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.FeilVedHentingAvInformasjon, String> =
+    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.FantIkkePerson, String> =
         when {
             ident == null -> "-".right()
             ident.navIdent == SU_SE_BAKOVER_CONSUMER_ID -> SU_SE_BAKOVER_CONSUMER_ID.right()
             else -> identClient.hentNavnForNavIdent(ident).mapLeft {
                 // FeilVedHentingAvInformasjon.KunneIkkeHenteNavnForSaksbehandlerEllerAttestant(it) TODO mer presis left
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon
+                KunneIkkeLageDokument.FantIkkePerson
             }
         }
 
