@@ -104,7 +104,6 @@ fun applicationConfig() = ApplicationConfig(
         pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
     ),
     kafkaConfig = ApplicationConfig.KafkaConfig(
-        producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg(emptyMap()),
         consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(emptyMap()),
     ),
     kabalKafkaConfig = ApplicationConfig.KabalKafkaConfig(

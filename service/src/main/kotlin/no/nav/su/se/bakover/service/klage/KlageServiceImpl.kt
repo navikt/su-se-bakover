@@ -61,8 +61,6 @@ import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.hentVedtakForId
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.vedtak.Klagevedtak
 import no.nav.su.se.bakover.oppgave.domain.Oppgavetype
 import no.nav.su.se.bakover.service.brev.lagreKlagebrevMedKopi
@@ -94,13 +92,6 @@ class KlageServiceImpl(
 ) : KlageService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
 
     override fun opprett(request: NyKlageRequest): Either<KunneIkkeOppretteKlage, OpprettetKlage> {
         request.validate().getOrElse { return it.left() }
@@ -161,7 +152,6 @@ class KlageServiceImpl(
                     request.relatertBehandlingId,
                     request.erInfotrygdSakId,
                 )
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
         }.right()
@@ -311,7 +301,6 @@ class KlageServiceImpl(
             sessionFactory.withTransactionContext { tx ->
                 klageRepo.lagre(it, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.FerdigstiltOmgjøring(it)
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 oppgaveService.lukkOppgave(
                     it.oppgaveId,
@@ -460,7 +449,7 @@ class KlageServiceImpl(
                 )
                 klageRepo.lagre(oversendtKlage, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Oversendt(oversendtKlage)
-                observers.notify(sakStatistikkEvent, tx)
+
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 klageClient.sendTilKlageinstans(
                     klage = oversendtKlage,
@@ -562,7 +551,7 @@ class KlageServiceImpl(
                     else -> throw IllegalStateException("Forventet at dokumentet er av type Vedtak, men var ${dokument::class}, sakId=${klage.sakId}, dokumentId=${dokument.id}")
                 }
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Avvist(vedtak)
-                observers.notify(sakStatistikkEvent, tx)
+
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
         } catch (_: Exception) {
@@ -666,7 +655,7 @@ class KlageServiceImpl(
             sessionFactory.withTransactionContext { tx ->
                 klageRepo.lagre(it, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Klage.Avsluttet(it)
-                observers.notify(sakStatistikkEvent, tx)
+
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 oppgaveService.lukkOppgave(
                     it.oppgaveId,
