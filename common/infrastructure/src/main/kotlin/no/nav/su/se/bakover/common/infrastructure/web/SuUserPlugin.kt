@@ -28,11 +28,11 @@ import org.slf4j.LoggerFactory
 
 val log: Logger = LoggerFactory.getLogger("SuUserPlugin")
 class SuUserContext(val call: ApplicationCall, applicationConfig: ApplicationConfig) {
-    val navIdent: String = getNAVidentFromJwt(applicationConfig, call.principal())
+    val navIdent: String = getNAVidentFromJwt(call.principal())
     val saksbehandler: NavIdentBruker.Saksbehandler = NavIdentBruker.Saksbehandler(navIdent)
     val attestant: NavIdentBruker.Attestant = NavIdentBruker.Attestant(navIdent)
-    val navn: String = getNavnFromJwt(applicationConfig, call.principal())
-    val grupper = getGroupsFromJWT(applicationConfig, call.principal<JWTPrincipal>()!!)
+    val navn: String = getNavnFromJwt(call.principal())
+    val grupper = getGroupsFromJWT(call.principal<JWTPrincipal>()!!)
     val roller = grupper.mapNotNull {
         AzureGroupMapper(applicationConfig.azure.groups).fromAzureGroup(it)
     }
