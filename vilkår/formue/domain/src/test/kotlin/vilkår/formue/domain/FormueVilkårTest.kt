@@ -1,7 +1,6 @@
 package vilkår.formue.domain
 
 import arrow.core.nonEmptyListOf
-import io.kotest.assertions.arrow.core.shouldHaveSize
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equality.shouldBeEqualToIgnoringFields
 import io.kotest.matchers.shouldBe

@@ -1,6 +1,5 @@
 package dokument.domain.generer.bygger.maler.skattegrunnlag
 
-import arrow.core.NonEmptyList
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.su.se.bakover.common.person.Fnr
@@ -10,7 +9,7 @@ import java.time.LocalDate
 data class SkattPdfDataJson(
     val fnr: Fnr,
     val navn: Person.Navn,
-    val årsgrunnlag: NonEmptyList<SamletÅrsgrunnlagPdfJson>,
+    val årsgrunnlag: List<SamletÅrsgrunnlagPdfJson>,
 )
 
 enum class BehandlingstypeForSkattemelding {
