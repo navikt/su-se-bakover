@@ -4,6 +4,7 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
+import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -50,5 +51,6 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
             "Skulle du ha spørsmål, er du velkommen til å kontakte oss på telefon ${telefonnummer(pdfInnhold.sakstype)}.",
         )
         paragraph("Husk at du også kan finne mer informasjon på våre hjemmesider nav.no.")
+        postadresse()
     }
 }

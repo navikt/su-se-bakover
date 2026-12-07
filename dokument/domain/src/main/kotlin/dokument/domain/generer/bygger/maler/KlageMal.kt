@@ -6,6 +6,7 @@ import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
+import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
@@ -112,6 +113,7 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
                     "lettere gi deg rask og god hjelp.",
             )
         }
+        postadresse()
     }
 }
 val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
@@ -131,5 +133,6 @@ val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)
         fellesKlageinfo(pdfInnhold.sakstype, dødsbo = pdfInnhold.dødsbo)
+        postadresse()
     }
 }

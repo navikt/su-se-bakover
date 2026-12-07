@@ -9,6 +9,7 @@ import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.fødselsnummerAvsnitt
+import dokument.domain.generer.bygger.postadresse
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class RevurderingAvInntektPdfInnhold(
@@ -50,5 +51,6 @@ val revurderingAvInntekt = { pdfInnhold: RevurderingAvInntektPdfInnhold ->
             beregningsperioder = pdfInnhold.beregningsperioder,
         )
         fellesKlageinfo(pdfInnhold.sakstype)
+        postadresse()
     }
 }
