@@ -17,7 +17,6 @@ sealed interface Skattedokument {
     val sakid: UUID
     val vedtakid: UUID
     val generertDokument: PdfA
-    val dokumentJson: String
     val journalpostid: JournalpostId?
     val skattedataHentet: Tidspunkt
 
@@ -34,7 +33,6 @@ sealed interface Skattedokument {
         override val sakid: UUID,
         override val vedtakid: UUID,
         override val generertDokument: PdfA,
-        override val dokumentJson: String,
         override val skattedataHentet: Tidspunkt,
     ) : Skattedokument {
         override val journalpostid: JournalpostId? = null

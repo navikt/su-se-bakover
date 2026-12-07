@@ -173,7 +173,6 @@ class SkattDokumentServiceImpl(
                 generertDokument = pdfByggerKlient.lagPdf(skattemeldingsPdf.lagPdfBestilling()).getOrElse {
                     return KunneIkkeGenerereSkattedokument.FeilVedGenereringAvDokument.left()
                 },
-                dokumentJson = skattemeldingsPdf.toJson(),
                 skattedataHentet = hentetSkatt.søkers.hentetTidspunkt,
             ).right()
         }
