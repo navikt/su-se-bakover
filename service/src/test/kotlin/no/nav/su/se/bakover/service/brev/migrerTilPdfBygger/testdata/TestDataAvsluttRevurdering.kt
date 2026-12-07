@@ -7,7 +7,6 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 val avsluttRevurderingPdf = AvsluttRevurderingPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
-        dato = "28.10.2021",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

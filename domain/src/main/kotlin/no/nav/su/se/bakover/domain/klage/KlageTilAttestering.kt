@@ -25,6 +25,8 @@ sealed interface KlageTilAttestering :
     KlageTilAttesteringFelter,
     KanGenerereBrevutkast {
 
+    fun oppdaterFritekstTilBrev(fritekst: String): KlageTilAttestering
+
     data class Avvist(
         private val forrigeSteg: AvvistKlage,
         override val saksbehandler: NavIdentBruker.Saksbehandler,
@@ -36,6 +38,14 @@ sealed interface KlageTilAttestering :
 
         override fun getFritekstTilBrev(): Either<KunneIkkeHenteFritekstTilBrev.UgyldigTilstand, String> {
             return fritekstTilVedtaksbrev.right()
+        }
+
+        override fun oppdaterFritekstTilBrev(fritekst: String): Avvist {
+            return copy(
+                forrigeSteg = forrigeSteg.copy(
+                    fritekstTilVedtaksbrev = fritekst,
+                ),
+            )
         }
 
         /**
@@ -98,6 +108,12 @@ sealed interface KlageTilAttestering :
             get() = getFritekstTilBrev().getOrElse {
                 throw IllegalStateException("Vi har ikke fått lagret fritekst for klage $id")
             }
+
+        override fun oppdaterFritekstTilBrev(fritekst: String): Vurdert {
+            return copy(
+                forrigeSteg = forrigeSteg.oppdaterFritekstTilBrev(fritekst),
+            )
+        }
 
         override fun erÅpen() = true
 
@@ -177,4 +193,17 @@ sealed interface KunneIkkeUnderkjenneKlage {
     data object KunneIkkeOppretteOppgave : KunneIkkeUnderkjenneKlage
     data object AttestantOgSaksbehandlerKanIkkeVæreSammePerson : KunneIkkeUnderkjenneKlage
     data class UgyldigTilstand(val fra: KClass<out Klage>, val til: KClass<out Klage>) : KunneIkkeUnderkjenneKlage
+}
+
+sealed interface KunneIkkeOppdatereKlagebrev {
+    data object FantIkkeKlage : KunneIkkeOppdatereKlagebrev
+
+    data class UgyldigTilstand(
+        val fra: KClass<out Klage>,
+    ) : KunneIkkeOppdatereKlagebrev
+
+    data object AttestantOgSaksbehandlerKanIkkeVæreSammePerson :
+        KunneIkkeOppdatereKlagebrev
+
+    data object KlagenErEndret : KunneIkkeOppdatereKlagebrev
 }

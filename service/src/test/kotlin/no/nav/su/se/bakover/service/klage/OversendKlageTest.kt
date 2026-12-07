@@ -34,6 +34,7 @@ import no.nav.su.se.bakover.domain.mottaker.MottakerIdentifikator
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.notat.ReferanseType
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
+import no.nav.su.se.bakover.domain.sak.oppdaterKlage
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.bekreftetAvvistVilkårsvurdertKlage
@@ -509,7 +510,10 @@ internal class OversendKlageTest {
 
     @Test
     fun `Skal kunne oversende en klage som er til attestering av typen opprettholdt`() {
-        val (sak, klage) = vurdertKlageTilAttestering()
+        val (opprinneligSak, opprinneligKlage) = vurdertKlageTilAttestering()
+        val nyTekst = "Brevtekst rettet av attestanten"
+        val klage = opprinneligKlage.oppdaterFritekstTilBrev(nyTekst)
+        val sak = opprinneligSak.oppdaterKlage(klage)
         val journalpostIdForVedtak = JournalpostId(UUID.randomUUID().toString())
         val pdf = PdfA("brevbytes".toByteArray())
         val dokumentUtenMetadata = dokumentUtenMetadataInformasjonAnnet(
@@ -566,7 +570,7 @@ internal class OversendKlageTest {
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
                     attestant = attestant,
-                    fritekst = klage.fritekstTilVedtaksbrev,
+                    fritekst = nyTekst,
                     klageDato = 15.januar(2021),
                     vedtaksbrevDato = 1.januar(2021),
                     saksnummer = klage.saksnummer,

@@ -486,9 +486,12 @@ internal fun Route.sakRoutes(
     }
 }
 
-fun KunneIkkeOppretteDokument.tilResultat(): Resultat = when (this) {
-    is KunneIkkeOppretteDokument.KunneIkkeLageDokument -> this.feil.tilResultat()
-    is KunneIkkeOppretteDokument.FeilVedHentingAvSaksbehandlernavn -> this.feil.tilResultat()
+fun KunneIkkeOppretteDokument.tilResultat(): Resultat {
+    val resultat = when (this) {
+        is KunneIkkeOppretteDokument.KunneIkkeLageDokument -> this.feil.tilResultat()
+        is KunneIkkeOppretteDokument.FeilVedHentingAvSaksbehandlernavn -> this.feil.tilResultat()
+    }
+    return resultat
 }
 
 // frontend bryr seg kanskje ikke så veldig om de tekniske feilene? Dem blir logget i client
