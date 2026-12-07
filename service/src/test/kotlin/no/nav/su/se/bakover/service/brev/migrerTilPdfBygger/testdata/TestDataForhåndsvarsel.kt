@@ -209,7 +209,6 @@ val forhåndsvarselPdf = ForhåndsvarselPdfInnhold(
     sakstype = Sakstype.UFØRE,
     saksbehandlerNavn = "",
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

@@ -12,6 +12,7 @@ import no.nav.su.se.bakover.test.persistence.DbExtension
 import no.nav.su.se.bakover.test.persistence.TestDataHelper
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.time.ZoneId
 import javax.sql.DataSource
 
 @ExtendWith(DbExtension::class)
@@ -25,16 +26,11 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             stønadsperiode = Stønadsperiode.create(januar(2021)),
         )
         // TODO jah: Ikke ideelt og måtte bygge opp dette innholdet selv.
-        val relaterteHendelse = hendelser.last().hendelseId
+        val relaterteHendelse = hendelser.last()
         testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
-            relaterteHendelse = relaterteHendelse,
-            generertDokumentJson = """{
-                "personalia": {
-                  "dato": "01.02.2021"
-                }
-               }
-            """.trimIndent(),
+            relaterteHendelse = relaterteHendelse.hendelseId,
+            generertDokumentJson = "{}",
             dokumentMedMetadata = Dokument.Metadata(
                 sakId = sak.id,
                 vedtakId = vedtak.id,
@@ -43,7 +39,7 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
         testDataHelper.dokumentHendelseRepo.hentVedtaksbrevdatoForSakOgVedtakId(
             sakId = sak.id,
             vedtakId = vedtak.id,
-        ) shouldBe 1.februar(2021)
+        ) shouldBe relaterteHendelse.hendelsestidspunkt.toLocalDate(ZoneId.of("Europe/Oslo"))
     }
 
     @Test
@@ -62,12 +58,7 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
         val (generertDokumentHendelse, _, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
-            generertDokumentJson = """{
-                "personalia": {
-                  "dato": "2021-02-01"
-                }
-               }
-            """.trimIndent(),
+            generertDokumentJson = "{}",
             dokumentMedMetadata = dokumentMedMetadata,
         )
         testDataHelper.dokumentHendelseRepo.hentHendelseForDokumentId(
@@ -88,12 +79,7 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             sakId = sak.id,
             vedtakId = vedtak.id,
         )
-        val generertDokumentJson = """{
-                "personalia": {
-                  "dato": "2021-02-01"
-                }
-               }
-        """.trimIndent()
+        val generertDokumentJson = "{}"
         val (generertDokumentHendelse, hendelseFil, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
@@ -129,12 +115,7 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             sakId = sak.id,
             vedtakId = vedtak.id,
         )
-        val generertDokumentJson = """{
-                "personalia": {
-                  "dato": "2021-02-01"
-                }
-               }
-        """.trimIndent()
+        val generertDokumentJson = "{}"
         val (generertDokumentHendelse, hendelseFil, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
@@ -169,12 +150,7 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             sakId = sak.id,
             vedtakId = vedtak.id,
         )
-        val generertDokumentJson = """{
-                "personalia": {
-                  "dato": "2021-02-01"
-                }
-               }
-        """.trimIndent()
+        val generertDokumentJson = "{}"
         val (generertDokumentHendelse, hendelseFil, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,

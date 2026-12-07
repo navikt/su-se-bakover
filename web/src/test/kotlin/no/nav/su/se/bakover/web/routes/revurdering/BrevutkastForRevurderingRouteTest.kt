@@ -117,13 +117,13 @@ internal class BrevutkastForRevurderingRouteTest {
     fun `finner ikke personinformasjon`() {
         shouldMapErrorCorrectly(
             error = KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ),
             expectedStatusCode = HttpStatusCode.InternalServerError,
             expectedJsonResponse = """
                 {
-                    "message":"Feil ved henting av personinformasjon",
-                    "code":"feil_ved_henting_av_personInformasjon"
+                    "message":"Fant ikke person",
+                    "code":"fant_ikke_person"
                 }
             """.trimIndent(),
 
