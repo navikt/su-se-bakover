@@ -52,7 +52,6 @@ internal class JournalførBrevHttpClient(private val client: JournalførHttpClie
                 dokumenter = JournalpostDokument.lagDokumenterForJournalpostForSak(
                     tittel = dokument.tittel,
                     pdf = dokument.generertDokument,
-                    originalJson = dokument.generertDokumentJson,
                 ),
                 datoDokument = dokument.opprettet,
                 eksternReferanseId = command.internDokumentId.toString(),

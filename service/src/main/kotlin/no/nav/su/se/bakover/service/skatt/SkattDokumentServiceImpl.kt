@@ -96,7 +96,6 @@ class SkattDokumentServiceImpl(
                             opprettet = Tidspunkt.now(clock),
                             tittel = it.tittel,
                             generertDokument = pdf,
-                            generertDokumentJson = it.toJson(),
                         ),
                     ).getOrElse {
                         return KunneIkkeGenerereSkattePdfOgJournalføre.FeilVedJournalpostUtenforSak(it).left()

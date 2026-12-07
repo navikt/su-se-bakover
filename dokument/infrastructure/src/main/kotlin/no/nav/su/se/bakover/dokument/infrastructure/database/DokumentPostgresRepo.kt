@@ -52,7 +52,6 @@ class DokumentPostgresRepo(
                     opprettet,
                     sakId,
                     generertDokument,
-                    generertDokumentJson,
                     type,
                     brevtype,
                     tittel,
@@ -71,7 +70,6 @@ class DokumentPostgresRepo(
                     :opprettet,
                     :sakId,
                     :generertDokument,
-                    to_json(:generertDokumentJson::json),
                     :type,
                     :brevtype,
                     :tittel,
@@ -93,8 +91,6 @@ class DokumentPostgresRepo(
                             "opprettet" to dokument.opprettet,
                             "sakId" to dokument.metadata.sakId,
                             "generertDokument" to dokument.generertDokument.getContent(),
-                            // Dette er allerede gyldig json lagret som en String.
-                            "generertDokumentJson" to dokument.generertDokumentJson,
                             // Type er bare distribusjonstype
                             "type" to when (dokument) {
                                 is Dokument.MedMetadata.Informasjon.Viktig -> DokumentKategori.INFORMASJON_VIKTIG
@@ -422,7 +418,6 @@ class DokumentPostgresRepo(
         val id = uuid("id")
         val opprettet = tidspunkt("opprettet")
         val innhold = PdfA(bytes("generertDokument"))
-        val request = string("generertDokumentJson")
         val sakId = uuid("sakid")
         val søknadId = uuidOrNull("søknadId")
         val vedtakId = uuidOrNull("vedtakId")
@@ -444,7 +439,6 @@ class DokumentPostgresRepo(
                 opprettet = opprettet,
                 tittel = tittel,
                 generertDokument = innhold,
-                generertDokumentJson = request,
                 distribueringsadresse = distribueringsadresse,
                 metadata = Dokument.Metadata(
                     sakId = sakId,
@@ -468,7 +462,6 @@ class DokumentPostgresRepo(
                 opprettet = opprettet,
                 tittel = tittel,
                 generertDokument = innhold,
-                generertDokumentJson = request,
                 distribueringsadresse = distribueringsadresse,
                 metadata = Dokument.Metadata(
                     sakId = sakId,
@@ -492,7 +485,6 @@ class DokumentPostgresRepo(
                 opprettet = opprettet,
                 tittel = tittel,
                 generertDokument = innhold,
-                generertDokumentJson = request,
                 distribueringsadresse = distribueringsadresse,
                 metadata = Dokument.Metadata(
                     sakId = sakId,

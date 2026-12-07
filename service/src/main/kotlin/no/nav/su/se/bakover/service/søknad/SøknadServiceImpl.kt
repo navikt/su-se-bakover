@@ -19,7 +19,6 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionContext
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
@@ -290,7 +289,6 @@ class SøknadServiceImpl(
 
         val journalpostId = journalførSøknadClient.journalførSøknad(
             JournalførSøknadCommand(
-                søknadInnholdJson = serialize(søknad.søknadInnhold),
                 pdf = pdfMedForside,
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,
