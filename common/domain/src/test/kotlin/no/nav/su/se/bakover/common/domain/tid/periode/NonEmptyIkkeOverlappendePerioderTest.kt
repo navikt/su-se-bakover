@@ -21,15 +21,15 @@ internal class NonEmptyIkkeOverlappendePerioderTest {
     fun `kaster hvis vi har overlappende perioder`() {
         shouldThrow<IllegalArgumentException> {
             NonEmptyIkkeOverlappendePerioder.create(januar(2021), januar(2021), februar(2021))
-        }.message shouldBe "Periodene skal ikke overlappe, men var: NonEmptyList(2021-01, 2021-01, 2021-02). Bruk heller NonEmptyOverlappendePerioder"
+        }.message shouldBe "Periodene skal ikke overlappe, men var: [2021-01, 2021-01, 2021-02]. Bruk heller NonEmptyOverlappendePerioder"
 
         shouldThrow<IllegalArgumentException> {
             NonEmptyIkkeOverlappendePerioder.create(januar(2021)..februar(2021), februar(2021))
-        }.message shouldBe "Periodene skal ikke overlappe, men var: NonEmptyList(Periode(fraOgMed=2021-01-01, tilOgMed=2021-02-28), 2021-02). Bruk heller NonEmptyOverlappendePerioder"
+        }.message shouldBe "Periodene skal ikke overlappe, men var: [Periode(fraOgMed=2021-01-01, tilOgMed=2021-02-28), 2021-02]. Bruk heller NonEmptyOverlappendePerioder"
 
         shouldThrow<IllegalArgumentException> {
             NonEmptyIkkeOverlappendePerioder.create(januar(2021)..februar(2021), februar(2021)..mars(2021))
-        }.message shouldBe "Periodene skal ikke overlappe, men var: NonEmptyList(Periode(fraOgMed=2021-01-01, tilOgMed=2021-02-28), Periode(fraOgMed=2021-02-01, tilOgMed=2021-03-31)). Bruk heller NonEmptyOverlappendePerioder"
+        }.message shouldBe "Periodene skal ikke overlappe, men var: [Periode(fraOgMed=2021-01-01, tilOgMed=2021-02-28), Periode(fraOgMed=2021-02-01, tilOgMed=2021-03-31)]. Bruk heller NonEmptyOverlappendePerioder"
     }
 
     @Test
@@ -42,7 +42,7 @@ internal class NonEmptyIkkeOverlappendePerioderTest {
     fun `kaster hvis periodene ikke er sortert`() {
         shouldThrow<IllegalArgumentException> {
             NonEmptyIkkeOverlappendePerioder.create(februar(2021), januar(2021))
-        }.message shouldBe "Periodene skal være sortert på fraOgMed, men var NonEmptyList(2021-02, 2021-01)"
+        }.message shouldBe "Periodene skal være sortert på fraOgMed, men var [2021-02, 2021-01]"
     }
 
     @Test
