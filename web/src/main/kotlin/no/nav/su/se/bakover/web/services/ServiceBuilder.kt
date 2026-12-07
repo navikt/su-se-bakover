@@ -36,7 +36,6 @@ import no.nav.su.se.bakover.service.SendPåminnelserOmNyStønadsperiodeServiceIm
 import no.nav.su.se.bakover.service.antivirus.VirusFileScannerService
 import no.nav.su.se.bakover.service.avstemming.AvstemmingServiceImpl
 import no.nav.su.se.bakover.service.brev.BrevServiceImpl
-import no.nav.su.se.bakover.service.brev.PdfByggerService
 import no.nav.su.se.bakover.service.fritekst.FritekstServiceImpl
 import no.nav.su.se.bakover.service.historisk.LokalHistoriskImportSeed
 import no.nav.su.se.bakover.service.historisk.SupstonadHistoriskServiceImpl
@@ -267,7 +266,7 @@ data object ServiceBuilder {
             sakService = kjerneTjenester.sakService,
             personService = kjerneTjenester.personService,
             repository = databaseRepos.kontrollsamtaleNotatRepo,
-            pdfGenerator = kjerneTjenester.pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             clock = clock,
             journalførKontrollnotatClient = clients.journalførClients.journalførKontrollnotatClient,
             forstesideGeneratorService = forstesideGeneratorService,
@@ -427,7 +426,6 @@ data object ServiceBuilder {
         val personService: PersonService,
         val sakService: SakService,
         val oppgaveService: OppgaveService,
-        val pdfByggerService: PdfByggerService,
         val brevService: BrevService,
         val fritekstService: FritekstService,
         val utbetalingService: UtbetalingService,
@@ -494,16 +492,14 @@ data object ServiceBuilder {
             simuleringClient = clients.simuleringClient,
             utbetalingPublisher = clients.utbetalingPublisher,
         )
-        val pdfByggerService = PdfByggerService(clients.pdfByggerKlient)
         val brevService = BrevServiceImpl(
-            pdfGenerator = pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             dokumentRepo = databaseRepos.dokumentRepo,
             personService = personService,
             identClient = clients.identClient,
             forstesideGeneratorService = ForstesideGeneratorService(
                 forstesideGeneratorClient = clients.forstesideGeneratorClient,
             ),
-            clock = clock,
         )
         val fritekstService = FritekstServiceImpl(
             repository = databaseRepos.fritekstRepo,
@@ -528,7 +524,6 @@ data object ServiceBuilder {
             personService = personService,
             sakService = sakService,
             oppgaveService = oppgaveService,
-            pdfByggerService = pdfByggerService,
             brevService = brevService,
             fritekstService = fritekstService,
             utbetalingService = utbetalingService,
@@ -548,7 +543,7 @@ data object ServiceBuilder {
             søknadRepo = databaseRepos.søknad,
             sakService = kjerneTjenester.sakService,
             sakFactory = SakFactory(clock = clock),
-            pdfGenerator = kjerneTjenester.pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             journalførSøknadClient = clients.journalførClients.søknad,
             personService = kjerneTjenester.personService,
             oppgaveService = kjerneTjenester.oppgaveService,
@@ -569,7 +564,7 @@ data object ServiceBuilder {
         kjerneTjenester: KjerneTjenester,
     ): SkattServices {
         val skattDokumentService = SkattDokumentServiceImpl(
-            pdfGenerator = kjerneTjenester.pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             personService = kjerneTjenester.personService,
             dokumentSkattRepo = databaseRepos.dokumentSkattRepo,
             journalførSkattDokumentService = JournalførSkattDokumentService(

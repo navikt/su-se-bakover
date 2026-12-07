@@ -38,6 +38,7 @@ import no.nav.su.se.bakover.domain.klage.KunneIkkeFerdigstilleOmgjøringsKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeIverksetteAvvistKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLageBrevKommandoForKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLeggeTilFritekstForAvvist
+import no.nav.su.se.bakover.domain.klage.KunneIkkeOppdatereKlagebrev
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOppretteKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOversendeKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeSendeKlageTilAttestering
@@ -265,6 +266,38 @@ class KlageServiceImpl(
                     klageRepo.lagre(avvistKlage)
                 }
             }
+    }
+
+    override fun oppdaterFritekstTilBrev(
+        sakId: UUID,
+        klageId: KlageId,
+        attestant: NavIdentBruker.Attestant,
+        fritekst: String,
+    ): Either<KunneIkkeOppdatereKlagebrev, KlageTilAttestering> {
+        val klage = klageRepo.hentKlage(klageId)
+            ?: return KunneIkkeOppdatereKlagebrev.FantIkkeKlage.left()
+
+        if (klage.sakId != sakId) {
+            return KunneIkkeOppdatereKlagebrev.FantIkkeKlage.left()
+        }
+        if (klage !is KlageTilAttestering) {
+            return KunneIkkeOppdatereKlagebrev.UgyldigTilstand(klage::class).left()
+        }
+        if (attestant.navIdent == klage.saksbehandler.navIdent) {
+            return KunneIkkeOppdatereKlagebrev
+                .AttestantOgSaksbehandlerKanIkkeVæreSammePerson.left()
+        }
+
+        val lagret = klageRepo.oppdaterFritekstTilBrev(
+            klage = klage,
+            fritekst = fritekst,
+        )
+
+        if (!lagret) {
+            return KunneIkkeOppdatereKlagebrev.KlagenErEndret.left()
+        }
+
+        return klage.oppdaterFritekstTilBrev(fritekst).right()
     }
 
     override fun sendTilAttestering(

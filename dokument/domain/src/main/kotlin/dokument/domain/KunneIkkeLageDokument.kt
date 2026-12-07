@@ -6,7 +6,8 @@ sealed interface KunneIkkeLageDokument {
      * Dette er steget før vi genererer PDFen / dokumentet.
      * se [no.nav.su.se.bakover.domain.brev.jsonRequest.FeilVedHentingAvInformasjon]
      */
-    data object FeilVedHentingAvInformasjon : KunneIkkeLageDokument
+    data object FantIkkePerson : KunneIkkeLageDokument
+    data object KunneIkkeHenteNavnForSaksbehandlere : KunneIkkeLageDokument
 
     /**
      * Vi klarte innhente nødvendig informasjon, men noe feil skjedde under genereringa av PDFen.

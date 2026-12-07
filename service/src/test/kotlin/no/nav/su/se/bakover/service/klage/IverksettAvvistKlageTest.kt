@@ -260,7 +260,10 @@ internal class IverksettAvvistKlageTest {
 
     @Test
     fun `kan iverksette en klage som er til attestering avvist`() {
-        val (_, klage) = avvistKlageTilAttestering(fritekstTilBrev = "dette er min fritekst")
+        val nyTekst = "Brevtekst rettet av attestanten"
+        val klage = avvistKlageTilAttestering(
+            fritekstTilBrev = "Opprinnelig brevtekst",
+        ).second.oppdaterFritekstTilBrev(nyTekst)
         val attestant = NavIdentBruker.Attestant("attestant")
         val pdfA = PdfA("myDoc".toByteArray())
         val dokumentUtenMetadataVedtak = dokumentUtenMetadataVedtak(pdf = pdfA)
@@ -306,7 +309,7 @@ internal class IverksettAvvistKlageTest {
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
                     attestant = NavIdentBruker.Attestant("attestant"),
-                    fritekst = "dette er min fritekst",
+                    fritekst = nyTekst,
                     saksnummer = klage.saksnummer,
                     dødsbo = false,
                 )

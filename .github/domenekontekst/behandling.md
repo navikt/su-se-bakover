@@ -53,6 +53,11 @@ operasjon enn at attestanten underkjenner.
 Ved manuell søknadsbehandling håndheves totrinnskontroll slik at samme person normalt
 ikke kan være både saksbehandler og attestant.
 
+## Oppgaver
+
+Felter, kommentarer, tildeling og oppgaveendringer gjennom behandlingen er beskrevet
+i [Oppgaver i Gosys](oppgave.md).
+
 ## Iverksettelse
 
 Iverksettelse er skillet mellom utkast og juridisk/økonomisk resultat:

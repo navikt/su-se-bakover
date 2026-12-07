@@ -6,7 +6,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import behandling.søknadsbehandling.domain.KunneIkkeStarteSøknadsbehandling
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.generer.SammenslåPdf
 import dokument.domain.journalføring.søknad.JournalførSøknadClient
@@ -49,7 +49,7 @@ class SøknadServiceImpl(
     private val søknadRepo: SøknadRepo,
     private val sakService: SakService,
     private val sakFactory: SakFactory,
-    private val pdfGenerator: PdfGenerator,
+    private val pdfByggerKlient: PensjonPdfByggerKlient,
     private val journalførSøknadClient: JournalførSøknadClient,
     private val personService: PersonService,
     private val oppgaveService: OppgaveService,
@@ -253,7 +253,7 @@ class SøknadServiceImpl(
         søknad: Søknad.Ny,
         person: Person,
     ): Either<KunneIkkeOppretteJournalpost, Søknad.Journalført.UtenOppgave> {
-        val søknadPdf = pdfGenerator.genererPdf(
+        val søknadPdf = pdfByggerKlient.lagPdf(
             lagSøknadPdfInnhold(
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,
@@ -262,7 +262,7 @@ class SøknadServiceImpl(
                 søknadOpprettet = søknad.opprettet,
                 søknadInnhold = søknad.søknadInnhold,
                 clock = clock,
-            ),
+            ).lagPdfBestilling(),
         ).getOrElse {
             log.error("Ny søknad: Kunne ikke generere PDF. Originalfeil: $it")
             return KunneIkkeOppretteJournalpost(søknad.sakId, søknad.id, "Kunne ikke generere PDF").left()
@@ -354,7 +354,7 @@ class SøknadServiceImpl(
                         log.error("Hent søknad-PDF: Fant ikke person")
                         return KunneIkkeLageSøknadPdf.FantIkkePerson.left()
                     }.flatMap { person ->
-                        pdfGenerator.genererPdf(
+                        pdfByggerKlient.lagPdf(
                             lagSøknadPdfInnhold(
                                 saksnummer = sak.saksnummer,
                                 sakstype = sak.type,
@@ -363,7 +363,7 @@ class SøknadServiceImpl(
                                 søknadOpprettet = søknad.opprettet,
                                 søknadInnhold = søknad.søknadInnhold,
                                 clock = clock,
-                            ),
+                            ).lagPdfBestilling(),
                         ).mapLeft {
                             log.error("Hent søknad-PDF: Kunne ikke generere PDF. Originalfeil: $it")
                             KunneIkkeLageSøknadPdf.KunneIkkeLagePdf

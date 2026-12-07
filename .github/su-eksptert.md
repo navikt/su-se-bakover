@@ -38,6 +38,7 @@ unødvendige interne adresser i kunnskapsfilene.
 | [Systemoversikt](domenekontekst/systemoversikt.md) | moduler, lagdeling, teknologistakk og komposisjon |
 | [Saksgangen](domenekontekst/saksgangen.md) | hele livsløpet fra søknad til senere endringer |
 | [Behandling](domenekontekst/behandling.md) | tilstandsmaskiner, attestering, vedtak og iverksettelse |
+| [Oppgaver](domenekontekst/oppgave.md) | Gosys-felter, kommentarer, tildeling og oppgaveflyt gjennom behandlingen |
 | [Beregning](domenekontekst/beregning.md) | satser, fradrag, periodisering og regelspesifisering |
 | [Utbetaling](domenekontekst/utbetaling.md) | simulering, utbetalingslinjer, Oppdrag og kvitteringer |
 | [Brev](domenekontekst/brev.md) | dokumentgenerering, lagring, journalføring og distribusjon |
