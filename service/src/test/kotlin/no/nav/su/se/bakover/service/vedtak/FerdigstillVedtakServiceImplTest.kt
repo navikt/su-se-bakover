@@ -140,7 +140,7 @@ internal class FerdigstillVedtakServiceImplTest {
                 on { hentForUtbetaling(any(), anyOrNull()) } doReturn vedtak
             },
             brevService = mock {
-                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
             },
             fritekstService = mock {
                 on { hentFritekst(any(), any(), anyOrNull()) } doReturn Fritekst(
@@ -154,7 +154,7 @@ internal class FerdigstillVedtakServiceImplTest {
             val feil =
                 service.ferdigstillVedtakEtterUtbetaling(utbetaling)
             feil shouldBe KunneIkkeFerdigstilleVedtak.KunneIkkeGenerereBrev(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ).left()
 
             verify(vedtakService).hentForUtbetaling(vedtak.utbetalingId, null)

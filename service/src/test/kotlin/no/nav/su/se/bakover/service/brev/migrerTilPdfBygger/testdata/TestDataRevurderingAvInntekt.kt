@@ -19,7 +19,6 @@ private const val ARBEIDSINNTEKT = 1500
 val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
-        dato = BREV_DATO,
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

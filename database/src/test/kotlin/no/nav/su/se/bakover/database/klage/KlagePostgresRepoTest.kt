@@ -3,12 +3,15 @@ package no.nav.su.se.bakover.database.klage
 import arrow.core.right
 import behandling.klage.domain.FormkravTilKlage
 import behandling.klage.domain.VurderingerTilKlage
+import dokument.domain.Dokument
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeTypeOf
+import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
+import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.domain.klage.AvsluttetKlageinstansUtfall
@@ -22,6 +25,7 @@ import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.klage.shouldBeEqualComparingPublicFieldsAndInterface
+import no.nav.su.se.bakover.test.minimumPdfAzeroPadded
 import no.nav.su.se.bakover.test.oppgave.oppgaveId
 import no.nav.su.se.bakover.test.persistence.DbExtension
 import no.nav.su.se.bakover.test.persistence.TestDataHelper
@@ -48,6 +52,44 @@ internal class KlagePostgresRepoTest(private val dataSource: DataSource) {
         }
         klageRepo.hentKlage(klage.id).shouldBeEqualComparingPublicFieldsAndInterface(klage)
         klageRepo.hentKlage(urelatertKlage.id).shouldBeEqualComparingPublicFieldsAndInterface(urelatertKlage)
+    }
+
+    @Test
+    fun hentVedtaksbrevDatoSomDetKlagesPå() {
+        val testDataHelper = TestDataHelper(dataSource, clock = fixedClock)
+        val (sak, vedtak, _) = testDataHelper.persisterSøknadsbehandlingIverksattInnvilgetMedKvittertUtbetaling()
+        val klage = testDataHelper.persisterKlageVilkårsvurdertUtfyltTilVurdering(vedtak = vedtak)
+
+        val vedtaksbrev = Dokument.MedMetadata.Vedtak(
+            id = UUID.randomUUID(),
+            opprettet = fixedTidspunkt,
+            tittel = "tittel",
+            generertDokument = minimumPdfAzeroPadded(),
+            generertDokumentJson = "{}",
+            metadata = Dokument.Metadata(
+                sakId = sak.id,
+                vedtakId = vedtak.id,
+            ),
+            distribueringsadresse = null,
+        )
+        // Kopien har senere opprettet-dato og skal filtreres bort av spørringen.
+        val kopi = vedtaksbrev.copy(
+            id = UUID.randomUUID(),
+            opprettet = fixedTidspunkt.plus(10, ChronoUnit.DAYS),
+            erKopi = true,
+        )
+        testDataHelper.dokumentRepo.lagre(vedtaksbrev, testDataHelper.sessionFactory.newTransactionContext())
+        testDataHelper.dokumentRepo.lagre(kopi, testDataHelper.sessionFactory.newTransactionContext())
+
+        testDataHelper.klagePostgresRepo.hentVedtaksbrevDatoSomDetKlagesPå(klage.id) shouldBe 1.januar(2021)
+    }
+
+    @Test
+    fun `hentVedtaksbrevDatoSomDetKlagesPå gir null når vedtaket mangler vedtaksbrev`() {
+        val testDataHelper = TestDataHelper(dataSource, clock = fixedClock)
+        val klage = testDataHelper.persisterKlageVilkårsvurdertUtfyltTilVurdering()
+
+        testDataHelper.klagePostgresRepo.hentVedtaksbrevDatoSomDetKlagesPå(klage.id) shouldBe null
     }
 
     @Test
@@ -449,5 +491,54 @@ internal class KlagePostgresRepoTest(private val dataSource: DataSource) {
         val hentet = klageRepo.hentKlage(klage.id)!!
         hentet.shouldBeTypeOf<VurdertKlage.BekreftetTilOversending>()
         hentet.klageinstanshendelser.shouldBeEmpty()
+    }
+
+    @Test
+    fun `lagrer brevtekst til attestering men avviser lagring etter godkjenning`() {
+        val testDataHelper = TestDataHelper(dataSource)
+        val klageRepo = testDataHelper.klagePostgresRepo
+        val nyTekst = "Rettet brevtekst"
+        val forsinketTekst = "Denne endringen skal ikke lagres"
+        val attestering = Attestering.Iverksatt(
+            attestant = NavIdentBruker.Attestant("annen-attestant"),
+            opprettet = fixedTidspunkt,
+        )
+        val klager = listOf<KlageTilAttestering>(
+            testDataHelper.persisterKlageTilAttesteringAvvist(),
+            testDataHelper.persisterKlageTilAttesteringVurdert(erOppretthold = true),
+            testDataHelper.persisterKlageTilAttesteringVurdert(erOppretthold = false),
+        )
+
+        klager.forEach { klage ->
+            val oppdatertKlage = klage.oppdaterFritekstTilBrev(nyTekst)
+
+            klageRepo.oppdaterFritekstTilBrev(
+                klage = klage,
+                fritekst = nyTekst,
+            ) shouldBe true
+
+            val hentetKlage = klageRepo.hentKlage(klage.id)
+                .shouldBeInstanceOf<KlageTilAttestering>()
+
+            hentetKlage.getFritekstTilBrev().getOrFail() shouldBe nyTekst
+            hentetKlage.shouldBeEqualComparingPublicFieldsAndInterface(oppdatertKlage)
+
+            val ferdigbehandletKlage = when (hentetKlage) {
+                is KlageTilAttestering.Avvist ->
+                    hentetKlage.iverksett(attestering).getOrFail()
+
+                is KlageTilAttestering.Vurdert ->
+                    hentetKlage.oversend(attestering).getOrFail()
+            }
+            klageRepo.lagre(ferdigbehandletKlage)
+
+            klageRepo.oppdaterFritekstTilBrev(
+                klage = klage,
+                fritekst = forsinketTekst,
+            ) shouldBe false
+
+            klageRepo.hentKlage(klage.id)
+                .shouldBeEqualComparingPublicFieldsAndInterface(ferdigbehandletKlage)
+        }
     }
 }
