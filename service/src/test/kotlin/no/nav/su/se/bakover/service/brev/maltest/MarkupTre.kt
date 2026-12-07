@@ -52,7 +52,7 @@ internal fun PdfBestilling.tabellrader(): List<List<String>> =
         tabell.rows.map { rad -> rad.cells.map { it.content.somTekst() } }
     }
 
-/** All synlig tekst: titler, avsnitt, punkter, tabellceller og skjemaspørsmål. Linjeskift er utelatt. */
+/** All synlig tekst: titler, avsnitt, punkter, tabelloverskrifter, tabellceller og skjemaspørsmål. Linjeskift er utelatt. */
 internal fun PdfBestilling.alleTekster(): List<String> {
     val titler = when (this) {
         is PdfBestilling.Brev ->
@@ -76,7 +76,10 @@ private fun teksterI(blokk: Block): List<String> {
     if (blokk is Markup.TextContainer) tekster += blokk.content
     if (blokk is Block.ItemList) blokk.items.forEach { tekster += it.content }
     if (blokk is Block.NumberedList) blokk.items.forEach { tekster += it.content }
-    if (blokk is Block.Table) blokk.rows.forEach { rad -> rad.cells.forEach { tekster += it.content } }
+    if (blokk is Block.Table) {
+        blokk.header.colSpec.forEach { kolonne -> tekster += kolonne.content }
+        blokk.rows.forEach { rad -> rad.cells.forEach { tekster += it.content } }
+    }
     if (blokk is Block.FormChoice) tekster += blokk.prompt
     return tekster.synligTekst()
 }

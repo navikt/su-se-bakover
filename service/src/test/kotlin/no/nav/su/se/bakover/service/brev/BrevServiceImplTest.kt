@@ -7,16 +7,14 @@ import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
 import dokument.domain.DokumentRepo
-import dokument.domain.KunneIkkeGenererePdf
 import dokument.domain.KunneIkkeLageDokument
-import dokument.domain.PdfGenerator
+import dokument.domain.PdfByggerKlientFeil
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.brev.FantIkkeDokument
 import dokument.domain.brev.HentDokumenterForIdType
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.forsteside.PostForstesideResponse
-import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
+import dokument.domain.generer.bygger.PdfBestilling
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.su.se.bakover.common.domain.PdfA
@@ -75,8 +73,8 @@ internal class BrevServiceImplTest {
     fun `happy case`() {
         val pdf = minimumPdfAzeroPadded()
 
-        val pdfGeneratorMock = mock<PdfGenerator> {
-            on { genererPdf(any<PdfInnhold>()) } doReturn pdf.right()
+        val pdfByggerKlient = mock<PensjonPdfByggerKlient> {
+            on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
         }
 
         val personServiceMock = mock<PersonService> {
@@ -88,7 +86,7 @@ internal class BrevServiceImplTest {
 
         val dokumentCommand = fritekstDokumentCommand()
         val serviceOgMocks = ServiceOgMocks(
-            pdfGenerator = pdfGeneratorMock,
+            pdfByggerKlient = pdfByggerKlient,
             personService = personServiceMock,
             identClient = identClientMock,
         )
@@ -96,25 +94,8 @@ internal class BrevServiceImplTest {
             .getOrFail() as Dokument.UtenMetadata.Informasjon.Annet
         actual.generertDokument shouldBe pdf
         actual.tittel shouldBe dokumentCommand.brevTittel
-        actual.generertDokumentJson shouldBe """{"personalia":{"dato":"01.01.2021","fødselsnummer":"${dokumentCommand.fødselsnummer}","fornavn":"Tore","etternavn":"Strømøy","saksnummer":12345676},"saksbehandlerNavn":"testname","tittel":"En tittel","fritekst":"Litt fritekst","sakstype":"UFØRE"}"""
-
-        verify(pdfGeneratorMock).genererPdf(
-            argThat<PdfInnhold> {
-                it shouldBe FritekstPdfInnhold(
-                    sakstype = Sakstype.UFØRE,
-                    personalia = PersonaliaPdfInnhold(
-                        dato = "01.01.2021",
-                        fødselsnummer = dokumentCommand.fødselsnummer.toString(),
-                        fornavn = person.navn.fornavn,
-                        etternavn = person.navn.etternavn,
-                        saksnummer = dokumentCommand.saksnummer.nummer,
-                    ),
-                    saksbehandlerNavn = "testname",
-                    tittel = dokumentCommand.brevTittel,
-                    fritekst = dokumentCommand.fritekst,
-                )
-            },
-        )
+        actual.generertDokumentJson shouldBe """{"personalia":{"fødselsnummer":"${dokumentCommand.fødselsnummer}","fornavn":"Tore","etternavn":"Strømøy","saksnummer":12345676},"saksbehandlerNavn":"testname","tittel":"En tittel","fritekst":"Litt fritekst","sakstype":"UFØRE"}"""
+        verify(pdfByggerKlient).lagPdf(any<PdfBestilling>())
         verify(personServiceMock).hentPersonMedSystembruker(dokumentCommand.fødselsnummer, sakstype = Sakstype.UFØRE)
         verify(identClientMock).hentNavnForNavIdent(saksbehandler)
 
@@ -133,8 +114,8 @@ internal class BrevServiceImplTest {
 
     @Test
     fun `lager ikke brev når pdf-generator kall failer`() {
-        val pdfGeneratorMock = mock<PdfGenerator> {
-            on { genererPdf(any<PdfInnhold>()) } doReturn KunneIkkeGenererePdf.left()
+        val pdfByggerKlient = mock<PensjonPdfByggerKlient> {
+            on { lagPdf(any<PdfBestilling>()) } doReturn PdfByggerKlientFeil.left()
         }
 
         val personServiceMock = mock<PersonService> {
@@ -146,13 +127,13 @@ internal class BrevServiceImplTest {
 
         val dokumentCommand = fritekstDokumentCommand()
         ServiceOgMocks(
-            pdfGenerator = pdfGeneratorMock,
+            pdfByggerKlient = pdfByggerKlient,
             personService = personServiceMock,
             identClient = identClientMock,
         ).let {
             it.brevService.lagDokumentPdf(dokumentCommand) shouldBe KunneIkkeLageDokument.FeilVedGenereringAvPdf.left()
             // Disse testes i happy case
-            verify(pdfGeneratorMock).genererPdf(any<PdfInnhold>())
+            verify(pdfByggerKlient).lagPdf(any<PdfBestilling>())
             verify(personServiceMock).hentPersonMedSystembruker(any(), any())
             verify(identClientMock).hentNavnForNavIdent(any())
             it.verifyNoMoreInteraction()
@@ -235,7 +216,7 @@ internal class BrevServiceImplTest {
                     satsFactory = satsFactoryTestPåDato(),
                     fritekst = "",
                 ),
-            ) shouldBe KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+            ) shouldBe KunneIkkeLageDokument.FantIkkePerson.left()
         }
     }
 
@@ -259,7 +240,7 @@ internal class BrevServiceImplTest {
                     satsFactory = satsFactoryTestPåDato(),
                     fritekst = "",
                 ),
-            ) shouldBe KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+            ) shouldBe KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere.left()
             verify(it.personService).hentPersonMedSystembruker(vedtak.behandling.fnr, Sakstype.UFØRE)
             verify(it.identClient).hentNavnForNavIdent(vedtak.behandling.saksbehandler)
             it.verifyNoMoreInteraction()
@@ -311,8 +292,8 @@ internal class BrevServiceImplTest {
             .use { it.readAllBytes() }
         val pdf = PdfA(pdfBytes)
         val brevpdf = PdfA(brevBytes)
-        val pdfGeneratorMock = mock<PdfGenerator> {
-            on { genererPdf(any<PdfInnhold>()) } doReturn brevpdf.right()
+        val pdfByggerKlient = mock<PensjonPdfByggerKlient> {
+            on { lagPdf(any<PdfBestilling>()) } doReturn brevpdf.right()
         }
         val personServiceMock = mock<PersonService> {
             on { hentPersonMedSystembruker(any(), any()) } doReturn person.right()
@@ -330,7 +311,7 @@ internal class BrevServiceImplTest {
         }
         val dokumentCommand = fritekstDokumentCommand()
         val serviceOgMocks = ServiceOgMocks(
-            pdfGenerator = pdfGeneratorMock,
+            pdfByggerKlient = pdfByggerKlient,
             personService = personServiceMock,
             identClient = identClientMock,
             forstesideGeneratorService = forstesideGeneratorServiceMock,
@@ -377,7 +358,7 @@ internal class BrevServiceImplTest {
     }
 
     private data class ServiceOgMocks(
-        val pdfGenerator: PdfGenerator = mock(),
+        val pdfByggerKlient: PensjonPdfByggerKlient = mock(),
         val dokumentRepo: DokumentRepo = mock(),
         val personService: PersonService = mock(),
         val sessionFactory: SessionFactory = mock(),
@@ -387,17 +368,16 @@ internal class BrevServiceImplTest {
         val clock: Clock = fixedClock,
     ) {
         val brevService = BrevServiceImpl(
-            pdfGenerator = pdfGenerator,
+            pdfByggerKlient = pdfByggerKlient,
             dokumentRepo = dokumentRepo,
             personService = personService,
             identClient = identClient,
             forstesideGeneratorService = forstesideGeneratorService,
-            clock = clock,
         )
 
         fun verifyNoMoreInteraction() {
             verifyNoMoreInteractions(
-                pdfGenerator,
+                pdfByggerKlient,
                 dokumentRepo,
                 personService,
                 sessionFactory,

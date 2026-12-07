@@ -7,7 +7,6 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 val påminnelseOmNyStønadsperiodePdf = PåminnelseNyStønadsperiodePdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2021",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

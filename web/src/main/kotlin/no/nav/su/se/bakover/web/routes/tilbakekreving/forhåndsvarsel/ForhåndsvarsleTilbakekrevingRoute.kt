@@ -52,6 +52,13 @@ data class Body(
         val validatedBrukerroller = Either.catch { brukerroller.toNonEmptyList() }.getOrElse {
             return manglerBrukkerroller.left()
         }
+        // Brevet har en overskrift over friteksten, så forhåndsvarselet skal ikke sendes uten fritekst.
+        if (fritekst.isBlank()) {
+            return HttpStatusCode.BadRequest.errorJson(
+                message = "Må fylle ut minst et tegn i fritekstfeltet",
+                code = "mangler_fritekst",
+            ).left()
+        }
 
         return ForhåndsvarselTilbakekrevingsbehandlingCommand(
             sakId = sakId,
@@ -98,9 +105,11 @@ internal fun KunneIkkeForhåndsvarsle.tilResultat(): Resultat = when (this) {
 
     // dobbel-impl av [KunneIkkeLageDokumentErrorMapper.kt] i web
     is KunneIkkeForhåndsvarsle.FeilVedDokumentGenerering -> when (this.kunneIkkeLageDokument) {
-        is KunneIkkeLageDokument.FeilVedHentingAvInformasjon -> HttpStatusCode.InternalServerError.errorJson(
-            "Feil ved henting av personinformasjon",
-            "feil_ved_henting_av_personInformasjon",
+        is KunneIkkeLageDokument.FantIkkePerson -> Feilresponser.fantIkkePerson.copy(
+            httpCode = HttpStatusCode.InternalServerError,
+        )
+        is KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere -> Feilresponser.fantIkkeSaksbehandlerEllerAttestant.copy(
+            httpCode = HttpStatusCode.InternalServerError,
         )
 
         is KunneIkkeLageDokument.FeilVedGenereringAvPdf -> Feilresponser.feilVedGenereringAvDokument

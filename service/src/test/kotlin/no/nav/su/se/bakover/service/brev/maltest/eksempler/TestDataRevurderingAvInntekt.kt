@@ -15,11 +15,9 @@ private const val HOY_SATSBELOP = 20637
 private const val ARBEIDSINNTEKTSTYPE = "Arbeidsinntekt"
 private const val ARBEIDSINNTEKT = 1500
 
-// Syntetisk renderingstilfelle fra eksisterende testgrunnlag.
 val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
-        dato = BREV_DATO,
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

@@ -13,7 +13,6 @@ import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
 val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2021",
         fødselsnummer = "12345678901",
         fornavn = "Planet",
         etternavn = "Planetus",
@@ -92,7 +91,6 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
                         utenlandskInntekt = null,
                     ),
                 ),
-                // Mangler i json-en, men er påkrevd i FradragForBrev.
                 eps = FradragForBrev.Eps(
                     fradrag = emptyList(),
                     harFradragMedSumSomErLavereEnnFribeløp = false,

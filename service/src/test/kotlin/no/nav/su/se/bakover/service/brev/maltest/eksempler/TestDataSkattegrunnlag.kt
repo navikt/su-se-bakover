@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
-import arrow.core.nonEmptyListOf
 import dokument.domain.generer.bygger.maler.skattegrunnlag.BehandlingstypeForSkattemelding
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattPdfDataJson
@@ -20,7 +19,6 @@ import java.util.UUID
 val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
     saksnummer = "2021",
     behandlingstype = BehandlingstypeForSkattemelding.Søknadsbehandling,
-    // Mangler i json-en, men er påkrevd.
     sakstype = Sakstype.UFØRE,
     behandlingsId = UUID.fromString("6c4c1d47-a9f5-4b28-a9fb-336356992477"),
     vedtaksId = UUID.fromString("2539cd71-0019-4989-899f-7821681a23d0"),
@@ -33,7 +31,7 @@ val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
             mellomnavn = "Johnas",
             etternavn = "Jenkins",
         ),
-        årsgrunnlag = nonEmptyListOf(
+        årsgrunnlag = listOf(
             SamletÅrsgrunnlagPdfJson.HarSkattegrunnlagForÅrOgStadie(
                 år = 2021,
                 stadie = ÅrsgrunnlagStadie.Oppgjør,
@@ -87,7 +85,6 @@ val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
                         beløp = "200 000",
                     ),
                 ),
-                // Mangler i json-en, men er påkrevd.
                 kjøretøy = emptyList(),
             ),
         ),
@@ -99,7 +96,7 @@ val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
             mellomnavn = "Johnny",
             etternavn = "Elektrisitetsøy",
         ),
-        årsgrunnlag = nonEmptyListOf(
+        årsgrunnlag = listOf(
             SamletÅrsgrunnlagPdfJson.HarIkkeSkattegrunnlagForÅrOgStadie(
                 år = 2021,
                 stadie = ÅrsgrunnlagStadie.Oppgjør,

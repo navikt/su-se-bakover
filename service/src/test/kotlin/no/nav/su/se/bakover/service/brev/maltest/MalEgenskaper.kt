@@ -35,10 +35,7 @@ internal val malEgenskaper: List<MalEgenskap> = listOf(
     MalEgenskap("E3 ingen tomme blokker, ugyldige linjeskift eller overskrifter uten innhold") { _, innhold ->
         val bestilling = bestillingFor(innhold)
         bestilling.blokkproblemer().shouldBeEmpty()
-        val kjente = kjenteOverskrifterUtenInnhold(innhold)
-        withClue("overskrifter uten innhold (se KjenteAvvik.kt)") {
-            bestilling.overskrifterUtenInnhold().filterNot { it in kjente }.shouldBeEmpty()
-        }
+        withClue("overskrifter uten innhold") { bestilling.overskrifterUtenInnhold().shouldBeEmpty() }
     },
 
     MalEgenskap("E4 tabellradene har like mange celler som kolonner") { _, innhold ->

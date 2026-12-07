@@ -71,7 +71,6 @@ private val oppholdstillatelse = Oppholdstillatelse.tryCreate(
     statsborgerskapAndreLandFritekst = STATSBORGERSKAP_ANDRE_LAND,
 ).getOrFail()
 
-// kontonummer i json-en finnes ikke i Formue.
 private val formue = Formue.tryCreate(
     eierBolig = false,
     borIBolig = false,
@@ -95,7 +94,6 @@ private val trygdeytelserIUtlandet = listOf(
     TrygdeytelseIUtlandet(beløp = 500, type = "Annen trygd", valuta = "En annen valuta"),
 )
 
-// sosialstønadBeløp i json-en finnes ikke i InntektOgPensjon.
 private val inntektOgPensjon = InntektOgPensjon(
     forventetInntekt = 2500,
     andreYtelserINav = "sosialstønad",
@@ -108,7 +106,6 @@ private val inntektOgPensjon = InntektOgPensjon(
     ),
 )
 
-// kontonummer og sosialstønadBeløp i json-en finnes ikke i Formue og InntektOgPensjon.
 private val ektefelle = Ektefelle(
     formue = Formue.tryCreate(
         eierBolig = false,

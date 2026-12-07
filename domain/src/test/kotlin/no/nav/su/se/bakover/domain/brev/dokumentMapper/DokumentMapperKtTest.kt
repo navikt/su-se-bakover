@@ -12,7 +12,6 @@ import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.test.attestant
 import no.nav.su.se.bakover.test.brev.pdfInnholdInnvilgetVedtak
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fnr
 import no.nav.su.se.bakover.test.saksbehandler
 import no.nav.su.se.bakover.test.saksnummer
@@ -36,7 +35,6 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 distribusjonstype = Distribusjonstype.VEDTAK,
             ),
-            clock = fixedClock,
         ).shouldBeTypeOf<Dokument.UtenMetadata.Vedtak>()
 
         pdfA.tilDokument(
@@ -51,7 +49,6 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 distribusjonstype = Distribusjonstype.ANNET,
             ),
-            clock = fixedClock,
         ).shouldBeTypeOf<Dokument.UtenMetadata.Informasjon.Annet>()
         pdfA.tilDokument(
             id = UUID.randomUUID(),
@@ -65,7 +62,6 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 distribusjonstype = Distribusjonstype.VIKTIG,
             ),
-            clock = fixedClock,
         ).shouldBeTypeOf<Dokument.UtenMetadata.Informasjon.Viktig>()
     }
 
@@ -85,7 +81,6 @@ class DokumentMapperKtTest {
                 vedtaksbrevDato = 1.januar(2021),
                 dødsbo = false,
             ),
-            clock = fixedClock,
         )
 
         dokument.shouldBeTypeOf<Dokument.UtenMetadata.Informasjon.Annet>()
@@ -106,7 +101,6 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 dødsbo = false,
             ),
-            clock = fixedClock,
         )
 
         dokument.shouldBeTypeOf<Dokument.UtenMetadata.Vedtak>()

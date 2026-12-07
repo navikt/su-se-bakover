@@ -8,18 +8,15 @@ import behandling.domain.Stønadsbehandling
 import dokument.domain.Brevtype
 import dokument.domain.Dokument
 import dokument.domain.DokumentRepo
-import dokument.domain.Dokumenttilstand
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import dokument.domain.distribuering.Distribueringsadresse
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.types.beInstanceOf
 import io.kotest.matchers.types.beOfType
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.domain.attestering.Attesteringshistorikk
@@ -42,8 +39,6 @@ import no.nav.su.se.bakover.domain.oppgave.OppgaveV2Data
 import no.nav.su.se.bakover.domain.oppgave.OppgaveV2Service
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknadsbehandling.IverksattSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingId
@@ -99,7 +94,6 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import person.domain.KunneIkkeHentePerson
@@ -507,24 +501,6 @@ internal class SøknadsbehandlingServiceIverksettTest {
                 anyOrNull(),
             )
             verify(serviceAndMocks.ferdigstillVedtakService).lukkOppgaveMedBruker(any(), any())
-            verify(serviceAndMocks.observer).handle(
-                argThat {
-                    it shouldBe StatistikkEvent.Behandling.Søknad.Iverksatt.Avslag(
-                        vedtak = VedtakAvslagBeregning.createFromPersistence(
-                            id = (it as StatistikkEvent.Behandling.Søknad.Iverksatt.Avslag).vedtak.id,
-                            opprettet = expectedAvslag.opprettet,
-                            behandling = expectedAvslag,
-                            saksbehandler = expectedAvslag.saksbehandler,
-                            attestant = expectedAvslag.attesteringer.hentSisteAttestering().attestant,
-                            periode = expectedAvslag.periode,
-                            beregning = expectedAvslag.beregning,
-                            avslagsgrunner = expectedAvslag.avslagsgrunner,
-                            dokumenttilstand = Dokumenttilstand.IKKE_GENERERT_ENDA,
-                        ),
-                    )
-                },
-                any(),
-            )
             verify(serviceAndMocks.fritekstService).hentFritekst(any(), any(), anyOrNull())
             serviceAndMocks.verifyNoMoreInteractions()
         }
@@ -723,13 +699,7 @@ internal class SøknadsbehandlingServiceIverksettTest {
                 sessionContext = argThat { it shouldBe TestSessionFactory.transactionContext },
             )
             verify(serviceAndMocks.utbetalingKlargjortForOversendelseCallback).invoke(utbetalingsRequest)
-            verify(serviceAndMocks.observer, times(1)).handle(
-                argThat {
-                    it should beInstanceOf<StatistikkEvent.Behandling.Søknad.Iverksatt>()
-                },
-                any(),
-            )
-            verify(serviceAndMocks.observer).handle(any(), any())
+
             verify(serviceAndMocks.brevService).lagreDokument(
                 argThat {
                     it.metadata.sakId shouldBe sak.id
@@ -1267,7 +1237,6 @@ private data class ServiceAndMocks(
             } doThrow IllegalArgumentException("Kan ikke klargjøre utbetaling når sakOgSøknadsbehandling er null.")
         }
     },
-    val observer: StatistikkEventObserver = mock(),
     val brevService: BrevService = mock {
         on { lagDokumentPdf(any(), anyOrNull()) } doReturn dokumentUtenMetadataVedtak().right()
     },
@@ -1326,13 +1295,12 @@ private data class ServiceAndMocks(
         vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
         personService = personService,
         oppgaveV2Service = oppgaveV2Service,
-    ).apply { addObserver(observer) }
+    )
 
     fun allMocks(): Array<Any> {
         return listOf(
             søknadsbehandlingRepo,
             utbetalingService,
-            observer,
             brevService,
             vedtakService,
             ferdigstillVedtakService,
@@ -1346,7 +1314,6 @@ private data class ServiceAndMocks(
         org.mockito.kotlin.verifyNoMoreInteractions(
             søknadsbehandlingRepo,
             utbetalingService,
-            observer,
             brevService,
             vedtakService,
             ferdigstillVedtakService,

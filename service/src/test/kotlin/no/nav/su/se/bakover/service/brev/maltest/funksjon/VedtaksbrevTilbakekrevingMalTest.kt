@@ -1,4 +1,4 @@
-package no.nav.su.se.bakover.service.brev.maltest
+package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
@@ -13,6 +13,16 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.service.brev.maltest.ATTESTANT
+import no.nav.su.se.bakover.service.brev.maltest.SAKSBEHANDLER
+import no.nav.su.se.bakover.service.brev.maltest.avsnittMed
+import no.nav.su.se.bakover.service.brev.maltest.bestillingFor
+import no.nav.su.se.bakover.service.brev.maltest.signerende
+import no.nav.su.se.bakover.service.brev.maltest.tabellrader
+import no.nav.su.se.bakover.service.brev.maltest.tekst
+import no.nav.su.se.bakover.service.brev.maltest.testpersonalia
+import no.nav.su.se.bakover.service.brev.maltest.tittel
+import no.nav.su.se.bakover.service.brev.maltest.vedleggstitler
 import org.junit.jupiter.api.Test
 
 /**
@@ -53,7 +63,6 @@ internal class VedtaksbrevTilbakekrevingMalTest {
         saksbehandlerNavn = SAKSBEHANDLER,
         attestantNavn = ATTESTANT,
         fritekst = "Begrunnelse for vedtaket.",
-        dato = testpersonalia.dato,
         månedsoversiktMedSum = månedsoversikt,
         skalTilbakekreve = skalTilbakekreve,
         dødsbo = dødsbo,

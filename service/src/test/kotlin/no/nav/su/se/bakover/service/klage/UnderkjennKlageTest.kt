@@ -6,6 +6,7 @@ import arrow.core.right
 import behandling.domain.UnderkjennAttesteringsgrunnBehandling
 import behandling.klage.domain.KlageId
 import io.kotest.assertions.arrow.core.shouldBeRight
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -332,5 +333,54 @@ internal class UnderkjennKlageTest {
             },
         )
         mocks.verifyNoMoreInteractions()
+    }
+
+    @Test
+    fun `redigert klagebrev bevares ved underkjenning`() {
+        val opprinneligTekst = "Opprinnelig tekst"
+        val nyTekst = "Rettet tekst"
+        val underkjentAttestering = Attestering.Underkjent(
+            attestant = NavIdentBruker.Attestant("annen-attestant"),
+            opprettet = fixedTidspunkt,
+            grunn = UnderkjennAttesteringsgrunnBehandling.ANDRE_FORHOLD,
+            kommentar = "Tilbake til saksbehandler",
+        )
+        val klager = listOf<KlageTilAttestering>(
+            avvistKlageTilAttestering(fritekstTilBrev = opprinneligTekst).second,
+            vurdertKlageTilAttestering(fritekstTilBrev = opprinneligTekst).second,
+        )
+
+        klager.forEach { klage ->
+            withClue(klage::class.simpleName) {
+                val oppdatertKlage = klage.oppdaterFritekstTilBrev(nyTekst)
+
+                oppdatertKlage.getFritekstTilBrev().shouldBeRight() shouldBe nyTekst
+                klage.getFritekstTilBrev().shouldBeRight() shouldBe opprinneligTekst
+
+                val underkjent = oppdatertKlage
+                    .underkjenn(underkjentAttestering)
+                    .shouldBeRight()
+
+                underkjent.saksbehandler shouldBe klage.saksbehandler
+
+                when (oppdatertKlage) {
+                    is KlageTilAttestering.Avvist -> {
+                        oppdatertKlage.fritekstTilVedtaksbrev shouldBe nyTekst
+
+                        val underkjentAvvist = underkjent as AvvistKlage
+                        underkjentAvvist.fritekstTilVedtaksbrev shouldBe nyTekst
+                    }
+                    is KlageTilAttestering.Vurdert -> {
+                        oppdatertKlage.fritekstTilVedtaksbrev shouldBe nyTekst
+                        oppdatertKlage.vurderinger.fritekstTilOversendelsesbrev shouldBe nyTekst
+                        val underkjentVurdert = underkjent as VurdertKlage.BekreftetTilOversending
+                        underkjentVurdert.fritekstTilBrev shouldBe nyTekst
+                        val opprinneligVurdert = klage as KlageTilAttestering.Vurdert
+                        underkjentVurdert.vurderinger.vedtaksvurdering shouldBe
+                            opprinneligVurdert.vurderinger.vedtaksvurdering
+                    }
+                }
+            }
+        }
     }
 }

@@ -16,7 +16,6 @@ import dokument.domain.Dokument
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import dokument.domain.brev.Brevvalg
-import dokument.domain.forsteside.ForstesideGeneratorService
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
@@ -92,8 +91,6 @@ import no.nav.su.se.bakover.domain.sak.lagUtbetalingForOpphør
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent.Behandling.Revurdering.Avsluttet
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.vilkår.familiegjenforening.LeggTilFamiliegjenforeningRequest
 import no.nav.su.se.bakover.domain.vilkår.fastopphold.KunneIkkeLeggeFastOppholdINorgeVilkår
 import no.nav.su.se.bakover.domain.vilkår.fastopphold.LeggTilFastOppholdINorgeRequest
@@ -149,18 +146,9 @@ class RevurderingServiceImpl(
     private val fritekstService: FritekstService,
     private val sakStatistikkService: SakStatistikkService,
     private val vedtaksnotatJournalføringService: VedtaksnotatJournalføringService,
-    private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : RevurderingService {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
-
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
 
     override fun hentRevurdering(revurderingId: RevurderingId): AbstraktRevurdering? {
         return revurderingRepo.hent(revurderingId)
@@ -204,7 +192,6 @@ class RevurderingServiceImpl(
                 revurderingRepo.lagre(revurdering, tx)
                 val relatertId = klageId?.value ?: sak.hentSisteInnvilgedeSøknadsbehandling()?.id?.value
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Revurdering.Opprettet(revurdering, relatertId)
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
             revurdering
@@ -721,7 +708,7 @@ class RevurderingServiceImpl(
                 }
             }
 
-            else -> return KunneIkkeBeregneOgSimulereRevurdering.UgyldigTilstand(
+            else -> KunneIkkeBeregneOgSimulereRevurdering.UgyldigTilstand(
                 originalRevurdering::class,
                 SimulertRevurdering::class,
             ).left()
@@ -945,7 +932,6 @@ class RevurderingServiceImpl(
         }
         sessionFactory.withTransactionContext { tx ->
             revurderingRepo.lagre(tilAttestering, tx)
-            observers.notify(statistikkhendelse, tx)
             sakStatistikkService.lagre(statistikkhendelse, kode6Vurdering, tx)
         }
         return tilAttestering.right()
@@ -1086,7 +1072,7 @@ class RevurderingServiceImpl(
                 lagreDokumentMedKopi = { dokument, tx ->
                     lagreVedtaksbrevMedKopi(dokument, tx, null)
                 },
-            ) { observers }.mapLeft {
+            ).mapLeft {
                 KunneIkkeIverksetteRevurdering.IverksettelsestransaksjonFeilet(it)
             }
             ferdigstilt.fold(
@@ -1128,19 +1114,11 @@ class RevurderingServiceImpl(
             when (underkjent) {
                 is UnderkjentRevurdering.Innvilget -> {
                     val sakStatistikkEvent = StatistikkEvent.Behandling.Revurdering.Underkjent.Innvilget(underkjent)
-                    observers.notify(
-                        sakStatistikkEvent,
-                        tx,
-                    )
                     sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 }
 
                 is UnderkjentRevurdering.Opphørt -> {
                     val sakStatistikkEvent = StatistikkEvent.Behandling.Revurdering.Underkjent.Opphør(underkjent)
-                    observers.notify(
-                        sakStatistikkEvent,
-                        tx,
-                    )
                     sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                 }
             }
@@ -1175,7 +1153,7 @@ class RevurderingServiceImpl(
                 saksbehandler = saksbehandler,
                 kode6Vurdering = sakStatistikkService.vurderKode6ForStønadsbehandling(it),
             )
-        } ?: return KunneIkkeAvslutteRevurdering.FantIkkeRevurdering.left()
+        } ?: KunneIkkeAvslutteRevurdering.FantIkkeRevurdering.left()
     }
 
     /**
@@ -1345,22 +1323,16 @@ class RevurderingServiceImpl(
         when (avsluttetRevurdering) {
             is AvsluttetRevurdering -> {
                 val sakStatistikkEvent = Avsluttet(avsluttetRevurdering, saksbehandler)
-                observers.notify(
-                    sakStatistikkEvent,
-                    tx,
-                )
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 
             is GjenopptaYtelseRevurdering.AvsluttetGjenoppta -> {
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Gjenoppta.Avsluttet(avsluttetRevurdering)
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 
             is StansAvYtelseRevurdering.AvsluttetStansAvYtelse -> {
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Stans.Avsluttet(avsluttetRevurdering)
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
 

@@ -21,16 +21,19 @@ import kotlin.reflect.jvm.isAccessible
  *
  * - Valgfrie felt blir `null`.
  * - Lister får 0, 1, like mange som i eksempelet eller [MANGE] elementer (gjentatte og varierte kopier).
+ * - Lister med enum-verdier, for eksempel avslags- og opphørsgrunner, får andre verdier enn eksempelet.
+ *   Fullt innhold tar med alle verdiene, slik at hver gren malen har per verdi blir testet.
  * - Boolske felt og heltall slår av og på innhold (`false`/`true`, `0`/eksempelverdien).
  * - Enum-felt får tilfeldige verdier.
- * - Feltet i [MalEksempel.innsendtTekst] får tekst med avsnitt, linjeskift og spesialtegn.
+ * - Feltet i [MalEksempel.innsendtTekst] får tekst med avsnitt, linjeskift og spesialtegn. Er teksten
+ *   [påkrevd][MalEksempel.innsendtTekstPåkrevd], blir den aldri tom eller blank.
  * - Andre tekstfelt beholdes, fordi noen av dem har et format malen leser (for eksempel datoer).
  *
  * Felt som er `null` eller tomme lister i eksempelet, kan ikke få innhold. Slike grener må dekkes av et eget
  * eksempel eller en typet generator.
  */
 internal enum class Profil {
-    /** Alt valgfritt er borte: `null`, tomme lister, `false`, `0` og tom innsendt tekst. */
+    /** Alt valgfritt er borte: `null`, tomme lister, `false`, `0` og tom innsendt tekst, eller én linje når den er påkrevd. */
     TOM,
 
     /** Alt er med: lange lister, `true` og lang innsendt tekst med spesialtegn. */
@@ -90,7 +93,7 @@ private fun lagVariant(eksempel: MalEksempel<*>, profil: Profil, random: Random)
     val tekstfelt = eksempel.innsendtTekst?.name
     return byggPå(eksempel.innhold) { parameter, verdi ->
         if (tekstfelt != null && parameter.name == tekstfelt && verdi is String) {
-            innsendtTekst(profil, random)
+            innsendtTekst(profil, random, påkrevd = eksempel.innsendtTekstPåkrevd)
         } else {
             varierFelt(parameter, verdi, profil, random)
         }
@@ -159,6 +162,7 @@ private fun varierFelt(parameter: KParameter, verdi: Any?, profil: Profil, rando
 
 private fun varierListe(liste: List<*>, profil: Profil, random: Random): List<Any?> {
     if (liste.isEmpty()) return liste
+    enumverdier(liste)?.let { verdier -> return varierEnumliste(verdier, liste.size, profil, random) }
     val antall = when (profil) {
         Profil.TOM -> 0
         Profil.FULL -> MANGE
@@ -167,10 +171,13 @@ private fun varierListe(liste: List<*>, profil: Profil, random: Random): List<An
     return List(antall) { indeks -> liste[indeks % liste.size]?.let { varier(it, profil, random) } }
 }
 
-private fun innsendtTekst(profil: Profil, random: Random): String = when (profil) {
-    Profil.TOM -> ""
-    Profil.FULL -> innsendteTekster.filter { it.isNotBlank() }.joinToString("\n\n")
-    Profil.TILFELDIG -> innsendteTekster.random(random)
+private fun innsendtTekst(profil: Profil, random: Random, påkrevd: Boolean): String {
+    val tekster = if (påkrevd) innsendteTekster.filter { it.isNotBlank() } else innsendteTekster
+    return when (profil) {
+        Profil.TOM -> tekster.minBy { it.length }
+        Profil.FULL -> tekster.filter { it.isNotBlank() }.joinToString("\n\n")
+        Profil.TILFELDIG -> tekster.random(random)
+    }
 }
 
 private fun skalFjernes(profil: Profil, random: Random): Boolean = when (profil) {
@@ -181,3 +188,25 @@ private fun skalFjernes(profil: Profil, random: Random): Boolean = when (profil)
 
 private fun enumverdier(parameter: KParameter): Array<out Any>? =
     (parameter.type.classifier as? KClass<*>)?.java?.enumConstants
+
+/** Alle verdiene til enumen listen består av, eller `null` når listen ikke bare har verdier fra én enum. */
+private fun enumverdier(liste: List<*>): List<Any>? {
+    val klasse = enumklasse(liste.first()) ?: return null
+    if (liste.any { enumklasse(it) != klasse }) return null
+    return klasse.enumConstants.toList()
+}
+
+/** En enum-verdi med egen kropp er en anonym subklasse. Verdiene finnes på enum-klassen over den. */
+private fun enumklasse(verdi: Any?): Class<*>? =
+    (verdi as? Enum<*>)?.javaClass?.let { if (it.isEnum) it else it.superclass }
+
+/**
+ * Enum-verdier er ikke data-klasser og kan ikke varieres felt for felt, så listen får andre verdier i stedet.
+ * Hver verdi står bare én gang, slik som i domenet.
+ */
+private fun varierEnumliste(verdier: List<Any>, eksempelantall: Int, profil: Profil, random: Random): List<Any> =
+    when (profil) {
+        Profil.TOM -> emptyList()
+        Profil.FULL -> verdier
+        Profil.TILFELDIG -> verdier.shuffled(random).take(listOf(0, 1, eksempelantall, MANGE).random(random))
+    }

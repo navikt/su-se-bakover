@@ -23,7 +23,6 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
-import no.nav.su.se.bakover.domain.brev.jsonRequest.fromBrevCommand
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avsluttRevurderingPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avvistSøknadVedtakPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.forhåndsvarselPdf
@@ -41,14 +40,12 @@ import no.nav.su.se.bakover.service.brev.maltest.eksempler.soknadUførePdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.søknadTrukketPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.vedtakAvslagPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.vedtakInnvilgelsePdf
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.vurderingerMedKrav
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
 import tilbakekreving.domain.vurdering.Vurdering
 import tilbakekreving.domain.vurdering.Vurderinger
 import java.time.LocalDate
 import java.util.UUID
-import tilbakekreving.domain.vedtaksbrev.fromBrevCommand as tilbakekrevingTilPdfInnhold
 
 /**
  * Ett realistisk eksempel per funksjonelt forskjellig variant av hver mal. Generatorene i [variasjoner]
@@ -72,30 +69,35 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
             forhåndsvarselTilbakekrevingPdf,
             { it.personalia },
             ForhåndsvarselTilbakekrevingPdfInnhold::fritekst,
+            innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Forhåndsvarsel tilbakekreving, dødsbo",
             forhåndsvarselTilbakekrevingDødsboPdf,
             { it.personalia },
             ForhåndsvarselTilbakekrevingPdfInnhold::fritekst,
+            innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, skal betale",
             vedtaksbrevTilbakekreving(skalTilbakekreve = true, dødsbo = false),
             { it.personalia },
             VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, skal ikke betale",
             vedtaksbrevTilbakekreving(skalTilbakekreve = false, dødsbo = false),
             { it.personalia },
             VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, dødsbo",
             vedtaksbrevTilbakekreving(skalTilbakekreve = true, dødsbo = true),
             { it.personalia },
             VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            innsendtTekstPåkrevd = true,
         ),
         malEksempel("Klage oversendt", klageOversendt(dødsbo = false), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
         malEksempel("Klage oversendt, dødsbo", klageOversendt(dødsbo = true), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
@@ -113,7 +115,6 @@ internal const val SAKSBEHANDLER = "Saks Behandler"
 internal const val ATTESTANT = "Atte Stant"
 
 internal val testpersonalia = PersonaliaPdfInnhold(
-    dato = "01.01.2021",
     fødselsnummer = "12345678901",
     fornavn = "Tore",
     etternavn = "Strømøy",
@@ -131,11 +132,11 @@ internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold =
         klageDato = LocalDate.of(2021, 12, 20),
         vedtaksbrevDato = LocalDate.of(2021, 12, 1),
         dødsbo = dødsbo,
-    ).fromBrevCommand(
+    ).lagInnholdOgPdfBestilling(
         personalia = testpersonalia,
-        saksbehandlerNavn = SAKSBEHANDLER,
-        attestantNavn = ATTESTANT,
-    )
+        saksbehandler = SAKSBEHANDLER,
+        attestant = ATTESTANT,
+    ).second
 
 internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlageDokumentCommand.Avvist(
     fødselsnummer = Fnr(testpersonalia.fødselsnummer),
@@ -145,11 +146,11 @@ internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlageDokume
     attestant = null,
     fritekst = "Klagen er avvist.",
     dødsbo = dødsbo,
-).fromBrevCommand(
+).lagInnholdOgPdfBestilling(
     personalia = testpersonalia,
-    saksbehandlerNavn = SAKSBEHANDLER,
-    attestantNavn = ATTESTANT,
-)
+    saksbehandler = SAKSBEHANDLER,
+    attestant = ATTESTANT,
+).second
 
 private fun vedtaksbrevTilbakekreving(
     skalTilbakekreve: Boolean,
@@ -173,12 +174,11 @@ private fun vedtaksbrevTilbakekreving(
     ),
     skalTilbakekreve = skalTilbakekreve,
     dødsbo = dødsbo,
-).tilbakekrevingTilPdfInnhold(
+).lagInnholdOgPdfBestilling(
     personalia = testpersonalia,
-    saksbehandlerNavn = SAKSBEHANDLER,
-    attestantNavn = ATTESTANT,
-    clock = fixedClock,
-)
+    saksbehandler = SAKSBEHANDLER,
+    attestant = ATTESTANT,
+).second
 
 private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdfInnhold(
     sakstype = Sakstype.ALDER,

@@ -2,10 +2,10 @@ package no.nav.su.se.bakover.service.søknad
 
 import arrow.core.left
 import arrow.core.right
-import dokument.domain.KunneIkkeGenererePdf
+import dokument.domain.PdfByggerKlientFeil
 import dokument.domain.forsteside.PostForstesideResponse
 import dokument.domain.generer.SammenslåPdf
-import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.journalføring.søknad.JournalførSøknadCommand
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -26,9 +26,7 @@ import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknad.Søknad
-import no.nav.su.se.bakover.domain.søknad.lagSøknadPdfInnhold
 import no.nav.su.se.bakover.domain.søknadsbehandling.VilkårsvurdertSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.opprett.opprettNySøknadsbehandling
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
@@ -166,7 +164,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
     @Test
     fun `oppretter manglende behandling og statistikk i samme transaksjon`() {
         val søknad = journalførtSøknad.medOppgave(oppgaveId)
-        val observer = mock<StatistikkEventObserver>()
+
         val kode6Vurdering = Kode6Vurdering(true)
         val serviceOgMocks = SøknadServiceOgMocks(
             søknadRepo = mock {
@@ -180,7 +178,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 on { vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold) } doReturn kode6Vurdering
             },
         )
-        serviceOgMocks.service.addObserver(observer)
 
         val resultat = serviceOgMocks.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling()
         val behandling = resultat.behandlingResultat.single().getOrFail()
@@ -191,7 +188,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
         behandling.opprettet shouldBe fixedTidspunkt
         val event = StatistikkEvent.Behandling.Søknad.Opprettet(behandling, NavIdentBruker.Saksbehandler.systembruker())
         val transactionContext = argumentCaptor<TransactionContext>()
-        inOrder(serviceOgMocks.søknadRepo, serviceOgMocks.søknadsbehandlingRepo, serviceOgMocks.sakStatistikkService, observer) {
+        inOrder(serviceOgMocks.søknadRepo, serviceOgMocks.søknadsbehandlingRepo, serviceOgMocks.sakStatistikkService) {
             verify(serviceOgMocks.søknadsbehandlingRepo).hentForSøknad(søknad.id)
             verify(serviceOgMocks.sakStatistikkService).vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold)
             verify(serviceOgMocks.søknadsbehandlingRepo).lagre(eq(behandling), transactionContext.capture())
@@ -200,7 +197,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 kode6Vurdering,
                 transactionContext.firstValue,
             )
-            verify(observer).handle(event, transactionContext.firstValue)
         }
         verifyNoInteractions(serviceOgMocks.oppgaveService, serviceOgMocks.journalførSøknadClient)
     }
@@ -208,7 +204,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
     @Test
     fun `feilet kode 6-vurdering avbryter reparasjon før behandling og statistikk lagres`() {
         val søknad = journalførtSøknad.medOppgave(oppgaveId)
-        val observer = mock<StatistikkEventObserver>()
+
         val serviceOgMocks = SøknadServiceOgMocks(
             søknadRepo = mock {
                 on { hentSøknaderUtenBehandling(opprettetFør) } doReturn listOf(søknad)
@@ -221,7 +217,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 on { vurderKode6ForSøknadMedSystembruker(sak, søknad.søknadInnhold) } doThrow SakStatistikkService.KunneIkkeVurdereKode6()
             },
         )
-        serviceOgMocks.service.addObserver(observer)
 
         shouldThrow<SakStatistikkService.KunneIkkeVurdereKode6> {
             serviceOgMocks.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling()
@@ -229,7 +224,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
 
         verify(serviceOgMocks.søknadsbehandlingRepo, never()).lagre(any(), any())
         verify(serviceOgMocks.sakStatistikkService, never()).lagre(any(), any(), any())
-        verifyNoInteractions(observer, serviceOgMocks.oppgaveService, serviceOgMocks.journalførSøknadClient)
+        verifyNoInteractions(serviceOgMocks.oppgaveService, serviceOgMocks.journalførSøknadClient)
     }
 
     @Test
@@ -240,7 +235,7 @@ class OpprettManglendeJournalpostOgOppgaveTest {
             clock = fixedClock,
             saksbehandler = null,
         ).getOrFail().second
-        val observer = mock<StatistikkEventObserver>()
+
         val serviceOgMocks = SøknadServiceOgMocks(
             søknadRepo = mock {
                 on { hentSøknaderUtenBehandling(opprettetFør) } doReturn listOf(søknad)
@@ -252,12 +247,11 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 on { hentForSøknad(søknad.id) } doReturn behandling
             },
         )
-        serviceOgMocks.service.addObserver(observer)
 
         serviceOgMocks.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling().behandlingResultat shouldBe listOf(behandling.right())
 
         verify(serviceOgMocks.søknadsbehandlingRepo, never()).lagre(any(), any())
-        verifyNoInteractions(serviceOgMocks.sakStatistikkService, observer)
+        verifyNoInteractions(serviceOgMocks.sakStatistikkService)
     }
 
     @ParameterizedTest
@@ -302,8 +296,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
             personService = mock {
                 on { hentPersonMedSystembruker(eq(fnr), any()) } doReturn person.right()
             },
-            pdfGenerator = mock {
-                on { genererPdf(any<SøknadPdfInnhold>()) } doReturn KunneIkkeGenererePdf.left()
+            pdfKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn PdfByggerKlientFeil.left()
             },
         ).also {
             it.service.opprettManglendeJournalpostOgOppgaveOgSøknadsbehandling() shouldBe OpprettManglendeJournalpostOgOppgaveOgSøknadsbehandlingResultat(
@@ -321,18 +315,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 verify(it.søknadRepo).hentSøknaderUtenJournalpost()
                 verify(it.sakService).hentSak(argThat<UUID> { it shouldBe sakId })
                 verify(it.personService).hentPersonMedSystembruker(argThat { it shouldBe fnr }, eq(Sakstype.UFØRE))
-                verify(it.pdfGenerator).genererPdf(
-                    argThat<SøknadPdfInnhold> {
-                        it shouldBe lagSøknadPdfInnhold(
-                            saksnummer = sak.saksnummer,
-                            sakstype = sak.type,
-                            søknadsId = it.søknadsId,
-                            navn = person.navn,
-                            søknadOpprettet = nySøknad.opprettet,
-                            søknadInnhold = søknadInnhold,
-                            clock = fixedClock,
-                        )
-                    },
+                verify(it.pdfKlient).lagPdf(
+                    any<PdfBestilling>(),
                 )
                 verify(it.søknadRepo).hentSøknaderMedJournalpostMenUtenOppgave()
                 verify(it.søknadRepo).hentSøknaderUtenBehandling(opprettetFør)
@@ -413,8 +397,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
             oppgaveService = mock {
                 on { opprettOppgaveMedSystembruker(any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            pdfGenerator = mock {
-                on { genererPdf(any<SøknadPdfInnhold>()) } doReturn pdf.right()
+            pdfKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForSøknadUføre(any()) } doReturn førstesideResponse.right()
@@ -433,18 +417,8 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                 verify(it.søknadRepo).hentSøknaderUtenJournalpost()
                 verify(it.sakService).hentSak(argThat<UUID> { it shouldBe sakId })
                 verify(it.personService).hentPersonMedSystembruker(argThat { it shouldBe fnr }, eq(Sakstype.UFØRE))
-                verify(it.pdfGenerator).genererPdf(
-                    argThat<SøknadPdfInnhold> {
-                        it shouldBe lagSøknadPdfInnhold(
-                            saksnummer = sak.saksnummer,
-                            sakstype = sak.type,
-                            søknadsId = it.søknadsId,
-                            navn = person.navn,
-                            søknadOpprettet = nySøknad.opprettet,
-                            søknadInnhold = søknadInnhold,
-                            clock = fixedClock,
-                        )
-                    },
+                verify(it.pdfKlient).lagPdf(
+                    any<PdfBestilling>(),
                 )
                 verify(it.forstesideGeneratorService).genererForSøknadUføre(
                     argThat { it shouldBe nySøknad.fnr.toString() },

@@ -34,8 +34,6 @@ import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.hentSisteInnvilgetSøknadsbehandlingGrunnlagFiltrerVekkSøknadsbehandling
 import no.nav.su.se.bakover.domain.sak.lagNyUtbetaling
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.søknadsbehandling.BeregnetSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.KanBeregnes
 import no.nav.su.se.bakover.domain.søknadsbehandling.KanOppdatereFradragsgrunnlag
@@ -138,14 +136,6 @@ class SøknadsbehandlingServiceImpl(
 
     private val log = LoggerFactory.getLogger(this::class.java)
 
-    private val observers: MutableList<StatistikkEventObserver> = mutableListOf()
-
-    fun addObserver(observer: StatistikkEventObserver) {
-        observers.add(observer)
-    }
-
-    fun getObservers(): List<StatistikkEventObserver> = observers.toList()
-
     private fun logKunneIkkeOppdatereOppgave(kontekst: String, feil: KunneIkkeOppdatereOppgave) {
         when (feil) {
             is KunneIkkeOppdatereOppgave.OppgaveErFerdigstilt -> log.warn("$ALLEREDE_FERDIGSTILT $kontekst. Feilen var $feil")
@@ -218,8 +208,6 @@ class SøknadsbehandlingServiceImpl(
             sessionFactory.withTransactionContext { tx ->
                 søknadsbehandlingRepo.lagre(uavklartSøknadsbehandling, tx)
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Opprettet(uavklartSøknadsbehandling, saksbehandler)
-
-                observers.notify(sakStatistikkEvent, tx)
                 sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
             }
             Pair(sak, uavklartSøknadsbehandling)
@@ -324,19 +312,11 @@ class SøknadsbehandlingServiceImpl(
                 when (søknadsbehandlingTilAttestering) {
                     is SøknadsbehandlingTilAttestering.Avslag -> {
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.TilAttestering.Avslag(søknadsbehandlingTilAttestering)
-                        observers.notify(
-                            sakStatistikkEvent,
-                            tx,
-                        )
                         sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
 
                     is SøknadsbehandlingTilAttestering.Innvilget -> {
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.TilAttestering.Innvilget(søknadsbehandlingTilAttestering)
-                        observers.notify(
-                            sakStatistikkEvent,
-                            tx,
-                        )
                         sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
 
@@ -525,13 +505,11 @@ class SøknadsbehandlingServiceImpl(
                 when (underkjent) {
                     is UnderkjentSøknadsbehandling.Avslag -> {
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Underkjent.Avslag(underkjent)
-                        observers.notify(sakStatistikkEvent, tx)
                         sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
 
                     is UnderkjentSøknadsbehandling.Innvilget -> {
                         val sakStatistikkEvent = StatistikkEvent.Behandling.Søknad.Underkjent.Innvilget(underkjent)
-                        observers.notify(sakStatistikkEvent, tx)
                         sakStatistikkService.lagre(sakStatistikkEvent, kode6Vurdering, tx)
                     }
                 }
@@ -987,8 +965,7 @@ class SøknadsbehandlingServiceImpl(
     }
 
     private fun hentSøknad(id: SøknadsbehandlingId): Either<KunneIkkeHenteSøknadsbehandling, Søknadsbehandling> {
-        return søknadsbehandlingRepo.hent(id)
-            ?.let { if (true) it.right() else KunneIkkeHenteSøknadsbehandling.IkkeInstansAvSøknadsbehandling.left() }
+        return søknadsbehandlingRepo.hent(id)?.right()
             ?: KunneIkkeHenteSøknadsbehandling.FantIkkeSøknadsbehandling.left()
     }
 
@@ -1025,7 +1002,6 @@ class SøknadsbehandlingServiceImpl(
     }
 
     sealed interface KunneIkkeHenteSøknadsbehandling {
-        data object IkkeInstansAvSøknadsbehandling : KunneIkkeHenteSøknadsbehandling
         data object FantIkkeSøknadsbehandling : KunneIkkeHenteSøknadsbehandling
     }
 }

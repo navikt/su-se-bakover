@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.service.revurdering
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.nonEmptyListOf
-import io.kotest.assertions.arrow.core.shouldHaveSize
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
