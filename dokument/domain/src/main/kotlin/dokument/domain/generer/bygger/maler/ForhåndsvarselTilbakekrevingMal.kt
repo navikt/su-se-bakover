@@ -5,7 +5,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
@@ -67,7 +66,6 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         vedlegg = vedleggOmFeilutbetaltBeløp(pdfInnhold.kravgrunnlag),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.kravgrunnlag?.let { kravgrunnlag ->
             paragraph("Du har fått utbetalt for mye supplerende stønad. Vi vurderer å kreve tilbake dette beløpet.")
             paragraph("Beløpet er ${kravgrunnlag.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true)} kroner før skatt.")
@@ -106,6 +104,18 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
         paragraph("Du har rett til å se sakens dokumenter etter bestemmelsene i forvaltningsloven § 18.")
         slikKanDuUttaleDeg(pdfInnhold.sakstype)
     }
+}
+
+private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
+    val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder
+    paragraph("Slik kan du uttale deg:")
+    punktliste(
+        "Du kan gi tilbakemelding via Nav sin nettside nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
+        "Send et skriftlig svar ved å bruke vedlagte forside $forside " +
+            "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
+    )
+    paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
+    postadresse()
 }
 
 private val forhåndsvarselDødsbo =
@@ -193,17 +203,6 @@ private val forhåndsvarselDødsbo =
 private val forsideEttersendelseUføre = "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
 private val forsideEttersendelseAlder =
     "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
-
-private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
-    val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder
-    paragraph("Slik kan du uttale deg:")
-    punktliste(
-        "Du kan gi tilbakemelding via Nav sin nettside nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
-        "Send et skriftlig svar ved å bruke vedlagte forside $forside " +
-            "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
-    )
-    paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
-}
 
 fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachment> {
     if (kravgrunnlag == null) return emptyList()

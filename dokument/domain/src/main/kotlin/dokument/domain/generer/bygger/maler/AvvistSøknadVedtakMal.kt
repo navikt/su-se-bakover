@@ -5,8 +5,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.postadresse
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 // Avvisning etter søknad for tidlig. Skjer hovedsaklig når bruker har en løpende ytelse som nærmer seg slutt.
@@ -35,9 +33,7 @@ val avvistSøknadVedtak = { pdfInnhold: AvvistSøknadVedtakPdfInnhold ->
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.fritekst?.let { fritekst(it) }
         fellesKlageinfo(pdfInnhold.sakstype)
-        postadresse()
     }
 }

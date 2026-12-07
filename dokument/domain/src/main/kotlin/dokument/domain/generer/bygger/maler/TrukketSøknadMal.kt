@@ -3,7 +3,6 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -31,7 +30,6 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(
             "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.datoSøknadOpprettet}. " +
                 "Du har i henvendelse av ${pdfInnhold.trukketDato} opplyst at du ønsker å trekke søknaden.",

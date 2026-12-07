@@ -3,7 +3,6 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
@@ -30,7 +29,6 @@ val innkallingKontrollsamtale = { pdfInnhold: InnkallingTilKontrollsamtalePdfInn
         personalia = pdfInnhold.personalia,
         saksbehandler = null,
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(
             "Alle som får supplerende stønad, må komme på kontrollsamtale hos Nav to ganger i året. " +
                 "Du må selv ringe til oss og bestille time. Fristen er 3 uker fra du får dette brevet. " +

@@ -11,8 +11,6 @@ import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -65,7 +63,6 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         if (pdfInnhold.opphørsgrunner.contains(OpphørsgrunnBrev.FAMILIEGJENFORENING)) {
             paragraph("Vi har opphørt stønaden din fordi oppholdstillatelsen din ikke gir deg rett til supplerende stønad.")
         } else {
@@ -94,7 +91,6 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)
-        postadresse()
     }
 }
 

@@ -5,11 +5,9 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.harDuSpørsmål
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.linjer
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.Attachment
@@ -95,7 +93,6 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
             emptyList()
         },
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         if (pdfInnhold.skalTilbakekreve) {
             paragraph("Du har fått for mye supplerende stønad som du må betale tilbake.")
             paragraph(
@@ -140,7 +137,6 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
         } else {
             fellesKlageinfo(pdfInnhold.sakstype)
         }
-        postadresse()
     }
 }
 
@@ -155,7 +151,6 @@ private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandl
             vedleggOversiktOverFeilutbetalingen(pdfInnhold),
         ),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har kommet frem til at for mye utbetalt supplerende stønad må betales tilbake.")
         paragraph(
             "Beløpet boet skylder før skatt er " +
@@ -224,7 +219,6 @@ private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandl
         )
         rettTilInnsyn(true)
         harDuSpørsmål(pdfInnhold.sakstype, dødsbo = true)
-        postadresse()
     }
 }
 

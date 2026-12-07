@@ -128,9 +128,7 @@ val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
         attestant = pdfInnhold.attestantNavn,
         dødsbo = pdfInnhold.dødsbo,
     ) {
-        paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)
         fellesKlageinfo(pdfInnhold.sakstype, dødsbo = pdfInnhold.dødsbo)
-        postadresse()
     }
 }

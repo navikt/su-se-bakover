@@ -10,9 +10,7 @@ import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
@@ -93,7 +91,6 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har avslått fordi:")
         punktliste(
             pdfInnhold.avslagsgrunner.tilPunktliste(
@@ -118,7 +115,6 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)
-        postadresse()
     }
 }
 

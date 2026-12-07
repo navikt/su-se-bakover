@@ -4,7 +4,6 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -32,7 +31,6 @@ val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har fått opplysninger som gjør det nødvendig å vurdere saken din på nytt.")
         fritekst(pdfInnhold.fritekst)
         title2("Du kan uttale deg i saken")

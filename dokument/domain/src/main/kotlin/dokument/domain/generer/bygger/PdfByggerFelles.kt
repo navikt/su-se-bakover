@@ -43,14 +43,11 @@ fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
     }
 }
 
-fun Innhold.fødselsnummerAvsnitt(personalia: PersonaliaPdfInnhold) {
-    paragraph("Fødselsnummer ${personalia.fødselsnummer} (oppgi fødselsnummer ved henvendelser til oss)")
-}
-
 fun Innhold.postadresse() {
     paragraph {
         linjer("Postadresse:\nNav Skanning\nPostboks 1402\n0109 OSLO\nNorge / Norway")
     }
+    paragraph("Oppgi fødselsnummer ved henvendelser til oss.")
 }
 
 fun Innhold.fellesKlageinfo(sakstype: Sakstype, ekstraVedtaksInfoForKlage: String? = null, dødsbo: Boolean = false) {
@@ -97,6 +94,7 @@ fun Innhold.harDuSpørsmål(sakstype: Sakstype, dødsbo: Boolean = false) {
                 if (sakstype == Sakstype.ALDER) "www.nav.no/supplerende-stonad-over-67." else "www.nav.no/supplerende-stonad-flyktninger.",
         )
         paragraph("Du kan også kontakte oss på ${telefonnummer(sakstype)}.")
+        postadresse()
     }
 }
 
