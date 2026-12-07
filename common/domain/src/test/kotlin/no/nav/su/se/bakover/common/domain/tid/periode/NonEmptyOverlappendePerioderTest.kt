@@ -18,14 +18,14 @@ internal class NonEmptyOverlappendePerioderTest {
     fun `kan ikke lage NonEmptyOverlappendePerioder med mindre enn to perioder`() {
         shouldThrow<IllegalArgumentException> {
             NonEmptyOverlappendePerioder.create(nonEmptyListOf(januar(2021)))
-        }.message shouldBe "NonEmptyOverlappendePerioder krever minst to perioder, men var: NonEmptyList(2021-01)"
+        }.message shouldBe "NonEmptyOverlappendePerioder krever minst to perioder, men var: [2021-01]"
     }
 
     @Test
     fun `kan ikke lage NonEmptyOverlappendePerioder dersom de ikke overlapper`() {
         shouldThrow<IllegalArgumentException> {
             NonEmptyOverlappendePerioder.create(nonEmptyListOf(januar(2021)))
-        }.message shouldBe "NonEmptyOverlappendePerioder krever minst to perioder, men var: NonEmptyList(2021-01)"
+        }.message shouldBe "NonEmptyOverlappendePerioder krever minst to perioder, men var: [2021-01]"
     }
 
     @Test
