@@ -273,7 +273,6 @@ internal class DistribuerDokumentServiceTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = "{}",
             metadata = Dokument.Metadata(sakId = sakinfo.sakId),
             distribueringsadresse = distribueringsadresse,
         ),

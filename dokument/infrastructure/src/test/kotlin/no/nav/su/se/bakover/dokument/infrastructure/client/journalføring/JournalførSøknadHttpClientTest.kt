@@ -42,7 +42,6 @@ internal class JournalførSøknadHttpClientTest {
             JournalførSøknadCommand(
                 saksnummer = saksnummer,
                 sakstype = sakstype,
-                søknadInnholdJson = "{}",
                 pdf = minimumPdfAzeroPadded(),
                 datoDokument = fixedTidspunkt,
                 fnr = fnr,
