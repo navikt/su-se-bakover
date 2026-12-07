@@ -18,6 +18,7 @@ import no.nav.su.se.bakover.test.vurderingerMedKrav
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.vedtaksbrev.månedsoversiktMedSum
 import tilbakekreving.domain.vurdering.Vurdering
 import tilbakekreving.domain.vurdering.Vurderinger
 import java.util.UUID
@@ -106,59 +107,65 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
     }
 
     private fun genererOgVerifiserSkalTilbakekrevePdf(dødsbo: Boolean): String {
-        val (bestilling, pdfInnhold) = skalTilbakekreveCommand
-            .copy(dødsbo = dødsbo)
+        val command = skalTilbakekreveCommand.copy(dødsbo = dødsbo)
+        val bestilling = command
             .lagInnholdOgPdfBestilling(
                 personalia = personalia,
-                saksbehandler = "Malenia, blade of Miquella",
-                attestant = "James Eugene Raynor",
-            )
+                saksbehandler = SAKSBEHANDLER,
+                attestant = ATTESTANT,
+            ).pdfBestilling
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
-        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.fritekst))
-        pdfTekst shouldContain normalisert(pdfInnhold.månedsoversiktMedSum.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true))
-        pdfTekst shouldContain normalisert(pdfInnhold.månedsoversiktMedSum.sumNettoSkalTilbakekreve.kroner(utenDesimaler = true))
-        pdfInnhold.månedsoversiktMedSum.sorterteMåneder.forEach {
+        val månedsoversiktMedSum = command.vurderingerMedKrav.månedsoversiktMedSum()
+        pdfTekst shouldContain normalisert(requireNotNull(command.fritekst))
+        pdfTekst shouldContain normalisert(månedsoversiktMedSum.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true))
+        pdfTekst shouldContain normalisert(månedsoversiktMedSum.sumNettoSkalTilbakekreve.kroner(utenDesimaler = true))
+        månedsoversiktMedSum.sorterteMåneder.forEach {
             pdfTekst shouldContain normalisert(it.periode)
         }
         pdfTekst shouldContain "Vedlegg Oversikt over feilutbetalingen"
-        pdfTekst shouldContain normalisert(pdfInnhold.saksbehandlerNavn)
-        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.attestantNavn))
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fornavn)
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.etternavn)
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fødselsnummer)
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.saksnummer.toString())
+        pdfTekst shouldContain normalisert(SAKSBEHANDLER)
+        pdfTekst shouldContain normalisert(ATTESTANT)
+        pdfTekst shouldContain normalisert(personalia.fornavn)
+        pdfTekst shouldContain normalisert(personalia.etternavn)
+        pdfTekst shouldContain normalisert(personalia.fødselsnummer)
+        pdfTekst shouldContain normalisert(personalia.saksnummer.toString())
 
         return pdfTekst
     }
 
     private fun genererOgVerifiserSkalIkkeTilbakekrevePdf(dødsbo: Boolean): String {
-        val (bestilling, pdfInnhold) = skalIkkeTilbakekreveCommand
-            .copy(dødsbo = dødsbo)
+        val command = skalIkkeTilbakekreveCommand.copy(dødsbo = dødsbo)
+        val bestilling = command
             .lagInnholdOgPdfBestilling(
                 personalia = personalia,
-                saksbehandler = "Malenia, blade of Miquella",
-                attestant = "James Eugene Raynor",
-            )
+                saksbehandler = SAKSBEHANDLER,
+                attestant = ATTESTANT,
+            ).pdfBestilling
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
         val pdfTekst = PdfTekst.ord(nyPdf).joinToString(" ") { it.ord }
 
         fun normalisert(verdi: String) = PdfTekst.innholdsord(verdi).joinToString(" ")
-        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.fritekst))
-        pdfTekst shouldContain normalisert(pdfInnhold.bruttoSkalIkkeTilbakekreveSummert.kroner(utenDesimaler = true))
-        pdfTekst shouldContain normalisert(pdfInnhold.saksbehandlerNavn)
-        pdfTekst shouldContain normalisert(requireNotNull(pdfInnhold.attestantNavn))
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fornavn)
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.etternavn)
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.fødselsnummer)
-        pdfTekst shouldContain normalisert(pdfInnhold.personalia.saksnummer.toString())
+        pdfTekst shouldContain normalisert(requireNotNull(command.fritekst))
+        pdfTekst shouldContain normalisert(command.vurderingerMedKrav.bruttoSkalIkkeTilbakekreveSummert.kroner(utenDesimaler = true))
+        pdfTekst shouldContain normalisert(SAKSBEHANDLER)
+        pdfTekst shouldContain normalisert(ATTESTANT)
+        pdfTekst shouldContain normalisert(personalia.fornavn)
+        pdfTekst shouldContain normalisert(personalia.etternavn)
+        pdfTekst shouldContain normalisert(personalia.fødselsnummer)
+        pdfTekst shouldContain normalisert(personalia.saksnummer.toString())
 
         return pdfTekst
+    }
+
+    private companion object {
+        const val SAKSBEHANDLER = "Malenia, blade of Miquella"
+        const val ATTESTANT = "James Eugene Raynor"
     }
 }
