@@ -30,7 +30,6 @@ val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodeP
         tittel = "Du må søke supplerende stønad på nytt",
         personalia = pdfInnhold.personalia,
         saksbehandler = null,
-        vedlegg = emptyList(),
     ) {
         if (pdfInnhold.uføreSomFyller67) {
             paragraph(

@@ -4,7 +4,6 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.linjer
-import no.nav.brev.brevbaker.markup.MarkupModel.row
 import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column

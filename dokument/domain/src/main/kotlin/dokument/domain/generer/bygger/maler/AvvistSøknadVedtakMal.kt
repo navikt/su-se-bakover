@@ -34,7 +34,6 @@ val avvistSøknadVedtak = { pdfInnhold: AvvistSøknadVedtakPdfInnhold ->
         tittel = "Vi har avslått søknaden din om supplerende stønad",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.fritekst?.let { fritekst(it) }

@@ -39,7 +39,6 @@ val revurderingAvInntekt = { pdfInnhold: RevurderingAvInntektPdfInnhold ->
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.fritekst?.let { fritekst(it) }

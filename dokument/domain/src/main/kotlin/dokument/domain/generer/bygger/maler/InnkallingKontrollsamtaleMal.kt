@@ -29,7 +29,6 @@ val innkallingKontrollsamtale = { pdfInnhold: InnkallingTilKontrollsamtalePdfInn
         tittel = "Du må bestille time for kontrollsamtale hos Nav",
         personalia = pdfInnhold.personalia,
         saksbehandler = null,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(

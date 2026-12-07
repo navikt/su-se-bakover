@@ -92,7 +92,6 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har avslått fordi:")

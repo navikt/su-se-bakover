@@ -114,6 +114,7 @@ private val forhåndsvarselDødsbo =
             tittel = "Vi vurderer om boet må betale tilbake supplerende stønad",
             personalia = pdfInnhold.personalia,
             saksbehandler = pdfInnhold.saksbehandlerNavn,
+            dødsbo = true,
             vedlegg = vedleggOmFeilutbetaltBeløp(pdfInnhold.kravgrunnlag),
         ) {
             if (pdfInnhold.kravgrunnlag != null) {

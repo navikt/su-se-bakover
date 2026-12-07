@@ -30,7 +30,6 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
         tittel = "Søknaden din om supplerende stønad er trukket",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(

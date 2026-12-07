@@ -150,6 +150,7 @@ private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandl
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
+        dødsbo = true,
         vedlegg = listOf(
             vedleggOversiktOverFeilutbetalingen(pdfInnhold),
         ),

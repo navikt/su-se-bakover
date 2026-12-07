@@ -33,7 +33,6 @@ val vedtaksbrevReguleringAldersfradrag = { pdfInnhold: VedtakVedReguleringPdfInn
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
-        vedlegg = emptyList(),
     ) {
         paragraph("test")
     }

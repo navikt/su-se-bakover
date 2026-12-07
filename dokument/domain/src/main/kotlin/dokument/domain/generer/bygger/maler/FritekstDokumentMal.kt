@@ -32,7 +32,6 @@ val fritekstDokument = { pdfInnhold: FritekstPdfInnhold ->
         tittel = pdfInnhold.tittel,
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        vedlegg = emptyList(),
     ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)

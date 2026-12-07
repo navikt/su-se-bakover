@@ -31,7 +31,6 @@ val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
         tittel = pdfInnhold.tittel,
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har fått opplysninger som gjør det nødvendig å vurdere saken din på nytt.")

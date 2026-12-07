@@ -59,7 +59,6 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
-        vedlegg = emptyList(),
     ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         if (pdfInnhold.dødsbo) {
@@ -128,7 +127,6 @@ val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
         dødsbo = pdfInnhold.dødsbo,
-        vedlegg = emptyList(),
     ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         fritekst(pdfInnhold.fritekst)

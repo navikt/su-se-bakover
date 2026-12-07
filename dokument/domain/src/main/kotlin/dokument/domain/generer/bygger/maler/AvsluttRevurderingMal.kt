@@ -33,7 +33,6 @@ val avsluttRevurdering = { pdfInnhold: AvsluttRevurderingPdfInnhold ->
         tittel = "Varsel om at ny vurdering av din supplerende stønad er blitt avsluttet",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        vedlegg = emptyList(),
     ) {
         fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(

@@ -46,7 +46,7 @@ object LagPdfBestilling {
         saksbehandler: String,
         attestant: String,
         dødsbo: Boolean = false,
-        vedlegg: List<Attachment>,
+        vedlegg: List<Attachment> = emptyList(),
         innhold: Innhold.() -> Unit,
     ) = brev(
         tittel = tittel,
@@ -65,7 +65,7 @@ object LagPdfBestilling {
         saksbehandler: String?,
         attestant: String? = null,
         dødsbo: Boolean = false,
-        vedlegg: List<Attachment>,
+        vedlegg: List<Attachment> = emptyList(),
         innhold: Innhold.() -> Unit,
     ) = brev(
         tittel = tittel,
