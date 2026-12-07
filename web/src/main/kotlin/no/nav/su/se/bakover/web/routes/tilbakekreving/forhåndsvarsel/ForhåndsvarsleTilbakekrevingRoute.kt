@@ -18,7 +18,6 @@ import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.correlationId
-import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
 import no.nav.su.se.bakover.common.infrastructure.web.withSakId
@@ -98,9 +97,11 @@ internal fun KunneIkkeForhåndsvarsle.tilResultat(): Resultat = when (this) {
 
     // dobbel-impl av [KunneIkkeLageDokumentErrorMapper.kt] i web
     is KunneIkkeForhåndsvarsle.FeilVedDokumentGenerering -> when (this.kunneIkkeLageDokument) {
-        is KunneIkkeLageDokument.FeilVedHentingAvInformasjon -> HttpStatusCode.InternalServerError.errorJson(
-            "Feil ved henting av personinformasjon",
-            "feil_ved_henting_av_personInformasjon",
+        is KunneIkkeLageDokument.FantIkkePerson -> Feilresponser.fantIkkePerson.copy(
+            httpCode = HttpStatusCode.InternalServerError,
+        )
+        is KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere -> Feilresponser.fantIkkeSaksbehandlerEllerAttestant.copy(
+            httpCode = HttpStatusCode.InternalServerError,
         )
 
         is KunneIkkeLageDokument.FeilVedGenereringAvPdf -> Feilresponser.feilVedGenereringAvDokument

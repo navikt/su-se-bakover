@@ -13,6 +13,7 @@ import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
+import java.time.LocalDate
 
 sealed interface PdfBestilling {
     data class Brev(val request: LetterPDFRequest) : PdfBestilling
@@ -100,7 +101,7 @@ object LagPdfBestilling {
                         gjelderNavn = gjelderNavn,
                         gjelderPersonidentifikator = personalia.fødselsnummer,
                         saksnummer = personalia.saksnummer.toString(),
-                        dokumentDato = parsePersonaliaDato(personalia.dato),
+                        dokumentDato = LocalDate.now(),
                     ),
                     signatur = signatur(
                         navAvsenderEnhet = AVSENDERENHET,

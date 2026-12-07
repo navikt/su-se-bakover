@@ -99,7 +99,6 @@ val fritekstDokumentPdf = FritekstPdfInnhold(
     saksbehandlerNavn = "Malenia, blade of Miquella",
     fritekst = "Jeg er fritekst-dokumentets fritekst. Jeg er en fri tekst. Jeg føler meg fri, og har alltid vært fri. Det gir ikke mening at en fri tekst ikke er fri. Frihet er stolthet.",
     personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",

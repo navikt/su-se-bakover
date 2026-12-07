@@ -21,14 +21,12 @@ import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
 import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
-import java.time.Clock
 import java.util.UUID
 
 fun PdfA.tilDokument(
     id: UUID = UUID.randomUUID(),
     command: BrevCommand,
     pdfInnhold: PdfInnhold,
-    clock: Clock,
 ): Dokument.UtenMetadata {
     return when (command) {
         is IverksettRevurderingDokumentCommand,
@@ -39,7 +37,6 @@ fun PdfA.tilDokument(
         is VedtaksbrevVedReguleringCommand,
         -> vedtak(
             id = id,
-            clock = clock,
             pdfInnhold = pdfInnhold,
             brevtype = Brevtype.VEDTAK,
         )
@@ -50,7 +47,6 @@ fun PdfA.tilDokument(
         is PåminnelseNyStønadsperiodeDokumentCommand,
         -> informasjonViktig(
             id = id,
-            clock = clock,
             pdfInnhold = pdfInnhold,
             brevtype = when (command) {
                 is ForhåndsvarselDokumentCommand,
@@ -69,7 +65,6 @@ fun PdfA.tilDokument(
         is TrukketSøknadDokumentCommand,
         -> informasjonAnnet(
             id = id,
-            clock = clock,
             pdfInnhold = pdfInnhold,
             brevtype = when (command) {
                 is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
@@ -83,21 +78,18 @@ fun PdfA.tilDokument(
             when (command.distribusjonstype) {
                 Distribusjonstype.VEDTAK -> vedtak(
                     id = id,
-                    clock = clock,
                     pdfInnhold = pdfInnhold,
                     brevtype = Brevtype.FRITEKST_VEDTAK,
                 )
 
                 Distribusjonstype.VIKTIG -> informasjonViktig(
                     id = id,
-                    clock = clock,
                     pdfInnhold = pdfInnhold,
                     brevtype = Brevtype.FRITEKST_VIKTIG,
                 )
 
                 Distribusjonstype.ANNET -> informasjonAnnet(
                     id = id,
-                    clock = clock,
                     pdfInnhold = pdfInnhold,
                     brevtype = Brevtype.FRITEKST_ANNET,
                 )
@@ -106,7 +98,6 @@ fun PdfA.tilDokument(
 
         is AvvistSøknadDokumentCommand -> vedtak(
             id = id,
-            clock = clock,
             pdfInnhold = pdfInnhold,
             brevtype = Brevtype.FRITEKST_VEDTAK,
         )
@@ -117,12 +108,11 @@ fun PdfA.tilDokument(
 
 private fun PdfA.vedtak(
     id: UUID = UUID.randomUUID(),
-    clock: Clock,
     pdfInnhold: PdfInnhold,
     brevtype: Brevtype?,
 ) = Dokument.UtenMetadata.Vedtak(
     id = id,
-    opprettet = Tidspunkt.now(clock),
+    opprettet = Tidspunkt.now(),
     tittel = pdfInnhold.tittel,
     generertDokument = this,
     generertDokumentJson = pdfInnhold.toJson(),
@@ -131,12 +121,11 @@ private fun PdfA.vedtak(
 
 private fun PdfA.informasjonViktig(
     id: UUID = UUID.randomUUID(),
-    clock: Clock,
     pdfInnhold: PdfInnhold,
     brevtype: Brevtype?,
 ) = Dokument.UtenMetadata.Informasjon.Viktig(
     id = id,
-    opprettet = Tidspunkt.now(clock),
+    opprettet = Tidspunkt.now(),
     tittel = pdfInnhold.tittel,
     generertDokument = this,
     generertDokumentJson = pdfInnhold.toJson(),
@@ -145,12 +134,11 @@ private fun PdfA.informasjonViktig(
 
 private fun PdfA.informasjonAnnet(
     id: UUID = UUID.randomUUID(),
-    clock: Clock,
     pdfInnhold: PdfInnhold,
     brevtype: Brevtype?,
 ) = Dokument.UtenMetadata.Informasjon.Annet(
     id = id,
-    opprettet = Tidspunkt.now(clock),
+    opprettet = Tidspunkt.now(),
     tittel = pdfInnhold.tittel,
     generertDokument = this,
     generertDokumentJson = pdfInnhold.toJson(),
