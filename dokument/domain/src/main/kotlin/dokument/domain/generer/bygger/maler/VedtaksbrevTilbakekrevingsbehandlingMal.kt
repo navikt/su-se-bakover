@@ -7,7 +7,7 @@ import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.harDuSpørsmål
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.linjer
+import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.Attachment
@@ -253,9 +253,7 @@ private fun informasjonOmKlageOgAnke(): Attachment {
                     "finner på www.nav.no/klage. Klagen kan sendes via innlogging på nettsiden vår, www.nav.no, eller " +
                     "sendes til oss i posten til",
             )
-            paragraph {
-                linjer("Nav skanning\nPostboks 1400\n0109 OSLO")
-            }
+            postadresse(medOverskrift = false)
             paragraph(
                 "Hvis du velger å sende klagen per post, må du huske å undertegne den. Hvis klagen ikke er undertegnet, vil vi " +
                     "dessverre måtte returnere den til deg.",

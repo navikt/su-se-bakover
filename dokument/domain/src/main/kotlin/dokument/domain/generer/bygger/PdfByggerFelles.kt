@@ -41,6 +41,7 @@ fun Innhold.fritekst(verdi: String) {
         .forEach { avsnitt -> paragraph { linjer(avsnitt) } }
 }
 
+// Bør hovedsaklig brukes til å formatere fritekst.
 fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
     tekst.split("\n").forEachIndexed { indeks, linje ->
         if (indeks > 0) newLine()
@@ -48,11 +49,18 @@ fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
     }
 }
 
-fun Innhold.postadresse() {
+fun Innhold.postadresse(medOverskrift: Boolean = true) {
+    if (medOverskrift) paragraph("Postadresse:", FontType.BOLD)
     paragraph {
-        linjer("Postadresse:\nNav Skanning\nPostboks 1402\n0109 OSLO\nNorge / Norway")
+        text("Nav Skanning")
+        newLine()
+        text("Postboks 1402")
+        newLine()
+        text("0109 OSLO")
+        newLine()
+        text("Norge / Norway")
     }
-    paragraph("Oppgi fødselsnummer ved henvendelser til oss.")
+    if (medOverskrift) paragraph("Oppgi fødselsnummer ved henvendelser til oss.")
 }
 
 fun Innhold.fellesKlageinfo(sakstype: Sakstype, ekstraVedtaksInfoForKlage: String? = null, dødsbo: Boolean = false) {
