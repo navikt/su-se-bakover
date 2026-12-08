@@ -23,8 +23,6 @@ data class DokumentMedMetadataUtenFil(
     val ekstraMottaker: String?,
     val navnEkstraMottaker: String?,
     val distribueringsadresse: Distribueringsadresse?,
-    // TODO - denne kan sikkert sikkert flyttes til HendelseFil sammen med bytearrayet
-    val generertDokumentJson: String,
 ) {
 
     fun toDokumentMedMetadata(
@@ -76,7 +74,6 @@ data class DokumentMedMetadataUtenFil(
             opprettet = opprettet,
             tittel = tittel,
             generertDokument = pdf,
-            generertDokumentJson = generertDokumentJson,
         )
 
         Distribusjonstype.VIKTIG -> Dokument.UtenMetadata.Informasjon.Viktig(
@@ -84,7 +81,6 @@ data class DokumentMedMetadataUtenFil(
             opprettet = opprettet,
             tittel = tittel,
             generertDokument = pdf,
-            generertDokumentJson = generertDokumentJson,
         )
 
         Distribusjonstype.ANNET -> Dokument.UtenMetadata.Informasjon.Annet(
@@ -92,7 +88,6 @@ data class DokumentMedMetadataUtenFil(
             opprettet = opprettet,
             tittel = tittel,
             generertDokument = pdf,
-            generertDokumentJson = generertDokumentJson,
         )
     }
 
@@ -111,7 +106,6 @@ data class DokumentMedMetadataUtenFil(
                 ekstraMottaker = ekstraMottaker,
                 navnEkstraMottaker = navnEkstraMottaker,
                 distribueringsadresse = this.distribueringsadresse,
-                generertDokumentJson = this.generertDokumentJson,
             )
         }
     }

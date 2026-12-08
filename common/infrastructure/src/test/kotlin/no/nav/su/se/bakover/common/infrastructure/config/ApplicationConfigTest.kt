@@ -6,13 +6,10 @@ import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.config.ServiceUserConfig
 import no.nav.su.se.bakover.common.domain.config.TilbakekrevingConfig
 import no.nav.su.se.bakover.common.infrastructure.brukerrolle.AzureGroups
-import no.nav.su.se.bakover.common.infrastructure.git.GitCommit
 import org.apache.kafka.common.serialization.StringDeserializer
-import org.apache.kafka.common.serialization.StringSerializer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
-import java.time.Duration
 
 // Environment bruker static context og er ikke thread safe
 @Execution(value = ExecutionMode.SAME_THREAD)
@@ -45,7 +42,6 @@ class ApplicationConfigTest {
     private val expectedApplicationConfig = ApplicationConfig(
         runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Prod,
         naisCluster = ApplicationConfig.NaisCluster.Prod,
-        gitCommit = GitCommit("87a3a5155bf00b4d6854efcc24e8b929549c9302"),
         leaderPodLookupPath = "leaderPodLookupPath",
         pdfByggerLocal = false,
         serviceUser = ServiceUserConfig(
@@ -137,16 +133,6 @@ class ApplicationConfigTest {
             pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
         ),
         kafkaConfig = ApplicationConfig.KafkaConfig(
-            producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg(
-                sslConfig + mapOf(
-                    "bootstrap.servers" to "brokers",
-                    "security.protocol" to "SSL",
-                    "acks" to "all",
-                    "key.serializer" to StringSerializer::class.java,
-                    "value.serializer" to StringSerializer::class.java,
-                ),
-                retryTaskInterval = Duration.ofSeconds(15),
-            ),
             consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(
                 kafkaConfig + mapOf(
                     "value.deserializer" to KafkaAvroDeserializer::class.java,
@@ -210,7 +196,6 @@ class ApplicationConfigTest {
                 "MQ_TILBAKEKREVING_MOTTAK" to "tilbakekrevingMottak",
                 "KRR_URL" to "krrUrl",
                 "KRR_APP_ID" to "krrId",
-                "NAIS_APP_IMAGE" to "ghcr.io/navikt/su-se-bakover/su-se-bakover:87a3a5155bf00b4d6854efcc24e8b929549c9302",
                 "KAFKA_SCHEMA_REGISTRY" to "some-schema-url",
                 "SKATTEETATEN_URL" to "skatteetatenUrl",
                 "SKATT_CLIENT_ID" to "skattClientId",
@@ -218,8 +203,6 @@ class ApplicationConfigTest {
                 "KODEVERK_URL" to "kodeverkUrl",
                 "KODEVERK_CLIENT_ID" to "kodeverkClientId",
                 "PDL_URL" to "http://pdl-api.default.svc.nais.local",
-                "SUPSTONAD_PROXY_URL" to "SUPSTONAD_PROXY_URL",
-                "SUPSTONAD_PROXY_CLIENT_ID" to "SUPSTONAD_PROXY_CLIENT_ID",
                 "PESYS_URL" to "PESYS_URL",
                 "PESYS_CLIENT_ID" to "PESYS_CLIENT_ID",
                 "AAP_API_INTERN_URL" to "AAP_API_INTERN_URL",
@@ -343,7 +326,6 @@ class ApplicationConfigTest {
                     pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
                 ),
                 kafkaConfig = ApplicationConfig.KafkaConfig(
-                    producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg((emptyMap())),
                     consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(emptyMap()),
                 ),
                 kabalKafkaConfig = ApplicationConfig.KabalKafkaConfig(emptyMap()),

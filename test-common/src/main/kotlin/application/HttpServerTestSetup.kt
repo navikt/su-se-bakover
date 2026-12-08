@@ -36,12 +36,12 @@ import no.nav.su.se.bakover.hendelse.domain.HendelseRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelsekonsumenterRepo
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
 import no.nav.su.se.bakover.service.dokument.DistribuerDokumentService
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.applicationConfig
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.jwt.DEFAULT_IDENT
 import no.nav.su.se.bakover.test.jwt.asBearerToken
 import no.nav.su.se.bakover.test.jwt.jwtStub
-import no.nav.su.se.bakover.web.mapRåttKravgrunnlagPåSakHendelse
 import no.nav.su.se.bakover.web.services.AccessCheckProxy
 import no.nav.su.se.bakover.web.services.Services
 import no.nav.su.se.bakover.web.susebakover
@@ -72,6 +72,7 @@ fun Application.runApplicationWithMocks(
     databaseRepos: DatabaseRepos = mockedDatabaseRepos(defaultSakstype, defaultFnr),
     jmsConfig: JmsConfig = mock(),
     clients: Clients = mockedClients(),
+    sakStatistikkService: SakStatistikkService = mock(),
     services: Services = mockedServices(),
     tilbakekrevingskomponenter: (
         clock: Clock,
@@ -83,13 +84,14 @@ fun Application.runApplicationWithMocks(
         mapRåttKravgrunnlag: MapRåttKravgrunnlagTilHendelse,
         hendelseRepo: HendelseRepo,
         sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkService: SakStatistikkService,
         dokumentHendelseRepo: DokumentHendelseRepo,
         brevService: BrevService,
         fritekstService: FritekstService,
         mottakerService: MottakerService,
         personService: PersonService,
         tilgangstyringService: TilgangstyringService,
-    ) -> Tilbakekrevingskomponenter = { clockFunParam, sessionFactory, hendelsekonsumenterRepo, sak, oppgave, oppgaveHendelseRepo, mapRåttKravgrunnlagPåSakHendelse, hendelseRepo, sakStatistikkRepo, dokumentHendelseRepo, brevService, fritekstService, mottakerService, personService, tilgangstyringService ->
+    ) -> Tilbakekrevingskomponenter = { clockFunParam, sessionFactory, hendelsekonsumenterRepo, sak, oppgave, oppgaveHendelseRepo, mapRåttKravgrunnlagPåSakHendelse, hendelseRepo, sakStatistikkRepo, sakStatistikkService, dokumentHendelseRepo, brevService, fritekstService, mottakerService, personService, tilgangstyringService ->
         Tilbakekrevingskomponenter.create(
             clock = clockFunParam,
             sessionFactory = sessionFactory,
@@ -106,6 +108,7 @@ fun Application.runApplicationWithMocks(
             personService = personService,
             tilgangstyringService = tilgangstyringService,
             sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
             azureAd = clients.azureAd,
             suProxyConfig = applicationConfig.clientsConfig.suProxyConfig,
         )
@@ -131,6 +134,7 @@ fun Application.runApplicationWithMocks(
         databaseRepos = databaseRepos,
         jmsConfig = jmsConfig,
         clients = clients,
+        sakStatistikkService = sakStatistikkService,
         services = services,
         tilbakekrevingskomponenter = tilbakekrevingskomponenter,
         dokumentkomponenter = dokumentkomponenter,

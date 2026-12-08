@@ -124,10 +124,10 @@ internal class OversendKlageTest {
     fun `finner ikke personinformasjon`() {
         verifiserFeilkode(
             feilkode = KunneIkkeOversendeKlage.KunneIkkeLageDokument(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ),
             status = HttpStatusCode.InternalServerError,
-            body = "{\"message\":\"Feil ved henting av personinformasjon\",\"code\":\"feil_ved_henting_av_personInformasjon\"}",
+            body = "{\"message\":\"Fant ikke person\",\"code\":\"fant_ikke_person\"}",
         )
     }
 

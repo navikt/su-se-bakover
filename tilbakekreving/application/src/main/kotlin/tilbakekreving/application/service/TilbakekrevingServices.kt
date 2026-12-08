@@ -10,6 +10,7 @@ import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelsekonsumenterRepo
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import person.domain.PersonService
 import tilbakekreving.application.service.avbrutt.AvbrytTilbakekrevingsbehandlingService
 import tilbakekreving.application.service.consumer.GenererDokumentForForhåndsvarselTilbakekrevingKonsument
@@ -86,6 +87,7 @@ class TilbakekrevingServices(
             tilbakekrevingsklient: Tilbakekrevingsklient,
             tilgangstyringService: TilgangstyringService,
             sakStatistikkRepo: SakStatistikkRepo,
+            sakStatistikkService: SakStatistikkService,
         ): TilbakekrevingServices {
             return TilbakekrevingServices(
                 brevTilbakekrevingsbehandlingService = BrevTilbakekrevingsbehandlingService(
@@ -122,7 +124,7 @@ class TilbakekrevingServices(
                     tilgangstyring = tilgangstyringService,
                     clock = clock,
                     sakService = sakService,
-                    sakStatistikk = sakStatistikkRepo,
+                    sakStatistikkService = sakStatistikkService,
                 ),
                 råttKravgrunnlagService = RåttKravgrunnlagService(
                     kravgrunnlagRepo = kravgrunnlagRepo,

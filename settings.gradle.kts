@@ -94,5 +94,4 @@ include("økonomi:domain")
 include("økonomi:infrastructure")
 include("økonomi:presentation")
 
-include("statistikk:application")
 include("statistikk:domain")

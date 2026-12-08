@@ -460,6 +460,23 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
             }
         }
 
+        is StatistikkEvent.Behandling.Tilbakekreving -> {
+            when (this) {
+                is StatistikkEvent.Behandling.Tilbakekreving.Opprettet -> this.toBehandlingsstatistikkGenerell(
+                    clock = clock,
+                    behandling = tilbakekrevingsbehandling,
+                    behandlingType = Behandlingstype.TILBAKEKREVING,
+                    saktype = sakstype,
+                    behandlingStatus = BehandlingStatus.Opprettet.toString(),
+                    opprettetAv = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                    saksbehandler = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                    relatertId = relatertId,
+                    funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.fraOgMed,
+                    funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.tilOgMed,
+                )
+            }
+        }
+
         is StatistikkEvent.Behandling.Regulering -> {
             when (this) {
                 is StatistikkEvent.Behandling.Regulering.Opprettet -> this.toBehandlingsstatistikkGenerell(
@@ -624,6 +641,8 @@ private fun StatistikkEvent.Behandling.toBehandlingsstatistikkGenerell(
     resultatBegrunnelse: String? = null,
     ansvarligBeslutter: String? = null,
     behandlingMetode: BehandlingMetode = BehandlingMetode.MANUELL,
+    funksjonellPeriodeFom: LocalDate? = null,
+    funksjonellPeriodeTom: LocalDate? = null,
 
 ): SakStatistikk {
     return SakStatistikk(
@@ -650,6 +669,8 @@ private fun StatistikkEvent.Behandling.toBehandlingsstatistikkGenerell(
         saksbehandler = saksbehandler,
         ansvarligBeslutter = ansvarligBeslutter,
         behandlingMetode = behandlingMetode,
+        funksjonellPeriodeFom = funksjonellPeriodeFom,
+        funksjonellPeriodeTom = funksjonellPeriodeTom,
     )
 }
 

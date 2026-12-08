@@ -30,8 +30,8 @@ sealed interface StadieJson {
     data class Feil(val error: ErrorJson, override val inntektsår: Int) : StadieJson
 
     companion object {
-        fun NonEmptyList<SamletSkattegrunnlagForÅrOgStadie>.toJson(): NonEmptyList<StadieJson> {
-            return this.map { skattegrunnlagForÅr ->
+        fun NonEmptyList<SamletSkattegrunnlagForÅrOgStadie>.toJson(): List<StadieJson> {
+            return this.toList().map { skattegrunnlagForÅr ->
 
                 when (val oppslag = skattegrunnlagForÅr.oppslag) {
                     is Either.Left -> Feil(
@@ -48,7 +48,7 @@ sealed interface StadieJson {
                         inntektsår = skattegrunnlagForÅr.inntektsår.value,
                     )
                 }
-            }.toNonEmptyList()
+            }
         }
     }
 }

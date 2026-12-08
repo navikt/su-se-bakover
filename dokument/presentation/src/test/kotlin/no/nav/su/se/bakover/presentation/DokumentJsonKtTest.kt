@@ -28,7 +28,6 @@ internal class DokumentJsonKtTest {
             opprettet = Tidspunkt.EPOCH,
             tittel = "vedtak om json",
             generertDokument = PdfA("dokumentet".toByteArray()),
-            generertDokumentJson = "{}",
         )
 
         JSONAssert.assertEquals(expected, dokument.toJson(), true)
@@ -56,7 +55,6 @@ internal class DokumentJsonKtTest {
             opprettet = Tidspunkt.EPOCH,
             tittel = "vedtak om json",
             generertDokument = PdfA("dokumentet".toByteArray()),
-            generertDokumentJson = "{}",
         )
 
         JSONAssert.assertEquals(expected, listOf(dokument).toJson(), true)

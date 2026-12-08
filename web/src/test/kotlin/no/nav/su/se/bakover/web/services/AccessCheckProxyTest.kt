@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.AktørId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
@@ -21,14 +22,17 @@ import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingId
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevurderingService
+import no.nav.su.se.bakover.service.klage.KlageService
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServices
 import no.nav.su.se.bakover.test.argShouldBe
+import no.nav.su.se.bakover.test.avvistKlageTilAttestering
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -71,13 +75,11 @@ internal class AccessCheckProxyTest {
         sendPåminnelserOmNyStønadsperiodeService = mock(),
         skatteService = mock(),
         kontrollsamtaleSetup = mock(),
-        resendStatistikkhendelserService = mock(),
         personhendelseService = mock(),
         stønadStatistikkJobService = mock(),
         fradragsjobbenService = mock(),
         sakstatistikkBigQueryService = mock(),
         statistikkVisningService = mock(),
-        fritekstAvslagService = mock(),
         søknadStatistikkService = mock(),
         mottakerService = mock(),
         kontrollsamtaleDriftOversiktService = mock(),
@@ -94,6 +96,76 @@ internal class AccessCheckProxyTest {
         omregningAldersFradragAutomatiskService = mock(),
         sakService = mock(),
     )
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `brevredigering krever persontilgang`(harTilgang: Boolean) {
+        val klage = avvistKlageTilAttestering().second
+        val attestant = NavIdentBruker.Attestant("annen-attestant")
+        val fritekst = "Rettet brevtekst"
+        val oppdatertKlage = klage.oppdaterFritekstTilBrev(fritekst)
+        val tilgang = if (harTilgang) {
+            Unit.right()
+        } else {
+            KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
+        }
+
+        val personRepo = mock<PersonRepo> {
+            on { hentFnrForKlage(klage.id.value) } doReturn
+                PersonerOgSakstype(klage.sakstype, listOf(klage.fnr))
+        }
+        val personService = mock<PersonService> {
+            on { sjekkTilgangTilPerson(klage.fnr, klage.sakstype) } doReturn tilgang
+        }
+        val klageService = mock<KlageService> {
+            on {
+                oppdaterFritekstTilBrev(
+                    klage.sakId,
+                    klage.id,
+                    attestant,
+                    fritekst,
+                )
+            } doReturn oppdatertKlage.right()
+        }
+        val proxied = AccessCheckProxy(
+            personRepo = personRepo,
+            services = services.copy(
+                person = personService,
+                klageService = klageService,
+            ),
+            tilbakekrevingsbehandlingRepo = mock(),
+        ).proxy()
+
+        if (harTilgang) {
+            proxied.klageService.oppdaterFritekstTilBrev(
+                klage.sakId,
+                klage.id,
+                attestant,
+                fritekst,
+            ) shouldBe oppdatertKlage.right()
+
+            verify(klageService).oppdaterFritekstTilBrev(
+                klage.sakId,
+                klage.id,
+                attestant,
+                fritekst,
+            )
+        } else {
+            shouldThrow<Tilgangssjekkfeil> {
+                proxied.klageService.oppdaterFritekstTilBrev(
+                    klage.sakId,
+                    klage.id,
+                    attestant,
+                    fritekst,
+                )
+            }
+            verifyNoInteractions(klageService)
+        }
+
+        verify(personRepo).hentFnrForKlage(klage.id.value)
+        verify(personService).sjekkTilgangTilPerson(klage.fnr, klage.sakstype)
+        verifyNoMoreInteractions(personRepo, personService, klageService)
+    }
 
     @ParameterizedTest
     @EnumSource(

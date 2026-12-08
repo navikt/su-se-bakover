@@ -108,7 +108,6 @@ data object MockDatabaseBuilder {
             sakStatistikkRepo = sakStatistikkRepo,
             statistikkVisningRepo = mock(),
             fritekstRepo = mock(),
-            fritekstAvslagRepo = mock(),
             søknadStatistikkRepo = mock(),
             mottakerRepo = mock(),
             reguleringKjøringRepo = mock(),

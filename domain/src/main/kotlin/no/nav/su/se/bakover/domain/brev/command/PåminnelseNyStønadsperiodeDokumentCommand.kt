@@ -3,9 +3,13 @@ package no.nav.su.se.bakover.domain.brev.command
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
-import dokument.domain.GenererDokumentCommand
+import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
+import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.domain.tid.endOfMonth
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
@@ -23,7 +27,20 @@ data class PåminnelseNyStønadsperiodeDokumentCommand(
     val utløpsdato: LocalDate,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
-) : GenererDokumentCommand {
+) : BrevCommand.BrevUtenSignatur {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): DokumentTittelOgPdfBestilling {
+        val innhold = PåminnelseNyStønadsperiodePdfInnhold(
+            sakstype = sakstype,
+            personalia = personalia,
+            utløpsdato = utløpsdato.ddMMyyyy(),
+            uføreSomFyller67 = uføreSomFyller67,
+        )
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
+    }
+
     companion object {
         fun ny(sak: Sak, person: Person, utløpsdato: LocalDate): Either<KunneIkkeSendePåminnelse, PåminnelseNyStønadsperiodeDokumentCommand> {
             val uføreSomFyller67 = when (sak.type) {

@@ -28,8 +28,6 @@ import no.nav.su.se.bakover.service.nøkkeltall.NøkkeltallService
 import no.nav.su.se.bakover.service.personhendelser.PersonhendelseService
 import no.nav.su.se.bakover.service.regoppslag.RegoppslagServiceInterface
 import no.nav.su.se.bakover.service.regulering.aldersfradrag.OmregningAldersFradragAutomatiskService
-import no.nav.su.se.bakover.service.statistikk.FritekstAvslagService
-import no.nav.su.se.bakover.service.statistikk.ResendStatistikkhendelserService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
 import no.nav.su.se.bakover.service.statistikk.StatistikkVisningService
 import no.nav.su.se.bakover.service.statistikk.StønadStatistikkJobService
@@ -77,13 +75,11 @@ data class Services(
     val skatteService: SkatteService,
     val kontrollsamtaleSetup: KontrollsamtaleSetup,
     val kontrollsamtaleNotatService: KontrollsamtaleNotatService,
-    val resendStatistikkhendelserService: ResendStatistikkhendelserService,
     val personhendelseService: PersonhendelseService,
     val stønadStatistikkJobService: StønadStatistikkJobService,
     val sakstatistikkBigQueryService: SakStatistikkBigQueryService,
     val statistikkVisningService: StatistikkVisningService,
     val fradragsjobbenService: FradragsjobbenService,
-    val fritekstAvslagService: FritekstAvslagService,
     val søknadStatistikkService: SøknadStatistikkService,
     val mottakerService: MottakerService,
     val notatService: NotatService,

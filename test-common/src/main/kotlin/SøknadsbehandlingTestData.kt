@@ -787,7 +787,6 @@ fun iverksattSøknadsbehandling(
                     opprettet = Tidspunkt.now(clock),
                     tittel = "TODO: BrevRequesten bør lages i domenet",
                     generertDokument = minimumPdfAzeroPadded(),
-                    generertDokumentJson = "{}",
                 ).right()
             },
             simulerUtbetaling = { utbetalingForSimulering: Utbetaling.UtbetalingForSimulering ->

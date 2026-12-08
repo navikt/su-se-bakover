@@ -11,8 +11,6 @@ import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.test.attestant
-import no.nav.su.se.bakover.test.brev.pdfInnholdInnvilgetVedtak
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fnr
 import no.nav.su.se.bakover.test.saksbehandler
 import no.nav.su.se.bakover.test.saksnummer
@@ -26,7 +24,7 @@ class DokumentMapperKtTest {
         val pdfA = PdfA("".toByteArray())
         pdfA.tilDokument(
             id = UUID.randomUUID(),
-            pdfInnhold = pdfInnholdInnvilgetVedtak(),
+            pdfTittel = "tittel",
             command = FritekstDokumentCommand(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
@@ -36,12 +34,11 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 distribusjonstype = Distribusjonstype.VEDTAK,
             ),
-            clock = fixedClock,
         ).shouldBeTypeOf<Dokument.UtenMetadata.Vedtak>()
 
         pdfA.tilDokument(
             id = UUID.randomUUID(),
-            pdfInnhold = pdfInnholdInnvilgetVedtak(),
+            pdfTittel = "tittel",
             command = FritekstDokumentCommand(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
@@ -51,11 +48,10 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 distribusjonstype = Distribusjonstype.ANNET,
             ),
-            clock = fixedClock,
         ).shouldBeTypeOf<Dokument.UtenMetadata.Informasjon.Annet>()
         pdfA.tilDokument(
             id = UUID.randomUUID(),
-            pdfInnhold = pdfInnholdInnvilgetVedtak(),
+            pdfTittel = "tittel",
             command = FritekstDokumentCommand(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
@@ -65,7 +61,6 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 distribusjonstype = Distribusjonstype.VIKTIG,
             ),
-            clock = fixedClock,
         ).shouldBeTypeOf<Dokument.UtenMetadata.Informasjon.Viktig>()
     }
 
@@ -73,7 +68,7 @@ class DokumentMapperKtTest {
     fun `mapper klage oppretthold eller delvis omgjøring til informasjon annet med OVERSENDELSE_KA`() {
         val dokument = PdfA("".toByteArray()).tilDokument(
             id = UUID.randomUUID(),
-            pdfInnhold = pdfInnholdInnvilgetVedtak(),
+            pdfTittel = "tittel",
             command = KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
@@ -85,7 +80,6 @@ class DokumentMapperKtTest {
                 vedtaksbrevDato = 1.januar(2021),
                 dødsbo = false,
             ),
-            clock = fixedClock,
         )
 
         dokument.shouldBeTypeOf<Dokument.UtenMetadata.Informasjon.Annet>()
@@ -96,7 +90,7 @@ class DokumentMapperKtTest {
     fun `mapper avvist klage til vedtak med VEDTAK`() {
         val dokument = PdfA("".toByteArray()).tilDokument(
             id = UUID.randomUUID(),
-            pdfInnhold = pdfInnholdInnvilgetVedtak(),
+            pdfTittel = "tittel",
             command = KlageDokumentCommand.Avvist(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
@@ -106,7 +100,6 @@ class DokumentMapperKtTest {
                 fritekst = "fritekst",
                 dødsbo = false,
             ),
-            clock = fixedClock,
         )
 
         dokument.shouldBeTypeOf<Dokument.UtenMetadata.Vedtak>()

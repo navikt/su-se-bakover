@@ -1,11 +1,15 @@
 @file:Suppress("PackageDirectoryMismatch")
-// Må ligge i samme pakke som GenererDokumentCommand (siden det er et sealed interface), men trenger ikke ligge i samme mappe.
+// Må ligge i samme pakke som BrevCommand (siden det er et sealed interface), men trenger ikke ligge i samme mappe.
 
 package no.nav.su.se.bakover.domain.brev.command
 
-import dokument.domain.GenererDokumentCommand
+import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
+import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import java.time.LocalDate
@@ -20,5 +24,20 @@ data class TrukketSøknadDokumentCommand(
     override val sakstype: Sakstype,
     val søknadMottatt: LocalDate,
     val trukketDato: LocalDate,
-    val saksbehandler: NavIdentBruker.Saksbehandler,
-) : GenererDokumentCommand
+    override val saksbehandler: NavIdentBruker.Saksbehandler,
+) : BrevCommand.MedSaksbehandler {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
+        val innhold = TrukketSøknadPdfInnhold(
+            personalia = personalia,
+            // TODO PdfBygger ryddejobb: Gi datoSøknadOpprettet nytt navn, datoSøknadMottatt, når PDFGen er faset ut (feltet er kontrakt mot søknadTrukket.hbs)
+            datoSøknadOpprettet = søknadMottatt.ddMMyyyy(),
+            trukketDato = trukketDato.ddMMyyyy(),
+            saksbehandlerNavn = saksbehandler,
+            sakstype = sakstype,
+        )
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
+    }
+}

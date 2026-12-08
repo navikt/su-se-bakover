@@ -34,8 +34,7 @@ import no.nav.su.se.bakover.domain.mottaker.MottakerIdentifikator
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.notat.ReferanseType
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
+import no.nav.su.se.bakover.domain.sak.oppdaterKlage
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.bekreftetAvvistVilkårsvurdertKlage
@@ -511,9 +510,11 @@ internal class OversendKlageTest {
 
     @Test
     fun `Skal kunne oversende en klage som er til attestering av typen opprettholdt`() {
-        val (sak, klage) = vurdertKlageTilAttestering()
+        val (opprinneligSak, opprinneligKlage) = vurdertKlageTilAttestering()
+        val nyTekst = "Brevtekst rettet av attestanten"
+        val klage = opprinneligKlage.oppdaterFritekstTilBrev(nyTekst)
+        val sak = opprinneligSak.oppdaterKlage(klage)
         val journalpostIdForVedtak = JournalpostId(UUID.randomUUID().toString())
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val pdf = PdfA("brevbytes".toByteArray())
         val dokumentUtenMetadata = dokumentUtenMetadataInformasjonAnnet(
             pdf = pdf,
@@ -540,7 +541,6 @@ internal class OversendKlageTest {
             oppgaveService = mock {
                 on { lukkOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = observerMock,
         )
         val attestant = NavIdentBruker.Attestant("attestant")
 
@@ -559,11 +559,6 @@ internal class OversendKlageTest {
                 sakstype = klage.sakstype,
             )
             it shouldBe expectedKlage
-            verify(observerMock)
-                .handle(
-                    argThat { actual -> StatistikkEvent.Behandling.Klage.Oversendt(it) shouldBe actual },
-                    any(),
-                )
         }
 
         verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
@@ -575,7 +570,7 @@ internal class OversendKlageTest {
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
                     attestant = attestant,
-                    fritekst = klage.fritekstTilVedtaksbrev,
+                    fritekst = nyTekst,
                     klageDato = 15.januar(2021),
                     vedtaksbrevDato = 1.januar(2021),
                     saksnummer = klage.saksnummer,
@@ -637,7 +632,6 @@ internal class OversendKlageTest {
     fun `Skal kunne oversende en klage med dødsbo som mottaker`() {
         val (sak, klage) = vurdertKlageTilAttestering()
         val journalpostIdForVedtak = JournalpostId(UUID.randomUUID().toString())
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val pdf = PdfA("brevbytes".toByteArray())
         val dokumentUtenMetadata = dokumentUtenMetadataInformasjonAnnet(
             pdf = pdf,
@@ -684,7 +678,6 @@ internal class OversendKlageTest {
                     )
                 } doReturn dødsboMottaker.right()
             },
-            observer = observerMock,
         )
         val attestant = NavIdentBruker.Attestant("attestant")
 
@@ -703,11 +696,6 @@ internal class OversendKlageTest {
                 sakstype = klage.sakstype,
             )
             it shouldBe expectedKlage
-            verify(observerMock)
-                .handle(
-                    argThat { actual -> StatistikkEvent.Behandling.Klage.Oversendt(it) shouldBe actual },
-                    any(),
-                )
         }
 
         verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
@@ -831,7 +819,6 @@ internal class OversendKlageTest {
         val (sak, klage) = vurdertKlageTilAttestering(vedtaksvurdering = vedtaksvurdering)
         val journalpostIdForVedtak = JournalpostId(UUID.randomUUID().toString())
 
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val pdf = PdfA("brevbytes".toByteArray())
         val dokumentUtenMetadata = dokumentUtenMetadataInformasjonAnnet(
             pdf = pdf,
@@ -858,7 +845,6 @@ internal class OversendKlageTest {
             oppgaveService = mock {
                 on { lukkOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = observerMock,
         )
         val attestant = NavIdentBruker.Attestant("attestant")
 
@@ -877,11 +863,6 @@ internal class OversendKlageTest {
                 sakstype = klage.sakstype,
             )
             it shouldBe expectedKlage
-            verify(observerMock)
-                .handle(
-                    argThat { actual -> StatistikkEvent.Behandling.Klage.Oversendt(it) shouldBe actual },
-                    any(),
-                )
         }
 
         verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
@@ -956,7 +937,6 @@ internal class OversendKlageTest {
         val (sak, klage) = vurdertKlageTilAttestering()
         val journalpostIdForVedtak = JournalpostId(UUID.randomUUID().toString())
         val journalpostIdForVedtaksnotat = JournalpostId(UUID.randomUUID().toString())
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val pdf = PdfA("brevbytes".toByteArray())
         val dokumentUtenMetadata = dokumentUtenMetadataInformasjonAnnet(
             pdf = pdf,
@@ -982,7 +962,6 @@ internal class OversendKlageTest {
             oppgaveService = mock {
                 on { lukkOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = observerMock,
             vedtaksnotatJournalføringService = mock {
                 on { journalførHvisFinnes(any(), any(), any()) } doReturn journalpostIdForVedtaksnotat
             },
@@ -1059,10 +1038,6 @@ internal class OversendKlageTest {
         verify(mocks.oppgaveService).lukkOppgave(
             argThat { it shouldBe klage.oppgaveId },
             argThat { it shouldBe OppdaterOppgaveInfo.TilordnetRessurs.NavIdent(attestant.navIdent) },
-        )
-        verify(observerMock).handle(
-            argThat { actual -> StatistikkEvent.Behandling.Klage.Oversendt(expectedKlage) shouldBe actual },
-            any(),
         )
         mocks.verifyNoMoreInteractions()
     }

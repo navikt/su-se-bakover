@@ -9,7 +9,6 @@ import no.nav.su.se.bakover.common.infrastructure.config.AzureConfig
 fun applicationConfig() = ApplicationConfig(
     runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Test,
     naisCluster = null,
-    gitCommit = null,
     leaderPodLookupPath = "leaderPodLookupPath",
     pdfByggerLocal = false,
     serviceUser = ServiceUserConfig(
@@ -104,7 +103,6 @@ fun applicationConfig() = ApplicationConfig(
         pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
     ),
     kafkaConfig = ApplicationConfig.KafkaConfig(
-        producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg(emptyMap()),
         consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(emptyMap()),
     ),
     kabalKafkaConfig = ApplicationConfig.KabalKafkaConfig(

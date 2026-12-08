@@ -11,7 +11,7 @@ import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.domain.brev.jsonRequest.toBrev
+import no.nav.su.se.bakover.domain.brev.command.toBrev
 import vilkår.common.domain.Avslagsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 
@@ -90,7 +90,6 @@ fun pdfInnholdTrukketSøknad() = TrukketSøknadPdfInnhold(
 )
 
 fun pdfInnholdPersonalia() = PersonaliaPdfInnhold(
-    dato = "01.01.2020",
     fødselsnummer = "12345678901",
     fornavn = "Tore",
     etternavn = "Strømøy",
