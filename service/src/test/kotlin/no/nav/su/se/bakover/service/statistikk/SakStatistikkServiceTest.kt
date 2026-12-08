@@ -18,6 +18,7 @@ import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.sak.SakRepo
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.hendelse.domain.HendelseId
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.test.attestant
 import no.nav.su.se.bakover.test.beregnetRevurdering
@@ -46,11 +47,13 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import person.domain.Adressebeskyttelse
 import person.domain.KunneIkkeHentePerson
 import person.domain.PersonOppslag
 import tilbakekreving.domain.IverksattTilbakekrevingsbehandling
+import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
 import tilbakekreving.domain.TilbakekrevingsbehandlingId
 import tilbakekreving.domain.Tilbakekrevingsbehandlinger
 import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
@@ -315,7 +318,7 @@ internal class SakStatistikkServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `klage på tilbakekreving vurderer bare EPS i de faktiske kravgrunnlagsperiodene`(viaVedtak: Boolean) {
+    fun `klage på tilbakekreving vurderer alle EPS på vedtakslinjen`(viaVedtak: Boolean) {
         val januar = januar(2021)
         val februar = februar(2021)
         val mars = mars(2021)
@@ -363,9 +366,10 @@ internal class SakStatistikkServiceTest {
             service.vurderKode6ForRelatertBehandling(sak, tilbakekrevingsvedtak.behandling.id.value)
         }
 
-        vurdering.harKode6 shouldBe false
+        vurdering.harKode6 shouldBe true
         verify(personOppslag).person(sak.fnr, sak.type)
         verify(personOppslag).person(epsIJanuar, sak.type)
+        verify(personOppslag).person(epsIFebruar, sak.type)
         verify(personOppslag).person(epsIMars, sak.type)
         org.mockito.kotlin.verifyNoMoreInteractions(personOppslag)
         verifyNoInteractions(repo, sakRepo)
@@ -456,6 +460,189 @@ internal class SakStatistikkServiceTest {
             "",
             vikafossen,
         )
+    }
+
+    @Test
+    fun `tilbakekreving vurderer alle EPS på vedtakslinjen`() {
+        val januar = januar(2021)
+        val februar = februar(2021)
+        val mars = mars(2021)
+
+        val epsIJanuar = Fnr.generer()
+        val epsIFebruar = Fnr.generer()
+        val epsIMars = Fnr.generer()
+
+        val månedsperioder = listOf(januar to epsIJanuar, februar to epsIFebruar, mars to epsIMars)
+        val månedsvedtak = månedsperioder.mapIndexed { indeks, (måned, eps) ->
+            val bosituasjon = bosituasjonEpsUnder67(periode = måned, fnr = eps)
+            vedtakSøknadsbehandlingIverksattInnvilget(
+                clock = Clock.offset(fixedClock, Duration.ofDays((indeks - månedsperioder.size).toLong())),
+                stønadsperiode = Stønadsperiode.create(måned),
+                customGrunnlag = listOf(bosituasjon),
+                customVilkår = listOf(
+                    formuevilkårMedEps0Innvilget(periode = måned, bosituasjon = nonEmptyListOf(bosituasjon)),
+                ),
+            )
+        }
+        val førsteSak = månedsvedtak.first().first
+        val sakMedStønadsvedtak = førsteSak.copy(
+            vedtakListe = månedsvedtak.map { it.second },
+            behandlinger = førsteSak.behandlinger.copy(
+                søknadsbehandlinger = månedsvedtak.map { it.second.behandling },
+            ),
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(epsIFebruar, sakMedStønadsvedtak.type))
+            .thenReturn(
+                person().copy(adressebeskyttelse = Adressebeskyttelse.STRENGT_FORTROLIG.name).right(),
+
+            )
+        val vurdering = service.vurderKode6ForTilbakekreving(sakMedStønadsvedtak)
+        vurdering.harKode6 shouldBe true
+        verify(personOppslag).person(sakMedStønadsvedtak.fnr, sakMedStønadsvedtak.type)
+        verify(personOppslag).person(epsIJanuar, sakMedStønadsvedtak.type)
+        verify(personOppslag).person(epsIFebruar, sakMedStønadsvedtak.type)
+        verify(personOppslag).person(epsIMars, sakMedStønadsvedtak.type)
+        verifyNoMoreInteractions(personOppslag)
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 søker maskerer statistikk ved opprettelse av tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
+        val tilbakekreving = OpprettetTilbakekrevingsbehandling.UtenKravgrunnlag(
+            id = TilbakekrevingsbehandlingId.generer(),
+            sakId = sak.id,
+            fnr = sak.fnr,
+            saksnummer = sak.saksnummer,
+            opprettet = fixedTidspunkt,
+            opprettetAv = fiktivSaksbehandler,
+            versjon = Hendelsesversjon.ny(),
+            hendelseId = HendelseId.generer(),
+            erKravgrunnlagUtdatert = false,
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Opprettet(
+            tilbakekrevingsbehandling = tilbakekreving,
+            relatertId = null,
+            sakstype = sak.type,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(sak.fnr, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.opprettetAv shouldBe identForKode6
+        rad.ansvarligBeslutter shouldBe null
+        rad.ansvarligEnhet shouldBe vikafossen
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 hos EPS maskerer statistikk ved opprettelse av tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val periode = januar(2021)
+        val eps = Fnr.generer()
+        val bosituasjon = bosituasjonEpsUnder67(periode = periode, fnr = eps)
+
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(
+            clock = fixedClock,
+            stønadsperiode = Stønadsperiode.create(periode),
+            customGrunnlag = listOf(bosituasjon),
+            customVilkår = listOf(
+                formuevilkårMedEps0Innvilget(
+                    periode = periode,
+                    bosituasjon = nonEmptyListOf(bosituasjon),
+                ),
+            ),
+        )
+        val tilbakekreving = OpprettetTilbakekrevingsbehandling.UtenKravgrunnlag(
+            id = TilbakekrevingsbehandlingId.generer(),
+            sakId = sak.id,
+            fnr = sak.fnr,
+            saksnummer = sak.saksnummer,
+            opprettet = fixedTidspunkt,
+            opprettetAv = fiktivSaksbehandler,
+            versjon = Hendelsesversjon.ny(),
+            hendelseId = HendelseId.generer(),
+            erKravgrunnlagUtdatert = false,
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Opprettet(
+            tilbakekrevingsbehandling = tilbakekreving,
+            relatertId = null,
+            sakstype = sak.type,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(eps, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        println("EPS person$eps")
+        println(
+            sak.vedtakstidslinje()
+                ?.flatMap { it.grunnlagsdata.bosituasjon }
+                ?.mapNotNull { it.eps },
+        )
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.opprettetAv shouldBe identForKode6
+        rad.ansvarligBeslutter shouldBe null
+        rad.ansvarligEnhet shouldBe vikafossen
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["FORTROLIG", "UGRADERT"],
+    )
+    fun `kode 7 og ugraderte personer beholder ordinær statistikk ved opprettelse av tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
+        val tilbakekreving = OpprettetTilbakekrevingsbehandling.UtenKravgrunnlag(
+            id = TilbakekrevingsbehandlingId.generer(),
+            sakId = sak.id,
+            fnr = sak.fnr,
+            saksnummer = sak.saksnummer,
+            opprettet = fixedTidspunkt,
+            opprettetAv = fiktivSaksbehandler,
+            versjon = Hendelsesversjon.ny(),
+            hendelseId = HendelseId.generer(),
+            erKravgrunnlagUtdatert = false,
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Opprettet(
+            tilbakekrevingsbehandling = tilbakekreving,
+            relatertId = null,
+            sakstype = sak.type,
+        )
+
+        whenever(personOppslag.person(any(), any()))
+            .thenReturn(personMedAdresse().copy(adressebeskyttelse = gradering.name).right())
+
+        val ordinærStatistikk = hendelse.toBehandlingsstatistikkOverordnet(fixedClock)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe false
+
+        service.lagre(hendelse, vurdering, sessionContext = null)
+        lagretRad() shouldBe ordinærStatistikk
     }
 
     private fun sakMedTilbakekrevingsvedtak(

@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.domain.statistikk
 
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.domain.klage.AvsluttetKlage
 import no.nav.su.se.bakover.domain.klage.FerdigstiltOmgjortKlage
@@ -30,6 +31,8 @@ import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetRegulering
 import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetRevurdering
 import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetSøknadsbehandling
 import no.nav.su.se.bakover.domain.vedtak.VedtakStansAvYtelse
+import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
+import tilbakekreving.domain.Tilbakekrevingsbehandling
 import vedtak.domain.VedtakSomKanRevurderes
 import java.util.UUID
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling as DomeneSøknadsbehandling
@@ -206,6 +209,15 @@ sealed interface StatistikkEvent {
             }
 
             data class Avsluttet(override val klage: AvsluttetKlage) : Klage
+        }
+        sealed interface Tilbakekreving : Behandling {
+            val tilbakekrevingsbehandling: Tilbakekrevingsbehandling
+
+            data class Opprettet(
+                override val tilbakekrevingsbehandling: OpprettetTilbakekrevingsbehandling,
+                val relatertId: UUID?,
+                val sakstype: Sakstype,
+            ) : Tilbakekreving
         }
 
         sealed interface ReguleringOmregning : Behandling {
