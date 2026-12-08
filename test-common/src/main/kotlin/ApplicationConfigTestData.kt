@@ -9,7 +9,6 @@ import no.nav.su.se.bakover.common.infrastructure.config.AzureConfig
 fun applicationConfig() = ApplicationConfig(
     runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Test,
     naisCluster = null,
-    gitCommit = null,
     leaderPodLookupPath = "leaderPodLookupPath",
     pdfByggerLocal = false,
     serviceUser = ServiceUserConfig(
