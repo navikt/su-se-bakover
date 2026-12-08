@@ -35,7 +35,6 @@ internal class JournalførSkattedokumentPåSakHttpClient(
                 dokumenter = JournalpostDokument.lagDokumenterForJournalpostForSak(
                     tittel = dokument.dokumentTittel,
                     pdf = dokument.generertDokument,
-                    originalJson = dokument.dokumentJson,
                 ),
                 datoDokument = dokument.skattedataHentet,
                 eksternReferanseId = command.internDokumentId.toString(),

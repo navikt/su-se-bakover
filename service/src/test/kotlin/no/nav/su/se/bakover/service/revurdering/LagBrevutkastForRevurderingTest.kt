@@ -45,7 +45,6 @@ internal class LagBrevutkastForRevurderingTest {
                     opprettet = fixedTidspunkt,
                     tittel = "tittel1",
                     generertDokument = minimumPdfAzeroPadded(),
-                    generertDokumentJson = "brev",
                 ).right()
             },
             fritekstService = mock {

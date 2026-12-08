@@ -94,7 +94,6 @@ internal class BrevServiceImplTest {
             .getOrFail() as Dokument.UtenMetadata.Informasjon.Annet
         actual.generertDokument shouldBe pdf
         actual.tittel shouldBe dokumentCommand.brevTittel
-        actual.generertDokumentJson shouldBe """{"personalia":{"fødselsnummer":"${dokumentCommand.fødselsnummer}","fornavn":"Tore","etternavn":"Strømøy","saksnummer":12345676},"saksbehandlerNavn":"testname","tittel":"En tittel","fritekst":"Litt fritekst","sakstype":"UFØRE"}"""
         verify(pdfByggerKlient).lagPdf(any<PdfBestilling>())
         verify(personServiceMock).hentPersonMedSystembruker(dokumentCommand.fødselsnummer, sakstype = Sakstype.UFØRE)
         verify(identClientMock).hentNavnForNavIdent(saksbehandler)
@@ -352,7 +351,6 @@ internal class BrevServiceImplTest {
             opprettet = Tidspunkt.EPOCH,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = "{}",
         )
         return utenMetadata.leggTilMetadata(metadata)
     }

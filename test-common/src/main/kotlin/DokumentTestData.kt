@@ -13,7 +13,6 @@ fun dokumentUtenMetadataVedtak(
     id: UUID = UUID.randomUUID(),
     pdf: PdfA = minimumPdfAzeroPadded(),
     tittel: String = "test-dokument-vedtak",
-    generertDokumentJson: String = "{}",
     opprettet: Tidspunkt = fixedTidspunkt,
 ): Dokument.UtenMetadata.Vedtak {
     return Dokument.UtenMetadata.Vedtak(
@@ -21,7 +20,6 @@ fun dokumentUtenMetadataVedtak(
         opprettet = opprettet,
         tittel = tittel,
         generertDokument = pdf,
-        generertDokumentJson = generertDokumentJson,
     )
 }
 
@@ -47,14 +45,12 @@ fun dokumentUtenMetadataInformasjonAnnet(
     pdf: PdfA = minimumPdfAzeroPadded(),
     tittel: String = "test-dokument-informasjon-annet",
     opprettet: Tidspunkt = fixedTidspunkt,
-    generertDokumentJson: String = "{}",
 ): Dokument.UtenMetadata.Informasjon.Annet {
     return Dokument.UtenMetadata.Informasjon.Annet(
         id = id,
         opprettet = opprettet,
         tittel = tittel,
         generertDokument = pdf,
-        generertDokumentJson = generertDokumentJson,
     )
 }
 
@@ -84,7 +80,6 @@ fun dokumentUtenMetadataInformasjonViktig(
     id: UUID = UUID.randomUUID(),
     pdf: PdfA = minimumPdfAzeroPadded(),
     tittel: String = "test-dokument-informasjon-viktig",
-    generertDokumentJson: String = "{}",
     opprettet: Tidspunkt = fixedTidspunkt,
 ): Dokument.UtenMetadata.Informasjon.Viktig {
     return Dokument.UtenMetadata.Informasjon.Viktig(
@@ -92,7 +87,6 @@ fun dokumentUtenMetadataInformasjonViktig(
         opprettet = opprettet,
         tittel = tittel,
         generertDokument = pdf,
-        generertDokumentJson = generertDokumentJson,
     )
 }
 
@@ -108,7 +102,6 @@ fun dokumentUtenFil(
     ekstraMottaker: String? = null,
     navnEkstraMottaker: String? = null,
     distribueringsadresse: Distribueringsadresse? = null,
-    generertDokumentJson: String = "{}",
 ): DokumentMedMetadataUtenFil = DokumentMedMetadataUtenFil(
     id = id,
     opprettet = opprettet,
@@ -119,7 +112,6 @@ fun dokumentUtenFil(
     ekstraMottaker = ekstraMottaker,
     navnEkstraMottaker = navnEkstraMottaker,
     distribueringsadresse = distribueringsadresse,
-    generertDokumentJson = generertDokumentJson,
 )
 
 fun nyDistribueringsAdresse(

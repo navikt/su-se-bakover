@@ -20,7 +20,6 @@ import no.nav.su.se.bakover.domain.regulering.ReguleringRepo
 import no.nav.su.se.bakover.domain.regulering.ReguleringStatusUteståendeRepo
 import no.nav.su.se.bakover.domain.revurdering.repo.RevurderingRepo
 import no.nav.su.se.bakover.domain.sak.SakRepo
-import no.nav.su.se.bakover.domain.statistikk.FritekstAvslagRepo
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.domain.statistikk.StatistikkVisningRepo
 import no.nav.su.se.bakover.domain.statistikk.StønadStatistikkRepo
@@ -67,7 +66,6 @@ data class DatabaseRepos(
     val sakStatistikkRepo: SakStatistikkRepo,
     val statistikkVisningRepo: StatistikkVisningRepo,
     val fritekstRepo: FritekstRepo,
-    val fritekstAvslagRepo: FritekstAvslagRepo,
     val søknadStatistikkRepo: SøknadStatistikkRepo,
     val mottakerRepo: MottakerRepo,
     val notatRepo: NotatRepo,

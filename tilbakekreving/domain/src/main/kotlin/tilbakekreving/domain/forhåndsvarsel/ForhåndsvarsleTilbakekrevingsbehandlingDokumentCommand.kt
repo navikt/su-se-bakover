@@ -1,8 +1,8 @@
 package tilbakekreving.domain.forhåndsvarsel
 
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
@@ -34,7 +34,7 @@ data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
     override fun lagInnholdOgPdfBestilling(
         personalia: PersonaliaPdfInnhold,
         saksbehandler: String,
-    ): Pair<PdfBestilling, ForhåndsvarselTilbakekrevingPdfInnhold> {
+    ): DokumentTittelOgPdfBestilling {
         if (dødsbo) {
             kravgrunnlag?.periode
                 ?: throw IllegalStateException("Kan ikke forhåndsvarsle tilbakekreving dødsbo uten kravgrunnlag.")
@@ -47,7 +47,10 @@ data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
             sakstype = sakstype,
             dødsbo = dødsbo,
         )
-        return innhold.lagPdfBestilling() to innhold
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
     }
 }
 

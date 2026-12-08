@@ -119,7 +119,6 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                         opprettet = Tidspunkt.now(desemberClock),
                         tittel = PåminnelseNyStønadsperiodePdfInnhold.TITTEL,
                         generertDokument = PdfA("pdf".toByteArray()),
-                        generertDokumentJson = "{}",
                     ).right()
             },
             personService = mock {
@@ -226,7 +225,6 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                         opprettet = Tidspunkt.now(desemberClock),
                         tittel = PåminnelseNyStønadsperiodePdfInnhold.TITTEL,
                         generertDokument = PdfA("pdf".toByteArray()),
-                        generertDokumentJson = "{}",
                     ).right()
             },
             personService = mock {
@@ -330,7 +328,6 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                         opprettet = Tidspunkt.now(juliClock),
                         tittel = PåminnelseNyStønadsperiodePdfInnhold.TITTEL,
                         generertDokument = PdfA("pdf".toByteArray()),
-                        generertDokumentJson = "{}",
                     ).right()
             },
             personService = mock {

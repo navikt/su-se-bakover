@@ -6,7 +6,6 @@ import dokument.domain.Dokument
 import dokument.domain.distribuering.Distribueringsadresse
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import java.time.Clock
 import java.util.UUID
@@ -21,8 +20,6 @@ data class JournalførOgSendOpplastetPdfSomBrevCommand(
     val leggVedForsideSomVedlegg: Boolean = false,
 ) {
     fun opprettDokumentMedMetadata(clock: Clock): Dokument.MedMetadata {
-        // TODO - enkel løsning, men det er ikke ønskelig at domenet skal forholde seg til json
-        val generertDokumentJson = createJson()
         val brevtype = when (this.distribusjonstype) {
             Distribusjonstype.VEDTAK -> Brevtype.OPPLASTET_PDF_VEDTAK
             Distribusjonstype.VIKTIG -> Brevtype.OPPLASTET_PDF_VIKTIG
@@ -36,7 +33,6 @@ data class JournalførOgSendOpplastetPdfSomBrevCommand(
                     opprettet = Tidspunkt.now(clock),
                     tittel = journaltittel,
                     generertDokument = pdf,
-                    generertDokumentJson = generertDokumentJson,
                     brevtype = brevtype,
                 ),
                 metadata = Dokument.Metadata(sakId = this.sakId), // Dette er dust for da kan jeg ikke vite hvilket dokument
@@ -49,7 +45,6 @@ data class JournalførOgSendOpplastetPdfSomBrevCommand(
                     opprettet = Tidspunkt.now(clock),
                     tittel = journaltittel,
                     generertDokument = pdf,
-                    generertDokumentJson = generertDokumentJson,
                     brevtype = brevtype,
                 ),
                 metadata = Dokument.Metadata(sakId = this.sakId),
@@ -62,7 +57,6 @@ data class JournalførOgSendOpplastetPdfSomBrevCommand(
                     opprettet = Tidspunkt.now(clock),
                     tittel = journaltittel,
                     generertDokument = pdf,
-                    generertDokumentJson = generertDokumentJson,
                     brevtype = brevtype,
                 ),
                 metadata = Dokument.Metadata(sakId = this.sakId),
@@ -70,13 +64,6 @@ data class JournalførOgSendOpplastetPdfSomBrevCommand(
             )
         }
     }
-
-    private fun createJson(): String = JournalførOgSendDokumentJson(
-        saksbehandler = saksbehandler,
-        journaltittel = journaltittel,
-        distribueringsadresse = distribueringsadresse,
-        distribusjonstype = distribusjonstype,
-    ).let { serialize(it) }
 }
 
 private data class JournalførOgSendDokumentJson(
