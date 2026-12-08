@@ -37,7 +37,7 @@ class IverksettRevurderingTest {
 
     @Test
     fun `kvitteringsfeil blokkerer iverksettelse før kontrollsimulering og brev`() {
-        listOf<Kvittering.Utbetalingsstatus?>(
+        listOf(
             null,
             Kvittering.Utbetalingsstatus.FEIL,
         ).forEach { status ->
