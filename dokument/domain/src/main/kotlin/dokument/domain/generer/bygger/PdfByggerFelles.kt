@@ -34,20 +34,25 @@ fun personaliaNavn(personalia: PersonaliaPdfInnhold): String =
  * Blank fritekst gir ingen avsnitt, og et avsnitt starter eller slutter aldri med linjeskift.
  */
 fun Innhold.fritekst(verdi: String) {
-    verdi.replace("\r\n", "\n")
+    verdi.normaliserLinjeskift()
         .split(Regex("""\n\s*\n"""))
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .forEach { avsnitt -> paragraph { linjer(avsnitt) } }
 }
 
-// Bør hovedsaklig brukes til å formatere fritekst.
-fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
+fun ContentBuilder.fritekstUtenAvsnitt(verdi: String) {
+    linjer(verdi.normaliserLinjeskift())
+}
+
+private fun ContentBuilder.linjer(tekst: String) {
     tekst.split("\n").forEachIndexed { indeks, linje ->
         if (indeks > 0) newLine()
-        text(linje, fontType)
+        text(linje)
     }
 }
+
+private fun String.normaliserLinjeskift() = replace("\r\n", "\n")
 
 fun Innhold.postadresse(medOverskrift: Boolean = true) {
     if (medOverskrift) paragraph("Postadresse:", FontType.BOLD)
