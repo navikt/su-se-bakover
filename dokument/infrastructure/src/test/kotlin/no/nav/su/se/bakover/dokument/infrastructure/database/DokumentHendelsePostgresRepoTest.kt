@@ -30,7 +30,6 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
         testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse.hendelseId,
-            generertDokumentJson = "{}",
             dokumentMedMetadata = Dokument.Metadata(
                 sakId = sak.id,
                 vedtakId = vedtak.id,
@@ -58,7 +57,6 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
         val (generertDokumentHendelse, _, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
-            generertDokumentJson = "{}",
             dokumentMedMetadata = dokumentMedMetadata,
         )
         testDataHelper.dokumentHendelseRepo.hentHendelseForDokumentId(
@@ -79,11 +77,9 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             sakId = sak.id,
             vedtakId = vedtak.id,
         )
-        val generertDokumentJson = "{}"
         val (generertDokumentHendelse, hendelseFil, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
-            generertDokumentJson = generertDokumentJson,
             dokumentMedMetadata = dokumentMedMetadata,
         )
         val actual = testDataHelper.dokumentHendelseRepo.hentDokumentMedMetadataForSakId(
@@ -95,7 +91,6 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
                 opprettet = Tidspunkt.parse("2021-01-01T01:02:03.456789Z"),
                 tittel = "Dokument-tittel",
                 generertDokument = hendelseFil.fil,
-                generertDokumentJson = generertDokumentJson,
                 metadata = dokumentMedMetadata,
                 distribueringsadresse = null,
             ),
@@ -115,11 +110,9 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             sakId = sak.id,
             vedtakId = vedtak.id,
         )
-        val generertDokumentJson = "{}"
         val (generertDokumentHendelse, hendelseFil, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
-            generertDokumentJson = generertDokumentJson,
             dokumentMedMetadata = dokumentMedMetadata,
         )
         val actual = testDataHelper.dokumentHendelseRepo.hentDokumentMedMetadataForSakIdOgDokumentId(
@@ -131,7 +124,6 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             opprettet = Tidspunkt.parse("2021-01-01T01:02:03.456789Z"),
             tittel = "Dokument-tittel",
             generertDokument = hendelseFil.fil,
-            generertDokumentJson = generertDokumentJson,
             metadata = dokumentMedMetadata,
             distribueringsadresse = null,
         )
@@ -150,11 +142,9 @@ class DokumentHendelsePostgresRepoTest(private val dataSource: DataSource) {
             sakId = sak.id,
             vedtakId = vedtak.id,
         )
-        val generertDokumentJson = "{}"
         val (generertDokumentHendelse, hendelseFil, _) = testDataHelper.dokumentHendelse.persisterDokumentHendelse(
             sakId = sak.id,
             relaterteHendelse = relaterteHendelse,
-            generertDokumentJson = generertDokumentJson,
             dokumentMedMetadata = dokumentMedMetadata,
         )
         val (actualHendelse, actualFil) = testDataHelper.dokumentHendelseRepo.hentHendelseOgFilForDokumentId(

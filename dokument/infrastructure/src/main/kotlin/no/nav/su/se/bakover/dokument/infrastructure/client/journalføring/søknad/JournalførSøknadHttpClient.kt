@@ -41,7 +41,6 @@ internal class JournalførSøknadHttpClient(private val client: JournalførHttpC
                         Sakstype.UFØRE -> "Søknad om supplerende stønad for uføre flyktninger"
                     },
                     pdf = command.pdf,
-                    originalJson = command.søknadInnholdJson,
                 ),
                 datoDokument = command.datoDokument,
                 eksternReferanseId = command.internDokumentId.toString(),

@@ -13,7 +13,6 @@ fun nySkattedokumentGenerert(
     sakId: UUID = UUID.randomUUID(),
     vedtakId: UUID = UUID.randomUUID(),
     generertDokument: PdfA = PdfA("jeg er en pdf".toByteArray()),
-    dokumentJson: String = """{"key": "value"}""",
     skattedataHentet: Tidspunkt = fixedTidspunkt,
 ): Skattedokument.Generert = Skattedokument.Generert(
     id = id,
@@ -22,6 +21,5 @@ fun nySkattedokumentGenerert(
     sakid = sakId,
     vedtakid = vedtakId,
     generertDokument = generertDokument,
-    dokumentJson = dokumentJson,
     skattedataHentet = skattedataHentet,
 )

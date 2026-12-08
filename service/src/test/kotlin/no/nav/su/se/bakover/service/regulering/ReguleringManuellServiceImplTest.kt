@@ -396,7 +396,6 @@ internal class ReguleringManuellServiceImplTest {
                 opprettet = Tidspunkt.now(clock),
                 tittel = "vedtaksbrev",
                 generertDokument = pdf,
-                generertDokumentJson = "",
             ).right()
         }
         val (service, regulering) = lagServiceOgReguleringForForhåndsvisning(
@@ -574,7 +573,6 @@ private fun lagReguleringManuellServiceImpl(
             opprettet = Tidspunkt.now(clock),
             tittel = "vedtaksbrev",
             generertDokument = mock(),
-            generertDokumentJson = "",
         ).right()
     },
 ): ReguleringManuellServiceImpl {
@@ -680,7 +678,6 @@ private fun lagServiceOgReguleringForForhåndsvisning(
             opprettet = Tidspunkt.now(clock),
             tittel = "vedtaksbrev",
             generertDokument = mock(),
-            generertDokumentJson = "",
         ).right()
     },
 ): Pair<ReguleringManuellServiceImpl, Regulering> {

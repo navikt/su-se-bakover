@@ -4,8 +4,8 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -28,14 +28,17 @@ data class PåminnelseNyStønadsperiodeDokumentCommand(
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : BrevCommand.BrevUtenSignatur {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): Pair<PdfBestilling, PåminnelseNyStønadsperiodePdfInnhold> {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): DokumentTittelOgPdfBestilling {
         val innhold = PåminnelseNyStønadsperiodePdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
             utløpsdato = utløpsdato.ddMMyyyy(),
             uføreSomFyller67 = uføreSomFyller67,
         )
-        return innhold.lagPdfBestilling() to innhold
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
     }
 
     companion object {

@@ -219,7 +219,6 @@ internal class FerdigstillVedtakServiceImplTest {
                     opprettet = fixedTidspunkt,
                     tittel = "tittel1",
                     generertDokument = pdf,
-                    generertDokumentJson = "brev",
                 ).right()
             },
             fritekstService = mock {
@@ -293,7 +292,6 @@ internal class FerdigstillVedtakServiceImplTest {
                     opprettet = fixedTidspunkt,
                     tittel = "tittel1",
                     generertDokument = pdf,
-                    generertDokumentJson = "brev",
                 ).right()
             },
             fritekstService = mock {

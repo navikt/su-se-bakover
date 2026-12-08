@@ -14,7 +14,6 @@ import java.util.UUID
 data class JournalførSøknadCommand(
     val saksnummer: Saksnummer,
     val sakstype: Sakstype,
-    val søknadInnholdJson: String,
     val pdf: PdfA,
     val datoDokument: Tidspunkt,
     val fnr: Fnr,
