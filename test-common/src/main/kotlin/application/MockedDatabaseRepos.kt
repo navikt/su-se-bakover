@@ -55,7 +55,6 @@ fun mockedDatabaseRepos(
     sakStatistikkRepo = mock(),
     statistikkVisningRepo = mock(),
     fritekstRepo = mock(),
-    fritekstAvslagRepo = mock(),
     søknadStatistikkRepo = mock(),
     mottakerRepo = mock(),
     reguleringKjøringRepo = mock(),

@@ -80,7 +80,6 @@ internal class AccessCheckProxyTest {
         fradragsjobbenService = mock(),
         sakstatistikkBigQueryService = mock(),
         statistikkVisningService = mock(),
-        fritekstAvslagService = mock(),
         søknadStatistikkService = mock(),
         mottakerService = mock(),
         kontrollsamtaleDriftOversiktService = mock(),
