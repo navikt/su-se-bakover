@@ -2,8 +2,8 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.postadresse
@@ -18,7 +18,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
-        val attestantNavn: String?,
+        val attestantNavn: String,
         val fritekst: String,
         val klageDato: String,
         val vedtakDato: String?,
@@ -26,7 +26,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
     ) : KlagePdfInnhold {
         override val tittel = TITTEL
 
-        override fun lagPdfBestilling() = sendtTilKlageinstans(this)
+        override fun lagPdfBestilling(): PdfBestilling.Brev = sendtTilKlageinstans(this)
 
         companion object {
             const val TITTEL = "Oversendelsesbrev til klager"
@@ -54,7 +54,10 @@ sealed interface KlagePdfInnhold : PdfInnhold {
 
 val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
     val vedtakDato = pdfInnhold.vedtakDato ?: ""
-    informasjonsbrev(
+    // Dette brevet er ikke formelt et vedtak siden behandlingen videreføres hos klageinstans.
+    // Til tross for det så har behandlingen i su-app en attestant og for å få attestant
+    // med i signaturen krever PdfBygger brevtype vedtak.
+    vedtaksbrev(
         tittel = "Vi har sendt saken til Nav Klageinstans",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
