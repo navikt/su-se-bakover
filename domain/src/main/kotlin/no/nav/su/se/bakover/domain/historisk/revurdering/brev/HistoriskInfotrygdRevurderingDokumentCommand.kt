@@ -4,9 +4,9 @@ import behandling.revurdering.domain.Opphørsgrunn
 import behandling.revurdering.domain.getDistinkteParagrafer
 import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
@@ -46,7 +46,7 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, RevurderingAvInntektPdfInnhold> {
+        ): DokumentTittelOgPdfBestilling {
             val innhold = RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
@@ -59,7 +59,10 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 satsoversikt = satsoversikt.toBrev(),
                 harFradrag = beregningsperioder.harFradrag(),
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 
@@ -82,7 +85,7 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, OpphørsvedtakPdfInnhold> {
+        ): DokumentTittelOgPdfBestilling {
             val brevperioder = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
@@ -107,7 +110,10 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 opphørsperiode = opphørsperiode.tilBrevperiode(),
                 satsoversikt = satsoversikt.toBrev(),
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 }

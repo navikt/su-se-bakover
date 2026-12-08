@@ -112,7 +112,6 @@ data object TestServicesBuilder {
         sakstatistikkBigQueryService = sakStatistikkBigQueryService,
         statistikkVisningService = mock(),
         fradragsjobbenService = fradragsjobbenService,
-        fritekstAvslagService = mock(),
         søknadStatistikkService = mock(),
         mottakerService = mock(),
         kontrollsamtaleDriftOversiktService = mock(),

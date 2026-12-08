@@ -8,7 +8,6 @@ import dokument.domain.generer.bygger.PdfBestilling
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.PdfA
-import no.nav.su.se.bakover.common.domain.extensions.trimWhitespace
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.person.Fnr
@@ -37,8 +36,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
-import org.skyscreamer.jsonassert.JSONAssert
-import org.skyscreamer.jsonassert.JSONCompareMode
 import person.domain.PersonService
 import vilkår.skatt.application.GenererSkattPdfRequest
 import vilkår.skatt.domain.DokumentSkattRepo
@@ -363,82 +360,15 @@ internal class SkattDokumentServiceImplTest {
 
             verify(journalførSkattDokumentService).journalfør(
                 argThat<JournalførSkattedokumentUtenforSakCommand> {
-                    val forventetDokument = Dokument.UtenMetadata.Informasjon.Annet(
-                        id = it.dokument.id,
-                        opprettet = fixedTidspunkt,
-                        tittel = "Skattegrunnlag",
-                        generertDokument = pdf,
-                        generertDokumentJson = """
-                                {
-                                  "sakstype": "ALDER",
-                                  "saksnummer":"fagsystemId",
-                                  "behandlingstype":"Frioppslag",
-                                  "behandlingsId":null,
-                                  "vedtaksId":null,
-                                  "hentet":"2021-01-01T01:02:03.456789Z",
-                                  "opprettet":"2021-01-01T01:02:03.456789Z",
-                                  "søkers":{
-                                    "fnr":"$fnr",
-                                    "navn":{
-                                      "fornavn":"Tore",
-                                      "mellomnavn":"Johnas",
-                                      "etternavn":"Strømøy"
-                                    },
-                                    "årsgrunnlag":[
-                                      {
-                                        "type":"HarSkattegrunnlag",
-                                        "år":2021,
-                                        "stadie":"Oppgjør",
-                                        "oppgjørsdato":null,
-                                        "formue":[{"tekniskNavn":"bruttoformue","beløp":"1238","spesifisering":[]},{"tekniskNavn":"formuesverdiForKjoeretoey","beløp":"20000","spesifisering":[]}],
-                                        "inntekt":[{"tekniskNavn":"alminneligInntektFoerSaerfradrag","beløp":"1000","spesifisering":[]}],
-                                        "inntektsfradrag":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                        "formuesfradrag":[{"tekniskNavn":"samletAnnenGjeld","beløp":"6000","spesifisering":[]}],
-                                        "verdsettingsrabattSomGirGjeldsreduksjon":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                        "oppjusteringAvEierinntekter":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                        "annet":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                        "kjøretøy":[{"beløp":"15000","registreringsnummer":"AB12345","fabrikatnavn":"Troll","årForFørstegangsregistrering":"1957","formuesverdi":"15000","antattVerdiSomNytt":null,"antattMarkedsverdi":null},{"beløp":"5000","registreringsnummer":"BC67890","fabrikatnavn":"Think","årForFørstegangsregistrering":"2003","formuesverdi":"5000","antattVerdiSomNytt":null,"antattMarkedsverdi":null}]
-                                      }
-                                    ]
-                                  },
-                                  "eps":{
-                                    "fnr":"$epsFnr",
-                                    "navn":{
-                                        "fornavn":"Tore",
-                                        "mellomnavn":"Johnas",
-                                        "etternavn":"Strømøy"
-                                    },
-                                    "årsgrunnlag":[
-                                        {
-                                            "type":"HarSkattegrunnlag",
-                                            "år":2021,
-                                            "stadie":"Oppgjør",
-                                            "oppgjørsdato":null,
-                                            "formue":[{"tekniskNavn":"bruttoformue","beløp":"1238","spesifisering":[]},{"tekniskNavn":"formuesverdiForKjoeretoey","beløp":"20000","spesifisering":[]}],
-                                            "inntekt":[{"tekniskNavn":"alminneligInntektFoerSaerfradrag","beløp":"1000","spesifisering":[]}],
-                                            "inntektsfradrag":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                            "formuesfradrag":[{"tekniskNavn":"samletAnnenGjeld","beløp":"6000","spesifisering":[]}],
-                                            "verdsettingsrabattSomGirGjeldsreduksjon":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                            "oppjusteringAvEierinntekter":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                            "annet":[{"tekniskNavn":"fradragForFagforeningskontingent","beløp":"4000","spesifisering":[]}],
-                                            "kjøretøy":[{"beløp":"15000","registreringsnummer":"AB12345","fabrikatnavn":"Troll","årForFørstegangsregistrering":"1957","formuesverdi":"15000","antattVerdiSomNytt":null,"antattMarkedsverdi":null},{"beløp":"5000","registreringsnummer":"BC67890","fabrikatnavn":"Think","årForFørstegangsregistrering":"2003","formuesverdi":"5000","antattVerdiSomNytt":null,"antattMarkedsverdi":null}]}]},
-                                  "begrunnelse":"begrunnelse",
-                                  "tittel":"Skattegrunnlag"
-                                }
-                        """.trimIndent().trimWhitespace(),
-                    )
-                    JSONAssert.assertEquals(
-                        "generertDokumentJson",
-                        forventetDokument.generertDokumentJson,
-                        it.dokument.generertDokumentJson,
-                        JSONCompareMode.STRICT,
-                    )
                     it shouldBe JournalførSkattedokumentUtenforSakCommand.create(
                         fnr = fnr,
                         sakstype = Sakstype.ALDER,
                         fagsystemId = "fagsystemId",
-                        dokument = forventetDokument.copy(
-                            generertDokumentJson = it.dokument.generertDokumentJson,
+                        dokument = Dokument.UtenMetadata.Informasjon.Annet(
+                            id = it.dokument.id,
+                            opprettet = fixedTidspunkt,
+                            tittel = "Skattegrunnlag",
+                            generertDokument = pdf,
                         ),
                     )
                 },

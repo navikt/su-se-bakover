@@ -4,7 +4,6 @@ import arrow.core.nonEmptyListOf
 import behandling.søknadsbehandling.domain.VilkårsvurderingerSøknadsbehandling
 import dokument.domain.brev.HentDokumenterForIdType
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import no.nav.su.se.bakover.common.domain.tid.april
 import no.nav.su.se.bakover.common.domain.tid.endOfMonth
 import no.nav.su.se.bakover.common.domain.tid.mai
@@ -115,7 +114,6 @@ class AvslagManglendeDokumentasjonKomponentTest(private val dataSource: DataSour
                             .let { dokumenter ->
                                 dokumenter.single().let {
                                     it.tittel shouldBe "Avslag supplerende stønad"
-                                    it.generertDokumentJson shouldContain """"avslagsgrunner": ["MANGLENDE_DOKUMENTASJON"]"""
                                 }
                             }
                     }
@@ -207,7 +205,6 @@ class AvslagManglendeDokumentasjonKomponentTest(private val dataSource: DataSour
                             .let { dokumenter ->
                                 dokumenter.single().let {
                                     it.tittel shouldBe "Avslag supplerende stønad"
-                                    it.generertDokumentJson shouldContain """"avslagsgrunner": ["MANGLENDE_DOKUMENTASJON"]"""
                                 }
                             }
                     }

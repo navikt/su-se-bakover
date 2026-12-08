@@ -254,7 +254,6 @@ import no.nav.su.se.bakover.service.nøkkeltall.NøkkeltallService
 import no.nav.su.se.bakover.service.personhendelser.DryrunResult
 import no.nav.su.se.bakover.service.personhendelser.PersonhendelseService
 import no.nav.su.se.bakover.service.regoppslag.RegoppslagServiceInterface
-import no.nav.su.se.bakover.service.statistikk.FritekstAvslagService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
 import no.nav.su.se.bakover.service.statistikk.SakstatistikkSvar
 import no.nav.su.se.bakover.service.statistikk.StatistikkVisningService
@@ -1775,11 +1774,6 @@ open class AccessCheckProxy(
 
                 override fun genererVentendeStønadstatistikk(maksAntall: Int) {
                     services.statistikkVisningService.genererVentendeStønadstatistikk(maksAntall)
-                }
-            },
-            fritekstAvslagService = object : FritekstAvslagService {
-                override fun hentOgSendAvslagFritekstTilBigquery() {
-                    services.fritekstAvslagService.hentOgSendAvslagFritekstTilBigquery()
                 }
             },
             søknadStatistikkService = object : SøknadStatistikkService {

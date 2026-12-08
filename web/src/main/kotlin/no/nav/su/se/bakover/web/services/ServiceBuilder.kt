@@ -72,7 +72,6 @@ import no.nav.su.se.bakover.service.skatt.JournalførSkattDokumentService
 import no.nav.su.se.bakover.service.skatt.SkattDokumentService
 import no.nav.su.se.bakover.service.skatt.SkattDokumentServiceImpl
 import no.nav.su.se.bakover.service.skatt.SkatteServiceImpl
-import no.nav.su.se.bakover.service.statistikk.FritekstAvslagServiceImpl
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryGatewayImpl
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryGatewayInMemory
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
@@ -376,7 +375,6 @@ data object ServiceBuilder {
             ),
             sakstatistikkBigQueryService = kjerneTjenester.sakStatistikkBigQueryService,
             statistikkVisningService = StatistikkVisningServiceImpl(databaseRepos.statistikkVisningRepo),
-            fritekstAvslagService = FritekstAvslagServiceImpl(databaseRepos.fritekstAvslagRepo),
             søknadStatistikkService = SøknadStatistikkServiceImpl(databaseRepos.søknadStatistikkRepo),
             mottakerService = mottakerService,
             notatService = notatService,

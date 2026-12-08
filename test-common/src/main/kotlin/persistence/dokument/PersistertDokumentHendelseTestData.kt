@@ -26,12 +26,10 @@ class PersistertDokumentHendelseTestData(
         sakId: UUID,
         versjon: Hendelsesversjon = hendelseRepo.hentSisteVersjonFraEntitetId(sakId)!!.inc(),
         relaterteHendelse: HendelseId,
-        generertDokumentJson: String = "{}",
         dokumentMedMetadata: Dokument.Metadata = Dokument.Metadata(
             sakId = sakId,
         ),
         dokumentUtenFil: DokumentMedMetadataUtenFil = dokumentUtenFil(
-            generertDokumentJson = generertDokumentJson,
             metadata = dokumentMedMetadata,
         ),
         skalSendeBrev: Boolean = true,

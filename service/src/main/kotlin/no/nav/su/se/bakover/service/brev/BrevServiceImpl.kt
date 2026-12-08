@@ -45,7 +45,7 @@ class BrevServiceImpl(
         command: BrevCommand,
         id: UUID,
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> = either {
-        val (pdfBestilling, pdfInnhold) = when (command) {
+        val (pdfTittel, pdfBestilling) = when (command) {
             is BrevCommand.BrevUtenSignatur -> command.lagInnholdOgPdfBestilling(
                 personalia = hentPersonalia(command).bind(),
             )
@@ -67,7 +67,7 @@ class BrevServiceImpl(
             pdfA.tilDokument(
                 id = id,
                 command = command,
-                pdfInnhold = pdfInnhold,
+                pdfTittel = pdfTittel,
             )
         }
     }
