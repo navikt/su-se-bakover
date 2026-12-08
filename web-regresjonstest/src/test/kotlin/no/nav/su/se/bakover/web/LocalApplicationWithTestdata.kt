@@ -25,7 +25,7 @@ fun main() {
         port = 8080,
         module = {
             susebakover(
-                tilbakekrevingskomponenter = { clock, sessionFactory, hendelsekonsumenterRepo, sak, oppgave, oppgaveHendelseRepo, mapRåttKravgrunnlagPåSakHendelse, hendelseRepo, sakStatistikkRepo, dokumentHendelseRepo, brevService, fritekstService, mottakerService, personService, tilgangstyringService ->
+                tilbakekrevingskomponenter = { clock, sessionFactory, hendelsekonsumenterRepo, sak, oppgave, oppgaveHendelseRepo, mapRåttKravgrunnlagPåSakHendelse, hendelseRepo, sakStatistikkRepo, sakStatistikkService, dokumentHendelseRepo, brevService, fritekstService, mottakerService, personService, tilgangstyringService ->
                     tilbakekrevingskomponenterMedClientStubs(
                         clock = clock,
                         sessionFactory = sessionFactory,
@@ -42,6 +42,7 @@ fun main() {
                         fritekstService = fritekstService,
                         tilgangstyringService = tilgangstyringService,
                         sakStatistikkRepo = sakStatistikkRepo,
+                        sakStatistikkService = sakStatistikkService,
                     )
                 },
                 disableConsumersAndJobs = false,
