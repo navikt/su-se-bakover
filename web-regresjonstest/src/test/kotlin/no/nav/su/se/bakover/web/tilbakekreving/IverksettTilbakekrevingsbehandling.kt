@@ -205,7 +205,6 @@ private fun AppComponents.verifiserDokumenterPåSak(
                     tittel = "Tilbakekreving av Supplerende stønad",
                     generertDokument = PdfA(pdf.toByteArray()),
                     // Verifiserer denne for seg selv
-                    generertDokumentJson = it.generertDokumentJson,
                 ),
                 metadata = Dokument.Metadata(
                     sakId = sakIdSomUUID,

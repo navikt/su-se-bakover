@@ -17,7 +17,6 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import satser.domain.Satsgrunn
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private val personaliaDatoFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -32,17 +31,16 @@ fun telefonnummer(sakstype: Sakstype): String = if (sakstype == Sakstype.ALDER) 
 fun personaliaNavn(personalia: PersonaliaPdfInnhold): String =
     "${personalia.fornavn} ${personalia.etternavn}".trim()
 
-fun parsePersonaliaDato(personaliaDato: String): LocalDate =
-    // TODO kan på sikt bare bli LocalDate i PersonaliaPdfInnhold når su-pdfgen ikke lenger er i bruk
-    runCatching { LocalDate.parse(personaliaDato.trim(), personaliaDatoFormat) }.getOrElse { _ ->
-        throw UgyldigInput("personalia.dato må være på formatet dd.MM.yyyy, var '$personaliaDato'")
-    }
-
+/**
+ * Saksbehandlers fritekst som avsnitt. En eller flere blanke linjer skiller avsnitt.
+ * Blank fritekst gir ingen avsnitt, og et avsnitt starter eller slutter aldri med linjeskift.
+ */
 fun Innhold.fritekst(verdi: String) {
-    val tekst = verdi.replace("\r\n", "\n")
-    tekst.split(Regex("\n[ \t]*\n")).forEach { avsnitt ->
-        paragraph { linjer(avsnitt) }
-    }
+    verdi.replace("\r\n", "\n")
+        .split(Regex("""\n\s*\n"""))
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .forEach { avsnitt -> paragraph { linjer(avsnitt) } }
 }
 
 fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {

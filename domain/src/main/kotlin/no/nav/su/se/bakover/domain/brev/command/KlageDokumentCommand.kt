@@ -1,8 +1,8 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -31,7 +31,7 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, KlagePdfInnhold.Oppretthold> {
+        ): DokumentTittelOgPdfBestilling {
             val innhold = KlagePdfInnhold.Oppretthold(
                 sakstype = sakstype,
                 personalia = personalia,
@@ -43,7 +43,10 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
                 saksnummer = saksnummer.nummer,
                 dødsbo = dødsbo,
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 
@@ -63,7 +66,7 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, KlagePdfInnhold.Avvist> {
+        ): DokumentTittelOgPdfBestilling {
             val innhold = KlagePdfInnhold.Avvist(
                 sakstype = sakstype,
                 personalia = personalia,
@@ -73,7 +76,10 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
                 saksnummer = saksnummer.nummer,
                 dødsbo = dødsbo,
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 }

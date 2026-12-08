@@ -73,7 +73,6 @@ internal class JournalføringOgDistribueringsResultatTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = "{}",
             metadata = Dokument.Metadata(sakId = sakinfo.sakId),
             distribueringsadresse = null,
         ),

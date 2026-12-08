@@ -96,7 +96,6 @@ class SkattDokumentServiceImpl(
                             opprettet = Tidspunkt.now(clock),
                             tittel = it.tittel,
                             generertDokument = pdf,
-                            generertDokumentJson = it.toJson(),
                         ),
                     ).getOrElse {
                         return KunneIkkeGenerereSkattePdfOgJournalføre.FeilVedJournalpostUtenforSak(it).left()
@@ -174,7 +173,6 @@ class SkattDokumentServiceImpl(
                 generertDokument = pdfByggerKlient.lagPdf(skattemeldingsPdf.lagPdfBestilling()).getOrElse {
                     return KunneIkkeGenerereSkattedokument.FeilVedGenereringAvDokument.left()
                 },
-                dokumentJson = skattemeldingsPdf.toJson(),
                 skattedataHentet = hentetSkatt.søkers.hentetTidspunkt,
             ).right()
         }

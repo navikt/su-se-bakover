@@ -8,7 +8,6 @@ import no.nav.su.se.bakover.common.domain.config.TilbakekrevingConfig
 import no.nav.su.se.bakover.common.infrastructure.config.EnvironmentConfig.getEnvironmentVariableOrDefault
 import no.nav.su.se.bakover.common.infrastructure.config.EnvironmentConfig.getEnvironmentVariableOrNull
 import no.nav.su.se.bakover.common.infrastructure.config.EnvironmentConfig.getEnvironmentVariableOrThrow
-import no.nav.su.se.bakover.common.infrastructure.git.GitCommit
 import org.apache.kafka.clients.CommonClientConfigs
 import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.common.config.SslConfigs
@@ -57,7 +56,6 @@ interface EnvEnum {
 data class ApplicationConfig(
     val runtimeEnvironment: RuntimeEnvironment,
     val naisCluster: NaisCluster?,
-    val gitCommit: GitCommit?,
     val leaderPodLookupPath: String,
     val pdfByggerLocal: Boolean,
     val serviceUser: ServiceUserConfig,
@@ -667,10 +665,6 @@ data class ApplicationConfig(
                 NaisCluster.Prod -> RuntimeEnvironment.Prod
                 null -> RuntimeEnvironment.Local
             },
-            // TODO: fjerne git commit?
-            gitCommit = getEnvironmentVariableOrNull("NAIS_APP_IMAGE")?.let { GitCommit.fromString(it) }.also {
-                if (it == null) log.error("Kunne ikke bestemme git commit hash fra environment variabel NAIS_APP_IMAGE.")
-            },
             leaderPodLookupPath = getEnvironmentVariableOrThrow("ELECTOR_PATH"),
             pdfByggerLocal = false,
             serviceUser = ServiceUserConfig.createFromEnvironmentVariables(),
@@ -686,7 +680,6 @@ data class ApplicationConfig(
         fun createLocalConfig() = ApplicationConfig(
             runtimeEnvironment = RuntimeEnvironment.Local,
             naisCluster = naisCluster(),
-            gitCommit = GitCommit("87a3a5155bf00b4d6854efcc24e8b929549c9302"),
             leaderPodLookupPath = "",
             pdfByggerLocal = getEnvironmentVariableOrDefault("PDFBYGGER_LOCAL", "false").toBooleanStrict(),
             serviceUser = ServiceUserConfig.createLocalConfig(),

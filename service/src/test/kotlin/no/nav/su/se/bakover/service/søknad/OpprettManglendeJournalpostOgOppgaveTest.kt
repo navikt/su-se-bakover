@@ -19,7 +19,6 @@ import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.person.AktørId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.person.Ident
-import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
@@ -427,7 +426,6 @@ class OpprettManglendeJournalpostOgOppgaveTest {
                     argThat { actual ->
                         actual.copy(pdf = sammenslåttPdf) shouldBe JournalførSøknadCommand(
                             saksnummer = Saksnummer(2021),
-                            søknadInnholdJson = serialize(søknadInnhold),
                             pdf = sammenslåttPdf,
                             sakstype = Sakstype.UFØRE,
                             datoDokument = fixedTidspunkt,

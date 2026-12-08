@@ -50,7 +50,6 @@ import no.nav.su.se.bakover.web.services.personhendelser.PersonhendelseAutomatis
 import no.nav.su.se.bakover.web.services.personhendelser.PersonhendelseConsumer
 import no.nav.su.se.bakover.web.services.personhendelser.PersonhendelseOppgaveJob
 import no.nav.su.se.bakover.web.services.regulering.RetryIverksettReguleringJob
-import no.nav.su.se.bakover.web.services.statistikk.FritekstAvslagJobb
 import no.nav.su.se.bakover.web.services.statistikk.GenererStatistikkvisningJob
 import no.nav.su.se.bakover.web.services.statistikk.LagStønadstatistikkForMånedJob
 import no.nav.su.se.bakover.web.services.statistikk.SakstatistikkTilBigQuery
@@ -396,13 +395,6 @@ private fun naisJobberOgConsumers(
             periode = Duration.of(1, ChronoUnit.DAYS),
             runCheckFactory = runCheckFactory,
             søknadStatistikkService = services.søknadStatistikkService,
-        ),
-
-        FritekstAvslagJobb.startJob(
-            initialDelay = initialDelay.next(),
-            periode = Duration.of(1, ChronoUnit.DAYS),
-            runCheckFactory = runCheckFactory,
-            fritekstAvslagService = services.fritekstAvslagService,
         ),
 
         LagStønadstatistikkForMånedJob.startJob(

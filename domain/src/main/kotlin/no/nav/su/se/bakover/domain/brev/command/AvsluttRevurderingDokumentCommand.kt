@@ -1,8 +1,8 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.AvsluttRevurderingPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -20,13 +20,16 @@ data class AvsluttRevurderingDokumentCommand(
     override val saksbehandler: NavIdentBruker.Saksbehandler,
     val fritekst: String?,
 ) : BrevCommand.MedSaksbehandler {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, AvsluttRevurderingPdfInnhold> {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
         val innhold = AvsluttRevurderingPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
             fritekst = fritekst,
         )
-        return innhold.lagPdfBestilling() to innhold
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
     }
 }

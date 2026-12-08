@@ -102,7 +102,7 @@ internal class HentBrevutkastTest {
                 on { hentSak(any<UUID>()) } doReturn sak.right()
             },
             brevServiceMock = mock {
-                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
             },
         )
         mocks.service.brevutkast(
@@ -110,7 +110,7 @@ internal class HentBrevutkastTest {
             klageId = klage.id,
             ident = saksbehandler,
         ) shouldBe KunneIkkeLageBrevutkast.KunneIkkeGenererePdf(
-            KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+            KunneIkkeLageDokument.FantIkkePerson,
         ).left()
 
         verify(mocks.brevServiceMock).lagDokumentPdf(any(), anyOrNull())
@@ -132,7 +132,7 @@ internal class HentBrevutkastTest {
                 on { hentSak(any<UUID>()) } doReturn sak.right()
             },
             brevServiceMock = mock {
-                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
             },
         )
 
@@ -141,7 +141,7 @@ internal class HentBrevutkastTest {
             klageId = klage.id,
             ident = saksbehandler,
         ) shouldBe KunneIkkeLageBrevutkast.KunneIkkeGenererePdf(
-            KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+            KunneIkkeLageDokument.FantIkkePerson,
         ).left()
 
         verify(mocks.brevServiceMock).lagDokumentPdf(any(), anyOrNull())

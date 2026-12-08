@@ -12,6 +12,13 @@ import org.testcontainers.utility.DockerImageName
 import java.time.Duration
 
 /**
+ * Felles lås for testklasser som bruker pdf-bygger-containeren. Brukes med `@ResourceLock(PDF_BYGGER_RESSURS)`,
+ * slik at bare én klasse sender bestillinger om gangen. På maskiner med arm64 kjører amd64-bildet emulert,
+ * og mange samtidige LaTeX-kompileringer gir tidsavbrudd.
+ */
+const val PDF_BYGGER_RESSURS = "pdf-bygger"
+
+/**
  * Starter én pdf-bygger-container per JVM og deler den mellom alle testklasser som bruker extensionen.
  * Containeren stoppes når rot-konteksten lukkes.
  */
@@ -22,9 +29,8 @@ class PdfByggerExtension : ParameterResolver {
 
     private class PdfByggerContainer : ExtensionContext.Store.CloseableResource {
         private val container = GenericContainer(
-            // Bruker versjon i tag publisert 6 november 2026:
-            // https://github.com/navikt/pensjonsbrev/pkgs/container/pensjonsbrev%2Fpdf-bygger/1518344620?tag=main
-            // Main er bakoveerkompatibel
+            // Produksjon bruker pdf-bygger som pensjonsbrev deployer selv, så testene følger main og henter
+            // alltid nyeste bilde. Da oppdager vi det om en ny pdf-bygger ikke lenger godtar bestillingene våre.
             DockerImageName.parse("ghcr.io/navikt/pensjonsbrev/pdf-bygger:main"),
         )
             .withImagePullPolicy(PullPolicy.alwaysPull())

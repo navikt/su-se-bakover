@@ -40,7 +40,6 @@ internal class JournalførBrevHttpClientTest {
             brevbestillingId = UUID.randomUUID().toString(),
         )
         val dokumentId = UUID.randomUUID()
-        val generertDokumentJson = "{}"
         client.journalførBrev(
             JournalførBrevCommand(
                 saksnummer = saksnummer,
@@ -51,7 +50,6 @@ internal class JournalførBrevHttpClientTest {
                         opprettet = fixedTidspunkt,
                         tittel = "tittel",
                         generertDokument = minimumPdfAzeroPadded(),
-                        generertDokumentJson = generertDokumentJson,
                     ),
                     metadata = metadata,
                     distribueringsadresse = null,
@@ -77,7 +75,6 @@ internal class JournalførBrevHttpClientTest {
                             brevkode = "XX.YY-ZZ",
                             dokumentvarianter = listOf(
                                 DokumentVariant.ArkivPDF(Base64.getEncoder().encodeToString(minimumPdfAzeroPadded().getContent())),
-                                DokumentVariant.OriginalJson(Base64.getEncoder().encodeToString(generertDokumentJson.toByteArray())),
                             ),
                         ),
                     ),
@@ -101,7 +98,6 @@ internal class JournalførBrevHttpClientTest {
             revurderingId = UUID.randomUUID(),
         )
         val dokumentId = UUID.randomUUID()
-        val generertDokumentJson = "{}"
         client.journalførBrev(
             JournalførBrevCommand(
                 saksnummer = saksnummer,
@@ -111,7 +107,6 @@ internal class JournalførBrevHttpClientTest {
                     opprettet = fixedTidspunkt,
                     tittel = "tittel",
                     generertDokument = minimumPdfAzeroPadded(),
-                    generertDokumentJson = generertDokumentJson,
                     metadata = metadata,
                     distribueringsadresse = null,
                     ekstraMottaker = ekstraMottaker.toString(),
@@ -142,7 +137,6 @@ internal class JournalførBrevHttpClientTest {
                             brevkode = "XX.YY-ZZ",
                             dokumentvarianter = listOf(
                                 DokumentVariant.ArkivPDF(Base64.getEncoder().encodeToString(minimumPdfAzeroPadded().getContent())),
-                                DokumentVariant.OriginalJson(Base64.getEncoder().encodeToString(generertDokumentJson.toByteArray())),
                             ),
                         ),
                     ),

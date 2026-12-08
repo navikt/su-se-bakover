@@ -12,6 +12,7 @@ import no.nav.brev.brevbaker.markup.dsl.signatur
 import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
+import java.time.LocalDate
 
 fun dokument(
     tittel: String?,
@@ -34,7 +35,12 @@ fun dokument(
                     }
                 },
                 saksnummer = personalia?.let { documentSaksnummer(it.saksnummer.toString()) },
-                dokumentDato = personalia?.let { parsePersonaliaDato(it.dato) },
+                // Kun ønskelig hvis det er et brev, og det er implisitt et brev hvis det er personalia.
+                // Selv om dette er PdfBestilling.Dokument så brukes det også til brev fordi PdfBestilling.Brev
+                // har en signatur som ulik fra gammel løsning (su-pdfgen).
+                // På sikt bør vi se om brev brev bør ha signaturen til PdfBestilling.Brev og
+                // da aldri bruke PdfBestilling.Dokument.
+                dokumentDato = personalia?.let { LocalDate.now() },
                 build = innhold,
             ),
             spraak = Markup.Spraak.BOKMAL,
@@ -58,7 +64,7 @@ fun brev(
                     gjelderNavn = personaliaNavn(personalia),
                     gjelderPersonidentifikator = personalia.fødselsnummer,
                     saksnummer = personalia.saksnummer.toString(),
-                    dokumentDato = parsePersonaliaDato(personalia.dato),
+                    dokumentDato = LocalDate.now(),
                 ),
                 signatur = signatur(
                     navAvsenderEnhet = AVSENDERENHET,

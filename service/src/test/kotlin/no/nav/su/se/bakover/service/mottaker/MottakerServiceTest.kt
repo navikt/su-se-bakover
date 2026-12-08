@@ -859,7 +859,6 @@ internal class MottakerServiceTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sakId, revurderingId = referanseId),
             distribueringsadresse = null,
             brevtype = Brevtype.VEDTAK,
@@ -918,7 +917,6 @@ internal class MottakerServiceTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sakId, revurderingId = referanseId),
             distribueringsadresse = null,
         )
@@ -975,7 +973,6 @@ internal class MottakerServiceTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sakId, revurderingId = referanseId),
             distribueringsadresse = null,
         )

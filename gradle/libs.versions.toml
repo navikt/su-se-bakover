@@ -7,8 +7,8 @@ kittinunf = "2.3.1"
 wiremock = "3.13.0"
 jupiter = "5.12.2"
 kotlin = "2.4.21"
-ktor = "3.6.1"
-arrow = "1.2.4"
+ktor = "3.6.2"
+arrow = "2.3.0.1"
 jackson = "2.21.5"
 confluent = "7.9.0"
 micrometer = "1.17.1"
@@ -73,7 +73,9 @@ prometheus-metrics-core = { group = "io.prometheus", name = "prometheus-metrics-
 kotest-assertions-core = { group = "io.kotest", name = "kotest-assertions-core", version.ref = "kotest"}
 kotest-assertions-json = { group = "io.kotest", name = "kotest-assertions-json", version.ref = "kotest"}
 kotest-extensions = { group = "io.kotest", name = "kotest-extensions", version.ref = "kotest"}
+kotest-property = { group = "io.kotest", name = "kotest-property", version.ref = "kotest"}
 kotest-assertions-arrow = { group = "io.kotest.extensions", name = "kotest-assertions-arrow", version = "1.4.0"}
+classgraph = { group = "io.github.classgraph", name = "classgraph", version = "4.8.172" }
 
 kafka-clients = { group = "org.apache.kafka", name = "kafka-clients", version = "7.0.1-ccs"}
 kafka-avro-serializer = { group = "io.confluent", name = "kafka-avro-serializer", version.ref = "confluent"}

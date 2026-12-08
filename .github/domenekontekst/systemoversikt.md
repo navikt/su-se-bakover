@@ -79,11 +79,7 @@ anta at alle klienter bruker samme tokenflyt.
 ## Statistikk
 
 `StatistikkEvent.Behandling` brukes fortsatt ved databaselagring.
-`SakStatistikkService` mapper hendelsene til `SakStatistikk`; den gamle
-Kafka-modellen `BehandlingsstatistikkDto` er ikke modellen i denne flyten.
-Kafka-observeren og produsenten for sak- og behandlingsstatistikk er fjernet fra
-koden, men topic-manifestene forvaltes separat i https://github.com/navikt/su-topics.
-Konfigurert lesetilgang der er ikke bevis på aktiv bruk eller avklart avvikling.
+`SakStatistikkService` mapper hendelsene til `SakStatistikk`
 
 Se `docs/statistikk.md` for dataflyt, kodeinnganger og status for topicene.
 

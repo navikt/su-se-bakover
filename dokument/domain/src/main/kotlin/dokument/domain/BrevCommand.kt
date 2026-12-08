@@ -1,6 +1,5 @@
 package dokument.domain
 
-import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.PdfBestilling
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -11,7 +10,7 @@ import no.nav.su.se.bakover.common.person.Fnr
 /**
  * Eies av domenet.
  * Brukes av domenelaget for å definere domenevariablene (typisk det vi har i databasen) i et brev.
- * Ting som Person og navn på ident holdes utenfor, da dette er ting som må hentes ekstern.
+ * Personalia og navn på saksbehandlere hentes id et brev lages.
  */
 sealed interface BrevCommand {
     val fødselsnummer: Fnr
@@ -19,12 +18,12 @@ sealed interface BrevCommand {
     val sakstype: Sakstype
 
     interface BrevUtenSignatur : BrevCommand {
-        fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): Pair<PdfBestilling, PdfInnhold>
+        fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold): DokumentTittelOgPdfBestilling
     }
 
     interface MedSaksbehandler : BrevCommand {
         val saksbehandler: NavIdentBruker.Saksbehandler
-        fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, PdfInnhold>
+        fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling
     }
 
     interface MedSaksbehandlerOgAttestant : BrevCommand {
@@ -34,6 +33,11 @@ sealed interface BrevCommand {
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, PdfInnhold>
+        ): DokumentTittelOgPdfBestilling
     }
 }
+
+data class DokumentTittelOgPdfBestilling(
+    val tittel: String,
+    val pdfBestilling: PdfBestilling,
+)
