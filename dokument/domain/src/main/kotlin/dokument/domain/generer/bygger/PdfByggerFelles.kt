@@ -99,8 +99,8 @@ fun Innhold.harDuSpørsmål(sakstype: Sakstype, dødsbo: Boolean = false) {
                 if (sakstype == Sakstype.ALDER) "www.nav.no/supplerende-stonad-over-67." else "www.nav.no/supplerende-stonad-flyktninger.",
         )
         paragraph("Du kan også kontakte oss på ${telefonnummer(sakstype)}.")
-        postadresse()
     }
+    postadresse()
 }
 
 fun Innhold.punktliste(vararg punkter: String) = punktliste(punkter.map { listOf(it) })
