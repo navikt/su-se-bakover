@@ -162,7 +162,7 @@ internal class GjenopptaUtbetalingRouteKtTest {
     }
 
     @Test
-    fun `svarer med 500 hvis utbetaling feiler`() {
+    fun `svarer med 409 hvis utbetaling feiler på kontrollsimulering`() {
         val enRevurdering = beregnetRevurdering(
             clock = tikkendeFixedClock(),
         ).second
@@ -190,7 +190,7 @@ internal class GjenopptaUtbetalingRouteKtTest {
                 "saker/${enRevurdering.sakId}/revurderinger/gjenoppta/${enRevurdering.id}/iverksett",
                 listOf(Brukerrolle.Attestant),
             ).apply {
-                status shouldBe HttpStatusCode.InternalServerError
+                status shouldBe HttpStatusCode.Conflict
                 bodyAsText() shouldContain "kontrollsimulering_ulik_saksbehandlers_simulering"
             }
         }
