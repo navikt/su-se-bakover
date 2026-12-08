@@ -546,7 +546,7 @@ internal class StønadStatistikkIT(private val dataSource: DataSource) {
             val periode = Periode.create(fom.atDay(1), tom.atEndOfMonth())
             return vedtakRevurderingIverksattOpphør(
                 saksnummer = Saksnummer(saksnummer),
-                stønadsperiode = Stønadsperiode.Companion.create(periode),
+                stønadsperiode = Stønadsperiode.create(periode),
                 revurderingsperiode = periode,
             ).second
         }
