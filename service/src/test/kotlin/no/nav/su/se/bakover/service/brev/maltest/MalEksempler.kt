@@ -136,7 +136,7 @@ internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold =
         personalia = testpersonalia,
         saksbehandler = SAKSBEHANDLER,
         attestant = ATTESTANT,
-    ).second
+    ).pdfBestilling
 
 internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlageDokumentCommand.Avvist(
     fødselsnummer = Fnr(testpersonalia.fødselsnummer),

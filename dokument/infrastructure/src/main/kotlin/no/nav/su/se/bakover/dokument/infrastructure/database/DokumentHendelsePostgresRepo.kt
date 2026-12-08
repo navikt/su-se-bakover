@@ -243,7 +243,6 @@ class DokumentHendelsePostgresRepo(
         sessionContext: SessionContext?,
     ): LocalDate? {
         return sessionContext.withOptionalSession(sessionFactory) {
-            // generertDokumentJson er lagret som en string (escaped json)
             """
             select h.hendelsestidspunkt::date as vedtaksbrevdato
             from hendelse h
