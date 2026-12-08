@@ -358,9 +358,9 @@ internal class InputValidatorTest {
 
             loggInputValidering(feil, route, log, sikkerLogg)
 
-            verify(log, never()).warn(any())
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
+            verify(log, never()).error(any())
+            verify(log).warn(any<String>())
+            verify(sikkerLogg).warn(any<String>())
         }
 
         @Test
@@ -389,32 +389,16 @@ internal class InputValidatorTest {
         }
 
         @Test
-        fun `feil med vanlige tegn gir error`() {
+        fun `feil med vanlige tegn gir warn`() {
             val log = mock<Logger>()
             val sikkerLogg = mock<SikkerLogg.Logg>()
             val feil = listOf(UgyldigInput("felt", "inneholder kontrolltegn", "\u0000"))
 
             loggInputValidering(feil, route, log, sikkerLogg)
 
-            verify(log, never()).warn(any())
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
-        }
-
-        @Test
-        fun `blandet liste gir error og sikkerLogg`() {
-            val log = mock<Logger>()
-            val sikkerLogg = mock<SikkerLogg.Logg>()
-            val feil = listOf(
-                UgyldigInput("f1", "feil1", "<"),
-                UgyldigInput("f2", "feil2", "abc"),
-            )
-
-            loggInputValidering(feil, route, log, sikkerLogg)
-
-            verify(log, never()).warn(any())
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
+            verify(log, never()).error(any())
+            verify(log).warn(any<String>())
+            verify(sikkerLogg).warn(any<String>())
         }
 
         @Test
@@ -431,6 +415,7 @@ internal class InputValidatorTest {
 
             verify(log).warn(any<String>())
             verify(log, never()).error(any<String>())
+            verify(sikkerLogg, never()).error(any<String>())
         }
 
         @Test
@@ -441,8 +426,8 @@ internal class InputValidatorTest {
 
             loggInputValidering(feil, route, log, sikkerLogg)
 
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
+            verify(log).warn(any<String>())
+            verify(sikkerLogg).warn(any<String>())
         }
     }
 
@@ -478,9 +463,9 @@ internal class InputValidatorTest {
 
             loggInputValidering(feil, route, log, sikkerLogg)
 
-            verify(log, never()).warn(any())
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
+            verify(log, never()).error(any())
+            verify(log).warn(any<String>())
+            verify(sikkerLogg).warn(any<String>())
         }
 
         @Test
@@ -502,9 +487,9 @@ internal class InputValidatorTest {
 
             loggInputValidering(UgyldigInput("felt", "inneholder kontrolltegn", "\u0000"), route, log, sikkerLogg)
 
-            verify(log, never()).warn(any())
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
+            verify(log, never()).error(any())
+            verify(log).warn(any<String>())
+            verify(sikkerLogg).warn(any<String>())
         }
 
         @Test
@@ -525,9 +510,9 @@ internal class InputValidatorTest {
 
             loggInputValidering(UgyldigInput("felt", "for lang verdi"), route, log, sikkerLogg)
 
-            verify(log, never()).warn(any())
-            verify(log).error(any<String>())
-            verify(sikkerLogg).error(any<String>())
+            verify(log, never()).error(any())
+            verify(log).warn(any<String>())
+            verify(sikkerLogg).warn(any<String>())
         }
     }
 }
