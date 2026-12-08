@@ -6,7 +6,6 @@ import no.nav.su.se.bakover.common.SikkerLogg
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.serialize
 import org.slf4j.Logger
-import kotlin.collections.mutableListOf
 import kotlin.reflect.KProperty1
 
 data class UgyldigInput(
@@ -202,9 +201,6 @@ data class UgyldigInputValideringsfeil(
     val begrunnelse: String,
 )
 
-private fun kunTegnSomSkalhaWarn(tegn: String?): Boolean =
-    tegn != null && tegn.all { it == '<' || it == '>' || it == '\\' }
-
 fun loggInputValidering(
     feil: List<UgyldigInput>,
     route: String,
@@ -216,12 +212,9 @@ fun loggInputValidering(
     }
     val logstreng =
         "VALIDERING: Feil i input for route: $route. Feilmelding: ${feil.map { it.tilUgyldigFeltMelding() }}"
-    if (feil.all { kunTegnSomSkalhaWarn(it.tegn) }) {
-        log.warn(logstreng)
-    } else {
-        log.error(logstreng)
-        sikkerLogg.error("VALIDERING: Feil i input for route: $route. Feil: $feil")
-    }
+
+    log.warn(logstreng)
+    sikkerLogg.warn("VALIDERING: Feil i input for route: $route. Feil: $feil")
 }
 
 fun loggInputValidering(
@@ -232,10 +225,6 @@ fun loggInputValidering(
 ) {
     val feilmelding = feil.tilUgyldigFeltMelding()
     val loggstreng = "VALIDERING: Feil i input for route: $route. Feilmelding: $feilmelding"
-    if (kunTegnSomSkalhaWarn(feil.tegn)) {
-        log.warn(loggstreng)
-    } else {
-        log.error(loggstreng)
-        sikkerLogg.error("VALIDERING: Feil i input for route: $route. Feil: $feil")
-    }
+    log.warn(loggstreng)
+    sikkerLogg.warn("VALIDERING: Feil i input for route: $route. Feil: $feil")
 }

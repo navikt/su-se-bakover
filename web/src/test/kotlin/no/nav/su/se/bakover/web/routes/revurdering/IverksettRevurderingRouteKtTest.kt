@@ -140,7 +140,7 @@ internal class IverksettRevurderingRouteKtTest {
                     underliggende = KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.UlikFeilutbetaling,
                 ),
             ),
-            expectedStatusCode = HttpStatusCode.InternalServerError,
+            expectedStatusCode = HttpStatusCode.Conflict,
             expectedJsonResponse = """
                 {
                     "message":"Kryssjekk av saksbehandlers og attestants simulering feilet - ulik verdi for feilutbetaling",
