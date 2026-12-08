@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.testdata
 
-import arrow.core.nonEmptyListOf
 import dokument.domain.generer.bygger.maler.skattegrunnlag.BehandlingstypeForSkattemelding
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattPdfDataJson
@@ -33,7 +32,7 @@ val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
             mellomnavn = "Johnas",
             etternavn = "Jenkins",
         ),
-        årsgrunnlag = nonEmptyListOf(
+        årsgrunnlag = listOf(
             SamletÅrsgrunnlagPdfJson.HarSkattegrunnlagForÅrOgStadie(
                 år = 2021,
                 stadie = ÅrsgrunnlagStadie.Oppgjør,
@@ -99,7 +98,7 @@ val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
             mellomnavn = "Johnny",
             etternavn = "Elektrisitetsøy",
         ),
-        årsgrunnlag = nonEmptyListOf(
+        årsgrunnlag = listOf(
             SamletÅrsgrunnlagPdfJson.HarIkkeSkattegrunnlagForÅrOgStadie(
                 år = 2021,
                 stadie = ÅrsgrunnlagStadie.Oppgjør,

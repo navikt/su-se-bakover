@@ -30,7 +30,6 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val fritekst: String?,
-    val dato: String,
     val kravgrunnlag: KravgrunnlagBrev?,
     val dødsbo: Boolean,
     val sakstype: Sakstype,

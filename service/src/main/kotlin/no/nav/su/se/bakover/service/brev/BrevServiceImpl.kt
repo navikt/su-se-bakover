@@ -3,26 +3,28 @@ package no.nav.su.se.bakover.service.brev
 import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
+import arrow.core.raise.either
 import arrow.core.right
+import dokument.domain.BrevCommand
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
 import dokument.domain.DokumentRepo
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.KunneIkkeLageDokument
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.brev.BrevService
 import dokument.domain.brev.FantIkkeDokument
 import dokument.domain.brev.HentDokumenterForIdType
 import dokument.domain.forsteside.ForstesideGeneratorService
+import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.SammenslåPdf
+import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.domain.brev.dokumentMapper.tilDokument
-import no.nav.su.se.bakover.domain.brev.jsonRequest.tilPdfInnhold
 import person.domain.IdentClient
 import person.domain.PersonService
-import java.time.Clock
 import java.util.UUID
 
 /**
@@ -30,43 +32,64 @@ import java.util.UUID
  *  For domenet er brev mer spesifikt/beskrivende. Samtidig synes jeg det er helt greit å ha en litt bredere abstraksjon i persisteringslaget/klientlaget (Dokument)
  */
 class BrevServiceImpl(
-    private val pdfGenerator: PdfGenerator,
+    // private val pdfGenerator: PdfGenerator,
+    private val pdfByggerKlient: PensjonPdfByggerKlient,
     private val dokumentRepo: DokumentRepo,
     private val personService: PersonService,
     private val identClient: IdentClient,
-    private val clock: Clock,
     private val forstesideGeneratorService: ForstesideGeneratorService,
 ) : BrevService {
 
     // basert på kommandotypen så avjøres typen av Metadata
     override fun lagDokumentPdf(
-        command: GenererDokumentCommand,
+        command: BrevCommand,
         id: UUID,
-    ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
-        return command.tilPdfInnhold(
-            clock = clock,
-            // TODO jah: Både saksbehandlere/attestanter/systemet må kunne generere dokumenter. Skal vi holde oss til systembruker her? Eller bør vi lage en egen funksjon for å hente person uten systembruker?
-            hentPerson = { personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype) },
-            hentNavnForIdent = identClient::hentNavnForNavIdent,
-        ).mapLeft { KunneIkkeLageDokument.FeilVedHentingAvInformasjon }
-            .flatMap { pdfInnhold ->
-                pdfGenerator.genererPdf(pdfInnhold).mapLeft { KunneIkkeLageDokument.FeilVedGenereringAvPdf }
-                    .map { pdfA ->
-                        Pair(pdfA, pdfInnhold)
-                    }
-            }
-            .map { (pdfA, pdfInnhold) ->
-                pdfA.tilDokument(
-                    id = id,
-                    pdfInnhold = pdfInnhold,
-                    command = command,
-                    clock = clock,
-                )
-            }
+    ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> = either {
+        val (pdfBestilling, pdfInnhold) = when (command) {
+            is BrevCommand.BrevUtenSignatur -> command.lagInnholdOgPdfBestilling(
+                personalia = hentPersonalia(command).bind(),
+            )
+
+            is BrevCommand.MedSaksbehandler -> command.lagInnholdOgPdfBestilling(
+                personalia = hentPersonalia(command).bind(),
+                saksbehandler = hentNavnForNavIdent(command.saksbehandler).bind(),
+            )
+
+            is BrevCommand.MedSaksbehandlerOgAttestant -> command.lagInnholdOgPdfBestilling(
+                personalia = hentPersonalia(command).bind(),
+                saksbehandler = hentNavnForNavIdent(command.saksbehandler).bind(),
+                attestant = hentNavnForNavIdent(command.attestant).bind(),
+            )
+        }
+        return pdfByggerKlient.lagPdf(pdfBestilling).mapLeft {
+            KunneIkkeLageDokument.FeilVedGenereringAvPdf
+        }.map { pdfA ->
+            pdfA.tilDokument(
+                id = id,
+                command = command,
+                pdfInnhold = pdfInnhold,
+            )
+        }
     }
 
+    private fun hentPersonalia(command: BrevCommand): Either<KunneIkkeLageDokument.FantIkkePerson, PersonaliaPdfInnhold> =
+        personService.hentPersonMedSystembruker(command.fødselsnummer, command.sakstype).map { person ->
+            PersonaliaPdfInnhold.lagPersonalia(command, person)
+        }.mapLeft {
+            KunneIkkeLageDokument.FantIkkePerson
+        }
+
+    private fun hentNavnForNavIdent(ident: NavIdentBruker?): Either<KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere, String> =
+        when {
+            ident == null -> "-".right()
+            ident.navIdent == SU_SE_BAKOVER_CONSUMER_ID -> SU_SE_BAKOVER_CONSUMER_ID.right()
+            else -> identClient.hentNavnForNavIdent(ident).mapLeft {
+                KunneIkkeLageDokument.KunneIkkeHenteNavnForSaksbehandlere
+            }
+        }
+
     override fun lagDokumentMedForsideSomVedlegg(
-        command: GenererDokumentCommand,
+        command: BrevCommand,
         id: UUID,
     ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
         return lagDokumentPdf(

@@ -7,7 +7,7 @@ bestille distribusjon.
 
 ## Dokumentgenerering
 
-Et use case lager en typed `GenererDokumentCommand`. `BrevService.lagDokumentPdf`
+Et use case lager en typed `BrevCommand`. `BrevService.lagDokumentPdf`
 returnerer et `Dokument.UtenMetadata`, som deretter får metadata og lagres i riktig
 behandlingsflyt.
 
@@ -60,7 +60,7 @@ utbetalingsoperasjoner, ikke ekte vedtak.
 ## Kilder
 
 - `dokument/domain/.../Dokument.kt`
-- `dokument/domain/.../GenererDokumentCommand.kt`
+- `dokument/domain/.../BrevCommand.kt`
 - `dokument/domain/.../brev/BrevService.kt`
 - `dokument/domain/.../JournalføringOgBrevdistribusjon.kt`
 - `dokument/domain/.../DokumentHendelseSerie.kt`

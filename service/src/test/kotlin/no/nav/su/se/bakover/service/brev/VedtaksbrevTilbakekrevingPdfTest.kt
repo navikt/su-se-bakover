@@ -14,12 +14,10 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.PdfTekst
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.vurderingerMedKrav
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
-import tilbakekreving.domain.vedtaksbrev.fromBrevCommand
 import tilbakekreving.domain.vurdering.Vurdering
 import tilbakekreving.domain.vurdering.Vurderinger
 import java.util.UUID
@@ -28,7 +26,6 @@ import java.util.UUID
 internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKlientImpl) {
 
     private val personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",
@@ -109,15 +106,13 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
     }
 
     private fun genererOgVerifiserSkalTilbakekrevePdf(dødsbo: Boolean): String {
-        val pdfInnhold = skalTilbakekreveCommand
+        val (bestilling, pdfInnhold) = skalTilbakekreveCommand
             .copy(dødsbo = dødsbo)
-            .fromBrevCommand(
+            .lagInnholdOgPdfBestilling(
                 personalia = personalia,
-                saksbehandlerNavn = "Malenia, blade of Miquella",
-                attestantNavn = "James Eugene Raynor",
-                clock = fixedClock,
+                saksbehandler = "Malenia, blade of Miquella",
+                attestant = "James Eugene Raynor",
             )
-        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()
@@ -142,15 +137,13 @@ internal class VedtaksbrevTilbakekrevingPdfTest(private val klient: PdfByggerKli
     }
 
     private fun genererOgVerifiserSkalIkkeTilbakekrevePdf(dødsbo: Boolean): String {
-        val pdfInnhold = skalIkkeTilbakekreveCommand
+        val (bestilling, pdfInnhold) = skalIkkeTilbakekreveCommand
             .copy(dødsbo = dødsbo)
-            .fromBrevCommand(
+            .lagInnholdOgPdfBestilling(
                 personalia = personalia,
-                saksbehandlerNavn = "Malenia, blade of Miquella",
-                attestantNavn = "James Eugene Raynor",
-                clock = fixedClock,
+                saksbehandler = "Malenia, blade of Miquella",
+                attestant = "James Eugene Raynor",
             )
-        val bestilling = pdfInnhold.lagPdfBestilling()
         val nyPdf = klient.lagPdf(bestilling).getOrElse {
             throw IllegalStateException("PdfBygger feilet")
         }.getContent()

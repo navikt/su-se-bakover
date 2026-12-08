@@ -2,12 +2,12 @@ package no.nav.su.se.bakover.service.sak
 
 import arrow.core.left
 import arrow.core.right
+import dokument.domain.BrevCommand
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import dokument.domain.DokumentRepo
 import dokument.domain.Dokumenttilstand
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.brev.BrevService
 import dokument.domain.distribuering.Distribueringsadresse
 import dokument.domain.journalføring.Journalpost
@@ -23,17 +23,17 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.år
-import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.antivirus.VirusScanService
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
 import no.nav.su.se.bakover.domain.sak.JournalførOgSendOpplastetPdfSomBrevCommand
 import no.nav.su.se.bakover.domain.sak.KunneIkkeHenteGjeldendeVedtaksdata
+import no.nav.su.se.bakover.domain.sak.NySak
 import no.nav.su.se.bakover.domain.sak.OpprettDokumentRequest
 import no.nav.su.se.bakover.domain.sak.SakRepo
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.vedtak.VedtakRepo
+import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonAnnet
 import no.nav.su.se.bakover.test.fixedClock
@@ -44,6 +44,8 @@ import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.iverksattSøknadsbehandling
 import no.nav.su.se.bakover.test.nySøknadsbehandlingMedStønadsperiode
 import no.nav.su.se.bakover.test.sak.SakFakeRepo
+import no.nav.su.se.bakover.test.sakInfo
+import no.nav.su.se.bakover.test.sakInfoNy
 import no.nav.su.se.bakover.test.saksbehandler
 import no.nav.su.se.bakover.test.søknad.nySakMedjournalførtSøknadOgOppgave
 import no.nav.su.se.bakover.test.søknadsbehandlingTilAttesteringInnvilget
@@ -155,37 +157,62 @@ internal class SakServiceImplTest {
     }
 
     @Test
-    fun `Oppretter sak`() {
-        val sakId = UUID.randomUUID()
-        val sak: Sak = mock {
-            on { id } doReturn sakId
-        }
-        val sakRepo: SakRepo = mock {
-            on { hentSak(any<UUID>()) } doReturn sak
-        }
+    fun `oppretter sak for søknad uten å hente full sak`() {
+        val nySak = mock<NySak>()
+        val sakRepo = mock<SakRepo>()
 
         val sakService = SakServiceImpl(sakRepo, mock(), fixedClock, mock(), mock(), mock(), mock(), mock(), mock(), mock())
-        sakService.opprettSakForSøknad(mock { on { id } doReturn sakId })
+        sakService.opprettSakForSøknad(nySak)
 
-        verify(sakRepo).opprettSakForSøknad(any())
+        verify(sakRepo).opprettSakForSøknad(nySak)
+        verifyNoMoreInteractions(sakRepo)
     }
 
     @Test
-    fun `Publiserer ikke event ved feil av opprettelse av sak`() {
-        val sakRepo: SakRepo = mock {
-            on { opprettSakForSøknad(any()) } doThrow RuntimeException("hehe exception")
+    fun `oppretter sak og returnerer saksinfo uten å hente full sak`() {
+        val nySak = sakInfoNy()
+        val opprettetSak = sakInfo(sakId = nySak.sakId, fnr = nySak.fnr, type = nySak.type)
+        val sessionContext = TestSessionFactory.sessionContext
+        val sakRepo = mock<SakRepo> {
+            on { hentSakInfoForIdent(nySak.fnr, nySak.type) } doReturn null
+            on { hentSakInfoForIdent(nySak.fnr, nySak.type, sessionContext) } doReturn opprettetSak
         }
+        val sakService = SakServiceImpl(
+            sakRepo,
+            mock(),
+            fixedClock,
+            mock(),
+            mock(),
+            mock(),
+            mock(),
+            mock(),
+            TestSessionFactory(),
+            mock(),
+        )
 
-        val observer: StatistikkEventObserver = mock()
+        sakService.opprettSak(nySak) shouldBe opprettetSak.right()
+
+        verify(sakRepo).hentSakInfoForIdent(nySak.fnr, nySak.type)
+        verify(sakRepo).opprettSak(nySak, sessionContext)
+        verify(sakRepo).hentSakInfoForIdent(nySak.fnr, nySak.type, sessionContext)
+        verifyNoMoreInteractions(sakRepo)
+    }
+
+    @Test
+    fun `feil ved opprettelse av sak for søknad kastes videre`() {
+        val nySak = mock<NySak>()
+        val feil = RuntimeException("Kunne ikke opprette sak")
+        val sakRepo: SakRepo = mock {
+            on { opprettSakForSøknad(nySak) } doThrow feil
+        }
 
         val sakService = SakServiceImpl(sakRepo, mock(), fixedClock, mock(), mock(), mock(), mock(), mock(), mock(), mock())
-        sakService.addObserver(observer)
+
         assertThrows<RuntimeException> {
-            sakService.opprettSakForSøknad(mock())
-            verify(sakRepo).opprettSakForSøknad(any())
-            verifyNoMoreInteractions(sakRepo)
-            verifyNoInteractions(observer)
-        }
+            sakService.opprettSakForSøknad(nySak)
+        } shouldBe feil
+        verify(sakRepo).opprettSakForSøknad(nySak)
+        verifyNoMoreInteractions(sakRepo)
     }
 
     @Test
@@ -297,7 +324,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentPdf(
-                    any<GenererDokumentCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn dokumentUtenMetadataInformasjonAnnet(tittel = "test-dokument-informasjon-annet").right()
@@ -326,7 +353,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentMedForsideSomVedlegg(
-                    any<GenererDokumentCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn dokumentUtenMetadataInformasjonAnnet(tittel = "test-dokument-informasjon-annet").right()
@@ -346,7 +373,7 @@ internal class SakServiceImplTest {
             ).shouldBeRight()
 
         verify(brevService).lagDokumentMedForsideSomVedlegg(
-            command = any<GenererDokumentCommand>(),
+            command = any<BrevCommand>(),
             id = anyOrNull(),
         )
     }
@@ -361,7 +388,7 @@ internal class SakServiceImplTest {
         val brevService = mock<BrevService> {
             on {
                 lagDokumentPdf(
-                    any<GenererDokumentCommand>(),
+                    any<BrevCommand>(),
                     anyOrNull(),
                 )
             } doReturn expectedGenerertDokument.right()

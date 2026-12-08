@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.common.tid
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonValue
+import io.micrometer.core.instrument.MockClock.clock
 import java.io.Serializable
 import java.time.Clock
 import java.time.Instant
@@ -52,6 +53,7 @@ private constructor(
         val EPOCH: Tidspunkt get() = Instant.EPOCH.toTidspunkt()
         val MIN: Tidspunkt get() = Instant.MIN.toTidspunkt()
         fun now(clock: Clock) = Tidspunkt(Instant.now(clock).truncatedTo(tidspunktPresisjon))
+        fun now() = Tidspunkt(Instant.now(Clock.systemUTC()).truncatedTo(tidspunktPresisjon))
         fun parse(text: String) = Tidspunkt(Instant.parse(text).truncatedTo(tidspunktPresisjon))
         fun create(instant: Instant) = Tidspunkt(instant.truncatedTo(tidspunktPresisjon))
         fun ofEpochMilli(value: Long): Tidspunkt = create(Instant.ofEpochMilli(value))

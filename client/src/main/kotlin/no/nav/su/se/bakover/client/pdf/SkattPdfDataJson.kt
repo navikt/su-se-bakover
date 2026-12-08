@@ -19,8 +19,8 @@ fun KunneIkkeHenteSkattemelding.tilPdfJson(): HarIkkeSkattegrunnlagFordi = when 
     KunneIkkeHenteSkattemelding.OppslagetInneholdtUgyldigData -> HarIkkeSkattegrunnlagFordi.OPPSLAGET_INNEHOLDT_UGYLDIG_DATA
 }
 
-fun NonEmptyList<SamletSkattegrunnlagForÅrOgStadie>.tilPdfJson(): NonEmptyList<SamletÅrsgrunnlagPdfJson> =
-    this.map { it.tilPdfJson() }
+fun NonEmptyList<SamletSkattegrunnlagForÅrOgStadie>.tilPdfJson(): List<SamletÅrsgrunnlagPdfJson> =
+    this.toList().map { it.tilPdfJson() }
 
 fun SamletSkattegrunnlagForÅrOgStadie.tilPdfJson(): SamletÅrsgrunnlagPdfJson {
     val stadie = when (this) {

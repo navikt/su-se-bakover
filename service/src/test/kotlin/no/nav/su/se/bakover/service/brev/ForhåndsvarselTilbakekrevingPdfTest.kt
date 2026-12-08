@@ -13,19 +13,16 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.dokument.infrastructure.client.PdfByggerKlientImpl
 import no.nav.su.se.bakover.service.brev.migrerTilPdfBygger.PdfTekst
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.kravgrunnlag.kravgrunnlag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
-import tilbakekreving.domain.forhåndsvarsel.fromBrevCommand
 import java.util.UUID
 
 @ExtendWith(PdfByggerExtension::class)
 internal class ForhåndsvarselTilbakekrevingPdfTest(private val klient: PdfByggerKlientImpl) {
 
     private val personalia = PersonaliaPdfInnhold(
-        dato = "01.01.2020",
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
         etternavn = "Jenkins",
@@ -105,11 +102,10 @@ internal class ForhåndsvarselTilbakekrevingPdfTest(private val klient: PdfBygge
     }
 
     private fun ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand.tilPdfInnhold() =
-        fromBrevCommand(
+        lagInnholdOgPdfBestilling(
             personalia = personalia,
-            saksbehandlerNavn = "Malenia, blade of Miquella",
-            clock = fixedClock,
-        ) as ForhåndsvarselTilbakekrevingPdfInnhold
+            saksbehandler = "Malenia, blade of Miquella",
+        ).second
 
     private fun lagPdfTekst(pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold): String {
         val bestilling = pdfInnhold.lagPdfBestilling()

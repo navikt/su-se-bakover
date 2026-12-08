@@ -5,7 +5,7 @@ import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.forsteside.ForstesideGeneratorService
 import dokument.domain.generer.SammenslåPdf
 import dokument.domain.journalføring.kontrollnotat.JournalførKontrollnotatClient
@@ -36,7 +36,7 @@ class KontrollsamtaleNotatServiceImpl(
     private val sakService: SakService,
     private val personService: PersonService,
     private val repository: KontrollsamtaleNotatRepo,
-    private val pdfGenerator: PdfGenerator,
+    private val pdfByggerKlient: PensjonPdfByggerKlient,
     private val forstesideGeneratorService: ForstesideGeneratorService,
     private val clock: Clock,
     private val journalførKontrollnotatClient: JournalførKontrollnotatClient,
@@ -65,8 +65,8 @@ class KontrollsamtaleNotatServiceImpl(
         navn: Person.Navn,
         kontrollnotat: KontrollsamtaleNotat,
     ): Either<KunneIkkeGenererePdfMedVedlegg, PdfA> {
-        val kontrollnotatPdf = pdfGenerator.genererPdf(
-            kontrollnotat.toPdfInnhold(sakstype, saksnummer, navn, clock),
+        val kontrollnotatPdf = pdfByggerKlient.lagPdf(
+            kontrollnotat.toPdfInnhold(sakstype, saksnummer, navn, clock).lagPdfBestilling(),
         ).getOrElse {
             log.error("Kunne ikke generere kontrollnotat-PDF. Originalfeil: $it")
             return KunneIkkeGenererePdfMedVedlegg.KunneIkkeGenererePdf.left()

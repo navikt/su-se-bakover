@@ -24,6 +24,7 @@ Backend for saksbehandling av supplerende stønad (SU). Frontend er
 | [Drift](docs/drift.md) | Kubernetes, metrikker, alerts og IBM MQ |
 | [Vedlikehold](docs/vedlikehold.md) | Dependabot og oppgradering av Gradle, Kotlin og Java |
 | [Historikk](docs/historikk.md) | utdatert oppsett  |
+| [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, oppstart og lokal database |
 
 Moduldokumentasjon:
 
@@ -38,7 +39,10 @@ Infotrygd revurdering:
 
 ## Statistikk
 
-Se https://confluence.adeo.no/spaces/TESUS/pages/514138632/su-topics
+Behandlingsstatistikk lagres i PostgreSQL og overføres til BigQuery. Månedlig
+stønadsstatistikk har en egen flyt med databaselagring og oversendelse til BigQuery.
+Se [Statistikk](docs/statistikk.md) for dataflyt, kodeinnganger og status for de
+gamle Kafka-topicene.
 
 ## Regel i kode
 

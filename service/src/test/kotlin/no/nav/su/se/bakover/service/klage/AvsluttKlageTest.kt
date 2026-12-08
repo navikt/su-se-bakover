@@ -9,8 +9,6 @@ import no.nav.su.se.bakover.domain.klage.AvsluttetKlage
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeAvslutteKlage
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.avsluttetKlage
 import no.nav.su.se.bakover.test.avvistKlage
@@ -19,7 +17,6 @@ import no.nav.su.se.bakover.test.bekreftetAvvistVilkårsvurdertKlage
 import no.nav.su.se.bakover.test.bekreftetVilkårsvurdertKlageTilVurdering
 import no.nav.su.se.bakover.test.bekreftetVurdertKlage
 import no.nav.su.se.bakover.test.fixedTidspunkt
-import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.iverksattAvvistKlage
 import no.nav.su.se.bakover.test.oppgave.nyOppgaveHttpKallResponse
 import no.nav.su.se.bakover.test.opprettetKlage
@@ -161,7 +158,6 @@ internal class AvsluttKlageTest {
     private fun kanAvslutteKlage(
         klage: Klage,
     ) {
-        val observerMock: StatistikkEventObserver = mock { on { handle(any(), any()) }.then {} }
         val mocks = KlageServiceMocks(
             klageRepoMock = mock {
                 on { hentKlage(any()) } doReturn klage
@@ -169,7 +165,6 @@ internal class AvsluttKlageTest {
             oppgaveService = mock {
                 on { lukkOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = observerMock,
         )
         val saksbehandler = NavIdentBruker.Saksbehandler("Saksbehandler som avsluttet klagen")
         val begrunnelse = "Begrunnelse for å avslutte klagen"
@@ -193,16 +188,6 @@ internal class AvsluttKlageTest {
                 sakstype = klage.sakstype,
                 infotrygdSakId = klage.infotrygdSakId,
             ).right()
-            verify(observerMock)
-                .handle(
-                    argThat { actual -> actual shouldBe StatistikkEvent.Behandling.Klage.Avsluttet(it.getOrFail()) },
-                    any(),
-                )
-            verify(observerMock)
-                .handle(
-                    argThat { actual -> actual shouldBe StatistikkEvent.Behandling.Klage.Avsluttet(it.getOrFail()) },
-                    any(),
-                )
         }
 
         verify(mocks.klageRepoMock).hentKlage(argThat { it shouldBe klage.id })

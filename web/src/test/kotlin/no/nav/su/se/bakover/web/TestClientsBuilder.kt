@@ -21,7 +21,6 @@ import no.nav.su.se.bakover.client.proxy.SuProxyClientStub
 import no.nav.su.se.bakover.client.regoppslag.RegoppslagKlient
 import no.nav.su.se.bakover.client.stubs.azure.AzureClientStub
 import no.nav.su.se.bakover.client.stubs.dokdistfordeling.DokDistFordelingStub
-import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
@@ -74,7 +73,6 @@ data class TestClientsBuilder(
     val identClient: IdentClientStub = IdentClientStub,
     val kontaktOgReservasjonsregister: KontaktOgReservasjonsregisterStub = KontaktOgReservasjonsregisterStub,
     val leaderPodLookup: LeaderPodLookupStub = LeaderPodLookupStub,
-    val kafkaPublisher: KafkaPublisherStub = KafkaPublisherStub,
     val klageClient: KlageClientStub = KlageClientStub,
     val queryJournalpostClient: QueryJournalpostClientStub = QueryJournalpostClientStub,
     val skatteOppslag: SkatteClientStub = SkatteClientStub(clock),
@@ -101,7 +99,6 @@ data class TestClientsBuilder(
         identClient = identClient,
         kontaktOgReservasjonsregister = kontaktOgReservasjonsregister,
         leaderPodLookup = leaderPodLookup,
-        kafkaPublisher = kafkaPublisher,
         klageClient = klageClient,
         queryJournalpostClient = queryJournalpostClient,
         skatteOppslag = skatteOppslag,

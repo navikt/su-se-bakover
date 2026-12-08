@@ -19,7 +19,6 @@ import no.nav.su.se.bakover.client.Clients
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.job.NameAndLocalDateId
-import no.nav.su.se.bakover.common.domain.kafka.KafkaPublisher
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.domain.tid.desember
 import no.nav.su.se.bakover.common.domain.tid.januar
@@ -65,11 +64,6 @@ import no.nav.su.se.bakover.web.søknadsbehandling.BehandlingJson
 import no.nav.su.se.bakover.web.søknadsbehandling.opprettInnvilgetSøknadsbehandling
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doNothing
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 import person.domain.PersonOppslag
 import økonomi.domain.utbetaling.UtbetalingPublisher
 import økonomi.domain.utbetaling.UtbetalingslinjePåTidslinje
@@ -90,11 +84,6 @@ internal class AutomatiskProsesseringAvKontrollsamtalerMedUtløptFristTest(priva
         val forventetInnkallingsdato = 1.mai(2021)
         val forventetFrist = 31.mai(2021)
         val forventetStansdato = 1.juni(2021)
-
-        val statistikkCaptor = argumentCaptor<String>()
-        val kafkaPublisherMock = mock<KafkaPublisher> {
-            doNothing().whenever(it).publiser(any(), statistikkCaptor.capture())
-        }
 
         val antallKjøringer = 4
 
@@ -163,7 +152,6 @@ internal class AutomatiskProsesseringAvKontrollsamtalerMedUtløptFristTest(priva
                     mockData = mockData,
                     clock = clock,
                     databaseRepos = databaseRepos,
-                    kafkaPublisher = kafkaPublisherMock,
                     personOppslag = PersonOppslagStub(dødsdato = null),
                 )
             },
@@ -434,7 +422,6 @@ internal class AutomatiskProsesseringAvKontrollsamtalerMedUtløptFristTest(priva
         mockData: MockData,
         clock: Clock,
         databaseRepos: DatabaseRepos,
-        kafkaPublisher: KafkaPublisher,
         personOppslag: PersonOppslag,
     ): Clients {
         return TestClientsBuilder(
@@ -478,7 +465,6 @@ internal class AutomatiskProsesseringAvKontrollsamtalerMedUtløptFristTest(priva
                         }
                     }
                 },
-                kafkaPublisher = kafkaPublisher,
                 personOppslag = personOppslag,
                 oppgaveClient = object : OppgaveClient by clients.oppgaveClient {
                     override fun opprettOppgaveMedSystembruker(

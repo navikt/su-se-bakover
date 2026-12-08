@@ -11,8 +11,6 @@ import no.nav.su.se.bakover.domain.revurdering.iverksett.IverksettRevurderingRes
 import no.nav.su.se.bakover.domain.revurdering.iverksett.IverksettTransactionException
 import no.nav.su.se.bakover.domain.revurdering.iverksett.KunneIkkeFerdigstilleIverksettelsestransaksjon
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
-import no.nav.su.se.bakover.domain.statistikk.notify
 import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetRevurdering
 import org.slf4j.LoggerFactory
 import økonomi.domain.utbetaling.KunneIkkeKlaregjøreUtbetaling
@@ -41,7 +39,6 @@ data class IverksettInnvilgetRevurderingResponse(
         annullerKontrollsamtale: (sakId: UUID, tx: TransactionContext) -> Unit,
         lagreSakstatistikk: (StatistikkEvent.Behandling, TransactionContext) -> Unit,
         lagreDokumentMedKopi: (Dokument.MedMetadata.Vedtak, TransactionContext) -> Unit,
-        statistikkObservers: () -> List<StatistikkEventObserver>,
     ): Either<KunneIkkeFerdigstilleIverksettelsestransaksjon, IverksattRevurdering> {
         return Either.catch {
             sessionFactory.withTransactionContext { tx ->
@@ -65,7 +62,6 @@ data class IverksettInnvilgetRevurderingResponse(
                 dokument?.let { lagreDokumentMedKopi(it, tx) }
 
                 val sakStatistikkEvent = StatistikkEvent.Behandling.Revurdering.Iverksatt.Innvilget(vedtak)
-                statistikkObservers().notify(sakStatistikkEvent, tx)
                 lagreSakstatistikk(sakStatistikkEvent, tx)
 
                 nyUtbetaling.sendUtbetaling()
