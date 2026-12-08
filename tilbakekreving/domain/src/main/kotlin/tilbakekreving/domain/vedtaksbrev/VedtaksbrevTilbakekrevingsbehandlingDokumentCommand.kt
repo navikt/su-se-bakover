@@ -1,8 +1,8 @@
 package tilbakekreving.domain.vedtaksbrev
 
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
@@ -42,7 +42,7 @@ data class VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
         personalia: PersonaliaPdfInnhold,
         saksbehandler: String,
         attestant: String,
-    ): Pair<PdfBestilling, VedtaksbrevTilbakekrevingsbehandlingPdfInnhold> {
+    ): DokumentTittelOgPdfBestilling {
         val innhold = VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
@@ -54,7 +54,10 @@ data class VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
             dødsbo = dødsbo,
             bruttoSkalIkkeTilbakekreveSummert = vurderingerMedKrav.bruttoSkalIkkeTilbakekreveSummert,
         )
-        return innhold.lagPdfBestilling() to innhold
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
     }
 }
 

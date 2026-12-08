@@ -50,7 +50,6 @@ class AvslagKomponentTest(private val dataSource: DataSource) {
                     it shouldHaveSize 1
                     it.first().shouldBeType<Dokument.MedMetadata.Vedtak>().let { dokument ->
                         dokument.generertDokument shouldNotBe null
-                        dokument.generertDokumentJson shouldNotBe null
                         dokument.tittel shouldBe "Avslag supplerende stønad"
                         dokument.metadata.vedtakId shouldBe avslagsvedtak.id
 

@@ -22,7 +22,7 @@ services:
       retries: 10
 
   pdf-bygger:
-    # Hold taggen lik PdfByggerMigreringTest., main er bakoverkompatibel
+    # Samme tag som PdfByggerExtension. main er bakoverkompatibel
     image: "ghcr.io/navikt/pensjonsbrev/pdf-bygger:main"
     # Imaget finnes bare for AMD64.
     platform: "linux/amd64"

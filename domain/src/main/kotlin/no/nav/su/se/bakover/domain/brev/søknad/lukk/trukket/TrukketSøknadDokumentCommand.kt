@@ -4,8 +4,8 @@
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -26,7 +26,7 @@ data class TrukketSøknadDokumentCommand(
     val trukketDato: LocalDate,
     override val saksbehandler: NavIdentBruker.Saksbehandler,
 ) : BrevCommand.MedSaksbehandler {
-    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): Pair<PdfBestilling, TrukketSøknadPdfInnhold> {
+    override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
         val innhold = TrukketSøknadPdfInnhold(
             personalia = personalia,
             // TODO PdfBygger ryddejobb: Gi datoSøknadOpprettet nytt navn, datoSøknadMottatt, når PDFGen er faset ut (feltet er kontrakt mot søknadTrukket.hbs)
@@ -35,6 +35,9 @@ data class TrukketSøknadDokumentCommand(
             saksbehandlerNavn = saksbehandler,
             sakstype = sakstype,
         )
-        return innhold.lagPdfBestilling() to innhold
+        return DokumentTittelOgPdfBestilling(
+            tittel = innhold.tittel,
+            pdfBestilling = innhold.lagPdfBestilling(),
+        )
     }
 }

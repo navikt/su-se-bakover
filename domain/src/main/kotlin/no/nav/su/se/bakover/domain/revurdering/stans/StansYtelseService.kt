@@ -30,7 +30,6 @@ interface StansYtelseService {
      * @throws IverksettStansAvYtelseTransactionException for alle feilsituasjoner vi selv har rådighet over.
      *
      * @return [StansAvYtelseITransaksjonResponse.revurdering] simulert revurdering for stans
-     * @return [StansAvYtelseITransaksjonResponse.sendStatistikkCallback] callback som publiserer statistikk på kafka
      */
     fun stansAvYtelseITransaksjon(
         request: StansYtelseRequest,
@@ -55,7 +54,6 @@ interface StansYtelseService {
      * @return [IverksettStansAvYtelseITransaksjonResponse.revurdering] iverksatt revurdering for stans
      * @return [IverksettStansAvYtelseITransaksjonResponse.vedtak] vedtak for stans
      * @return [IverksettStansAvYtelseITransaksjonResponse.sendUtbetalingCallback] callback som publiserer utbetalinger på kø
-     * @return [IverksettStansAvYtelseITransaksjonResponse.sendStatistikkCallback] callback som publiserer statistikk på kafka
      */
     fun iverksettStansAvYtelseITransaksjon(
         revurderingId: RevurderingId,

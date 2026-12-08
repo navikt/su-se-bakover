@@ -18,6 +18,7 @@ import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.correlationId
+import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
 import no.nav.su.se.bakover.common.infrastructure.web.withSakId
@@ -50,6 +51,13 @@ data class Body(
     ): Either<Resultat, ForhåndsvarselTilbakekrevingsbehandlingCommand> {
         val validatedBrukerroller = Either.catch { brukerroller.toNonEmptyList() }.getOrElse {
             return manglerBrukkerroller.left()
+        }
+        // Brevet har en overskrift over friteksten, så forhåndsvarselet skal ikke sendes uten fritekst.
+        if (fritekst.isBlank()) {
+            return HttpStatusCode.BadRequest.errorJson(
+                message = "Må fylle ut minst et tegn i fritekstfeltet",
+                code = "mangler_fritekst",
+            ).left()
         }
 
         return ForhåndsvarselTilbakekrevingsbehandlingCommand(

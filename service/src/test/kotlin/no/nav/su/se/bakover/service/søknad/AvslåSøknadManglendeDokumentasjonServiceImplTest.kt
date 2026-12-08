@@ -90,7 +90,6 @@ internal class AvslåSøknadManglendeDokumentasjonServiceImplTest {
             opprettet = fixedTidspunkt,
             tittel = "testTittel",
             generertDokument = PdfA("testData".toByteArray()),
-            generertDokumentJson = """{"test":"data"}""",
         )
         val mockedBrevvalg = BrevvalgBehandling.Valgt.SendBrev.opprett(
             bestemtAv = BrevvalgBehandling.BestemtAv.Systembruker,
@@ -243,7 +242,6 @@ internal class AvslåSøknadManglendeDokumentasjonServiceImplTest {
             opprettet = fixedTidspunkt,
             tittel = "testTittel",
             generertDokument = PdfA("testData".toByteArray()),
-            generertDokumentJson = """{"test":"data"}""",
         )
 
         AvslåSøknadServiceAndMocks(

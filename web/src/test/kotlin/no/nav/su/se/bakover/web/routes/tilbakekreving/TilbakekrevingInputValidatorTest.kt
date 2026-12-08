@@ -290,6 +290,25 @@ internal class TilbakekrevingInputValidatorTest {
     }
 
     @Test
+    fun `avviser forhåndsvarsel med blank fritekst før tjenestekall`() {
+        val tjenester = Tjenester()
+        testApplication {
+            application { with(tjenester) { medRuter() } }
+            listOf("", " ", "\n\n").forEach { fritekst ->
+                defaultRequest(forhåndsvarsel.metode, forhåndsvarsel.uri, listOf(forhåndsvarsel.rolle)) {
+                    setBody(serialize(ForhåndsvarselBody(versjon, fritekst, null)))
+                }.apply {
+                    withClue("fritekst «$fritekst»") {
+                        status shouldBe HttpStatusCode.BadRequest
+                        deserialize<ErrorJson>(bodyAsText()).code shouldBe "mangler_fritekst"
+                    }
+                }
+            }
+        }
+        tjenester.ingenKall()
+    }
+
+    @Test
     fun `beholder feilsvaret for blankt notat`() {
         val tjenester = Tjenester()
         testApplication {

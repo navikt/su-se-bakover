@@ -1739,7 +1739,6 @@ class TestDataHelper(
     fun persisterSkattedokumentGenerert(
         id: UUID = UUID.randomUUID(),
         generertDokument: PdfA = PdfA("jeg er en pdf".toByteArray()),
-        dokumentJson: String = """{"key": "value"}""",
         skattedataHentet: Tidspunkt = fixedTidspunkt,
     ): Skattedokument.Generert {
         return persisterSøknadsbehandlingIverksatt().let {
@@ -1750,7 +1749,6 @@ class TestDataHelper(
                 sakId = it.first.id,
                 vedtakId = it.third.id,
                 generertDokument = generertDokument,
-                dokumentJson = dokumentJson,
                 skattedataHentet = skattedataHentet,
             ).also { databaseRepos.dokumentSkattRepo.lagre(it) }
         }

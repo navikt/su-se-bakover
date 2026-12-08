@@ -56,7 +56,7 @@ val skattegrunnlag = { pdfInnhold: SkattegrunnlagsPdfInnhold ->
             årsgrunnlag(eps)
         }
         paragraph("Beskrivelse av teknisk navn kan man finne hos Skatteetaten")
-        if (!pdfInnhold.begrunnelse.isNullOrEmpty()) {
+        if (!pdfInnhold.begrunnelse.isNullOrBlank()) {
             title4("Begrunnelse")
             fritekst(pdfInnhold.begrunnelse)
         }
@@ -99,12 +99,26 @@ private fun Innhold.årsgrunnlag(person: SkattPdfDataJson) {
                 skattedel("Summert oppjustering av eierinntekter", år.oppjusteringAvEierinntekter)
                 skattedel("Summert annet", år.annet)
                 spesifisertKjøretøy(år.kjøretøy)
+                if (år.harIngenPoster()) paragraph("Ingen poster i skattegrunnlaget")
             }
 
             is SamletÅrsgrunnlagPdfJson.HarIkkeSkattegrunnlagForÅrOgStadie -> paragraph(år.grunn.tekst())
         }
     }
 }
+
+/** Domenet tillater et skattegrunnlag uten poster. Da står årsoverskriften ellers uten innhold. */
+private fun SamletÅrsgrunnlagPdfJson.HarSkattegrunnlagForÅrOgStadie.harIngenPoster(): Boolean =
+    listOf(
+        formue,
+        formuesfradrag,
+        inntekt,
+        inntektsfradrag,
+        verdsettingsrabattSomGirGjeldsreduksjon,
+        oppjusteringAvEierinntekter,
+        annet,
+        kjøretøy,
+    ).all { it.isEmpty() }
 
 private fun Innhold.spesifisertKjøretøy(kjøretøy: List<SpesifiseringPdfJson.KjøretøyJson>) {
     if (kjøretøy.isEmpty()) return

@@ -39,7 +39,6 @@ fun mockedServices() = Services(
     sakstatistikkBigQueryService = mock(),
     statistikkVisningService = mock(),
     fradragsjobbenService = mock(),
-    fritekstAvslagService = mock(),
     søknadStatistikkService = mock(),
     mottakerService = mock(),
     kontrollsamtaleDriftOversiktService = mock(),
