@@ -12,6 +12,7 @@ import kotlin.collections.isNotEmpty
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
 
+// TODO PdfBygger ryddejobb - behøves en slik mapping nå som mal ligger i samme kodebase og kan brukes strukturert?
 data class LagBrevinnholdForBeregning(
     private val beregning: FaktiskBeregning,
 ) {
