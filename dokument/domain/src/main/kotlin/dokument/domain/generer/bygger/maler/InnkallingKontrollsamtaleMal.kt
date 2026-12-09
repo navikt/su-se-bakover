@@ -3,7 +3,6 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -57,6 +56,5 @@ val innkallingKontrollsamtale = { pdfInnhold: InnkallingTilKontrollsamtalePdfInn
             "Utskrift som viser saldo (hvor mye penger) på alle kontoer du og eventuell ektefelle/samboer har.",
             "Den siste skattemeldingen, både for deg og eventuell ektefelle/samboer, hvis du ikke har levert dette tidligere.",
         )
-        postadresse()
     }
 }

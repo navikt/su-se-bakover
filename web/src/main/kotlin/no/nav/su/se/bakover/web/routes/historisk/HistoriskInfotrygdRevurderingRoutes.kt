@@ -1106,6 +1106,10 @@ private fun ugyldigRevurderingId() = HttpStatusCode.BadRequest.errorJson(
 
 private fun KunneIkkeSimulereHistoriskRevurderingService.tilResultat(): Resultat = when (this) {
     KunneIkkeSimulereHistoriskRevurderingService.FantIkkeBehandling -> fantIkkeRevurdering()
+    is KunneIkkeSimulereHistoriskRevurderingService.UgyldigGrunnlag -> HttpStatusCode.Conflict.errorJson(
+        begrunnelse,
+        "historisk_simulering_ugyldig_grunnlag",
+    )
     is KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag -> HttpStatusCode.Conflict.errorJson(
         "Kan ikke simulere med dette vedtaksgrunnlaget: $feil",
         "historisk_simulering_ugyldig_vedtaksgrunnlag",

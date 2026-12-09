@@ -20,6 +20,7 @@ import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
+import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.common.tid.periode.februar
 import no.nav.su.se.bakover.common.tid.periode.januar
@@ -35,6 +36,8 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskResultat
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadsavgrensning
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.OriginalHistoriskInfotrygdYtelsestidslinje
+import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdVedtaksdata
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregningsgrunnlagForMåned
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdForhåndsvarsel
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdFradragsgrunnlag
@@ -52,6 +55,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedta
 import no.nav.su.se.bakover.domain.historisk.revurdering.IverksatteMånedsresultater
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering
+import no.nav.su.se.bakover.domain.historisk.revurdering.beregnRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeSimulereHistoriskUtbetaling
@@ -77,6 +81,7 @@ import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -91,6 +96,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -301,7 +307,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         "null, false",
         nullValues = ["null"],
     )
-    fun `varsler bare om mulig forsørgingstillegg ved kjent stønadsstart før 2015`(
+    fun `varsler om gammel stønadsstart uten å sperre nyere revurdering`(
         startdato: String?,
         kreverKontroll: Boolean,
     ) {
@@ -325,6 +331,127 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
                     historiskGrunnlag.månedsbeløp.single().fradragskoder,
                 )
             }
+
+        service.beregn(opprettet.id, beregningskommando(), saksbehandler).shouldBeRight()
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "2014, 12, true",
+        "2015, 1, false",
+        "2020, 1, false",
+    )
+    fun `sperrer beregning bare når revurderingens fra og med er før 2015`(
+        år: Int,
+        måned: Int,
+        sperret: Boolean,
+    ) {
+        val revurderingsperiode = Måned.fra(YearMonth.of(år, måned))
+        val historiskGrunnlag = grunnlag(
+            fraOgMed = revurderingsperiode.fraOgMed,
+            tilOgMed = revurderingsperiode.tilOgMed,
+        )
+        val service = service(TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)))
+        val opprettet = service.opprett(command(revurderingsperiode)).shouldBeRight()
+
+        val resultat = service.beregn(opprettet.id, beregningskommando(revurderingsperiode), saksbehandler)
+
+        if (sperret) {
+            resultat.shouldBeLeft() shouldBe
+                KunneIkkeBeregneHistoriskInfotrygdRevurderingService.UgyldigGrunnlag(forsørgingstilleggSperre)
+            service.hent(opprettet.id) shouldBe opprettet
+        } else {
+            resultat.shouldBeRight()
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `sperrer oppdateringer men tillater lesing og avslutning når revurderingen starter før 2015`(opphørt: Boolean) {
+        val revurderingsperiode = januar(2014)
+        val historiskGrunnlag = grunnlag(
+            fraOgMed = revurderingsperiode.fraOgMed,
+            tilOgMed = revurderingsperiode.tilOgMed,
+        ).let {
+            it.copy(
+                vedtak = it.vedtak.copy(
+                    resultat = if (opphørt) HistoriskResultat.OPPHØRT else HistoriskResultat.INNVILGET,
+                ),
+                månedsbeløp = if (opphørt) emptyList() else it.månedsbeløp,
+            )
+        }
+        val tidslinjeRepo = spy(TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)))
+        val service = service(tidslinjeRepo)
+        val opprettet = service.opprett(command(revurderingsperiode)).shouldBeRight()
+        val attestant = NavIdentBruker.Attestant("A123456")
+        val begrunnelse = "Behandlingen skal ikke gjennomføres."
+
+        listOf(
+            service.oppdaterVedtaksbrev(opprettet.id, HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND, null, saksbehandler),
+            service.velgÅIkkeSendeForhåndsvarsel(opprettet.id, saksbehandler),
+            service.sendTilAttestering(opprettet.id, saksbehandler),
+            service.underkjenn(opprettet.id, attestant, begrunnelse),
+            service.attester(opprettet.id, attestant),
+        ).forEach {
+            it.shouldBeLeft() shouldBe
+                KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(forsørgingstilleggSperre)
+        }
+        service.beregn(opprettet.id, beregningskommando(revurderingsperiode), saksbehandler).shouldBeLeft() shouldBe
+            KunneIkkeBeregneHistoriskInfotrygdRevurderingService.UgyldigGrunnlag(forsørgingstilleggSperre)
+        verify(tidslinjeRepo, times(1)).hentOriginalTidslinjegrunnlag(projeksjonId, fnr.value, revurderingsperiode)
+        service.hent(opprettet.id) shouldBe opprettet
+        requireNotNull(service.hentMånedsgrunnlag(opprettet.id)).revurdering shouldBe opprettet
+
+        val avsluttet = service.avslutt(opprettet.id, saksbehandler, begrunnelse).shouldBeRight()
+        avsluttet.status shouldBe HistoriskInfotrygdRevurderingStatus.AVSLUTTET
+        service.hent(opprettet.id) shouldBe avsluttet
+    }
+
+    @Test
+    fun `revurdering før 2015 sperrer simulering og forhåndsvarsel før eksterne kall for beregnet behandling`() {
+        val revurderingsperiode = januar(2014)
+        val historiskGrunnlag = grunnlag(
+            fraOgMed = revurderingsperiode.fraOgMed,
+            tilOgMed = revurderingsperiode.tilOgMed,
+        )
+        val revurderingRepo = HistoriskInfotrygdRevurderingRepoFake()
+        val simuleringClient = mock<HistoriskSimuleringClient>()
+        val brevService = mock<BrevService>()
+        val mottakerService = mock<MottakerService>()
+        val sessionFactory = mock<SessionFactory>()
+        val utbetalingRepo = mock<UtbetalingRepo>()
+        val service = service(
+            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
+            revurderingRepo = revurderingRepo,
+            simuleringClient = simuleringClient,
+            brevService = brevService,
+            mottakerService = mottakerService,
+            sessionFactory = sessionFactory,
+            utbetalingRepo = utbetalingRepo,
+        )
+        val opprettet = service.opprett(command(revurderingsperiode)).shouldBeRight()
+        val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(
+            original = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
+                projeksjonId = projeksjonId,
+                periode = revurderingsperiode,
+                grunnlag = listOf(historiskGrunnlag),
+            ),
+            iverksatteMånedsresultater = emptyList(),
+        )
+        val beregnet = opprettet.oppdaterGrunnlag(
+            beregning = gjeldende.beregnRevurdering(beregningskommando(revurderingsperiode).månedsgrunnlag).shouldBeRight(),
+            saksbehandler = saksbehandler,
+            tidspunkt = Tidspunkt.now(clock),
+        ).shouldBeRight()
+        revurderingRepo.lagre(beregnet)
+
+        service.simuler(opprettet.id, saksbehandler).shouldBeLeft() shouldBe
+            KunneIkkeSimulereHistoriskRevurderingService.UgyldigGrunnlag(forsørgingstilleggSperre)
+        service.sendForhåndsvarsel(opprettet.id, forhåndsvarselFritekst, saksbehandler).shouldBeLeft() shouldBe
+            KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel.UgyldigTilstand(forsørgingstilleggSperre)
+
+        service.hent(opprettet.id) shouldBe beregnet
+        verifyNoInteractions(simuleringClient, brevService, mottakerService, sessionFactory, utbetalingRepo)
     }
 
     @ParameterizedTest
@@ -757,7 +884,9 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             saksbehandler = saksbehandler,
         )
 
-    private fun beregningskommando() = BeregnHistoriskInfotrygdRevurderingCommand(
+    private fun beregningskommando(
+        periode: Periode = HistoriskInfotrygdRevurderingServiceTest.periode,
+    ) = BeregnHistoriskInfotrygdRevurderingCommand(
         månedsgrunnlag = periode.måneder().map { måned ->
             HistoriskInfotrygdBeregningsgrunnlagForMåned(
                 måned = måned,
@@ -832,15 +961,18 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val saksbehandler = NavIdentBruker.Saksbehandler("S123456")
         val historiskBeløp = BigDecimal(9_000)
         val forhåndsvarselFritekst = "Varsel om revurdering."
+        val forsørgingstilleggSperre =
+            "Revurderinger med startdato før 1. januar 2015 er sperret."
 
         fun grunnlag(
             tilOgMed: LocalDate = februar.tilOgMed,
+            fraOgMed: LocalDate = januar.fraOgMed,
         ) = HistoriskInfotrygdTidslinjegrunnlag(
             vedtak = HistoriskInfotrygdTidslinjevedtak(
                 stønadId = stønadId,
                 vedtakId = HistoriskVedtakId(2),
                 oppdragId = "oppdrag-1",
-                fraOgMed = januar.fraOgMed,
+                fraOgMed = fraOgMed,
                 tilOgMed = tilOgMed,
                 resultat = HistoriskResultat.INNVILGET,
                 bosituasjon = HistoriskBosituasjon.ENSLIG,
@@ -849,12 +981,12 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             ),
             stønadsavgrensning = HistoriskStønadsavgrensning(
                 stønadId = stønadId,
-                fraOgMed = januar.fraOgMed,
+                fraOgMed = fraOgMed,
                 tilOgMed = tilOgMed,
             ),
             månedsbeløp = listOf(
                 HistoriskInfotrygdBeløpsperiode(
-                    fraOgMed = januar.fraOgMed,
+                    fraOgMed = fraOgMed,
                     tilOgMed = tilOgMed,
                     sats = BigDecimal(10_000),
                     fradrag = BigDecimal(1_000),

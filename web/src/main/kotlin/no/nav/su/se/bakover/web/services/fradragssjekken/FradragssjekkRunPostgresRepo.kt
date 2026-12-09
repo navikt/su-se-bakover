@@ -172,6 +172,33 @@ internal class FradragssjekkRunPostgresRepo(
         }
     }
 
+    /** Finner også oppgaver fra kjøringer som ble avbrutt før kjøringsraden ble lagret. */
+    fun hentSakIderMedOppgaveOpprettetDenneMåneden(
+        sakIder: List<UUID>,
+        kjøringsmåned: Måned,
+    ): Set<UUID> {
+        if (sakIder.isEmpty()) return emptySet()
+
+        return sessionFactory.withSession { session ->
+            """
+                select distinct sak_id
+                from fradragssjekk_resultat_per_kjoring
+                where dato = :dato
+                  and sak_id = any (:sakIder)
+                  and status = :status
+            """.trimIndent().hentListe(
+                mapOf(
+                    "dato" to kjøringsmåned.fraOgMed,
+                    "sakIder" to session.uuidInClauseWith(sakIder),
+                    "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
+                ),
+                session,
+            ) { row ->
+                row.uuid("sak_id")
+            }.toSet()
+        }
+    }
+
     fun lagreSaksresultater(
         saker: List<FradragssjekkSakResultat>,
         måned: Måned,
