@@ -101,6 +101,78 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     }
 
     @Test
+    fun `finner opprettede oppgaver for flere saker i måneden uten registrert kjøring`() {
+        val helper = TestDataHelper(dataSource)
+        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val måned = februar(2026)
+        val forrigeMåned = måned.minusMonths(1)
+        val sakstype = Sakstype.ALDER
+        val opprettet = Instant.parse("2026-02-01T08:00:00Z")
+        val kjøringId = UUID.randomUUID()
+        val førsteOppgave = lagOpprettetOppgaveSaksresultat(UUID.randomUUID(), Fnr.generer())
+        val andreOppgave = lagOpprettetOppgaveSaksresultat(UUID.randomUUID(), Fnr.generer())
+        val oppgaveUtenforUtvalget = lagOpprettetOppgaveSaksresultat(UUID.randomUUID(), Fnr.generer())
+        val oppgaveForrigeMåned = lagOpprettetOppgaveSaksresultat(UUID.randomUUID(), Fnr.generer())
+        val dryRunResultat = FradragssjekkSakResultat.OppgaveIkkeOpprettetDryRun(
+            sakId = UUID.randomUUID(),
+            sakstype = sakstype,
+        )
+        val sakMedFeiletOppgaveopprettelse = UUID.randomUUID()
+        val feiletOppgaveopprettelse = FradragssjekkSakResultat.OppgaveopprettelseFeilet(
+            sakId = sakMedFeiletOppgaveopprettelse,
+            sakstype = sakstype,
+            mislykketOppgaveopprettelse = MislykketOppgaveopprettelse(
+                sakId = sakMedFeiletOppgaveopprettelse,
+                avvikskoder = listOf(OppgaveConfig.Fradragssjekk.AvvikKode.FRADRAG_DIFF_OVER_10_PROSENT),
+            ),
+        )
+
+        repo.lagreSaksresultater(
+            saker = listOf(førsteOppgave, andreOppgave, oppgaveUtenforUtvalget, dryRunResultat, feiletOppgaveopprettelse),
+            måned = måned,
+            kjøringId = kjøringId,
+            opprettet = opprettet,
+        )
+        repo.lagreSaksresultater(
+            saker = listOf(førsteOppgave),
+            måned = måned,
+            kjøringId = UUID.randomUUID(),
+            opprettet = opprettet.plusSeconds(60),
+        )
+        repo.lagreSaksresultater(
+            saker = listOf(oppgaveForrigeMåned),
+            måned = forrigeMåned,
+            kjøringId = UUID.randomUUID(),
+            opprettet = opprettet,
+        )
+
+        repo.hentKjoring(kjøringId) shouldBe null
+        repo.harOrdinaerKjoringForMåned(måned) shouldBe false
+        repo.hentSakIderMedOppgaveOpprettetDenneMåneden(
+            sakIder = listOf(
+                førsteOppgave.sakId,
+                andreOppgave.sakId,
+                oppgaveForrigeMåned.sakId,
+                dryRunResultat.sakId,
+                feiletOppgaveopprettelse.sakId,
+                UUID.randomUUID(),
+            ),
+            kjøringsmåned = måned,
+        ) shouldBe setOf(førsteOppgave.sakId, andreOppgave.sakId)
+    }
+
+    @Test
+    fun `oppslag etter opprettede oppgaver denne måneden håndterer tomt saksutvalg`() {
+        val helper = TestDataHelper(dataSource)
+        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+
+        repo.hentSakIderMedOppgaveOpprettetDenneMåneden(
+            sakIder = emptyList(),
+            kjøringsmåned = februar(2026),
+        ) shouldBe emptySet()
+    }
+
+    @Test
     fun `lagrer saksresultater i ny tabell for en kjøring`() {
         val helper = TestDataHelper(dataSource)
         val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
