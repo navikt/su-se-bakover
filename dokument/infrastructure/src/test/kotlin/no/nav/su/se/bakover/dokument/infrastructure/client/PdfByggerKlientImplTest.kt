@@ -4,7 +4,7 @@ import arrow.core.left
 import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.http.Fault
 import dokument.domain.PdfByggerKlientFeil
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling
 import io.kotest.matchers.shouldBe
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.auth.AzureAd
@@ -24,7 +24,7 @@ internal class PdfByggerKlientImplTest {
     private val azureAd = mock<AzureAd> {
         on { getSystemToken(clientId) } doReturn systemToken
     }
-    private val bestilling = dokument(tittel = "Testdokument", personalia = null) {
+    private val bestilling = LagPdfBestilling.dokument(tittel = "Testdokument") {
         paragraph("Innhold til testdokumentet.")
     }
     private val sti = "/produserDokument"

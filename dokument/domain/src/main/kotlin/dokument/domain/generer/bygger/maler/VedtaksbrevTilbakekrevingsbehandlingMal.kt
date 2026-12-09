@@ -2,13 +2,11 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.brev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.harDuSpørsmål
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.linjer
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.rettTilInnsyn
@@ -30,7 +28,7 @@ data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
-    val attestantNavn: String?,
+    val attestantNavn: String,
     val fritekst: String?,
     val månedsoversiktMedSum: MånedsoversiktMedSum,
     val skalTilbakekreve: Boolean,
@@ -75,7 +73,7 @@ val vedtaksbrevTilbakekrevingsbehandling = { pdfInnhold: VedtaksbrevTilbakekrevi
 }
 
 private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = if (pdfInnhold.skalTilbakekreve) {
             "Du må betale tilbake supplerende stønad"
         } else {
@@ -95,7 +93,6 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
             emptyList()
         },
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         if (pdfInnhold.skalTilbakekreve) {
             paragraph("Du har fått for mye supplerende stønad som du må betale tilbake.")
             paragraph(
@@ -140,21 +137,20 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
         } else {
             fellesKlageinfo(pdfInnhold.sakstype)
         }
-        postadresse()
     }
 }
 
 private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = "Boet må betale tilbake supplerende stønad",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
+        dødsbo = true,
         vedlegg = listOf(
             vedleggOversiktOverFeilutbetalingen(pdfInnhold),
         ),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har kommet frem til at for mye utbetalt supplerende stønad må betales tilbake.")
         paragraph(
             "Beløpet boet skylder før skatt er " +
@@ -223,7 +219,6 @@ private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandl
         )
         rettTilInnsyn(true)
         harDuSpørsmål(pdfInnhold.sakstype, dødsbo = true)
-        postadresse()
     }
 }
 
@@ -258,9 +253,7 @@ private fun informasjonOmKlageOgAnke(): Attachment {
                     "finner på www.nav.no/klage. Klagen kan sendes via innlogging på nettsiden vår, www.nav.no, eller " +
                     "sendes til oss i posten til",
             )
-            paragraph {
-                linjer("Nav skanning\nPostboks 1400\n0109 OSLO")
-            }
+            postadresse(medOverskrift = false)
             paragraph(
                 "Hvis du velger å sende klagen per post, må du huske å undertegne den. Hvis klagen ikke er undertegnet, vil vi " +
                     "dessverre måtte returnere den til deg.",
