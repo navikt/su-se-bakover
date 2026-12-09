@@ -11,6 +11,7 @@ import no.nav.su.se.bakover.domain.oppdrag.simulering.KryssjekkAvSaksbehandlersO
 import no.nav.su.se.bakover.domain.oppdrag.simulering.KryssjekkAvTidslinjeOgSimuleringFeilet
 import no.nav.su.se.bakover.domain.søknadsbehandling.simuler.KunneIkkeSimulereBehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.stønadsperiode.StøtterIkkeOverlappendeStønadsperioder
+import no.nav.su.se.bakover.web.routes.søknadsbehandling.attester.feilutbetalingerKanIkkeSendesTilAttestering
 import økonomi.domain.simulering.ForskjellerMellomUtbetalingslinjeOgSimuleringsperiode
 import økonomi.domain.simulering.SimuleringFeilet
 import økonomi.domain.utbetaling.UtbetalingFeilet
@@ -64,6 +65,7 @@ internal fun KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.tilResultat()
 internal fun KunneIkkeSimulereBehandling.tilResultat(): Resultat {
     return when (this) {
         is KunneIkkeSimulereBehandling.KunneIkkeSimulere -> this.feil.tilResultat()
+        is KunneIkkeSimulereBehandling.Feilutbetalinger -> feilutbetalingerKanIkkeSendesTilAttestering
         is KunneIkkeSimulereBehandling.UgyldigTilstand -> {
             Feilresponser.ugyldigTilstand(this.fra, this.til)
         }

@@ -5,8 +5,11 @@ package no.nav.su.se.bakover.domain.søknadsbehandling
 
 import arrow.core.Either
 import arrow.core.NonEmptyList
+import arrow.core.left
+import arrow.core.right
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
+import no.nav.su.se.bakover.common.sikkerLogg
 import no.nav.su.se.bakover.domain.søknadsbehandling.simuler.KunneIkkeSimulereBehandling
 import vilkår.uføre.domain.Uføregrunnlag
 import økonomi.domain.simulering.Simulering
@@ -19,4 +22,12 @@ sealed interface KanSimuleres : Søknadsbehandling {
         clock: Clock,
         simuler: (beregning: Beregning, uføregrunnlag: NonEmptyList<Uføregrunnlag>?) -> Either<SimuleringFeilet, Simulering>,
     ): Either<KunneIkkeSimulereBehandling, SimulertSøknadsbehandling>
+}
+
+internal fun Simulering.avvisFeilutbetalinger(): Either<KunneIkkeSimulereBehandling, Simulering> {
+    if (harFeilutbetalinger()) {
+        sikkerLogg.warn("Simulering av søknadsbehandling inneholder feilutbetalinger: $this")
+        return KunneIkkeSimulereBehandling.Feilutbetalinger.left()
+    }
+    return this.right()
 }
