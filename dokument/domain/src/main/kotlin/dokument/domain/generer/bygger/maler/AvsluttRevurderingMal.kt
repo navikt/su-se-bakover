@@ -4,7 +4,7 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.postadresse
+import dokument.domain.generer.bygger.harDuSpørsmål
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
@@ -38,6 +38,6 @@ val avsluttRevurdering = { pdfInnhold: AvsluttRevurderingPdfInnhold ->
                 "bli endret.",
         )
         pdfInnhold.fritekst?.takeIf { it.isNotBlank() }?.let { fritekst(it) }
-        postadresse()
+        harDuSpørsmål(pdfInnhold.sakstype)
     }
 }
