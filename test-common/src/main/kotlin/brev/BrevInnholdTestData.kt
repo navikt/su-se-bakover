@@ -9,7 +9,6 @@ import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.domain.brev.command.toBrev
 import vilkår.common.domain.Avslagsgrunn
@@ -79,14 +78,6 @@ fun pdfInnholdAvslag(
         ),
     ),
     sakstype = Sakstype.UFØRE,
-)
-
-fun pdfInnholdTrukketSøknad() = TrukketSøknadPdfInnhold(
-    sakstype = Sakstype.UFØRE,
-    personalia = pdfInnholdPersonalia(),
-    datoSøknadOpprettet = "01.01.2020",
-    trukketDato = "01.02.2020",
-    saksbehandlerNavn = "saksbehandler",
 )
 
 fun pdfInnholdPersonalia() = PersonaliaPdfInnhold(

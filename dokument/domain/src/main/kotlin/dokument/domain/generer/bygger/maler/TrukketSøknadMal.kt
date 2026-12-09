@@ -2,6 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.telefonnummer
@@ -10,8 +11,8 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class TrukketSøknadPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
-    val datoSøknadOpprettet: String,
-    val trukketDato: String,
+    val søknadMottatt: BrevDato,
+    val trukketDato: BrevDato,
     val saksbehandlerNavn: String,
     val sakstype: Sakstype,
 ) : PdfInnhold {
@@ -31,7 +32,7 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
     ) {
         paragraph(
-            "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.datoSøknadOpprettet}. " +
+            "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.søknadMottatt}. " +
                 "Du har i henvendelse av ${pdfInnhold.trukketDato} opplyst at du ønsker å trekke søknaden.",
         )
         paragraph(

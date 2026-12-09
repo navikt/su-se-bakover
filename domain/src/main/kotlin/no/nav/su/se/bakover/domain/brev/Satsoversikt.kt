@@ -5,7 +5,7 @@ import beregning.domain.utledBeregningsstrategi
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyyFormatter
+import no.nav.su.se.bakover.common.domain.tid.parseDdMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
@@ -13,7 +13,6 @@ import satser.domain.SatsFactory
 import satser.domain.Satskategori
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import vilkår.bosituasjon.domain.grunnlag.fullstendigOrThrow
-import java.time.LocalDate
 
 data class Satsoversikt(
     val perioder: List<Satsperiode>,
@@ -26,8 +25,8 @@ data class Satsoversikt(
         val satsGrunn: String,
     ) {
         private val periode = Periode.create(
-            fraOgMed = LocalDate.parse(fraOgMed, ddMMyyyyFormatter),
-            tilOgMed = LocalDate.parse(tilOgMed, ddMMyyyyFormatter),
+            fraOgMed = fraOgMed.parseDdMMyyyy(),
+            tilOgMed = tilOgMed.parseDdMMyyyy(),
         )
 
         fun tilstøterOgErLik(other: Satsperiode): Boolean {
@@ -79,7 +78,7 @@ data class Satsoversikt(
                 }.let {
                     Satsoversikt(
                         it.slåSammenLikePerioder()
-                            .sortedBy { LocalDate.parse(it.fraOgMed, ddMMyyyyFormatter) },
+                            .sortedBy { it.fraOgMed.parseDdMMyyyy() },
                     )
                 }
         }

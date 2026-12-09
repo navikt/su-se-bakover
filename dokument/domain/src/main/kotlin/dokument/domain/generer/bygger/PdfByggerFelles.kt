@@ -16,13 +16,8 @@ import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import satser.domain.Satsgrunn
-import java.time.format.DateTimeFormatter
-
-private val personaliaDatoFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
 const val AVSENDERENHET = "Nav Familie- og pensjonsytelser Ålesund"
-
-class UgyldigInput(melding: String) : IllegalArgumentException(melding)
 
 fun telefonnummer(sakstype: Sakstype): String = if (sakstype == Sakstype.ALDER) "55 55 33 34" else "55 55 33 33"
 
@@ -202,7 +197,7 @@ private fun Innhold.beregningsperiode(periode: BeregningsperiodeBrev) {
     }
 }
 
-fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
+private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
     paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
     val perioder = satsoversikt.perioder
     if (perioder.isEmpty()) {

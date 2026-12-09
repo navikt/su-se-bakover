@@ -5,7 +5,7 @@ import beregning.domain.SlåSammenEkvivalenteMånedsberegningerTilBeregningsperi
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
-import no.nav.su.se.bakover.common.domain.norwegianLocale
+import no.nav.su.se.bakover.common.domain.tid.norwegianLocale
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.format.DateTimeFormatter
 import kotlin.collections.isNotEmpty

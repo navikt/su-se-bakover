@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.common.domain.tid
 
-import no.nav.su.se.bakover.common.domain.norwegianLocale
 import no.nav.su.se.bakover.common.tid.toTidspunkt
 import java.time.Clock
 import java.time.LocalDate
@@ -8,6 +7,7 @@ import java.time.Month
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 fun min(a: LocalDate, b: LocalDate): LocalDate = if (a < b) a else b
 fun max(a: LocalDate, b: LocalDate): LocalDate = if (a > b) a else b
@@ -52,7 +52,10 @@ fun List<LocalDate>.erSortert(): Boolean = this.sorted() == this
 fun List<LocalDate>.erUtenDuplikater(): Boolean = this.distinct() == this
 fun List<LocalDate>.erSortertOgUtenDuplikater(): Boolean = this.erSortert() && this.erUtenDuplikater()
 
+val ddMMyyyyFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+val norwegianLocale: Locale = Locale.of("nb", "NO")
 fun LocalDate.ddMMyyyy(): String = this.format(ddMMyyyyFormatter)
+fun String.parseDdMMyyyy(): LocalDate = LocalDate.parse(this, ddMMyyyyFormatter)
 fun LocalDate.toBrevformat(): String = this.format(DateTimeFormatter.ofPattern("d. LLLL yyyy", norwegianLocale))
 
 fun LocalDate.erNesteÅr(): Boolean {
