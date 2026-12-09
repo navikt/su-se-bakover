@@ -8,12 +8,13 @@ import no.nav.su.se.bakover.common.domain.statistikk.BehandlingMetode
 import no.nav.su.se.bakover.common.domain.statistikk.SakStatistikk
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.Sak
+import no.nav.su.se.bakover.domain.statistikk.TilbakekrevingsresultatStatistikk
+import no.nav.su.se.bakover.domain.statistikk.utledResultat
 import tilbakekreving.domain.AvbruttTilbakekrevingsbehandling
 import tilbakekreving.domain.IverksattTilbakekrevingsbehandling
 import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
 import tilbakekreving.domain.Tilbakekrevingsbehandling
 import tilbakekreving.domain.UnderBehandling
-import tilbakekreving.domain.vurdering.VurderingerMedKrav
 import java.time.Clock
 import java.util.UUID
 
@@ -32,7 +33,7 @@ fun UnderBehandling.MedKravgrunnlag.Utfylt.toTilbakeStatistikkTilAttestering(
         generellSakStatistikk = generellSakStatistikk,
         behandlingStatus = BehandlingStatus.TilAttestering.value,
         behandlingResultat = behandlingResultat.name,
-        tilbakekrevBeløp = if (behandlingResultat == Resultat.SKAL_TILBAKEKREVE) {
+        tilbakekrevBeløp = if (behandlingResultat == TilbakekrevingsresultatStatistikk.SKAL_TILBAKEKREVE) {
             this.vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong()
         } else {
             null
@@ -49,7 +50,7 @@ fun UnderBehandling.MedKravgrunnlag.Utfylt.toTilbakeStatistikkUnderkjent(
         generellSakStatistikk = generellSakStatistikk,
         behandlingStatus = BehandlingStatus.Underkjent.value,
         behandlingResultat = behandlingResultat.name,
-        tilbakekrevBeløp = if (behandlingResultat == Resultat.SKAL_TILBAKEKREVE) {
+        tilbakekrevBeløp = if (behandlingResultat == TilbakekrevingsresultatStatistikk.SKAL_TILBAKEKREVE) {
             this.vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong()
         } else {
             null
@@ -85,13 +86,6 @@ fun IverksattTilbakekrevingsbehandling.toTilbakeStatistikkIverksatt(
     ansvarligBeslutter = this.attesteringer.hentSisteAttestering().attestant.navIdent,
     tilbakekrevBeløp = this.vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong(),
 )
-
-private fun utledResultat(vurderingerMedKrav: VurderingerMedKrav) =
-    if (vurderingerMedKrav.minstEnPeriodeSkalTilbakekreves()) {
-        Resultat.SKAL_TILBAKEKREVE
-    } else {
-        Resultat.SKAL_IKKE_TILBAKEKREVE
-    }
 
 /*
 * Nødvendig for statistikk men ligger ikke på tilbakekrevingbehandling
@@ -151,10 +145,4 @@ fun Tilbakekrevingsbehandling.toTilbakeStatistikk(
         funksjonellPeriodeFom = kravgrunnlag?.periode?.fraOgMed,
         funksjonellPeriodeTom = kravgrunnlag?.periode?.tilOgMed,
     )
-}
-
-private enum class Resultat {
-    // TODO bjg hva skal riktig verdi være her?
-    SKAL_TILBAKEKREVE,
-    SKAL_IKKE_TILBAKEKREVE,
 }

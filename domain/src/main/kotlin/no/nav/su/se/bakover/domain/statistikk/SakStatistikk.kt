@@ -11,6 +11,8 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.domain.statistikk.TilbakekrevingsresultatStatistikk
+import no.nav.su.se.bakover.domain.statistikk.utledResultat
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import vilkår.common.domain.Avslagsgrunn
 import java.time.Clock
@@ -474,6 +476,30 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                     funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.fraOgMed,
                     funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.tilOgMed,
                 )
+
+                is StatistikkEvent.Behandling.Tilbakekreving.TilAttestering -> {
+                    val behandlingResultat = utledResultat(
+                        tilbakekrevingsbehandling.vurderingerMedKrav,
+                    )
+                    this.toBehandlingsstatistikkGenerell(
+                        clock = clock,
+                        behandling = tilbakekrevingsbehandling,
+                        behandlingType = Behandlingstype.TILBAKEKREVING,
+                        saktype = sakstype,
+                        behandlingStatus = BehandlingStatus.TilAttestering.value,
+                        opprettetAv = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        saksbehandler = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        relatertId = førsteLinje?.relatertBehandlingId,
+                        behandlingResultat = behandlingResultat.name,
+                        funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag.periode?.fraOgMed,
+                        funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag.periode?.tilOgMed,
+                        tilbakekrevBeløp = if (behandlingResultat == TilbakekrevingsresultatStatistikk.SKAL_TILBAKEKREVE) {
+                            tilbakekrevingsbehandling.vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong()
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
         }
 
@@ -643,6 +669,7 @@ private fun StatistikkEvent.Behandling.toBehandlingsstatistikkGenerell(
     behandlingMetode: BehandlingMetode = BehandlingMetode.MANUELL,
     funksjonellPeriodeFom: LocalDate? = null,
     funksjonellPeriodeTom: LocalDate? = null,
+    tilbakekrevBeløp: Long? = null,
 
 ): SakStatistikk {
     return SakStatistikk(
@@ -671,6 +698,7 @@ private fun StatistikkEvent.Behandling.toBehandlingsstatistikkGenerell(
         behandlingMetode = behandlingMetode,
         funksjonellPeriodeFom = funksjonellPeriodeFom,
         funksjonellPeriodeTom = funksjonellPeriodeTom,
+        tilbakekrevBeløp = tilbakekrevBeløp,
     )
 }
 
