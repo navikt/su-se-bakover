@@ -21,10 +21,8 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import no.nav.su.se.bakover.common.auth.AzureAd
-import no.nav.su.se.bakover.common.infrastructure.auth.AuthStubCommonConfig
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig.RuntimeEnvironment
-import no.nav.su.se.bakover.common.infrastructure.web.erLokaltStubToken
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.withUser
 import no.nav.su.se.bakover.test.applicationConfig
@@ -37,36 +35,27 @@ import java.util.Base64
 import java.util.Date
 
 /**
- * Lokalt godtar appen både tokens fra mock-oauth2 (frontend) og tokens appen selv signerer med
- * [AuthStubCommonConfig] (dev-rutene). [AuthenticationTest] kjører i [RuntimeEnvironment.Test] og dekker ikke dette.
+ * Lokalt verifiseres tokens som i Nais, mot mock-oauth2-server i stedet for Entra ID. Ident, navn og grupper leses fra
+ * tokenet, og stub-tokens fra testhjelperne godtas ikke. [AuthenticationTest] kjører i [RuntimeEnvironment.Test] og
+ * dekker ikke dette.
  */
 internal class LokalAutentiseringTest {
 
     @Test
-    fun `stub-token fra dev-hjelperne godtas lokalt med hjelpernes audience`() {
-        medApp(RuntimeEnvironment.Local) {
-            hentMeg(stubToken(audience = HJELPER_AUDIENCE)).apply {
-                status shouldBe OK
-                bodyAsText() shouldBe "Z990Lokal|Brukerens navn"
-            }
-        }
-    }
-
-    @Test
-    fun `stub-token gir ulike identer for saksbehandler og attestant lokalt`() {
-        medApp(RuntimeEnvironment.Local) {
-            hentMeg(stubToken(navIdent = "Z111111", navn = "Saks Behandler")).bodyAsText() shouldBe "Z111111|Saks Behandler"
-            hentMeg(stubToken(navIdent = "attestant", navn = "Atte Stant")).bodyAsText() shouldBe "attestant|Atte Stant"
-        }
-    }
-
-    @Test
-    fun `mock-oauth2-token beholder frontend-identiteten lokalt`() {
+    fun `mock-oauth2-token gir ident og navn fra tokenet lokalt`() {
         medApp(RuntimeEnvironment.Local) {
             hentMeg(mockOauth2Token()).apply {
                 status shouldBe OK
-                bodyAsText() shouldBe "Z9999991|Ulrik Utvikler"
+                bodyAsText() shouldBe "Z990000|Lokal Utvikler"
             }
+        }
+    }
+
+    @Test
+    fun `saksbehandler og attestant kan være ulike personer lokalt`() {
+        medApp(RuntimeEnvironment.Local) {
+            hentMeg(mockOauth2Token(navIdent = "Z990001", navn = "Saks Behandler")).bodyAsText() shouldBe "Z990001|Saks Behandler"
+            hentMeg(mockOauth2Token(navIdent = "Z990002", navn = "Atte Stant")).bodyAsText() shouldBe "Z990002|Atte Stant"
         }
     }
 
@@ -78,6 +67,14 @@ internal class LokalAutentiseringTest {
     }
 
     @Test
+    fun `scope-form som audience avvises, slik Entra ID aldri utsteder den`() {
+        medApp(RuntimeEnvironment.Local) {
+            val clientId = config(RuntimeEnvironment.Local).azure.clientId
+            hentMeg(mockOauth2Token(audience = "api://$clientId/.default")).status shouldBe Unauthorized
+        }
+    }
+
+    @Test
     fun `mock-oauth2-token med ukjent issuer avvises lokalt`() {
         medApp(RuntimeEnvironment.Local) {
             hentMeg(mockOauth2Token(issuer = "http://ukjent-issuer")).status shouldBe Unauthorized
@@ -85,34 +82,17 @@ internal class LokalAutentiseringTest {
     }
 
     @Test
-    fun `token med stub-nøkkel-id men feil signatur avvises lokalt`() {
+    fun `mock-oauth2-token uten gyldig gruppe avvises lokalt`() {
         medApp(RuntimeEnvironment.Local) {
-            val forfalsket = JWT.create()
-                .withKeyId(AuthStubCommonConfig.KEY_ID)
-                .withIssuer(AuthStubCommonConfig.ISSUER)
-                .withAudience(HJELPER_AUDIENCE)
-                .withClaim("NAVident", "Z123456")
-                .withClaim("name", "Falsk Bruker")
-                .withExpiresAt(Date(Long.MAX_VALUE))
-                .sign(Algorithm.RSA256(mockOauth2Public, mockOauth2Private))
-            hentMeg(forfalsket).status shouldBe Unauthorized
+            hentMeg(mockOauth2Token(grupper = emptyList())).status shouldBe Unauthorized
+            hentMeg(mockOauth2Token(grupper = listOf("ukjent-gruppe"))).status shouldBe Unauthorized
         }
     }
 
     @Test
-    fun `mock-oauth2-token med stub-issuer avvises lokalt`() {
+    fun `utgått mock-oauth2-token avvises lokalt`() {
         medApp(RuntimeEnvironment.Local) {
-            // Stub-issueren er bundet til stub-nøkkelen, så mock-oauth2 kan ikke utgi seg for å være appen selv.
-            hentMeg(mockOauth2Token(issuer = AuthStubCommonConfig.ISSUER, audience = HJELPER_AUDIENCE))
-                .status shouldBe Unauthorized
-            hentMeg(mockOauth2Token(issuer = AuthStubCommonConfig.ISSUER)).status shouldBe Unauthorized
-        }
-    }
-
-    @Test
-    fun `utgått stub-token avvises lokalt`() {
-        medApp(RuntimeEnvironment.Local) {
-            hentMeg(jwtStub.createJwtToken(audience = HJELPER_AUDIENCE, expiresAt = Date(0))).status shouldBe Unauthorized
+            hentMeg(mockOauth2Token(expiresAt = Date(0))).status shouldBe Unauthorized
         }
     }
 
@@ -122,6 +102,7 @@ internal class LokalAutentiseringTest {
             val utenKeyId = JWT.create()
                 .withIssuer(MOCK_OAUTH2_ISSUER)
                 .withAudience(config(RuntimeEnvironment.Local).azure.clientId)
+                .withArrayClaim("groups", alleGrupper.toTypedArray())
                 .withExpiresAt(Date(Long.MAX_VALUE))
                 .sign(Algorithm.RSA256(mockOauth2Public, mockOauth2Private))
             hentMeg(utenKeyId).status shouldBe Unauthorized
@@ -129,32 +110,15 @@ internal class LokalAutentiseringTest {
     }
 
     @Test
-    fun `audience-unntaket for stub-token gjelder ikke utenfor Local`() {
-        medApp(RuntimeEnvironment.Test) {
-            hentMeg(stubToken(audience = HJELPER_AUDIENCE)).status shouldBe Unauthorized
-        }
-    }
-
-    @Test
-    fun `stub-token avvises i Nais-miljøer`() {
-        listOf(RuntimeEnvironment.Dev, RuntimeEnvironment.Prod).forEach { miljø ->
+    fun `stub-token fra testhjelperne avvises lokalt og i Nais-miljøer`() {
+        listOf(RuntimeEnvironment.Local, RuntimeEnvironment.Dev, RuntimeEnvironment.Prod).forEach { miljø ->
             medApp(miljø) {
-                hentMeg(stubToken()).status shouldBe Unauthorized
-                hentMeg(stubToken(audience = HJELPER_AUDIENCE)).status shouldBe Unauthorized
+                hentMeg(jwtStub.createJwtToken()).status shouldBe Unauthorized
             }
         }
     }
 
-    @Test
-    fun `stub-token regnes bare som lokalt stub-token i Local`() {
-        val token = JWT.decode(stubToken())
-        RuntimeEnvironment.entries.forEach { miljø ->
-            erLokaltStubToken(config(miljø), token) shouldBe (miljø == RuntimeEnvironment.Local)
-        }
-    }
-
     private companion object {
-        const val HJELPER_AUDIENCE = "dev-hjelper"
         const val MOCK_OAUTH2_ISSUER = "http://localhost:4321/default"
         const val MOCK_OAUTH2_KEY_ID = "mock-oauth2-key"
 
@@ -184,22 +148,24 @@ internal class LokalAutentiseringTest {
 
         fun config(miljø: RuntimeEnvironment): ApplicationConfig = applicationConfig().copy(runtimeEnvironment = miljø)
 
-        fun stubToken(
-            audience: String = config(RuntimeEnvironment.Local).azure.clientId,
-            navIdent: String = "Z990Lokal",
-            navn: String = "Brukerens navn",
-        ): String = jwtStub.createJwtToken(audience = audience, navIdent = navIdent, navn = navn)
+        val alleGrupper: List<String> = config(RuntimeEnvironment.Local).azure.groups.asList()
 
+        /** Samme claims som mock-oauth2-server utsteder lokalt (se `.docker/mock-oauth2-config.json` i su-se-framover). */
         fun mockOauth2Token(
             issuer: String = MOCK_OAUTH2_ISSUER,
             audience: String = config(RuntimeEnvironment.Local).azure.clientId,
+            navIdent: String = "Z990000",
+            navn: String = "Lokal Utvikler",
+            grupper: List<String> = alleGrupper,
+            expiresAt: Date = Date(Long.MAX_VALUE),
         ): String = JWT.create()
             .withKeyId(MOCK_OAUTH2_KEY_ID)
             .withIssuer(issuer)
             .withAudience(audience)
-            .withClaim("NAVident", "Z990000")
-            .withClaim("name", "Lokal Utvikler")
-            .withExpiresAt(Date(Long.MAX_VALUE))
+            .withClaim("NAVident", navIdent)
+            .withClaim("name", navn)
+            .withArrayClaim("groups", grupper.toTypedArray())
+            .withExpiresAt(expiresAt)
             .sign(Algorithm.RSA256(mockOauth2Public, mockOauth2Private))
 
         fun Application.medMeg(miljø: RuntimeEnvironment) {

@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.web.routes.søknadsbehandling
 
 import io.ktor.server.routing.Route
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServices
 import no.nav.su.se.bakover.web.routes.søknadsbehandling.iverksett.iverksettSøknadsbehandlingRoute
 import no.nav.su.se.bakover.web.routes.søknadsbehandling.vilkårOgGrunnlag.fastOppholdVilkårRoutes
@@ -26,7 +25,6 @@ internal fun Route.overordnetSøknadsbehandligRoutes(
     clock: Clock,
     formuegrenserFactory: FormuegrenserFactory,
     satsFactory: SatsFactory,
-    applicationConfig: ApplicationConfig,
 ) {
     søknadsbehandlingRoutes(søknadsbehandlingServices.søknadsbehandlingService, clock, formuegrenserFactory, satsFactory)
 
@@ -63,7 +61,6 @@ internal fun Route.overordnetSøknadsbehandligRoutes(
         formuegrenserFactory,
         satsFactory,
         clock,
-        applicationConfig,
     )
     oppdaterSkattegrunnlagRoute(søknadsbehandlingServices.søknadsbehandlingService, formuegrenserFactory)
 }

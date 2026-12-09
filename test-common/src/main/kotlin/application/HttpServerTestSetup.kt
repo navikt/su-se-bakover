@@ -15,6 +15,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
 import io.ktor.server.routing.Route
+import io.ktor.util.AttributeKey
 import kotlinx.coroutines.runBlocking
 import no.nav.su.se.bakover.client.Clients
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
@@ -149,6 +150,23 @@ fun Application.runApplicationWithMocks(
 
 private const val DEFAULT_CALL_ID = "her skulle vi sikkert hatt en korrelasjonsid"
 
+/**
+ * Henter tokens til [defaultRequest].
+ */
+interface TokenKilde {
+    suspend fun hentToken(navIdent: String): String
+}
+
+/**
+ * Settes på en [HttpClient] som kaller en app som ikke godtar stub-tokens, f.eks. den lokale appen fra dev-rutene.
+ * Uten en tokenkilde bruker [defaultRequest] stub-tokens fra [jwtStub], som bare godtas når appen kjører med
+ * [ApplicationConfig.RuntimeEnvironment.Test].
+ *
+ * Med en tokenkilde avgjør utstederen roller og eksterne roller; `roller` og `externalRoles` i [defaultRequest] brukes
+ * da ikke.
+ */
+val tokenKildeKey = AttributeKey<TokenKilde>("TokenKilde")
+
 fun defaultRequest(
     method: HttpMethod,
     uri: String,
@@ -161,8 +179,10 @@ fun defaultRequest(
     setup: HttpRequestBuilder.() -> Unit = {},
 ): HttpResponse {
     return runBlocking {
+        val token = client.attributes.getOrNull(tokenKildeKey)?.hentToken(navIdent)
+            ?: jwtStub.createJwtToken(roller = roller, navIdent = navIdent, externalRoles = externalRoles)
+        val bearerToken = token.asBearerToken()
         client.request(uri) {
-            val bearerToken = jwtStub.createJwtToken(roller = roller, navIdent = navIdent, externalRoles = externalRoles).asBearerToken()
             this.method = method
             if (body != null) {
                 contentType(ContentType.Application.Json)
