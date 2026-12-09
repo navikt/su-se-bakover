@@ -2,8 +2,8 @@ package no.nav.su.se.bakover.domain.brev.command
 
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvslagsgrunnBrev
@@ -45,7 +45,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, InnvilgetSøknadsbehandlingPdfInnhold> {
+        ): DokumentTittelOgPdfBestilling {
             val tildato = beregning.periode.tilOgMed
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             val innhold = InnvilgetSøknadsbehandlingPdfInnhold(
@@ -63,7 +63,10 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 harFradrag = beregningsperioder.harFradrag(),
                 sakstype = sakstype,
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 
@@ -86,7 +89,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, AvslagSøknadsbehandlingPdfInnhold> {
+        ): DokumentTittelOgPdfBestilling {
             val avslagsgrunner = avslag.avslagsgrunner
             val innhold = AvslagSøknadsbehandlingPdfInnhold(
                 personalia = personalia,
@@ -106,7 +109,10 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 satsoversikt = satsoversikt?.toBrev(),
                 sakstype = sakstype,
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 }

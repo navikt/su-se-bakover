@@ -42,7 +42,6 @@ internal class JournalførSøknadHttpClientTest {
             JournalførSøknadCommand(
                 saksnummer = saksnummer,
                 sakstype = sakstype,
-                søknadInnholdJson = "{}",
                 pdf = minimumPdfAzeroPadded(),
                 datoDokument = fixedTidspunkt,
                 fnr = fnr,
@@ -68,7 +67,6 @@ internal class JournalførSøknadHttpClientTest {
                             brevkode = "XX.YY-ZZ",
                             dokumentvarianter = listOf(
                                 DokumentVariant.ArkivPDF(Base64.getEncoder().encodeToString(minimumPdfAzeroPadded().getContent())),
-                                DokumentVariant.OriginalJson("e30="),
                             ),
                         ),
                     ),

@@ -38,14 +38,12 @@ data class JournalpostDokument(
         fun lagDokumenterForJournalpostForSak(
             tittel: String,
             pdf: PdfA,
-            originalJson: String,
         ): List<JournalpostDokument> =
             listOf(
                 JournalpostDokument(
                     tittel = tittel,
                     dokumentvarianter = listOf(
                         DokumentVariant.ArkivPDF(Base64.getEncoder().encodeToString(pdf.getContent())),
-                        DokumentVariant.OriginalJson(Base64.getEncoder().encodeToString(originalJson.toByteArray())),
                     ),
                 ),
             )

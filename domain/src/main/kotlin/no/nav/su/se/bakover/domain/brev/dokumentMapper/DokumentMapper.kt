@@ -4,7 +4,6 @@ import dokument.domain.BrevCommand
 import dokument.domain.Brevtype
 import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
-import dokument.domain.generer.PdfInnhold
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.brev.command.AvsluttRevurderingDokumentCommand
@@ -26,7 +25,7 @@ import java.util.UUID
 fun PdfA.tilDokument(
     id: UUID = UUID.randomUUID(),
     command: BrevCommand,
-    pdfInnhold: PdfInnhold,
+    pdfTittel: String,
 ): Dokument.UtenMetadata {
     return when (command) {
         is IverksettRevurderingDokumentCommand,
@@ -37,7 +36,7 @@ fun PdfA.tilDokument(
         is VedtaksbrevVedReguleringCommand,
         -> vedtak(
             id = id,
-            pdfInnhold = pdfInnhold,
+            pdfTittel = pdfTittel,
             brevtype = Brevtype.VEDTAK,
         )
 
@@ -47,7 +46,7 @@ fun PdfA.tilDokument(
         is PåminnelseNyStønadsperiodeDokumentCommand,
         -> informasjonViktig(
             id = id,
-            pdfInnhold = pdfInnhold,
+            pdfTittel = pdfTittel,
             brevtype = when (command) {
                 is ForhåndsvarselDokumentCommand,
                 is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
@@ -65,7 +64,7 @@ fun PdfA.tilDokument(
         is TrukketSøknadDokumentCommand,
         -> informasjonAnnet(
             id = id,
-            pdfInnhold = pdfInnhold,
+            pdfTittel = pdfTittel,
             brevtype = when (command) {
                 is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
                 is AvsluttRevurderingDokumentCommand -> Brevtype.REVURDERING_AVSLUTTET
@@ -78,19 +77,19 @@ fun PdfA.tilDokument(
             when (command.distribusjonstype) {
                 Distribusjonstype.VEDTAK -> vedtak(
                     id = id,
-                    pdfInnhold = pdfInnhold,
+                    pdfTittel = pdfTittel,
                     brevtype = Brevtype.FRITEKST_VEDTAK,
                 )
 
                 Distribusjonstype.VIKTIG -> informasjonViktig(
                     id = id,
-                    pdfInnhold = pdfInnhold,
+                    pdfTittel = pdfTittel,
                     brevtype = Brevtype.FRITEKST_VIKTIG,
                 )
 
                 Distribusjonstype.ANNET -> informasjonAnnet(
                     id = id,
-                    pdfInnhold = pdfInnhold,
+                    pdfTittel = pdfTittel,
                     brevtype = Brevtype.FRITEKST_ANNET,
                 )
             }
@@ -98,7 +97,7 @@ fun PdfA.tilDokument(
 
         is AvvistSøknadDokumentCommand -> vedtak(
             id = id,
-            pdfInnhold = pdfInnhold,
+            pdfTittel = pdfTittel,
             brevtype = Brevtype.FRITEKST_VEDTAK,
         )
 
@@ -108,39 +107,36 @@ fun PdfA.tilDokument(
 
 private fun PdfA.vedtak(
     id: UUID = UUID.randomUUID(),
-    pdfInnhold: PdfInnhold,
+    pdfTittel: String,
     brevtype: Brevtype?,
 ) = Dokument.UtenMetadata.Vedtak(
     id = id,
     opprettet = Tidspunkt.now(),
-    tittel = pdfInnhold.tittel,
+    tittel = pdfTittel,
     generertDokument = this,
-    generertDokumentJson = pdfInnhold.toJson(),
     brevtype = brevtype,
 )
 
 private fun PdfA.informasjonViktig(
     id: UUID = UUID.randomUUID(),
-    pdfInnhold: PdfInnhold,
+    pdfTittel: String,
     brevtype: Brevtype?,
 ) = Dokument.UtenMetadata.Informasjon.Viktig(
     id = id,
     opprettet = Tidspunkt.now(),
-    tittel = pdfInnhold.tittel,
+    tittel = pdfTittel,
     generertDokument = this,
-    generertDokumentJson = pdfInnhold.toJson(),
     brevtype = brevtype,
 )
 
 private fun PdfA.informasjonAnnet(
     id: UUID = UUID.randomUUID(),
-    pdfInnhold: PdfInnhold,
+    pdfTittel: String,
     brevtype: Brevtype?,
 ) = Dokument.UtenMetadata.Informasjon.Annet(
     id = id,
     opprettet = Tidspunkt.now(),
-    tittel = pdfInnhold.tittel,
+    tittel = pdfTittel,
     generertDokument = this,
-    generertDokumentJson = pdfInnhold.toJson(),
     brevtype = brevtype,
 )

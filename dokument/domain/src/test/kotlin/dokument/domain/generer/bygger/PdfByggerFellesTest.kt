@@ -1,5 +1,6 @@
 package dokument.domain.generer.bygger
 
+import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -25,7 +26,7 @@ internal class PdfByggerFellesTest {
      * Et dokument må ha innhold, så et fast avsnitt legges først og fjernes igjen.
      */
     private fun avsnittFra(fritekst: String): List<String> =
-        dokument(tittel = null, personalia = null) {
+        dokument("tittel") {
             paragraph("Før fritekst")
             fritekst(fritekst)
         }

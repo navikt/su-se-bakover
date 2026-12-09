@@ -73,6 +73,24 @@ class SakStatistikkService(
         return vurderKode6ForBehandling(klage, klagesak, emptySet())
     }
 
+    fun vurderKode6ForTilbakekreving(
+        sak: Sak,
+    ): Kode6Vurdering {
+        val bosituasjoner = sak.vedtakstidslinje()
+            ?.flatMap { it.grunnlagsdata.bosituasjon }
+
+        val eps = bosituasjoner
+            ?.mapNotNull { it.eps }
+            ?: throw KunneIkkeVurdereKode6()
+
+        return vurderKode6ForPersoner(
+            PersonerOgSakstype(
+                sak.type,
+                fnr = listOf(sak.fnr) + eps,
+            ),
+        )
+    }
+
     fun vurderKode6ForSøknad(søknad: SøknadInnhold): Kode6Vurdering =
         vurderKode6ForPersoner(
             PersonerOgSakstype(
@@ -135,7 +153,7 @@ class SakStatistikkService(
         require(behandling.sakId == sak.id)
         return when (behandling) {
             is Stønadsbehandling -> vurderKode6ForStønadsbehandling(behandling)
-            is Tilbakekrevingsbehandling -> vurderKode6ForTilbakekrevingsklage(behandling, sak)
+            is Tilbakekrevingsbehandling -> vurderKode6ForTilbakekreving(sak)
             is Klage -> {
                 check(behandling.id !in besøkteKlager) { "Sirkulær klagereferanse ved kode 6-vurdering" }
                 val vedtakId = behandling.vilkårsvurderinger?.vedtakId
@@ -159,25 +177,6 @@ class SakStatistikkService(
         }
     }
 
-    private fun vurderKode6ForTilbakekrevingsklage(
-        behandling: Tilbakekrevingsbehandling,
-        sak: Sak,
-    ): Kode6Vurdering {
-        val kravgrunnlag = requireNotNull(behandling.kravgrunnlag) { "Mangler kravgrunnlag for kode 6-vurdering av klage" }
-        check(kravgrunnlag.grunnlagsperioder.isNotEmpty()) { "Mangler kravgrunnlagsperioder for kode 6-vurdering av klage" }
-        val bosituasjoner = requireNotNull(sak.vedtakstidslinje()) { "Mangler stønadsvedtak for kode 6-vurdering av klage" }
-            .flatMap { it.grunnlagsdata.bosituasjon }
-        check(
-            kravgrunnlag.grunnlagsperioder.all { grunnlagsperiode ->
-                bosituasjoner.any { it.periode.overlapper(grunnlagsperiode.periode) }
-            },
-        ) { "Mangler bosituasjon i kravgrunnlagsperioden for kode 6-vurdering av klage" }
-        val eps = bosituasjoner.filter { bosituasjon ->
-            kravgrunnlag.grunnlagsperioder.any { it.periode.overlapper(bosituasjon.periode) }
-        }.mapNotNull { it.eps }
-        return vurderKode6ForPersoner(PersonerOgSakstype(sak.type, listOf(sak.fnr) + eps))
-    }
-
     fun lagre(
         hendelse: StatistikkEvent.Behandling,
         vurdering: Kode6Vurdering,
@@ -191,6 +190,7 @@ class SakStatistikkService(
             is StatistikkEvent.Behandling.Gjenoppta -> hendelse.revurdering
             is StatistikkEvent.Behandling.Regulering -> hendelse.regulering
             is StatistikkEvent.Behandling.ReguleringOmregning -> hendelse.regulering
+            is StatistikkEvent.Behandling.Tilbakekreving -> hendelse.tilbakekrevingsbehandling
         }
         val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(behandling.id, sessionContext)
         val statistikk = hendelse.toBehandlingsstatistikkOverordnet(clock, førsteLinje).let {

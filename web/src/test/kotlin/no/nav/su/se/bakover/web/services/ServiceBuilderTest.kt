@@ -53,7 +53,6 @@ internal class ServiceBuilderTest {
                 reguleringKjøringFremgangRepo = mock(),
                 eksternReguleringPerioderRepo = mock(),
                 reguleringStatusRepo = mock(),
-                notatRepo = mock(),
                 vedleggRepo = mock(),
                 kontrollsamtaleNotatRepo = mock(),
                 jobbKjøringRepo = mock(),

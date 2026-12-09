@@ -47,7 +47,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some": "json"}""",
             metadata = Dokument.Metadata(
                 sakId = sak.id,
                 søknadId = sak.søknader.first().id,
@@ -101,7 +100,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some": "json"}""",
             metadata = Dokument.Metadata(
                 sakId = sak.id,
                 søknadId = sak.søknader.first().id,
@@ -145,7 +143,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "forhandsvarsel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some": "json"}""",
             metadata = Dokument.Metadata(
                 sakId = sak.id,
                 revurderingId = revurdering.id.value,
@@ -186,7 +183,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sak.id, søknadId = sak.søknad.id),
             distribueringsadresse = null,
         )
@@ -237,7 +233,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sak.id, søknadId = sak.søknad.id),
             distribueringsadresse = nyDistribueringsAdresse(),
         )
@@ -269,7 +264,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = tomPdfA(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sak.id, søknadId = sak.søknad.id),
             distribueringsadresse = null,
         )
@@ -288,7 +282,6 @@ internal class DokumentPostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = """{"some":"json"}""",
             metadata = Dokument.Metadata(sakId = sak.id, søknadId = sak.søknad.id),
             distribueringsadresse = null,
         )

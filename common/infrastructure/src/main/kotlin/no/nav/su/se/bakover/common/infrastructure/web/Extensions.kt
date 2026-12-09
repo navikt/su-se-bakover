@@ -15,8 +15,6 @@ import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.extensions.toUUID
 import no.nav.su.se.bakover.common.infrastructure.audit.CefAuditLogger
-import no.nav.su.se.bakover.common.infrastructure.auth.AuthStubCommonConfig
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.sikkerLogg
 import org.slf4j.Logger
@@ -47,58 +45,31 @@ fun ApplicationCall.audit(
     )
 }
 
-fun getGroupsFromJWT(applicationConfig: ApplicationConfig, principal: JWTPrincipal): List<String> {
-    return getGroupsFromJWT(applicationConfig, principal.payload)
-}
-
-fun getGroupsFromJWT(applicationConfig: ApplicationConfig, credential: JWTCredential): List<String> {
-    return getGroupsFromJWT(applicationConfig, credential.payload)
-}
-
-/**
- * Token som genereres lokalt (av navikt/oauth2-mock-server) vil ikke inneholde gruppene, så vi legger dem på her
+/*
+ * Ident, navn og grupper leses alltid fra tokenet, i alle miljøer. Lokalt utsteder mock-oauth2-server tokens med de
+ * samme claims-ene som Entra ID (se `.docker/mock-oauth2-config.json` i su-se-framover).
  */
-private fun getGroupsFromJWT(applicationConfig: ApplicationConfig, payload: Payload): List<String> {
-    return if (applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local) {
-        applicationConfig.azure.groups.asList()
-    } else {
-        Either.catch {
-            payload.getClaim("groups")?.asList(String::class.java) ?: emptyList<String>()
-        }.getOrElse { emptyList() }
-    }
+
+fun getGroupsFromJWT(principal: JWTPrincipal): List<String> {
+    return getGroupsFromJWT(principal.payload)
 }
 
-/**
- * Lokalt er tokenet signert av appen selv når kallet kommer fra dev-rutene (testhjelpere med [AuthStubCommonConfig]).
- * Da bruker vi ident og navn fra tokenet, slik at saksbehandler og attestant kan være ulike personer.
- *
- * Lokalt binder verifiseringen stub-issueren til stub-nøkkelen (se `lokalVerifier` i web), så et verifisert token med
- * denne issueren er alltid signert av appen selv.
- */
-fun erLokaltStubToken(applicationConfig: ApplicationConfig, payload: Payload?): Boolean =
-    applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local &&
-        payload?.issuer == AuthStubCommonConfig.ISSUER
-
-fun getNAVidentFromJwt(applicationConfig: ApplicationConfig, principal: JWTPrincipal?): String {
-    return if (
-        applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local &&
-        !erLokaltStubToken(applicationConfig, principal?.payload)
-    ) {
-        "Z9999991"
-    } else {
-        principal!!.payload.getClaim("NAVident").asString()
-    }
+fun getGroupsFromJWT(credential: JWTCredential): List<String> {
+    return getGroupsFromJWT(credential.payload)
 }
 
-fun getNavnFromJwt(applicationConfig: ApplicationConfig, principal: JWTPrincipal?): String {
-    return if (
-        applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local &&
-        !erLokaltStubToken(applicationConfig, principal?.payload)
-    ) {
-        "Ulrik Utvikler"
-    } else {
-        principal!!.payload.getClaim("name").asString()
-    }
+private fun getGroupsFromJWT(payload: Payload): List<String> {
+    return Either.catch {
+        payload.getClaim("groups")?.asList(String::class.java) ?: emptyList<String>()
+    }.getOrElse { emptyList() }
+}
+
+fun getNAVidentFromJwt(principal: JWTPrincipal?): String {
+    return principal!!.payload.getClaim("NAVident").asString()
+}
+
+fun getNavnFromJwt(principal: JWTPrincipal?): String {
+    return principal!!.payload.getClaim("name").asString()
 }
 
 fun ApplicationCall.lesUUID(param: String): Either<String, UUID> {

@@ -5,8 +5,8 @@ import behandling.revurdering.domain.getDistinkteParagrafer
 import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
+import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
@@ -49,7 +49,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, RevurderingAvInntektPdfInnhold> {
+        ): DokumentTittelOgPdfBestilling {
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             val innhold = RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
@@ -63,7 +63,10 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 satsoversikt = satsoversikt.toBrev(),
                 harFradrag = beregningsperioder.harFradrag(),
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 
@@ -86,7 +89,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
-        ): Pair<PdfBestilling, OpphørsvedtakPdfInnhold> {
+        ): DokumentTittelOgPdfBestilling {
             val beregningsperioder = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
@@ -112,7 +115,10 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 opphørsperiode = opphørsperiode.tilBrevperiode(),
                 satsoversikt = satsoversikt.toBrev(),
             )
-            return innhold.lagPdfBestilling() to innhold
+            return DokumentTittelOgPdfBestilling(
+                tittel = innhold.tittel,
+                pdfBestilling = innhold.lagPdfBestilling(),
+            )
         }
     }
 }

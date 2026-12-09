@@ -153,7 +153,6 @@ private fun dokumentdistribusjon(): Dokumentdistribusjon = Dokumentdistribusjon(
         opprettet = fixedTidspunkt,
         tittel = "tittel",
         generertDokument = minimumPdfAzeroPadded(),
-        generertDokumentJson = "{}",
         metadata = Dokument.Metadata(sakId = sakinfo.sakId),
         distribueringsadresse = null,
     ),

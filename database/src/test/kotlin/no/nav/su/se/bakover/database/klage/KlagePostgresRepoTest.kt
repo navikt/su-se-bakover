@@ -65,7 +65,6 @@ internal class KlagePostgresRepoTest(private val dataSource: DataSource) {
             opprettet = fixedTidspunkt,
             tittel = "tittel",
             generertDokument = minimumPdfAzeroPadded(),
-            generertDokumentJson = "{}",
             metadata = Dokument.Metadata(
                 sakId = sak.id,
                 vedtakId = vedtak.id,

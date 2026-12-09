@@ -4,14 +4,12 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.Innhold
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.dokument
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.cell
@@ -87,8 +85,12 @@ enum class AvslagsgrunnBrev {
 }
 
 val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
-    dokument("Vi har avslått søknaden din om supplerende stønad", pdfInnhold.personalia) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
+    vedtaksbrev(
+        tittel = "Vi har avslått søknaden din om supplerende stønad",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+    ) {
         paragraph("Vi har avslått fordi:")
         punktliste(
             pdfInnhold.avslagsgrunner.tilPunktliste(
@@ -113,7 +115,6 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }
 

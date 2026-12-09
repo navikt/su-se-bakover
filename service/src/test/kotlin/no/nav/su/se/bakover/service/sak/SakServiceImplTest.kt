@@ -478,7 +478,6 @@ internal class SakServiceImplTest {
                 tittel = "Vedtaksbrev om nytt vedtak",
                 generertDokument = PdfA(content = "".toByteArray()),
                 //language=json
-                generertDokumentJson = """{"saksbehandler":"saksbehandler","journaltittel":"Vedtaksbrev om nytt vedtak","distribueringsadresse":null,"distribusjonstype":"VEDTAK","kommentar":"Pdf er lastet opp manuelt. Innholdet i brevet er ukjent"}""",
                 brevtype = Brevtype.OPPLASTET_PDF_VEDTAK,
             ),
             metadata = Dokument.Metadata(sakId = expecedSakId),
