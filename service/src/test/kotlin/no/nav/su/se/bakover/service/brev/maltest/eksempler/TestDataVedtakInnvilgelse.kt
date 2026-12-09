@@ -8,8 +8,10 @@ import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
+import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
+import java.time.LocalDate
 
 val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     personalia = PersonaliaPdfInnhold(
@@ -26,8 +28,8 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
             periode = BrevPeriode(
-                fraOgMed = "januar 2021",
-                tilOgMed = "mai 2021",
+                fraOgMed = LocalDate.of(2021, 1, 1).toBrevDato(),
+                tilOgMed = LocalDate.of(2021, 5, 31).toBrevDato(),
             ),
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = 20637,
@@ -77,8 +79,8 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
         ),
         BeregningsperiodeBrev(
             periode = BrevPeriode(
-                fraOgMed = "juni 2021",
-                tilOgMed = "desember 2021",
+                fraOgMed = LocalDate.of(2021, 6, 1).toBrevDato(),
+                tilOgMed = LocalDate.of(2021, 12, 31).toBrevDato(),
             ),
             ytelsePerMåned = 20500,
             satsbeløpPerMåned = 20637,
@@ -105,15 +107,19 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.01.2020",
-                tilOgMed = "31.04.2020",
+                periode = BrevPeriode(
+                    fraOgMed = LocalDate.of(2020, 1, 1).toBrevDato(),
+                    tilOgMed = LocalDate.of(2020, 4, 30).toBrevDato(),
+                ),
                 sats = "høy",
                 satsBeløp = 20637,
                 satsGrunn = "ENSLIG",
             ),
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.05.2020",
-                tilOgMed = "31.12.2020",
+                periode = BrevPeriode(
+                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
+                    tilOgMed = LocalDate.of(2020, 12, 31).toBrevDato(),
+                ),
                 sats = "ordinær",
                 satsBeløp = 19250,
                 satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",

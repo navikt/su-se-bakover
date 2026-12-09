@@ -5,7 +5,7 @@ import arrow.core.left
 import arrow.core.right
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
-import dokument.domain.generer.bygger.tilBrevperiode
+import dokument.domain.generer.bygger.toBrevperiode
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.Satsoversikt.Companion.slåSammenLikePerioder
@@ -89,7 +89,7 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.tilBeregningsperiode(): B
                 !brukerEpsFradrag && epsFradrag.isNotEmpty() && bosituasjon.harEktefelle(),
             ),
         ),
-        periode = måned.tilPeriode().tilBrevperiode(),
+        periode = måned.tilPeriode().toBrevperiode(),
         sats = bosituasjon.brevtekst(),
     )
 }

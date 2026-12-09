@@ -1,5 +1,6 @@
 package dokument.domain.generer.bygger
 
+import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -16,6 +17,8 @@ data class BrevDato private constructor(
 
     companion object {
         private val norwegianLocale: Locale = Locale.of("nb", "NO")
+
+        // Bør lage LocalDate først og bruke toBrevDato
         fun create(dato: LocalDate) = BrevDato(dato)
     }
 }
@@ -29,12 +32,17 @@ data class BrevPeriode(
     override fun toString(): String = numerisk()
 
     fun dagOgMåned() = "$fraOgMed til $tilOgMed"
+
+    // brukes i tabellceller
     fun numerisk(): String = "${fraOgMed.numerisk()} - ${tilOgMed.numerisk()}"
 }
 
-fun Periode.tilBrevperiode(): BrevPeriode {
-    return BrevPeriode(
-        fraOgMed = fraOgMed.toBrevDato(),
-        tilOgMed = tilOgMed.toBrevDato(),
-    )
-}
+fun Periode.toBrevperiode() = BrevPeriode(
+    fraOgMed = fraOgMed.toBrevDato(),
+    tilOgMed = tilOgMed.toBrevDato(),
+)
+
+fun DatoIntervall.toBrevperiode() = BrevPeriode(
+    fraOgMed = fraOgMed.toBrevDato(),
+    tilOgMed = tilOgMed.toBrevDato(),
+)

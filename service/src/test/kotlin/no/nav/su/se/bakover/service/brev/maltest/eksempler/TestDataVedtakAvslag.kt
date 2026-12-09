@@ -10,7 +10,9 @@ import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvslagsgrunnBrev
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
+import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
     personalia = PersonaliaPdfInnhold(
@@ -27,8 +29,8 @@ val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
             periode = BrevPeriode(
-                fraOgMed = "januar 2021",
-                tilOgMed = "desember 2021",
+                fraOgMed = LocalDate.of(2021, 1, 1).toBrevDato(),
+                tilOgMed = LocalDate.of(2021, 12, 31).toBrevDato(),
             ),
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = 20637,
@@ -93,15 +95,19 @@ val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.01.2020",
-                tilOgMed = "31.04.2020",
+                periode = BrevPeriode(
+                    fraOgMed = LocalDate.of(2020, 1, 1).toBrevDato(),
+                    tilOgMed = LocalDate.of(2020, 4, 30).toBrevDato(),
+                ),
                 sats = "høy",
                 satsBeløp = 20637,
                 satsGrunn = "ENSLIG",
             ),
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.05.2020",
-                tilOgMed = "31.12.2020",
+                periode = BrevPeriode(
+                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
+                    tilOgMed = LocalDate.of(2020, 12, 31).toBrevDato(),
+                ),
                 sats = "ordinær",
                 satsBeløp = 19250,
                 satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",

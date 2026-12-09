@@ -2,6 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
@@ -21,9 +22,6 @@ import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.markup.dsl.title3
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.periode.EmptyPerioder.fraOgMed
-import no.nav.su.se.bakover.common.domain.tid.periode.EmptyPerioder.tilOgMed
-import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
 data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
@@ -44,11 +42,11 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
 data class KravgrunnlagBrev(
     val sumBruttoSkalTilbakekreve: Int,
     val beregningFeilutbetaltBeløp: List<BeregningFeilutbetaltBeløp>,
-    val periode: DatoIntervall?,
+    val periode: BrevPeriode?,
 )
 
 data class BeregningFeilutbetaltBeløp(
-    val periode: String,
+    val periode: BrevPeriode,
     val bruttoSkalTilbakekreve: Int,
 )
 
@@ -129,10 +127,7 @@ private val forhåndsvarselDødsbo =
         ) {
             if (pdfInnhold.kravgrunnlag != null) {
                 val periodeStreng = if (pdfInnhold.kravgrunnlag.periode != null) {
-                    val fraOgMed = pdfInnhold.kravgrunnlag.periode.fraOgMed
-                    val tilOgMed = pdfInnhold.kravgrunnlag.periode.tilOgMed
-                    // TODO PdfBygger ryddejobb - forbedre formatering
-                    "supplerende stønad fra og med $fraOgMed til og med $tilOgMed."
+                    "supplerende stønad fra og med ${pdfInnhold.kravgrunnlag.periode.dagOgMåned()}."
                 } else {
                     "supplerende stønad."
                 }
@@ -200,18 +195,19 @@ private val forhåndsvarselDødsbo =
         }
     }
 
+// TODO PdfBygger ryddejobb - trekk ut i felles const
 private val forsideEttersendelseUføre = "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
 private val forsideEttersendelseAlder =
     "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
 
 fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachment> {
     if (kravgrunnlag == null) return emptyList()
-    val perioder = kravgrunnlag.beregningFeilutbetaltBeløp
+    val feilutbetalteBeløper = kravgrunnlag.beregningFeilutbetaltBeløp
     return listOf(
         attachment {
             title1("Vedlegg: Beregning av feilutbetalt beløp")
             outline {
-                if (perioder.isEmpty()) {
+                if (feilutbetalteBeløper.isEmpty()) {
                     paragraph("Periode Feilutbetalt beløp")
                 } else {
                     table {
@@ -219,10 +215,10 @@ fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachmen
                             column("Periode")
                             column("Feilutbetalt beløp", ColumnAlignment.RIGHT)
                         }
-                        perioder.forEach { periode ->
+                        feilutbetalteBeløper.forEach { feilutbetalteBeløp ->
                             row {
-                                cell(periode.periode)
-                                cell("${periode.bruttoSkalTilbakekreve.kroner(true)} kr")
+                                cell("${feilutbetalteBeløp.periode}")
+                                cell("${feilutbetalteBeløp.bruttoSkalTilbakekreve.kroner(true)} kr")
                             }
                         }
                     }

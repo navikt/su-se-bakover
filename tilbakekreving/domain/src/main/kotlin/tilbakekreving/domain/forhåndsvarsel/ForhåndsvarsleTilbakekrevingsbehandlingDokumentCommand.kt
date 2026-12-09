@@ -6,6 +6,7 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
+import dokument.domain.generer.bygger.toBrevperiode
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -58,9 +59,9 @@ private fun Kravgrunnlag.toBrev() = KravgrunnlagBrev(
     sumBruttoSkalTilbakekreve = summertBruttoFeilutbetaling,
     beregningFeilutbetaltBeløp = grunnlagsperioder.map {
         BeregningFeilutbetaltBeløp(
-            periode = it.periode.ddMMyyyy(),
+            periode = it.periode.toBrevperiode(),
             bruttoSkalTilbakekreve = it.bruttoFeilutbetaling,
         )
     },
-    periode = periode,
+    periode = periode?.toBrevperiode(),
 )
