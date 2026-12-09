@@ -16,13 +16,9 @@ import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
-import no.nav.su.se.bakover.common.CorrelationId
-import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.common.person.Fnr
+import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.januar
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avsluttRevurderingPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avvistSøknadVedtakPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.forhåndsvarselPdf
@@ -41,11 +37,10 @@ import no.nav.su.se.bakover.service.brev.maltest.eksempler.søknadTrukketPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.vedtakAvslagPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.vedtakInnvilgelsePdf
 import no.nav.su.se.bakover.test.vurderingerMedKrav
-import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.vedtaksbrev.månedsoversiktMedSum
 import tilbakekreving.domain.vurdering.Vurdering
 import tilbakekreving.domain.vurdering.Vurderinger
 import java.time.LocalDate
-import java.util.UUID
 
 /**
  * Ett realistisk eksempel per funksjonelt forskjellig variant av hver mal. Generatorene i [variasjoner]
@@ -121,64 +116,52 @@ internal val testpersonalia = PersonaliaPdfInnhold(
     saksnummer = 2021L,
 )
 
-internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold =
-    KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
-        fødselsnummer = Fnr(testpersonalia.fødselsnummer),
-        saksnummer = Saksnummer(testpersonalia.saksnummer),
-        sakstype = Sakstype.ALDER,
-        saksbehandler = NavIdentBruker.Saksbehandler(SAKSBEHANDLER),
-        attestant = null,
-        fritekst = "Saken er sendt til klageinstansen.",
-        klageDato = LocalDate.of(2021, 12, 20),
-        vedtaksbrevDato = LocalDate.of(2021, 12, 1),
-        dødsbo = dødsbo,
-    ).lagInnholdOgPdfBestilling(
-        personalia = testpersonalia,
-        saksbehandler = SAKSBEHANDLER,
-        attestant = ATTESTANT,
-    ).second
-
-internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlageDokumentCommand.Avvist(
-    fødselsnummer = Fnr(testpersonalia.fødselsnummer),
-    saksnummer = Saksnummer(testpersonalia.saksnummer),
+internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold = KlagePdfInnhold.Oppretthold(
     sakstype = Sakstype.ALDER,
-    saksbehandler = NavIdentBruker.Saksbehandler(SAKSBEHANDLER),
-    attestant = null,
+    saksnummer = testpersonalia.saksnummer,
+    personalia = testpersonalia,
+    saksbehandlerNavn = SAKSBEHANDLER,
+    attestantNavn = ATTESTANT,
+    fritekst = "Saken er sendt til klageinstansen.",
+    klageDato = LocalDate.of(2021, 12, 20).ddMMyyyy(),
+    vedtakDato = LocalDate.of(2021, 12, 1).ddMMyyyy(),
+    dødsbo = dødsbo,
+)
+
+internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlagePdfInnhold.Avvist(
+    sakstype = Sakstype.ALDER,
+    saksnummer = testpersonalia.saksnummer,
+    personalia = testpersonalia,
+    saksbehandlerNavn = SAKSBEHANDLER,
+    attestantNavn = ATTESTANT,
     fritekst = "Klagen er avvist.",
     dødsbo = dødsbo,
-).lagInnholdOgPdfBestilling(
-    personalia = testpersonalia,
-    saksbehandler = SAKSBEHANDLER,
-    attestant = ATTESTANT,
-).second
+)
 
 private fun vedtaksbrevTilbakekreving(
     skalTilbakekreve: Boolean,
     dødsbo: Boolean,
-): VedtaksbrevTilbakekrevingsbehandlingPdfInnhold = VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
-    fødselsnummer = Fnr(testpersonalia.fødselsnummer),
-    saksnummer = Saksnummer(testpersonalia.saksnummer),
-    correlationId = CorrelationId.generate(),
-    sakId = UUID.randomUUID(),
-    sakstype = Sakstype.UFØRE,
-    saksbehandler = NavIdentBruker.Saksbehandler(SAKSBEHANDLER),
-    attestant = NavIdentBruker.Attestant(ATTESTANT),
-    fritekst = "Begrunnelse for vedtaket.",
-    vurderingerMedKrav = vurderingerMedKrav(
+): VedtaksbrevTilbakekrevingsbehandlingPdfInnhold {
+    val vurderingerMedKrav = vurderingerMedKrav(
         perioderVurderinger = nonEmptyListOf(
             Vurderinger.Periodevurdering(
                 periode = januar(2021),
                 vurdering = if (skalTilbakekreve) Vurdering.SkalTilbakekreve else Vurdering.SkalIkkeTilbakekreve,
             ),
         ),
-    ),
-    skalTilbakekreve = skalTilbakekreve,
-    dødsbo = dødsbo,
-).lagInnholdOgPdfBestilling(
-    personalia = testpersonalia,
-    saksbehandler = SAKSBEHANDLER,
-    attestant = ATTESTANT,
-).second
+    )
+    return VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+        sakstype = Sakstype.UFØRE,
+        personalia = testpersonalia,
+        saksbehandlerNavn = SAKSBEHANDLER,
+        attestantNavn = ATTESTANT,
+        fritekst = "Begrunnelse for vedtaket.",
+        månedsoversiktMedSum = vurderingerMedKrav.månedsoversiktMedSum(),
+        skalTilbakekreve = skalTilbakekreve,
+        dødsbo = dødsbo,
+        bruttoSkalIkkeTilbakekreveSummert = vurderingerMedKrav.bruttoSkalIkkeTilbakekreveSummert,
+    )
+}
 
 private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdfInnhold(
     sakstype = Sakstype.ALDER,

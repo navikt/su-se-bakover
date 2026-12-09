@@ -11,4 +11,5 @@ sealed interface KunneIkkeOppretteTilbakekrevingsbehandling {
     data class IkkeTilgang(val underliggende: IkkeTilgangTilSak) : KunneIkkeOppretteTilbakekrevingsbehandling
     data object FeilVedOpprettelseAvOppgave : KunneIkkeOppretteTilbakekrevingsbehandling
     data object UlikVersjon : KunneIkkeOppretteTilbakekrevingsbehandling
+    data object ManglerVedtaksgrunnlag : KunneIkkeOppretteTilbakekrevingsbehandling
 }

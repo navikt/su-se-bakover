@@ -167,7 +167,6 @@ internal class SøknadsbehandlingServiceBrevTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel1",
             generertDokument = generertDokument,
-            generertDokumentJson = "{}",
         )
         val brevServiceMock = mock<BrevService> {
             on { lagDokumentPdf(any(), anyOrNull()) } doReturn dokumentUtenMetadata.right()

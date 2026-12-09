@@ -13,6 +13,7 @@ import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelseRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelsekonsumenterRepo
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHendelseRepo
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import person.domain.PersonService
 import tilbakekreving.application.service.TilbakekrevingServices
 import tilbakekreving.infrastructure.client.TilbakekrevingClients
@@ -45,6 +46,7 @@ class Tilbakekrevingskomponenter(
             mottakerService: MottakerService,
             personService: PersonService,
             sakStatistikkRepo: SakStatistikkRepo,
+            sakStatistikkService: SakStatistikkService,
             tilgangstyringService: TilgangstyringService,
             azureAd: AzureAd,
             suProxyConfig: SuProxyConfig,
@@ -81,6 +83,7 @@ class Tilbakekrevingskomponenter(
                     tilbakekrevingsklient = clients.tilbakekrevingsklient,
                     tilgangstyringService = tilgangstyringService,
                     sakStatistikkRepo = sakStatistikkRepo,
+                    sakStatistikkService = sakStatistikkService,
                 ),
                 clients = clients,
             )

@@ -3,13 +3,11 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.brev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.Attachment
@@ -44,14 +42,13 @@ data class InnvilgetSøknadsbehandlingPdfInnhold(
 }
 
 val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = "Du får supplerende stønad",
         pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
         vedlegg = listOf(ekstraInnvilgelsesinformasjon(pdfInnhold.sakstype)),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(
             "Du får supplerende stønad fra ${pdfInnhold.fradato} til og med ${pdfInnhold.tildato} fordi du er " +
                 if (pdfInnhold.sakstype == Sakstype.ALDER) "over 67 år og har kort botid i Norge." else "ufør flyktning.",
@@ -83,7 +80,6 @@ val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
             "Sjekk alle utbetalingene du har mottatt på www.nav.no/minside. Her kan du også endre kontonummeret ditt.",
         )
         fellesKlageinfo(pdfInnhold.sakstype)
-        postadresse()
     }
 }
 

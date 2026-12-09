@@ -1,10 +1,14 @@
 package dokument.domain.generer.bygger
 
+import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
+import no.nav.brev.brevbaker.markup.dsl.OutlineBuilder
 import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import kotlin.collections.filterNot
 import kotlin.collections.isNotEmpty
+
+typealias Innhold = OutlineBuilder<ContentBuilder>
 
 data class BeregningsperiodeBrev(
     val ytelsePerMåned: Int,

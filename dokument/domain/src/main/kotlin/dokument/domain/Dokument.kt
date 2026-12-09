@@ -11,11 +11,6 @@ sealed interface Dokument {
     val tittel: String
     val generertDokument: PdfA
 
-    /**
-     * Json-representasjon av data som ble benyttet for opprettelsen av [generertDokument]
-     */
-    val generertDokumentJson: String
-
     fun erJournalført() = this is MedMetadata && metadata.journalpostId != null
     fun erBrevBestilt() = this is MedMetadata && metadata.brevbestillingId != null
 
@@ -40,7 +35,6 @@ sealed interface Dokument {
             override val opprettet: Tidspunkt,
             override val tittel: String,
             override val generertDokument: PdfA,
-            override val generertDokumentJson: String,
             override val brevtype: Brevtype? = null,
         ) : UtenMetadata {
             override fun leggTilMetadata(metadata: Metadata) =
@@ -82,7 +76,6 @@ sealed interface Dokument {
                 override val opprettet: Tidspunkt,
                 override val tittel: String,
                 override val generertDokument: PdfA,
-                override val generertDokumentJson: String,
                 override val brevtype: Brevtype? = null,
             ) : Informasjon {
                 override fun medGenerertDokument(generertDokument: PdfA): Viktig =
@@ -110,7 +103,6 @@ sealed interface Dokument {
                 override val opprettet: Tidspunkt,
                 override val tittel: String,
                 override val generertDokument: PdfA,
-                override val generertDokumentJson: String,
                 override val brevtype: Brevtype? = null,
             ) : Informasjon {
                 override fun medGenerertDokument(generertDokument: PdfA): Annet =
@@ -175,7 +167,6 @@ sealed interface Dokument {
             override val opprettet: Tidspunkt,
             override val tittel: String,
             override val generertDokument: PdfA,
-            override val generertDokumentJson: String,
             override val distribueringsadresse: Distribueringsadresse?,
             override val metadata: Metadata,
             override val brevtype: Brevtype? = null,
@@ -204,7 +195,6 @@ sealed interface Dokument {
                 opprettet = utenMetadata.opprettet,
                 tittel = utenMetadata.tittel,
                 generertDokument = utenMetadata.generertDokument,
-                generertDokumentJson = utenMetadata.generertDokumentJson,
                 distribueringsadresse = distribueringsadresse,
                 metadata = metadata,
                 brevtype = utenMetadata.brevtype,
@@ -221,7 +211,6 @@ sealed interface Dokument {
                 opprettet = utenMetadata.opprettet,
                 tittel = utenMetadata.tittel,
                 generertDokument = utenMetadata.generertDokument,
-                generertDokumentJson = utenMetadata.generertDokumentJson,
                 ekstraMottaker = ekstraMottaker,
                 navnEkstraMottaker = navnEkstraMottaker,
                 distribueringsadresse = distribueringsadresse,
@@ -239,7 +228,6 @@ sealed interface Dokument {
                 override val opprettet: Tidspunkt,
                 override val tittel: String,
                 override val generertDokument: PdfA,
-                override val generertDokumentJson: String,
                 override val distribueringsadresse: Distribueringsadresse?,
                 override val metadata: Metadata,
                 override val brevtype: Brevtype? = null,
@@ -268,7 +256,6 @@ sealed interface Dokument {
                     opprettet = utenMetadata.opprettet,
                     tittel = utenMetadata.tittel,
                     generertDokument = utenMetadata.generertDokument,
-                    generertDokumentJson = utenMetadata.generertDokumentJson,
                     distribueringsadresse = distribueringsadresse,
                     metadata = metadata,
                     brevtype = utenMetadata.brevtype,
@@ -285,7 +272,6 @@ sealed interface Dokument {
                     opprettet = utenMetadata.opprettet,
                     tittel = utenMetadata.tittel,
                     generertDokument = utenMetadata.generertDokument,
-                    generertDokumentJson = utenMetadata.generertDokumentJson,
                     metadata = metadata,
                     brevtype = utenMetadata.brevtype,
                     ekstraMottaker = ekstraMottaker,
@@ -299,7 +285,6 @@ sealed interface Dokument {
                 override val opprettet: Tidspunkt,
                 override val tittel: String,
                 override val generertDokument: PdfA,
-                override val generertDokumentJson: String,
                 override val distribueringsadresse: Distribueringsadresse?,
                 override val metadata: Metadata,
                 override val brevtype: Brevtype? = null,
@@ -328,7 +313,6 @@ sealed interface Dokument {
                     opprettet = utenMetadata.opprettet,
                     tittel = utenMetadata.tittel,
                     generertDokument = utenMetadata.generertDokument,
-                    generertDokumentJson = utenMetadata.generertDokumentJson,
                     distribueringsadresse = distribueringsadresse,
                     metadata = metadata,
                     brevtype = utenMetadata.brevtype,
@@ -345,7 +329,6 @@ sealed interface Dokument {
                     opprettet = utenMetadata.opprettet,
                     tittel = utenMetadata.tittel,
                     generertDokument = utenMetadata.generertDokument,
-                    generertDokumentJson = utenMetadata.generertDokumentJson,
                     metadata = metadata,
                     brevtype = utenMetadata.brevtype,
                     ekstraMottaker = ekstraMottaker,

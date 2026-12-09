@@ -74,6 +74,7 @@ private fun KunneIkkeOppretteTilbakekrevingsbehandling.tilResultat(): Resultat =
     is KunneIkkeOppretteTilbakekrevingsbehandling.FeilVedHentingAvPerson -> this.feil.tilResultat()
     is KunneIkkeOppretteTilbakekrevingsbehandling.FeilVedOpprettelseAvOppgave -> Feilresponser.kunneIkkeOppretteOppgave
     is KunneIkkeOppretteTilbakekrevingsbehandling.UlikVersjon -> Feilresponser.utdatertVersjon
+    is KunneIkkeOppretteTilbakekrevingsbehandling.ManglerVedtaksgrunnlag -> Feilresponser.manglerVedtaksgrunnlag
 }
 
 // dobbel-impl av person routes

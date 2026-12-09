@@ -17,7 +17,6 @@ class GenerertDokumentHendelseDbJsonTest {
             distribusjonstype = DistribusjonstypeDbJson.VEDTAK,
             distribusjonstidspunkt = DistribusjonstidspunktDbJson.KJERNETID,
             tittel = "tittel",
-            generertDokumentJson = """{"personalia": {"dato": "2021-01-01"}}""",
             relaterteHendelse = UUID.randomUUID().toString(),
             dokumentMeta = DokumentMetaDataDbJson(
                 sakId = UUID.randomUUID(),

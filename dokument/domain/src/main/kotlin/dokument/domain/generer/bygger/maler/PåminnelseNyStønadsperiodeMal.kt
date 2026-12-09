@@ -2,7 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -26,7 +26,11 @@ data class PåminnelseNyStønadsperiodePdfInnhold(
 }
 
 val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
-    dokument("Du må søke supplerende stønad på nytt", personalia = pdfInnhold.personalia) {
+    informasjonsbrev(
+        tittel = "Du må søke supplerende stønad på nytt",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = null,
+    ) {
         if (pdfInnhold.uføreSomFyller67) {
             paragraph(
                 "Din supplerende stønad stopper ${pdfInnhold.utløpsdato} fordi du har fylt 67 år og dermed ikke lenger har rett til " +
@@ -72,7 +76,5 @@ val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodeP
             "Når vi behandler søknaden din, kontrollerer vi opplysningene du har gitt oss. Hvis du har gitt feil " +
                 "opplysninger, kan du få feil utbetaling. Feil utbetaling må betales tilbake.",
         )
-        paragraph("Med hilsen")
-        paragraph("Nav Familie-og pensjonsytelser Ålesund")
     }
 }

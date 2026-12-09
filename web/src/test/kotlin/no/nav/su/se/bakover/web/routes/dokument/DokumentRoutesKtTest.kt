@@ -155,7 +155,6 @@ internal class DokumentRoutesKtTest {
                         opprettet = Tidspunkt.EPOCH,
                         tittel = "en fin tittel",
                         generertDokument = pdf,
-                        generertDokumentJson = "",
                     ),
                 )
             },
@@ -269,7 +268,6 @@ internal class DokumentRoutesKtTest {
                         opprettet = Tidspunkt.EPOCH,
                         tittel = "en fin tittel",
                         generertDokument = pdf,
-                        generertDokumentJson = "",
                     ),
                 )
                 on { hentDokumentPdf(any()) } doReturn DokumentPdf(

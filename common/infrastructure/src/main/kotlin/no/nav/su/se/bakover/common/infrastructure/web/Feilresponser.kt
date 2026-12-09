@@ -37,6 +37,10 @@ data object Feilresponser {
         "fant_ikke_vedtak",
     )
 
+    val manglerVedtaksgrunnlag = BadRequest.errorJson(
+        "Saken mangler vedtaksgrunnlag for tilbakekreving",
+        "mangler_vedtakgrunnlag",
+    )
     fun fantIkkeDokument(dokumentId: UUID) = NotFound.errorJson(
         "Fant ikke dokument med id $dokumentId",
         "fant_ikke_dokument",
