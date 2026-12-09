@@ -46,7 +46,7 @@ beskriver avtalt oppførsel som ikke er ferdig koblet sammen. Spørsmålene nede
 - Saksbehandler registrerer fradrag med de samme typene som brukes ved ordinær revurdering. Saksbehandler skal
   registrere fradragsgrunnlaget, ikke sluttbeløpet. Ordinære regler for fradrag som tilhører ektefellen gjelder
   også i denne kanalen.
-- Historiske perioder med mulig forsørgingstillegg skal ikke beregnes automatisk. Opprinnelig lov § 5 ga
+- Historisk forsørgingstillegg rekonstrueres ikke automatisk. Opprinnelig lov § 5 ga
   40 prosent av grunnbeløpet per barn under 18 år som mottakeren forsørget og bodde sammen med. Etter
   pensjonsomleggingen viser `T_BEREGN_FAKTOR.TILL_BARN_PROS` 20 prosent; Prop. 14 L (2014–2015) beskriver dette
   som 20 prosent av minste pensjonsnivå med høy sats per barn. Prosentskiftet er dermed også et skifte i
@@ -57,9 +57,13 @@ beskriver avtalt oppførsel som ikke er ferdig koblet sammen. Spørsmålene nede
   denne datoen kan ikke brukes alene som rettslig skjæringstidspunkt.
 - Når valgt periode berører et vedtak som tilhører en stønadsperiode startet før 1. januar 2015, skal frontend
   vise det historiske månedsbeløpet og et tydelig informasjonsvarsel med lovgrunnlaget. Varslet krever ingen
-  bekreftelse og sperrer ikke beregning eller attestering. Systemet skal ikke forsøke å rekonstruere tillegget
-  automatisk, fordi alle 69 733 importerte `T_ROLLE`-rader mangler verdier i
+  bekreftelse. Systemet skal ikke forsøke å rekonstruere tillegget automatisk, fordi alle 69 733 importerte
+  `T_ROLLE`-rader mangler verdier i
   `BARN_TYPE`, `BT_1_*`, `BT_2_*` og `BT_S_*`.
+- Backend sperrer videre endringer, inkludert beregning, simulering, forhåndsvarselutsending og attestering,
+  når den opprettede revurderingens `periode.fraOgMed` er før 1. januar 2015. Bare denne datoen avgjør sperren,
+  ikke startdatoen til stønaden, vedtaket eller beløpsperioden. Sperren krever ingen historiske oppslag.
+  Behandlingen kan fortsatt opprettes, leses og avsluttes.
 - Flere delperioder kan ha ulike satsvarianter og fradrag. Beregningen har månedsoppløsning.
 - Systemet sammenligner resultatet som gjelder før revurderingen med den nye beregningen. «Før» bygges fra den
   låste Infotrygd-projeksjonen og eventuelle tidligere iverksatte historiske revurderinger. Det lagres ikke en
@@ -189,6 +193,7 @@ Ferdig eller koblet inn:
 - manuelt opphør for aldersgrunner og sperre mot å kombinere ytelse og opphør i én behandling
 - sammenligning av gammelt og nytt månedsbeløp med én økonomisk retning per behandling
 - månedsvis varselflagg ved mulig historisk forsørgingstillegg, uten lagret bekreftelse
+- sperre mot videre endringer når revurderingsperioden starter før 2015, med unntak for avslutning
 - forhåndsvarsel med valg, PDF-utkast, sending og utdateringsstatus
 - historisk simulering med egen resultatmodell og lagring, avgrenset til utprøving i Q1
 - attestering med et foreløpig avslått krav om gyldig simulering; iverksettelse er fortsatt sperret
@@ -352,6 +357,10 @@ Frontend skal ikke utlede varselbehovet fra vedtakets dato eller fra satsraden 1
 > Se det historiske månedsbeløpet når du vurderer om ytelsen kan ha inneholdt forsørgingstillegg.
 
 Frontend viser varselet som informasjon. Backend lagrer ingen bekreftelse og har ingen egen bekreftelsesrute.
+Sperren mot videre endringer, simulering og forhåndsvarselutsending bruker bare den opprettede revurderingens
+`periode.fraOgMed`. En dato før 1. januar 2015 sperrer behandlingen. Informasjonsvarselet om opprinnelig
+stønadsstart avgjør ikke sperren. Lesing og avslutning er fortsatt tillatt. Det finnes ingen bekreftelse
+som opphever sperren.
 
 Frontend skal vise lovgrunnlaget ved varselet:
 
