@@ -207,10 +207,10 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
     }
     table {
         header {
-            column("Periode")
-            column("Vurdering")
-            column("Sats")
-            column("Beløp")
+            column("Periode", span = 3)
+            column("Vurdering", span = 4)
+            column("Sats", span = 1)
+            column("Beløp", span = 2)
         }
         perioder.forEach { periode ->
             val satsgrunn = satsGrunner[periode.satsGrunn]
