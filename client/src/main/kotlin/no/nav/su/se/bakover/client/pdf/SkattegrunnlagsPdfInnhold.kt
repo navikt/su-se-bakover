@@ -8,6 +8,7 @@ import arrow.core.right
 import dokument.domain.generer.bygger.maler.skattegrunnlag.BehandlingstypeForSkattemelding
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattPdfDataJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.person.Fnr
@@ -45,8 +46,8 @@ fun lagSkattegrunnlagsPdf(
     sakstype = sakstype,
     behandlingsId = søknadsbehandlingId.value,
     vedtaksId = vedtaksId,
-    hentet = hentet,
-    opprettet = Tidspunkt.now(clock),
+    hentet = hentet.toDokumentTidspunkt(),
+    opprettet = Tidspunkt.now(clock).toDokumentTidspunkt(),
     søkers = SkattPdfDataJson(
         skatt.søkers.fnr,
         hentNavn(skatt.søkers.fnr),
@@ -75,8 +76,9 @@ fun lagSkattegrunnlagsPdfInnholdFraFrioppslag(
         sakstype = sakstype,
         behandlingsId = null,
         vedtaksId = null,
-        hentet = skattegrunnlagSøker?.hentetTidspunkt ?: skattegrunnlagEps!!.hentetTidspunkt,
-        opprettet = Tidspunkt.now(clock),
+        hentet = skattegrunnlagSøker?.hentetTidspunkt?.toDokumentTidspunkt()
+            ?: skattegrunnlagEps!!.hentetTidspunkt.toDokumentTidspunkt(),
+        opprettet = Tidspunkt.now(clock).toDokumentTidspunkt(),
         søkers = skattegrunnlagSøker?.let {
             SkattPdfDataJson(
                 fnr = it.fnr,

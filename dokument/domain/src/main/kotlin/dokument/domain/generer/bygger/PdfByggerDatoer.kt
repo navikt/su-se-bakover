@@ -1,5 +1,7 @@
 package dokument.domain.generer.bygger
 
+import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
@@ -54,3 +56,4 @@ data class DokumentTidspunkt(
     override fun toString(): String = tidspunkt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
 }
 fun LocalDateTime.toDokumentTidspunkt() = DokumentTidspunkt(this)
+fun Tidspunkt.toDokumentTidspunkt() = DokumentTidspunkt(this.toLocalDateTime(zoneIdOslo))
