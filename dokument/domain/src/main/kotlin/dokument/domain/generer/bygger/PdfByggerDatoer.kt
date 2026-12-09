@@ -3,6 +3,7 @@ package dokument.domain.generer.bygger
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -46,3 +47,10 @@ fun DatoIntervall.toBrevperiode() = BrevPeriode(
     fraOgMed = fraOgMed.toBrevDato(),
     tilOgMed = tilOgMed.toBrevDato(),
 )
+
+data class DokumentTidspunkt(
+    private val tidspunkt: LocalDateTime,
+) {
+    override fun toString(): String = tidspunkt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+}
+fun LocalDateTime.toDokumentTidspunkt() = DokumentTidspunkt(this)

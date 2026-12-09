@@ -1,6 +1,7 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.DokumentTidspunkt
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.kroner
@@ -8,6 +9,7 @@ import dokument.domain.generer.bygger.maler.Formuetekster.Companion.epsFormue
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.søkersFormue
 import dokument.domain.generer.bygger.maler.Inntektstekster.Companion.epsInntekt
 import dokument.domain.generer.bygger.maler.Inntektstekster.Companion.søkersInntekt
+import dokument.domain.generer.bygger.toBrevDato
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
 import no.nav.brev.brevbaker.markup.dsl.header
@@ -32,9 +34,6 @@ import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Utenlandsopphold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.UtenlandsoppholdPeriode
 import person.domain.Person
 import java.time.Clock
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 data class SøknadPdfInnhold(
@@ -43,8 +42,7 @@ data class SøknadPdfInnhold(
     val søknadsId: UUID,
     val navn: Person.Navn,
     private val clock: Clock,
-    val dagensDatoOgTidspunkt: String = LocalDateTime.now(clock)
-        .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")),
+    val dagensDatoOgTidspunkt: DokumentTidspunkt,
     val søknadOpprettet: String,
     val søknadInnhold: SøknadInnhold,
 ) : PdfInnhold {
@@ -216,10 +214,6 @@ private data class Inntektstekster(
     }
 }
 
-private val isoDato: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-
-private fun LocalDate.tilNorskDato(): String = format(isoDato)
-
 private fun Number?.erPositivt(): Boolean = this != null && toDouble() != 0.0
 
 private fun String?.erBesvart(): Boolean = !isNullOrEmpty()
@@ -241,7 +235,7 @@ private fun Innhold.forNav(pdfInnhold: SøknadPdfInnhold, forNav: ForNav) = seks
 
         is ForNav.Papirsøknad -> {
             rad("Søknad innsendt på papir:", "Ja")
-            rad("Mottatt dato:", forNav.mottaksdatoForSøknad.tilNorskDato())
+            rad("Mottatt dato:", forNav.mottaksdatoForSøknad.toBrevDato().numerisk())
             rad(
                 "Grunn for papirinnsending:",
                 when (forNav.grunnForPapirinnsending) {
@@ -340,8 +334,8 @@ private fun Innhold.boforhold(boforhold: Boforhold) = seksjon("Bo og opphold i N
     val innlagt = boforhold.innlagtPåInstitusjon
     jaNeiSpørsmål("Har du vært innlagt på institusjon de siste tre månedene?", innlagt != null)
     if (innlagt != null) {
-        rad("Dato for innleggelse:", innlagt.datoForInnleggelse.tilNorskDato())
-        rad("Dato for utskrivelse:", innlagt.datoForUtskrivelse?.tilNorskDato() ?: "Fortsatt innlagt")
+        rad("Dato for innleggelse:", innlagt.datoForInnleggelse.toBrevDato().numerisk())
+        rad("Dato for utskrivelse:", innlagt.datoForUtskrivelse?.toBrevDato()?.numerisk() ?: "Fortsatt innlagt")
     }
     jaNeiSpørsmål("Deler du bolig med noen over 18 år?", boforhold.delerBolig)
     if (boforhold.delerBolig) {
@@ -424,8 +418,8 @@ private fun Innhold.inntektOgPensjon(inntekt: InntektOgPensjon, t: Inntektstekst
 private fun Innhold.utenlandsopphold(utenlandsopphold: Utenlandsopphold) = seksjon("Reise til utlandet") {
     fun perioder(perioder: List<UtenlandsoppholdPeriode>) {
         perioder.forEach {
-            rad("Utreisedato", it.utreisedato.tilNorskDato())
-            rad("Innreisedato", it.innreisedato.tilNorskDato())
+            rad("Utreisedato", it.utreisedato.toBrevDato().numerisk())
+            rad("Innreisedato", it.innreisedato.toBrevDato().numerisk())
         }
     }
     val registrerte = utenlandsopphold.registrertePerioder.orEmpty()

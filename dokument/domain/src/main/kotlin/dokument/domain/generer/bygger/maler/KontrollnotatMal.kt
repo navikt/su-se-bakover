@@ -1,6 +1,7 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.DokumentTidspunkt
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.TekstInnhold
@@ -20,8 +21,7 @@ data class KontrollnotatPdfInnhold(
     val sakstype: Sakstype,
     val saksnummer: Saksnummer,
     val navn: Person.Navn,
-    val dagensDatoOgTidspunkt: String,
-
+    val dagensDatoOgTidspunkt: DokumentTidspunkt,
     val personligOppmøte: Boolean,
     val fullmaktOgLegeerklæring: Boolean?,
     val originalPass: Boolean,
@@ -56,7 +56,7 @@ val kontrollnotat = { pdfInnhold: KontrollnotatPdfInnhold ->
                 cell { feltMedVerdi("Saksnummer:", pdfInnhold.saksnummer.toString()) }
             }
             row {
-                cell { feltMedVerdi("Dato og tidspunkt:", pdfInnhold.dagensDatoOgTidspunkt) }
+                cell { feltMedVerdi("Dato og tidspunkt:", pdfInnhold.dagensDatoOgTidspunkt.toString()) }
                 cell("")
             }
         }

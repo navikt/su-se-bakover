@@ -1,21 +1,20 @@
 package no.nav.su.se.bakover.domain.kontrollnotat
 
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
+import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import person.domain.Person
 import java.time.Clock
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer, navn: Person.Navn, clock: Clock) =
     KontrollnotatPdfInnhold(
         sakstype = sakstype,
         saksnummer = saksnummer,
         navn = navn,
-        dagensDatoOgTidspunkt = LocalDateTime.now(clock.withZone(zoneIdOslo))
-            .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")),
+        dagensDatoOgTidspunkt = LocalDateTime.now(clock.withZone(zoneIdOslo)).toDokumentTidspunkt(),
         personligOppmøte = personligOppmøte,
         fullmaktOgLegeerklæring = fullmaktOgLegeerklæring,
         originalPass = originalPass,
