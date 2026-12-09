@@ -3,6 +3,7 @@ dependencies {
     implementation(project(":common:infrastructure"))
     implementation(project(":kontrollsamtale:domain"))
     implementation(project(":økonomi:domain"))
+    implementation(project(":økonomi:application"))
     implementation(project(":domain"))
     implementation(project(":dokument:domain"))
     implementation(project(":person:domain"))
