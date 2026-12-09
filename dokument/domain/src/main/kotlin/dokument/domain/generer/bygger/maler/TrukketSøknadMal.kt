@@ -4,8 +4,7 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.postadresse
-import dokument.domain.generer.bygger.telefonnummer
+import dokument.domain.generer.bygger.harDuSpørsmål
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
@@ -45,10 +44,6 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
                 "innvilges supplerende stønad fra.",
         )
         paragraph("Vi gjør oppmerksom på at du etter forvaltningsloven § 18 har rett til å se sakens dokumenter.")
-        paragraph(
-            "Skulle du ha spørsmål, er du velkommen til å kontakte oss på telefon ${telefonnummer(pdfInnhold.sakstype)}.",
-        )
-        paragraph("Husk at du også kan finne mer informasjon på våre hjemmesider nav.no.")
-        postadresse()
+        harDuSpørsmål(pdfInnhold.sakstype)
     }
 }
