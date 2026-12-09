@@ -43,7 +43,7 @@ internal class KlageMalTest {
     fun `oversendelse viser når klagen ble mottatt`() {
         val innhold = klageOversendt(dødsbo = false)
 
-        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato
+        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato.numerisk()
     }
 
     @Test

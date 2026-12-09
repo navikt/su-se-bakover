@@ -16,8 +16,8 @@ import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avsluttRevurderingPdf
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avvistSøknadVedtakPdf
@@ -123,8 +123,8 @@ internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold = Kla
     saksbehandlerNavn = SAKSBEHANDLER,
     attestantNavn = ATTESTANT,
     fritekst = "Saken er sendt til klageinstansen.",
-    klageDato = LocalDate.of(2021, 12, 20).ddMMyyyy(),
-    vedtakDato = LocalDate.of(2021, 12, 1).ddMMyyyy(),
+    klageDato = LocalDate.of(2021, 12, 20).toBrevDato(),
+    vedtakDato = LocalDate.of(2021, 12, 1).toBrevDato(),
     dødsbo = dødsbo,
 )
 
@@ -165,7 +165,7 @@ private fun vedtaksbrevTilbakekreving(
 
 private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdfInnhold(
     sakstype = Sakstype.ALDER,
-    fraOgMed = "01.05.2021",
+    fraOgMed = LocalDate.of(2021, 5, 1).toBrevDato(),
     alderEndretFraOgMed = "april 2021",
     personalia = testpersonalia,
     saksbehandlerNavn = SAKSBEHANDLER,

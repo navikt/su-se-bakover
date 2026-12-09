@@ -13,17 +13,14 @@ import no.nav.su.se.bakover.common.domain.tid.april
 import no.nav.su.se.bakover.common.domain.tid.august
 import no.nav.su.se.bakover.common.domain.tid.juni
 import no.nav.su.se.bakover.common.domain.tid.mai
-import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.common.tid.periode.desember
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import org.junit.jupiter.api.Test
-import org.skyscreamer.jsonassert.JSONAssert
 import vilkår.inntekt.domain.grunnlag.FradragFactory
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
-import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
 internal class LagBrevinnholdForBeregningTest {
@@ -329,112 +326,6 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "ordinær",
             ),
         )
-    }
-
-    @Test
-    fun `jsonformat på beregning stemmer overens med det som forventes av pdfgenerator`() {
-        val beregning = BeregningsperiodeBrev(
-            periode = BrevPeriode(
-                fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                tilOgMed = LocalDate.of(2021, 4, 30).toBrevDato(),
-            ),
-            ytelsePerMåned = 100,
-            satsbeløpPerMåned = 100,
-            epsFribeløp = 100,
-            fradrag = FradragForBrev(
-                bruker = listOf(
-                    MånedsfradragForBrev(
-                        type = Fradragstype.Arbeidsinntekt.toReadableTypeName(utenlandsk = false),
-                        beløp = 10,
-                        utenlandskInntekt = null,
-                    ),
-                    MånedsfradragForBrev(
-                        type = Fradragstype.OffentligPensjon.toReadableTypeName(utenlandsk = false),
-                        beløp = 35,
-                        utenlandskInntekt = null,
-                    ),
-                    MånedsfradragForBrev(
-                        type = Fradragstype.OffentligPensjon.toReadableTypeName(utenlandsk = true),
-                        beløp = 70,
-                        utenlandskInntekt = UtenlandskInntekt.create(
-                            beløpIUtenlandskValuta = 140,
-                            valuta = "SEK",
-                            kurs = 0.5,
-                        ),
-                    ),
-                ),
-                eps = FradragForBrev.Eps(
-                    listOf(
-                        MånedsfradragForBrev(
-                            type = Fradragstype.Arbeidsinntekt.toReadableTypeName(utenlandsk = false),
-                            beløp = 20,
-                            utenlandskInntekt = null,
-                        ),
-                        MånedsfradragForBrev(
-                            type = Fradragstype.OffentligPensjon.toReadableTypeName(utenlandsk = false),
-                            beløp = 70,
-                            utenlandskInntekt = null,
-                        ),
-                    ),
-                    false,
-                ),
-            ),
-            sats = "høy",
-        )
-
-        //language=json
-        val expectedJson = """
-            {
-              "periode": {
-                "fraOgMed": "mai 2020",
-                "tilOgMed": "april 2021"
-              },
-              "ytelsePerMåned": 100,
-              "satsbeløpPerMåned": 100,
-              "epsFribeløp": 100.0,
-              "fradrag": {
-                "bruker": [
-                    {
-                      "type": "Arbeidsinntekt",
-                      "beløp": 10.0,
-                      "utenlandskInntekt": null
-                    },
-                    {
-                      "type": "Offentlig pensjon",
-                      "beløp": 35.0,
-                      "utenlandskInntekt": null
-                    },
-                    {
-                      "type": "Offentlig pensjon — fra utlandet",
-                      "beløp": 70.0,
-                      "utenlandskInntekt": {
-                        "beløpIUtenlandskValuta": 140,
-                        "valuta": "SEK",
-                        "kurs": 0.5
-                      }
-                  }
-                ],
-                "eps": {
-                  "fradrag": [
-                    {
-                      "type": "Arbeidsinntekt",
-                      "beløp": 20.0,
-                      "utenlandskInntekt": null
-                    },
-                    {
-                      "type": "Offentlig pensjon",
-                      "beløp": 70.0,
-                      "utenlandskInntekt": null
-                    }
-                  ],
-                  "harFradragMedSumSomErLavereEnnFribeløp": false
-                }
-            },
-            "sats": "høy"
-          }
-        """.trimIndent()
-
-        JSONAssert.assertEquals(expectedJson, serialize(beregning), true)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.DokumentTidspunkt
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
@@ -43,7 +44,7 @@ data class SøknadPdfInnhold(
     val navn: Person.Navn,
     private val clock: Clock,
     val dagensDatoOgTidspunkt: DokumentTidspunkt,
-    val søknadOpprettet: String,
+    val søknadOpprettet: BrevDato,
     val søknadInnhold: SøknadInnhold,
 ) : PdfInnhold {
     override val tittel = TITTEL
@@ -225,7 +226,7 @@ private fun Number?.kr(): String = "${kroner()} kr"
 private fun Innhold.forNav(pdfInnhold: SøknadPdfInnhold, forNav: ForNav) = seksjon("For Nav") {
     rad("Saksnummer:", pdfInnhold.saksnummer.toString())
     rad("Søknads-id:", pdfInnhold.søknadsId.toString())
-    rad("Søknadsdato:", pdfInnhold.søknadOpprettet)
+    rad("Søknadsdato:", pdfInnhold.søknadOpprettet.numerisk())
     when (forNav) {
         is ForNav.DigitalSøknad -> {
             val vergemål = forNav.harFullmektigEllerVerge

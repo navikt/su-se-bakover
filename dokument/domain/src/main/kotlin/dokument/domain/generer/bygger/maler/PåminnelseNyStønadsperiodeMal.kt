@@ -2,6 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
@@ -12,7 +13,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 data class PåminnelseNyStønadsperiodePdfInnhold(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
-    val utløpsdato: String,
+    val utløpsdato: BrevDato,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : PdfInnhold {
