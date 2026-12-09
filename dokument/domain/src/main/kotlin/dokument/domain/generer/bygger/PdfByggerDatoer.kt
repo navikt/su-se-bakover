@@ -1,13 +1,12 @@
 package dokument.domain.generer.bygger
 
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 data class BrevDato private constructor(
-    val dato: LocalDate,
+    private val dato: LocalDate,
 ) {
     override fun toString(): String = dagOgMåned()
 
@@ -25,13 +24,15 @@ fun LocalDate.toBrevDato() = BrevDato.create(this)
 
 // TODO PdfBygger ta i bruk BrevDato
 data class BrevPeriode(
-    val fraOgMed: String,
-    val tilOgMed: String,
-)
+    val fraOgMed: BrevDato,
+    val tilOgMed: BrevDato,
+) {
+    override fun toString(): String = "${fraOgMed.numerisk()} - ${tilOgMed.numerisk()}"
+}
 
 fun Periode.tilBrevperiode(): BrevPeriode {
     return BrevPeriode(
-        fraOgMed = fraOgMed.ddMMyyyy(),
-        tilOgMed = tilOgMed.ddMMyyyy(),
+        fraOgMed = fraOgMed.toBrevDato(),
+        tilOgMed = tilOgMed.toBrevDato(),
     )
 }
