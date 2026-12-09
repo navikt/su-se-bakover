@@ -169,7 +169,7 @@ private fun Innhold.beregningsperiode(periode: BeregningsperiodeBrev) {
     val visEpsFribeløp = epsFradrag.isNotEmpty() && periode.epsFribeløp > 0
     table {
         header {
-            column("${periode.periode.fraOgMed.storForbokstav()} til ${periode.periode.tilOgMed}")
+            column("Din suplerende stønad fra ${periode.periode.fraOgMed} til ${periode.periode.tilOgMed}", span = 3)
             column("", ColumnAlignment.RIGHT)
         }
         row {
