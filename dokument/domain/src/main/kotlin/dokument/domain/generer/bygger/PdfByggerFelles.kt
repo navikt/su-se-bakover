@@ -14,7 +14,6 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
-import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import satser.domain.Satsgrunn
 import java.time.format.DateTimeFormatter
@@ -22,7 +21,6 @@ import java.time.format.DateTimeFormatter
 private val personaliaDatoFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
 const val AVSENDERENHET = "Nav Familie- og pensjonsytelser Ålesund"
-const val STANDARDTITTEL = "Supplerende stønad"
 
 class UgyldigInput(melding: String) : IllegalArgumentException(melding)
 
@@ -36,43 +34,38 @@ fun personaliaNavn(personalia: PersonaliaPdfInnhold): String =
  * Blank fritekst gir ingen avsnitt, og et avsnitt starter eller slutter aldri med linjeskift.
  */
 fun Innhold.fritekst(verdi: String) {
-    verdi.replace("\r\n", "\n")
+    verdi.normaliserLinjeskift()
         .split(Regex("""\n\s*\n"""))
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .forEach { avsnitt -> paragraph { linjer(avsnitt) } }
 }
 
-fun ContentBuilder.linjer(tekst: String, fontType: FontType = FontType.PLAIN) {
+fun ContentBuilder.fritekstUtenAvsnitt(verdi: String) {
+    linjer(verdi.normaliserLinjeskift())
+}
+
+private fun ContentBuilder.linjer(tekst: String) {
     tekst.split("\n").forEachIndexed { indeks, linje ->
         if (indeks > 0) newLine()
-        text(linje, fontType)
+        text(linje)
     }
 }
 
-fun Innhold.fødselsnummerAvsnitt(personalia: PersonaliaPdfInnhold) {
-    paragraph("Fødselsnummer ${personalia.fødselsnummer} (oppgi fødselsnummer ved henvendelser til oss)")
-}
+private fun String.normaliserLinjeskift() = replace("\r\n", "\n")
 
-fun Innhold.hilsen(saksbehandler: String?, attestant: String? = null, visPostadresse: Boolean = true) {
-    val navn = when {
-        saksbehandler == null -> null
-        saksbehandler == SU_SE_BAKOVER_CONSUMER_ID -> attestant ?: ""
-        attestant != null && saksbehandler != attestant -> "$saksbehandler og $attestant"
-        else -> saksbehandler
-    }
+fun Innhold.postadresse(medOverskrift: Boolean = true) {
+    if (medOverskrift) paragraph("Postadresse:", FontType.BOLD)
     paragraph {
-        text("Med vennlig hilsen")
+        text("Nav Skanning")
         newLine()
-        text(if (navn == null) AVSENDERENHET else "$navn hos $AVSENDERENHET".trim())
+        text("Postboks 1402")
+        newLine()
+        text("0109 OSLO")
+        newLine()
+        text("Norge / Norway")
     }
-    if (visPostadresse) postadresse()
-}
-
-fun Innhold.postadresse() {
-    paragraph {
-        linjer("Postadresse:\nNav Skanning\nPostboks 1402\n0109 OSLO\nNorge / Norway")
-    }
+    if (medOverskrift) paragraph("Oppgi fødselsnummer ved henvendelser til oss.")
 }
 
 fun Innhold.fellesKlageinfo(sakstype: Sakstype, ekstraVedtaksInfoForKlage: String? = null, dødsbo: Boolean = false) {
@@ -120,6 +113,7 @@ fun Innhold.harDuSpørsmål(sakstype: Sakstype, dødsbo: Boolean = false) {
         )
         paragraph("Du kan også kontakte oss på ${telefonnummer(sakstype)}.")
     }
+    postadresse()
 }
 
 fun Innhold.punktliste(vararg punkter: String) = punktliste(punkter.map { listOf(it) })

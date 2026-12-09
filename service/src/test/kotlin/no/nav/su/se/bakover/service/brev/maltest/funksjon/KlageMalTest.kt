@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
@@ -12,6 +13,7 @@ import no.nav.su.se.bakover.service.brev.maltest.bestillingFor
 import no.nav.su.se.bakover.service.brev.maltest.klageAvvist
 import no.nav.su.se.bakover.service.brev.maltest.klageOversendt
 import no.nav.su.se.bakover.service.brev.maltest.saksinfo
+import no.nav.su.se.bakover.service.brev.maltest.signerende
 import no.nav.su.se.bakover.service.brev.maltest.tekst
 import no.nav.su.se.bakover.service.brev.maltest.tittel
 import org.junit.jupiter.api.Test
@@ -47,7 +49,7 @@ internal class KlageMalTest {
     @Test
     fun `klagebrevene er signert av saksbehandler og attestant`() {
         listOf(klageOversendt(dødsbo = false), klageAvvist(dødsbo = false)).forEach {
-            bestillingFor(it).avsnittMed("Med vennlig hilsen") shouldContain "$SAKSBEHANDLER og $ATTESTANT"
+            bestillingFor(it).signerende() shouldContainExactly listOf(SAKSBEHANDLER, ATTESTANT)
         }
     }
 

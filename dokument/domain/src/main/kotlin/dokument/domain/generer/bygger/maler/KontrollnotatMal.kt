@@ -2,8 +2,8 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
-import dokument.domain.generer.bygger.dokument
-import dokument.domain.generer.bygger.linjer
+import dokument.domain.generer.bygger.LagPdfBestilling.dokument
+import dokument.domain.generer.bygger.fritekstUtenAvsnitt
 import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
@@ -45,7 +45,7 @@ data class KontrollnotatPdfInnhold(
 }
 
 val kontrollnotat = { pdfInnhold: KontrollnotatPdfInnhold ->
-    dokument(pdfInnhold.tittel, personalia = null) {
+    dokument(pdfInnhold.tittel) {
         table {
             header {
                 column("Kontrollnotat")
@@ -168,12 +168,7 @@ val kontrollnotat = { pdfInnhold: KontrollnotatPdfInnhold ->
             row {
                 cell {
                     if (pdfInnhold.fritekst != null) {
-                        linjer(
-                            pdfInnhold.fritekst.replace(
-                                "\r\n",
-                                "\n",
-                            ),
-                        )
+                        fritekstUtenAvsnitt(pdfInnhold.fritekst)
                     } else {
                         text("Ingen kommentar registrert")
                     }

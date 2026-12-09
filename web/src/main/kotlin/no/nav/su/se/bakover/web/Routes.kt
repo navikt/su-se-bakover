@@ -110,7 +110,6 @@ internal fun Application.setupKtorRoutes(
                         clock = clock,
                         formuegrenserFactory = formuegrenserFactoryIDag,
                         satsFactory = satsFactoryIDag,
-                        applicationConfig = applicationConfig,
                     )
                     avstemmingRoutes(accessProtectedServices.avstemming, clock)
                     driftRoutes(
