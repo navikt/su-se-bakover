@@ -2,10 +2,11 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.hilsen
+import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
@@ -17,7 +18,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
-        val attestantNavn: String?,
+        val attestantNavn: String,
         val fritekst: String,
         val klageDato: String,
         val vedtakDato: String?,
@@ -25,7 +26,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
     ) : KlagePdfInnhold {
         override val tittel = TITTEL
 
-        override fun lagPdfBestilling() = sendtTilKlageinstans(this)
+        override fun lagPdfBestilling(): PdfBestilling.Brev = sendtTilKlageinstans(this)
 
         companion object {
             const val TITTEL = "Oversendelsesbrev til klager"
@@ -37,7 +38,7 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
-        val attestantNavn: String?,
+        val attestantNavn: String,
         val fritekst: String,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
@@ -52,9 +53,16 @@ sealed interface KlagePdfInnhold : PdfInnhold {
 }
 
 val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
-    val tittel = "Vi har sendt saken til Nav Klageinstans"
     val vedtakDato = pdfInnhold.vedtakDato ?: ""
-    dokument(tittel, pdfInnhold.personalia) {
+    // Dette brevet er ikke formelt et vedtak siden behandlingen videreføres hos klageinstans.
+    // Til tross for det så har behandlingen i su-app en attestant og for å få attestant
+    // med i signaturen krever PdfBygger brevtype vedtak.
+    vedtaksbrev(
+        tittel = "Vi har sendt saken til Nav Klageinstans",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+    ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         if (pdfInnhold.dødsbo) {
             paragraph(
@@ -107,7 +115,7 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
                     "lettere gi deg rask og god hjelp.",
             )
         }
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
+        postadresse()
     }
 }
 val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
@@ -116,10 +124,14 @@ val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
     } else {
         "Nav har avvist klagen din"
     }
-    dokument(tittel, pdfInnhold.personalia, dødsbo = pdfInnhold.dødsbo) {
-        paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
+    vedtaksbrev(
+        tittel = tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+        dødsbo = pdfInnhold.dødsbo,
+    ) {
         fritekst(pdfInnhold.fritekst)
         fellesKlageinfo(pdfInnhold.sakstype, dødsbo = pdfInnhold.dødsbo)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }
