@@ -8,7 +8,6 @@ import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
@@ -39,7 +38,6 @@ internal fun Route.iverksettSøknadsbehandlingRoute(
     formuegrenserFactory: FormuegrenserFactory,
     satsFactory: SatsFactory,
     clock: Clock,
-    applicationConfig: ApplicationConfig,
 ) {
     post("$SØKNADSBEHANDLING_PATH/{behandlingId}/iverksett") {
         authorize(Brukerrolle.Attestant) {
@@ -48,11 +46,7 @@ internal fun Route.iverksettSøknadsbehandlingRoute(
                     .utdatertGrunnbeløpFeilEllerNull(satsFactory)?.let {
                         return@authorize call.svar(it)
                     }
-                val navIdent = if (applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local) {
-                    "attestant"
-                } else {
-                    call.suUserContext.navIdent
-                }
+                val navIdent = call.suUserContext.navIdent
                 service.iverksett(
                     command = IverksettSøknadsbehandlingCommand(
                         behandlingId = SøknadsbehandlingId(behandlingId),

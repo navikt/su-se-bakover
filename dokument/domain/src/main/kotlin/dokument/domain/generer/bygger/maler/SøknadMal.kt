@@ -2,7 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.epsFormue
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.søkersFormue
@@ -58,7 +58,7 @@ data class SøknadPdfInnhold(
 }
 val soknad = { pdfInnhold: SøknadPdfInnhold ->
     val innhold = pdfInnhold.søknadInnhold
-    dokument(tittel = null, personalia = null) {
+    dokument(pdfInnhold.tittel) {
         forNav(pdfInnhold, innhold.forNav)
         personopplysninger(pdfInnhold.navn, innhold.personopplysninger, innhold.boforhold.oppgittAdresse)
         if (innhold is SøknadsinnholdUføre) {

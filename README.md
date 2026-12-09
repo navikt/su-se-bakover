@@ -17,7 +17,7 @@ Backend for saksbehandling av supplerende stønad (SU). Frontend er
 |----------|---------|
 | [Installasjon og tilganger](docs/installasjon-og-tilganger.md) | verktøy, IntelliJ-lisens og token for GitHub Packages |
 | [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, sjekkliste, oppstart og lokal database |
-| [Autentisering lokalt](docs/autentisering-lokalt.md) | mock-oauth, bytte av saksbehandlerident, Azure og STS |
+| [Autentisering lokalt](docs/autentisering-lokalt.md) | mock-oauth2, bytte av saksbehandlerident, dev-rutene og Azure |
 | [Database](docs/database.md) | tilkobling til dev/prod, kopi fra dev, backup/import og PDF fra databasen |
 | [Feilsøking](docs/feilsoking.md) | debugging av distroless i Nais, Colima/Testcontainers og embedded Postgres |
 | [Kodestil](docs/kodestil.md) | Spotless og ktlint |

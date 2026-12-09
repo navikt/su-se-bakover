@@ -12,6 +12,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 
+// Brukes hovedsakling for avvisning etter søknad for tidlig. Skjer bare når bruker har en løpende ytelse som nærmer seg slutt.
 data class AvvistSøknadDokumentCommand(
     override val sakstype: Sakstype,
     override val fødselsnummer: Fnr,
