@@ -224,6 +224,11 @@ sealed interface StatistikkEvent {
                 override val tilbakekrevingsbehandling: UnderBehandling.MedKravgrunnlag.Utfylt,
                 val sakstype: Sakstype,
             ) : Tilbakekreving
+
+            data class Underkjent(
+                override val tilbakekrevingsbehandling: UnderBehandling.MedKravgrunnlag.Utfylt,
+                val sakstype: Sakstype,
+            ) : Tilbakekreving
         }
 
         sealed interface ReguleringOmregning : Behandling {

@@ -614,6 +614,62 @@ internal class SakStatistikkServiceTest {
         value = Adressebeskyttelse::class,
         names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
     )
+    fun `kode 6 søker maskerer statistikk ved underkjenning av tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
+        val kravgrunnlag = kravgrunnlag(saksnummer = sak.saksnummer)
+        val vurderingerMedKrav: VurderingerMedKrav = vurderingerMedKrav(kravgrunnlag = kravgrunnlag)
+        val tilbakekreving: UnderBehandling.MedKravgrunnlag.Utfylt = OpprettetTilbakekrevingsbehandling.MedKravgrunnlag(
+            id = TilbakekrevingsbehandlingId.generer(),
+            sakId = sak.id,
+            fnr = sak.fnr,
+            saksnummer = sak.saksnummer,
+            opprettet = fixedTidspunkt,
+            opprettetAv = fiktivSaksbehandler,
+            kravgrunnlag = kravgrunnlag,
+            versjon = Hendelsesversjon.ny(),
+            hendelseId = HendelseId.generer(),
+            erKravgrunnlagUtdatert = false,
+        ).leggTilVurderinger(
+            månedsvurderinger = vurderingerMedKrav,
+            hendelseId = HendelseId.generer(),
+            versjon = Hendelsesversjon.ny(),
+        ).oppdaterVedtaksbrev(
+            vedtaksbrevvalg = Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.UtenFritekst(),
+            hendelseId = HendelseId.generer(),
+            versjon = Hendelsesversjon.ny(),
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Underkjent(
+            tilbakekrevingsbehandling = tilbakekreving,
+            sakstype = sak.type,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(sak.fnr, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingStatus shouldBe BehandlingStatus.Underkjent.value
+        rad.behandlingResultat shouldBe TilbakekrevingsresultatStatistikk.SKAL_TILBAKEKREVE.name
+        rad.tilbakekrevBeløp shouldBe vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong()
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe null
+        rad.ansvarligEnhet shouldBe vikafossen
+        rad.funksjonellPeriodeFom shouldBe kravgrunnlag.periode?.fraOgMed
+        rad.funksjonellPeriodeTom shouldBe kravgrunnlag.periode?.tilOgMed
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
     fun `kode 6 hos EPS maskerer statistikk ved opprettelse av tilbakekreving`(
         gradering: Adressebeskyttelse,
     ) {

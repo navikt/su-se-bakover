@@ -500,6 +500,30 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                         },
                     )
                 }
+
+                is StatistikkEvent.Behandling.Tilbakekreving.Underkjent -> {
+                    val behandlingResultat = utledResultat(
+                        tilbakekrevingsbehandling.vurderingerMedKrav,
+                    )
+                    this.toBehandlingsstatistikkGenerell(
+                        clock = clock,
+                        behandling = tilbakekrevingsbehandling,
+                        behandlingType = Behandlingstype.TILBAKEKREVING,
+                        saktype = sakstype,
+                        behandlingStatus = BehandlingStatus.Underkjent.value,
+                        opprettetAv = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        saksbehandler = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        relatertId = førsteLinje?.relatertBehandlingId,
+                        behandlingResultat = behandlingResultat.name,
+                        funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag.periode?.fraOgMed,
+                        funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag.periode?.tilOgMed,
+                        tilbakekrevBeløp = if (behandlingResultat == TilbakekrevingsresultatStatistikk.SKAL_TILBAKEKREVE) {
+                            tilbakekrevingsbehandling.vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong()
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
         }
 

@@ -180,7 +180,7 @@ class TilbakekrevingServices(
                     sakService = sakService,
                     clock = clock,
                     tilbakekrevingsbehandlingRepo = tilbakekrevingsbehandlingRepo,
-                    sakStatistikkRepo = sakStatistikkRepo,
+                    sakStatistikkService = sakStatistikkService,
                 ),
 
                 iverksettTilbakekrevingService = IverksettTilbakekrevingService(
