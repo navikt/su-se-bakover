@@ -54,9 +54,12 @@ private fun ContentBuilder.linjer(tekst: String) {
 
 private fun String.normaliserLinjeskift() = replace("\r\n", "\n")
 
-fun Innhold.postadresse(medOverskrift: Boolean = true) {
-    if (medOverskrift) paragraph("Postadresse:", FontType.BOLD)
+fun Innhold.postadresse(forenklet: Boolean = false) {
     paragraph {
+        if (!forenklet) {
+            text("Postadresse:")
+            newLine()
+        }
         text("Nav Skanning")
         newLine()
         text("Postboks 1402")
@@ -65,7 +68,7 @@ fun Innhold.postadresse(medOverskrift: Boolean = true) {
         newLine()
         text("Norge / Norway")
     }
-    if (medOverskrift) paragraph("Oppgi fødselsnummer ved henvendelser til oss.")
+    if (!forenklet) paragraph("Oppgi fødselsnummer ved henvendelser til oss.")
 }
 
 fun Innhold.fellesKlageinfo(sakstype: Sakstype, ekstraVedtaksInfoForKlage: String? = null, dødsbo: Boolean = false) {

@@ -253,7 +253,7 @@ private fun informasjonOmKlageOgAnke(): Attachment {
                     "finner på www.nav.no/klage. Klagen kan sendes via innlogging på nettsiden vår, www.nav.no, eller " +
                     "sendes til oss i posten til",
             )
-            postadresse(medOverskrift = false)
+            postadresse(forenklet = true)
             paragraph(
                 "Hvis du velger å sende klagen per post, må du huske å undertegne den. Hvis klagen ikke er undertegnet, vil vi " +
                     "dessverre måtte returnere den til deg.",
