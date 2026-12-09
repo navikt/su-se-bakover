@@ -152,12 +152,17 @@ internal class FradragsjobbenServiceImpl(
                             batchSjekkgrunnlag.size,
                         )
                     }
-                    val ignorerbareSaker = hentSakerMedOppgaveForrigeMåned(
+                    val sakerMedOppaveForrigeMåned = hentSakerMedOppgaveForrigeMåned(
                         saker = sjekkgrunnlagForSaker.map { it.sjekkplan.sak.sakId }.distinct(),
                         dryRun = dryRun,
                         måned = måned,
                     )
-                    val kjørbareSaker = sjekkgrunnlagForSaker.filter { it.sjekkplan.sak.sakId !in ignorerbareSaker }
+                    val aktuelleSaker = sjekkgrunnlagForSaker.filter { it.sjekkplan.sak.sakId !in sakerMedOppaveForrigeMåned }
+                    val sakerMedOppgaveDenneMåneden = fradragssjekkRunPostgresRepo.hentSakIderMedOppgaveOpprettetDenneMåneden(
+                        sakIder = aktuelleSaker.map { it.sjekkplan.sak.sakId }.distinct(),
+                        kjøringsmåned = måned,
+                    )
+                    val kjørbareSaker = aktuelleSaker.filter { it.sjekkplan.sak.sakId !in sakerMedOppgaveDenneMåneden }
 
                     saksresultater += slåOppFradragssjekkpunkter(
                         sjekkgrunnlagForSaker = kjørbareSaker,
