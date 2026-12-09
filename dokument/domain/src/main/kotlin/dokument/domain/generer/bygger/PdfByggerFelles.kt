@@ -1,8 +1,6 @@
 package dokument.domain.generer.bygger
 
 import dokument.domain.generer.PersonaliaPdfInnhold
-import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
-import no.nav.brev.brevbaker.markup.dsl.TableBuilder
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
 import no.nav.brev.brevbaker.markup.dsl.header
@@ -36,11 +34,11 @@ fun Innhold.fritekst(verdi: String) {
         .forEach { avsnitt -> paragraph { linjer(avsnitt) } }
 }
 
-fun ContentBuilder.fritekstUtenAvsnitt(verdi: String) {
+fun TekstInnhold.fritekstUtenAvsnitt(verdi: String) {
     linjer(verdi.normaliserLinjeskift())
 }
 
-private fun ContentBuilder.linjer(tekst: String) {
+private fun TekstInnhold.linjer(tekst: String) {
     tekst.split("\n").forEachIndexed { indeks, linje ->
         if (indeks > 0) newLine()
         text(linje)
@@ -223,7 +221,7 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
     }
 }
 
-private fun TableBuilder<ContentBuilder>.utenlandskInntekt(fradrag: MånedsfradragForBrev) {
+private fun Tabell.utenlandskInntekt(fradrag: MånedsfradragForBrev) {
     val utenlandsk = fradrag.utenlandskInntekt ?: return
     row {
         cell {

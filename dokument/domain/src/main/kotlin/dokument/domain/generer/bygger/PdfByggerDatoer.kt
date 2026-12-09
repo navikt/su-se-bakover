@@ -1,14 +1,10 @@
 package dokument.domain.generer.bygger
 
-import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
-import no.nav.brev.brevbaker.markup.dsl.OutlineBuilder
 import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-typealias Innhold = OutlineBuilder<ContentBuilder>
 
 data class BrevDato private constructor(
     val dato: LocalDate,
