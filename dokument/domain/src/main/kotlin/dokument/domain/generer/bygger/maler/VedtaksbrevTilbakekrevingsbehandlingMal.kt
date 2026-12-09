@@ -2,6 +2,7 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
@@ -59,7 +60,7 @@ enum class Vurdering {
 }
 
 data class EnkeltMånedsoversikt(
-    val periode: String,
+    val periode: BrevPeriode,
     val vurdering: Vurdering,
     val bruttoSkalTilbakekreve: Int,
     val nettoSkalTilbakekreve: Int,
@@ -312,7 +313,7 @@ private fun vedleggOversiktOverFeilutbetalingen(
                 }
                 månedsoversikt.sorterteMåneder.forEach { måned ->
                     row {
-                        cell(måned.periode)
+                        cell("${måned.periode}")
                         cell("${måned.bruttoSkalTilbakekreve.kroner(utenDesimaler = true)} kroner")
                         cell(
                             if (måned.vurdering == Vurdering.SkalTilbakekreve) {

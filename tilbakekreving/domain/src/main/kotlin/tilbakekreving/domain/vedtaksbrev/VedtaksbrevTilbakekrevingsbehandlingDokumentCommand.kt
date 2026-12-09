@@ -7,6 +7,7 @@ import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.Vurdering
+import dokument.domain.generer.bygger.toBrevperiode
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -65,7 +66,7 @@ fun VurderingerMedKrav.månedsoversiktMedSum(): MånedsoversiktMedSum {
     return MånedsoversiktMedSum(
         sorterteMåneder = this.perioder.map {
             EnkeltMånedsoversikt(
-                periode = it.periode.ddMMyyyy(),
+                periode = it.periode.toBrevperiode(),
                 vurdering = when (it) {
                     is PeriodevurderingMedKrav.SkalIkkeTilbakekreve -> Vurdering.SkalIkkeTilbakekreve
                     is PeriodevurderingMedKrav.SkalTilbakekreve -> Vurdering.SkalTilbakekreve

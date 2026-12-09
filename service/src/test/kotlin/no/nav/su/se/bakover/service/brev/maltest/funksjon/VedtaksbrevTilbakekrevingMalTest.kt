@@ -1,10 +1,12 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
+import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.Vurdering
+import dokument.domain.generer.bygger.toBrevDato
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -24,6 +26,7 @@ import no.nav.su.se.bakover.service.brev.maltest.testpersonalia
 import no.nav.su.se.bakover.service.brev.maltest.tittel
 import no.nav.su.se.bakover.service.brev.maltest.vedleggstitler
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 /**
  * Funksjonstest av vedtaksbrevet om tilbakekreving: utfallet i tittelen, vedleggene og at beløpene står i riktig
@@ -32,13 +35,19 @@ import org.junit.jupiter.api.Test
 internal class VedtaksbrevTilbakekrevingMalTest {
 
     private val januar = EnkeltMånedsoversikt(
-        periode = "01.01.2021 - 31.01.2021",
+        periode = BrevPeriode(
+            LocalDate.of(2021, 1, 1).toBrevDato(),
+            LocalDate.of(2021, 1, 31).toBrevDato(),
+        ),
         vurdering = Vurdering.SkalTilbakekreve,
         bruttoSkalTilbakekreve = 10_000,
         nettoSkalTilbakekreve = 7_000,
     )
     private val februar = EnkeltMånedsoversikt(
-        periode = "01.02.2021 - 28.02.2021",
+        periode = BrevPeriode(
+            LocalDate.of(2021, 2, 1).toBrevDato(),
+            LocalDate.of(2021, 2, 28).toBrevDato(),
+        ),
         vurdering = Vurdering.SkalTilbakekreve,
         bruttoSkalTilbakekreve = 2_345,
         nettoSkalTilbakekreve = 1_765,
