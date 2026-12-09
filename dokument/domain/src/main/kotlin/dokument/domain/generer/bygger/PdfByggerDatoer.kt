@@ -9,25 +9,21 @@ import java.util.Locale
 data class BrevDato private constructor(
     val dato: LocalDate,
 ) {
-    override fun toString(): String {
-        return dato.format(ddMMyyyyFormatter)
-    }
+    override fun toString(): String = dagOgMåned()
 
-    fun dagOgMåned(): String = dato.format(dagOgMånedFormat)
-    fun måned(): String = dato.format(månedFormat)
+    fun dagOgMåned(): String = dato.format(DateTimeFormatter.ofPattern("d. LLLL yyyy", norwegianLocale))
+    fun måned(): String = dato.format(DateTimeFormatter.ofPattern("LLLL yyyy", norwegianLocale))
+    fun numerisk(): String = dato.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
 
     companion object {
         private val norwegianLocale: Locale = Locale.of("nb", "NO")
-        private val ddMMyyyyFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-        private val dagOgMånedFormat = DateTimeFormatter.ofPattern("d. LLLL yyyy", norwegianLocale)
-        private val månedFormat = DateTimeFormatter.ofPattern("LLLL yyyy", norwegianLocale)
-
         fun create(dato: LocalDate) = BrevDato(dato)
     }
 }
 
 fun LocalDate.toBrevDato() = BrevDato.create(this)
 
+// TODO PdfBygger ta i bruk BrevDato
 data class BrevPeriode(
     val fraOgMed: String,
     val tilOgMed: String,
