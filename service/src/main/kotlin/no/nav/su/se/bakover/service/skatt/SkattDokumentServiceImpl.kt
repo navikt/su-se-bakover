@@ -5,7 +5,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.Dokument
-import dokument.domain.PdfGenerator
+import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdf
 import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdfInnholdFraFrioppslag
@@ -36,8 +36,8 @@ import java.util.UUID
  * * TODO - på sikt vil vi at denne skal være i skattemodulen
  */
 class SkattDokumentServiceImpl(
-    private val pdfGenerator: PdfGenerator,
     private val personService: PersonService,
+    private val pdfByggerKlient: PensjonPdfByggerKlient,
     private val dokumentSkattRepo: DokumentSkattRepo,
     private val journalførSkattDokumentService: JournalførSkattDokumentService,
     private val clock: Clock,
@@ -62,7 +62,7 @@ class SkattDokumentServiceImpl(
         )
             .getOrElse { return it.left() }
             .let {
-                pdfGenerator.genererPdf(it).getOrElse {
+                pdfByggerKlient.lagPdf(it.lagPdfBestilling()).getOrElse {
                     return KunneIkkeHenteOgLagePdfAvSkattegrunnlag.FeilVedPdfGenerering(it).left()
                 }
             }.right()
@@ -78,7 +78,7 @@ class SkattDokumentServiceImpl(
         )
             .getOrElse { return KunneIkkeGenerereSkattePdfOgJournalføre.FeilVedGenereringAvPdf(it).left() }
             .let {
-                val pdf = pdfGenerator.genererPdf(it).getOrElse {
+                val pdf = pdfByggerKlient.lagPdf(it.lagPdfBestilling()).getOrElse {
                     return KunneIkkeGenerereSkattePdfOgJournalføre.FeilVedGenereringAvPdf(
                         KunneIkkeHenteOgLagePdfAvSkattegrunnlag.FeilVedPdfGenerering(it),
                     ).left()
@@ -94,9 +94,8 @@ class SkattDokumentServiceImpl(
                         dokument = Dokument.UtenMetadata.Informasjon.Annet(
                             id = UUID.randomUUID(),
                             opprettet = Tidspunkt.now(clock),
-                            tittel = it.dokumentMal.tittel,
+                            tittel = it.tittel,
                             generertDokument = pdf,
-                            generertDokumentJson = it.toJson(),
                         ),
                     ).getOrElse {
                         return KunneIkkeGenerereSkattePdfOgJournalføre.FeilVedJournalpostUtenforSak(it).left()
@@ -171,10 +170,9 @@ class SkattDokumentServiceImpl(
                 epsSkatteId = hentetSkatt.eps?.id,
                 sakid = vedtak.sakId,
                 vedtakid = vedtak.id,
-                generertDokument = pdfGenerator.genererPdf(skattemeldingsPdf).getOrElse {
+                generertDokument = pdfByggerKlient.lagPdf(skattemeldingsPdf.lagPdfBestilling()).getOrElse {
                     return KunneIkkeGenerereSkattedokument.FeilVedGenereringAvDokument.left()
                 },
-                dokumentJson = skattemeldingsPdf.toJson(),
                 skattedataHentet = hentetSkatt.søkers.hentetTidspunkt,
             ).right()
         }

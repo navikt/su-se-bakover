@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.service.historisk.revurdering
 
 import arrow.core.Either
 import arrow.core.flatMap
+import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import dokument.domain.Dokument
@@ -37,10 +38,18 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
+import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeBeregneHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
+import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeSimulereHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.lagVedtaksbrevkommando
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdOppdragsgrunnlag
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsforespørsel
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeSimulereHistoriskUtbetaling
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.sak.SakRepo
@@ -49,6 +58,7 @@ import no.nav.su.se.bakover.service.brev.lagreForhandsvarselMedKopi
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
+import økonomi.domain.utbetaling.UtbetalingRepo
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
@@ -64,15 +74,19 @@ class HistoriskInfotrygdRevurderingService(
     private val mottakerService: MottakerService,
     private val sessionFactory: SessionFactory,
     private val clock: Clock,
+    private val simuleringClient: HistoriskSimuleringClient,
+    private val utbetalingRepo: UtbetalingRepo,
 ) {
     fun opprett(
         command: OpprettHistoriskInfotrygdRevurderingCommand,
     ): Either<KunneIkkeOppretteHistoriskInfotrygdRevurderingService, HistoriskInfotrygdRevurdering> {
+        // TODO: må sjekke her om det finnes vedtak senere i suapp
         if (command.periode.tilOgMed > sisteHistoriskeMåned.tilOgMed) {
             return KunneIkkeOppretteHistoriskInfotrygdRevurderingService
                 .PeriodenGårForbiSisteHistoriskeMåned(sisteHistoriskeMåned)
                 .left()
         }
+        // TODO: må sjekek hele flyten her om det er opprett revurdering på revurdeirng av vedtak fra infotrygd
         val eksisterendeSak = sakRepo.hentSakInfoForIdent(command.fnr, Sakstype.ALDER)
         val førsteInnvilgedeMånedISUAPP = eksisterendeSak?.let {
             vedtakServiceForInfotrygd.hentFørsteInnvilgedeMånedFraSuAppVedtakForSak(it.sakId)
@@ -215,14 +229,27 @@ class HistoriskInfotrygdRevurderingService(
                 gjeldende.beregnRevurdering(
                     grunnlag = command.månedsgrunnlag,
                     satsFactory = satsFactory,
-                ).mapLeft {
-                    KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it.toString())
+                ).mapLeft { feil ->
+                    val begrunnelse = when (feil) {
+                        KunneIkkeBeregneHistoriskInfotrygdRevurdering.BlandetYtelseOgOpphør ->
+                            "Beregningen gir ytelse i noen måneder og opphør i andre. " +
+                                "Fradrag kan gi opphør selv om «Ytelse» er valgt, " +
+                                "når beløpet etter fradrag er 0 kroner eller under minstegrensen. " +
+                                "Kontroller fradragene. Perioder med ulikt utfall må revurderes hver for seg."
+                        KunneIkkeBeregneHistoriskInfotrygdRevurdering.GrunnlagDekkerIkkeHelePerioden,
+                        KunneIkkeBeregneHistoriskInfotrygdRevurdering.ManglerSatsFactory,
+                        is KunneIkkeBeregneHistoriskInfotrygdRevurdering.ManglerGjeldendeData,
+                        is KunneIkkeBeregneHistoriskInfotrygdRevurdering.ManglerVedtak,
+                        is KunneIkkeBeregneHistoriskInfotrygdRevurdering.ManglerSats,
+                        is KunneIkkeBeregneHistoriskInfotrygdRevurdering.EpsUførFlyktningFørJanuar2021,
+                        -> feil.toString()
+                    }
+                    KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(begrunnelse)
                 }
             }.flatMap { beregning ->
                 beregning.lagResultat(gjeldende).mapLeft {
                     KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it)
                 }.flatMap { beregningsresultat ->
-                    // TODO(HISTORISK_SIMULERING): Ugyldiggjør tidligere simulering når beregningsgrunnlaget endres.
                     eksisterende.oppdaterGrunnlag(
                         beregning = beregning,
                         saksbehandler = saksbehandler,
@@ -247,14 +274,19 @@ class HistoriskInfotrygdRevurderingService(
         }
     }
 
-    // TODO(HISTORISK_SIMULERING): Legg til simuler(...) etter beregning, med fersk kilde- og vedtaksvalidering.
-    // Bygg oppdragsgrunnlaget og kall klientkontrakten utenfor database-session/transaksjon.
-    // Knytt resultatet til beregningsgrunnlaget, og krev gyldig simulering før sending til attestering.
     fun sendTilAttestering(
         id: HistoriskInfotrygdRevurderingId,
         saksbehandler: NavIdentBruker.Saksbehandler,
     ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> =
         sjekkSåOppdaterRevurdering(id) { eksisterende ->
+            val sakInfo = sakRepo.hentSakInfo(eksisterende.sakId)
+                ?: return@sjekkSåOppdaterRevurdering KunneIkkeEndreHistoriskInfotrygdRevurdering.FantIkkeBehandling.left()
+            eksisterende.verifiserAtVedtakeneSomRevurderesIkkeHarForandretSeg(
+                byggGjeldendeVedtaksdata(eksisterende, sakInfo.fnr),
+            ).getOrElse {
+                return@sjekkSåOppdaterRevurdering KunneIkkeEndreHistoriskInfotrygdRevurdering
+                    .UgyldigTilstand(it.toString()).left()
+            }
             eksisterende.sendTilAttestering(
                 saksbehandler = saksbehandler,
                 tidspunkt = Tidspunkt.now(clock),
@@ -264,13 +296,58 @@ class HistoriskInfotrygdRevurderingService(
     fun simuler(
         id: HistoriskInfotrygdRevurderingId,
         saksbehandler: NavIdentBruker.Saksbehandler,
-    ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> =
-        sjekkSåOppdaterRevurdering(id) { eksisterende ->
-            eksisterende.simuler(
-                saksbehandler = saksbehandler,
-                tidspunkt = Tidspunkt.now(clock),
-            ).mapLeft { KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it.toString()) }
+    ): Either<KunneIkkeSimulereHistoriskRevurderingService, HistoriskInfotrygdRevurdering> {
+        val (sakInfo, eksisterende) = hentMedSakInfo(id)
+            ?: return KunneIkkeSimulereHistoriskRevurderingService.FantIkkeBehandling.left()
+        if (eksisterende.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()) {
+            return KunneIkkeSimulereHistoriskRevurderingService
+                .UgyldigGrunnlag(FORSØRGINGSTILLEGG_KREVER_KONTROLL).left()
         }
+        eksisterende.validerForSimulering().getOrElse {
+            return KunneIkkeSimulereHistoriskRevurderingService.UgyldigTilstand(it).left()
+        }
+        val grunnlag = HistoriskInfotrygdOppdragsgrunnlag.bygg(
+            eksisterende,
+            byggGjeldendeVedtaksdata(eksisterende, sakInfo.fnr),
+        ).getOrElse {
+            return KunneIkkeSimulereHistoriskRevurderingService.UgyldigOppdragsgrunnlag(it).left()
+        }
+        val utbetalinger = utbetalingRepo.hentOversendteUtbetalinger(sakInfo.sakId)
+        // TODO:SOS vedta rev rev: Ved senere revurdering av vårt vedtak må historikken brukes til å korrigere SU-linjer
+        // og videreføre eventuelle senere SU-utbetalinger uendret. En boolsk verdi om eksisterende oppdrag er ikke nok.
+        val harEksisterendeSuOppdrag = utbetalinger.isNotEmpty()
+        val respons = simuleringClient.simulerHistorisk(
+            HistoriskSimuleringsforespørsel(
+                grunnlag = grunnlag,
+                saksnummer = sakInfo.saksnummer,
+                fnr = sakInfo.fnr,
+                saksbehandler = saksbehandler,
+                harEksisterendeSuOppdrag = harEksisterendeSuOppdrag,
+            ),
+        ).getOrElse {
+            return KunneIkkeSimulereHistoriskRevurderingService.SimuleringFeilet(it).left()
+        }
+        if (!respons.erGyldigFor(sakInfo.fnr)) {
+            return KunneIkkeSimulereHistoriskRevurderingService.UgyldigResultat.left()
+        }
+
+        val tidspunkt = Tidspunkt.now(clock)
+        val oppdatert = eksisterende.simuler(
+            resultat = HistoriskInfotrygdSimulering(
+                grunnlag = requireNotNull(eksisterende.beregning),
+                // TODO:SOS vedta rev rev: Når senere SU-linjer videreføres, lagre samme periode som faktisk ble simulert.
+                // Den må følge de genererte utbetalingslinjene og kan da gå utover revurderingsperioden.
+                simuleringsperiode = eksisterende.periode,
+                simulert = tidspunkt,
+                harEksisterendeSuOppdrag = harEksisterendeSuOppdrag,
+                respons = respons,
+            ),
+            saksbehandler = saksbehandler,
+            tidspunkt = tidspunkt,
+        ).getOrElse { return KunneIkkeSimulereHistoriskRevurderingService.UgyldigTilstand(it).left() }
+        revurderingRepo.lagre(oppdatert)
+        return oppdatert.right()
+    }
 
     fun underkjenn(
         id: HistoriskInfotrygdRevurderingId,
@@ -369,7 +446,7 @@ class HistoriskInfotrygdRevurderingService(
         saksbehandler: NavIdentBruker.Saksbehandler,
         begrunnelse: String,
     ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> =
-        sjekkSåOppdaterRevurdering(id) { eksisterende ->
+        sjekkSåOppdaterRevurdering(id, kontrollerHistoriskForsørgingstillegg = false) { eksisterende ->
             eksisterende.avslutt(
                 saksbehandler = saksbehandler,
                 begrunnelse = begrunnelse,
@@ -453,6 +530,10 @@ class HistoriskInfotrygdRevurderingService(
     ): Either<KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel, HistoriskInfotrygdRevurdering> {
         val (sakInfo, eksisterende) = hentMedSakInfo(id)
             ?: return KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel.FantIkkeBehandling.left()
+        if (eksisterende.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()) {
+            return KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel
+                .UgyldigTilstand(FORSØRGINGSTILLEGG_KREVER_KONTROLL).left()
+        }
         val oppdatert = eksisterende.markerForhåndsvarselSomSendt(
             fritekst = fritekst,
             saksbehandler = saksbehandler,
@@ -497,12 +578,20 @@ class HistoriskInfotrygdRevurderingService(
 
     private fun sjekkSåOppdaterRevurdering(
         id: HistoriskInfotrygdRevurderingId,
+        kontrollerHistoriskForsørgingstillegg: Boolean = true,
         endring: (
             HistoriskInfotrygdRevurdering,
         ) -> Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering>,
     ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> {
         val eksisterende = revurderingRepo.hent(id)
             ?: return KunneIkkeEndreHistoriskInfotrygdRevurdering.FantIkkeBehandling.left()
+        if (
+            kontrollerHistoriskForsørgingstillegg &&
+            eksisterende.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()
+        ) {
+            return KunneIkkeEndreHistoriskInfotrygdRevurdering
+                .UgyldigTilstand(FORSØRGINGSTILLEGG_KREVER_KONTROLL).left()
+        }
         return endring(eksisterende).map { oppdatert ->
             revurderingRepo.lagre(oppdatert)
             oppdatert
@@ -665,6 +754,21 @@ sealed interface KunneIkkeEndreHistoriskInfotrygdRevurdering {
     data class UgyldigTilstand(val begrunnelse: String) : KunneIkkeEndreHistoriskInfotrygdRevurdering
 }
 
+sealed interface KunneIkkeSimulereHistoriskRevurderingService {
+    data object FantIkkeBehandling : KunneIkkeSimulereHistoriskRevurderingService
+    data object UgyldigResultat : KunneIkkeSimulereHistoriskRevurderingService
+    data class UgyldigGrunnlag(val begrunnelse: String) : KunneIkkeSimulereHistoriskRevurderingService
+    data class UgyldigTilstand(
+        val feil: KunneIkkeSimulereHistoriskInfotrygdRevurdering,
+    ) : KunneIkkeSimulereHistoriskRevurderingService
+    data class UgyldigOppdragsgrunnlag(
+        val feil: KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag,
+    ) : KunneIkkeSimulereHistoriskRevurderingService
+    data class SimuleringFeilet(
+        val feil: KunneIkkeSimulereHistoriskUtbetaling,
+    ) : KunneIkkeSimulereHistoriskRevurderingService
+}
+
 sealed interface KunneIkkeLageHistoriskInfotrygdVedtaksbrevutkast {
     data object FantIkkeBehandling : KunneIkkeLageHistoriskInfotrygdVedtaksbrevutkast
     data object SkalIkkeSendeBrev : KunneIkkeLageHistoriskInfotrygdVedtaksbrevutkast
@@ -707,5 +811,8 @@ class VedtakServiceForInfotrygdImpl(
             ?.let { Måned.fra(YearMonth.from(it)) }
 }
 
-// TODO Avklar endelig skjæringsdato. Juni 2026 er foreløpig veiledende.
+// TODO Avklar endelig skjæringsdato. Juni 2026 er foreløpig veiledende. -> mer nøyaktig blir denne grensa veilende deretter første vedtaksperiode OK i suapp.
 private val sisteHistoriskeMåned = Måned.fra(YearMonth.of(2026, 6))
+
+private const val FORSØRGINGSTILLEGG_KREVER_KONTROLL =
+    "Revurderinger med startdato før 1. januar 2015 er sperret."

@@ -1,18 +1,15 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.Innhold
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.dokument
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.cell
@@ -39,10 +36,16 @@ data class AvslagSøknadsbehandlingPdfInnhold(
     val forventetInntektStørreEnn0: Boolean?,
     val formueVerdier: FormueForBrev?,
     val satsoversikt: SatsoversiktBrev?,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
 
-    override val dokumentMal = DokumentMal.Søknadsbehandling.AvslagsVedtak
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = vedtakAvslag(this)
+
+    companion object {
+        const val TITTEL = "Avslag supplerende stønad"
+    }
 }
 
 data class FormueForBrev(
@@ -81,10 +84,13 @@ enum class AvslagsgrunnBrev {
     FAMILIEGJENFORENING,
 }
 
-val vedtakAvslag = { _: String, pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
-    val halvG = pdfInnhold.halvGrunnbeløp.kroner(true)
-    dokument("Vi har avslått søknaden din om supplerende stønad", pdfInnhold.personalia) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
+val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
+    vedtaksbrev(
+        tittel = "Vi har avslått søknaden din om supplerende stønad",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+    ) {
         paragraph("Vi har avslått fordi:")
         punktliste(
             pdfInnhold.avslagsgrunner.tilPunktliste(
@@ -109,7 +115,6 @@ val vedtakAvslag = { _: String, pdfInnhold: AvslagSøknadsbehandlingPdfInnhold -
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }
 

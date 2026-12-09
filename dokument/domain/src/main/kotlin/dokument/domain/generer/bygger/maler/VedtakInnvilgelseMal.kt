@@ -1,16 +1,13 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.brev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.Attachment
@@ -33,20 +30,25 @@ data class InnvilgetSøknadsbehandlingPdfInnhold(
     val fritekst: String,
     val satsoversikt: SatsoversiktBrev,
     val harFradrag: Boolean,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Søknadsbehandling.InnvilgetVedtak
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = vedtakInnvilgelse(this)
+
+    companion object {
+        const val TITTEL = "Vedtaksbrev for søknad om supplerende stønad"
+    }
 }
 
-val vedtakInnvilgelse = { _: String, pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
-    brev(
+val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
+    vedtaksbrev(
         tittel = "Du får supplerende stønad",
         pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
         vedlegg = listOf(ekstraInnvilgelsesinformasjon(pdfInnhold.sakstype)),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph(
             "Du får supplerende stønad fra ${pdfInnhold.fradato} til og med ${pdfInnhold.tildato} fordi du er " +
                 if (pdfInnhold.sakstype == Sakstype.ALDER) "over 67 år og har kort botid i Norge." else "ufør flyktning.",
@@ -78,7 +80,6 @@ val vedtakInnvilgelse = { _: String, pdfInnhold: InnvilgetSøknadsbehandlingPdfI
             "Sjekk alle utbetalingene du har mottatt på www.nav.no/minside. Her kan du også endre kontonummeret ditt.",
         )
         fellesKlageinfo(pdfInnhold.sakstype)
-        postadresse()
     }
 }
 

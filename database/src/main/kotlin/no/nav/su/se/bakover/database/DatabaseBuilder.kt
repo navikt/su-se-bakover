@@ -52,7 +52,6 @@ import no.nav.su.se.bakover.database.revurdering.RevurderingPostgresRepo
 import no.nav.su.se.bakover.database.sak.SakPostgresRepo
 import no.nav.su.se.bakover.database.skatt.DokumentSkattPostgresRepo
 import no.nav.su.se.bakover.database.skatt.SkattPostgresRepo
-import no.nav.su.se.bakover.database.statistikk.FritekstAvslagRepoImpl
 import no.nav.su.se.bakover.database.statistikk.SakStatistikkRepoImpl
 import no.nav.su.se.bakover.database.statistikk.StatistikkVisningPostgresRepo
 import no.nav.su.se.bakover.database.statistikk.StønadStatistikkRepoImpl
@@ -362,7 +361,6 @@ data object DatabaseBuilder {
                 sessionFactory = sessionFactory,
                 dbMetrics = dbMetrics,
             ),
-            fritekstAvslagRepo = FritekstAvslagRepoImpl(sessionFactory = sessionFactory),
             søknadStatistikkRepo = SøknadStatistikkRepoImpl(sessionFactory = sessionFactory),
             mottakerRepo = MottakerRepoImpl(sessionFactory = sessionFactory, dbMetrics = dbMetrics),
             notatRepo = NotatRepoImpl(sessionFactory = sessionFactory, dbMetrics = dbMetrics),

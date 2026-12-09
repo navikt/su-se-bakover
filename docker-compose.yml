@@ -22,13 +22,12 @@ services:
       retries: 10
 
   pdf-bygger:
-    # Hold taggen lik PdfByggerMigreringTest., main er bakoverkompatibel
+    # Samme tag som PdfByggerExtension. main er bakoverkompatibel
     image: "ghcr.io/navikt/pensjonsbrev/pdf-bygger:main"
     # Imaget finnes bare for AMD64.
     platform: "linux/amd64"
     pull_policy: "always"
     ports:
-      # su-pdfgen bruker 8081 lokalt.
       - "8082:8080"
     environment:
       # Utviklingsmodus slår av tokenkontrollen i pdf-bygger.

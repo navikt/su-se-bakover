@@ -2,19 +2,19 @@
 format.version = "1.1"
 
 [versions]
-slf4j = "2.0.17"
+slf4j = "2.0.20"
 kittinunf = "2.3.1"
-wiremock = "3.13.0"
+wiremock = "3.13.2"
 jupiter = "5.12.2"
 kotlin = "2.4.21"
-ktor = "3.2.0"
-arrow = "1.2.4"
+ktor = "3.6.2"
+arrow = "2.3.0.1"
 jackson = "2.21.5"
 confluent = "7.9.0"
 micrometer = "1.17.1"
-flyway = "11.8.0"
-kotest = "5.9.1"
-brevbakerMarkupVersion = "2.3.0"
+flyway = "13.13.0"
+kotest = "6.2.7"
+brevbakerMarkupVersion = "2.7.0"
 
 [libraries]
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
@@ -22,7 +22,7 @@ jul-to-slf4j = { group = "org.slf4j", name = "jul-to-slf4j", version.ref = "slf4
 jcl-over-slf4j = { group = "org.slf4j", name = "jcl-over-slf4j", version.ref = "slf4j" }
 log4j-over-slf4j = { group = "org.slf4j", name = "log4j-over-slf4j", version.ref = "slf4j" }
 
-logback-classic = { group = "ch.qos.logback", name = "logback-classic", version = "1.6.3" }
+logback-classic = { group = "ch.qos.logback", name = "logback-classic", version = "1.6.8" }
 logstash-logback-encoder = { group = "net.logstash.logback", name = "logstash-logback-encoder", version = "8.1" }
 logback-syslog4j = { group = "com.papertrailapp", name = "logback-syslog4j", version = "1.0.0" }
 
@@ -73,7 +73,9 @@ prometheus-metrics-core = { group = "io.prometheus", name = "prometheus-metrics-
 kotest-assertions-core = { group = "io.kotest", name = "kotest-assertions-core", version.ref = "kotest"}
 kotest-assertions-json = { group = "io.kotest", name = "kotest-assertions-json", version.ref = "kotest"}
 kotest-extensions = { group = "io.kotest", name = "kotest-extensions", version.ref = "kotest"}
+kotest-property = { group = "io.kotest", name = "kotest-property", version.ref = "kotest"}
 kotest-assertions-arrow = { group = "io.kotest.extensions", name = "kotest-assertions-arrow", version = "1.4.0"}
+classgraph = { group = "io.github.classgraph", name = "classgraph", version = "4.8.172" }
 
 kafka-clients = { group = "org.apache.kafka", name = "kafka-clients", version = "7.0.1-ccs"}
 kafka-avro-serializer = { group = "io.confluent", name = "kafka-avro-serializer", version.ref = "confluent"}
@@ -83,13 +85,11 @@ flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-p
 
 dotenv-kotlin = { group = "io.github.cdimascio", name = "dotenv-kotlin", version = "6.5.1" }
 
-json-schema-validator = { group = "com.networknt", name = "json-schema-validator", version = "1.5.6" }
-
 com-ibm-mq-allclient = { group = "com.ibm.mq", name = "com.ibm.mq.allclient", version = "9.4.2.1"}
 
 avro = { group = "org.apache.avro", name = "avro", version = "1.12.1"}
 
-caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine", version = "3.2.0"}
+caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine", version = "3.3.1"}
 
 kotliquery = { group = "com.github.seratch", name = "kotliquery", version = "1.9.1"}
 
@@ -107,14 +107,14 @@ jsonassert = { group = "org.skyscreamer", name = "jsonassert", version = "1.5.3"
 mockito = { group = "org.mockito", name = "mockito-core", version = "5.24.0"}
 mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version = "5.4.0"}
 
-embedded-postgres = { group = "io.zonky.test", name = "embedded-postgres", version = "2.1.0"}
+embedded-postgres = { group = "io.zonky.test", name = "embedded-postgres", version = "2.2.3"}
 embedded-postgres-binaries-bom = { group = "io.zonky.test.postgres", name = "embedded-postgres-binaries-bom", version = "15.5.1"}
 # embedded-postgres-binaries-darwin-arm64v8 er hentet fra embedded-postgres-binaries-bom
 embedded-postgres-binaries-darwin-arm64v8 = { group = "io.zonky.test.postgres", name = "embedded-postgres-binaries-darwin-arm64v8"}
 
 xmlunit-matchers = { group = "org.xmlunit", name = "xmlunit-matchers", version = "2.10.3"}
 
-org-json = { group = "org.json", name = "json", version = "20250107"}
+org-json = { group = "org.json", name = "json", version = "20260719"}
 
 kotlinx-atomicfu = { group = "org.jetbrains.kotlinx", name = "atomicfu", version = "0.27.0"}
 

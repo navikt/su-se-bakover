@@ -21,15 +21,14 @@ import no.nav.su.se.bakover.client.proxy.SuProxyClientStub
 import no.nav.su.se.bakover.client.regoppslag.RegoppslagKlient
 import no.nav.su.se.bakover.client.stubs.azure.AzureClientStub
 import no.nav.su.se.bakover.client.stubs.dokdistfordeling.DokDistFordelingStub
-import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
+import no.nav.su.se.bakover.client.stubs.oppdrag.HistoriskSimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.SimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.UtbetalingStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveClientStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveV2ClientStub
-import no.nav.su.se.bakover.client.stubs.pdf.PdfGeneratorStub
 import no.nav.su.se.bakover.client.stubs.person.IdentClientStub
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.auth.AzureAd
@@ -51,7 +50,6 @@ data class TestClientsBuilder(
     val databaseRepos: DatabaseRepos,
     val azureAd: AzureAd = AzureClientStub,
     val personOppslag: PersonOppslag = PersonOppslagStub(),
-    val pdfGenerator: PdfGeneratorStub = PdfGeneratorStub,
     val pdfByggerKlient: PensjonPdfByggerKlient = PdfByggerKlientStub,
     val journalførClients: JournalførClients = JournalførClients(
         skattedokumentUtenforSak = JournalførSkattedokumentUtenforSakFakeClient(JournalpostIdGeneratorForFakes()),
@@ -75,7 +73,6 @@ data class TestClientsBuilder(
     val identClient: IdentClientStub = IdentClientStub,
     val kontaktOgReservasjonsregister: KontaktOgReservasjonsregisterStub = KontaktOgReservasjonsregisterStub,
     val leaderPodLookup: LeaderPodLookupStub = LeaderPodLookupStub,
-    val kafkaPublisher: KafkaPublisherStub = KafkaPublisherStub,
     val klageClient: KlageClientStub = KlageClientStub,
     val queryJournalpostClient: QueryJournalpostClientStub = QueryJournalpostClientStub,
     val skatteOppslag: SkatteClientStub = SkatteClientStub(clock),
@@ -90,19 +87,18 @@ data class TestClientsBuilder(
     private val testClients = Clients(
         azureAd = azureAd,
         personOppslag = personOppslag,
-        pdfGenerator = pdfGenerator,
         journalførClients = journalførClients,
         oppgaveClient = oppgaveClient,
         oppgaveV2Client = oppgaveV2Client,
         kodeverk = kodeverk,
         simuleringClient = simuleringClient,
+        historiskSimuleringClient = HistoriskSimuleringStub(clock),
         utbetalingPublisher = utbetalingPublisher,
         dokDistFordeling = dokDistFordeling,
         avstemmingPublisher = avstemmingPublisher,
         identClient = identClient,
         kontaktOgReservasjonsregister = kontaktOgReservasjonsregister,
         leaderPodLookup = leaderPodLookup,
-        kafkaPublisher = kafkaPublisher,
         klageClient = klageClient,
         queryJournalpostClient = queryJournalpostClient,
         skatteOppslag = skatteOppslag,

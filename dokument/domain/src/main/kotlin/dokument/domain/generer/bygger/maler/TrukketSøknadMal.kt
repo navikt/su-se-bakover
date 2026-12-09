@@ -1,11 +1,9 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -15,15 +13,23 @@ data class TrukketSøknadPdfInnhold(
     val datoSøknadOpprettet: String,
     val trukketDato: String,
     val saksbehandlerNavn: String,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Søknadsbehandling.TrukketSøknad
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = søknadTrukket(this)
+
+    companion object {
+        const val TITTEL = "Bekrefter at søknad er trukket"
+    }
 }
 
-val søknadTrukket = { _: String, pdfInnhold: TrukketSøknadPdfInnhold ->
-    val tittel = "Søknaden din om supplerende stønad er trukket"
-    dokument(tittel, pdfInnhold.personalia) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
+val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
+    informasjonsbrev(
+        tittel = "Søknaden din om supplerende stønad er trukket",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+    ) {
         paragraph(
             "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.datoSøknadOpprettet}. " +
                 "Du har i henvendelse av ${pdfInnhold.trukketDato} opplyst at du ønsker å trekke søknaden.",
@@ -42,6 +48,6 @@ val søknadTrukket = { _: String, pdfInnhold: TrukketSøknadPdfInnhold ->
             "Skulle du ha spørsmål, er du velkommen til å kontakte oss på telefon ${telefonnummer(pdfInnhold.sakstype)}.",
         )
         paragraph("Husk at du også kan finne mer informasjon på våre hjemmesider nav.no.")
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn)
+        postadresse()
     }
 }

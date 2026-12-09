@@ -2,11 +2,11 @@ package no.nav.su.se.bakover.service
 
 import arrow.core.left
 import arrow.core.right
+import dokument.domain.BrevCommand
 import dokument.domain.Dokument
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
-import dokument.domain.generer.DokumentMal
+import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -117,9 +117,8 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                     Dokument.UtenMetadata.Informasjon.Viktig(
                         id = UUID.randomUUID(),
                         opprettet = Tidspunkt.now(desemberClock),
-                        tittel = DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel,
+                        tittel = PåminnelseNyStønadsperiodePdfInnhold.TITTEL,
                         generertDokument = PdfA("pdf".toByteArray()),
-                        generertDokumentJson = "{}",
                     ).right()
             },
             personService = mock {
@@ -158,7 +157,7 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
 
             serviceAndMocks.service.sendPåminnelser() shouldBe expectedContext
 
-            val captor = argumentCaptor<GenererDokumentCommand>()
+            val captor = argumentCaptor<BrevCommand>()
             verify(serviceAndMocks.brevService, times(2)).lagDokumentPdf(captor.capture(), anyOrNull())
 
             captor.lastValue shouldBe PåminnelseNyStønadsperiodeDokumentCommand(
@@ -171,7 +170,7 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
 
             verify(serviceAndMocks.brevService).lagreDokument(
                 dokument = argThat {
-                    it.tittel shouldBe DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel
+                    it.tittel shouldBe PåminnelseNyStønadsperiodePdfInnhold.TITTEL
                     it.metadata shouldBe Dokument.Metadata(
                         sakId = sakSomFårPåminnelse.id,
                     )
@@ -224,9 +223,8 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                     Dokument.UtenMetadata.Informasjon.Viktig(
                         id = UUID.randomUUID(),
                         opprettet = Tidspunkt.now(desemberClock),
-                        tittel = DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel,
+                        tittel = PåminnelseNyStønadsperiodePdfInnhold.TITTEL,
                         generertDokument = PdfA("pdf".toByteArray()),
-                        generertDokumentJson = "{}",
                     ).right()
             },
             personService = mock {
@@ -328,9 +326,8 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                     Dokument.UtenMetadata.Informasjon.Viktig(
                         id = UUID.randomUUID(),
                         opprettet = Tidspunkt.now(juliClock),
-                        tittel = DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode.tittel,
+                        tittel = PåminnelseNyStønadsperiodePdfInnhold.TITTEL,
                         generertDokument = PdfA("pdf".toByteArray()),
-                        generertDokumentJson = "{}",
                     ).right()
             },
             personService = mock {
@@ -406,7 +403,7 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                 ),
                 sendt = emptySet(),
             )
-            verify(it.brevService, times(0)).lagDokumentPdf(any<GenererDokumentCommand>(), anyOrNull())
+            verify(it.brevService, times(0)).lagDokumentPdf(any<BrevCommand>(), anyOrNull())
         }
     }
 
@@ -448,7 +445,7 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                 oppgave.dødsdato shouldBe dødsdato
                 oppgave.fnr shouldBe sak.fnr
             }
-            verify(it.brevService, times(0)).lagDokumentPdf(any<GenererDokumentCommand>(), anyOrNull())
+            verify(it.brevService, times(0)).lagDokumentPdf(any<BrevCommand>(), anyOrNull())
         }
     }
 
@@ -478,7 +475,7 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                 context.sendt() shouldBe emptySet()
             }
             verify(it.oppgaveService, times(0)).opprettOppgaveMedSystembruker(any())
-            verify(it.brevService, times(0)).lagDokumentPdf(any<GenererDokumentCommand>(), anyOrNull())
+            verify(it.brevService, times(0)).lagDokumentPdf(any<BrevCommand>(), anyOrNull())
         }
     }
 
@@ -512,7 +509,7 @@ internal class SendPåminnelserOmNyStønadsperiodeServiceImplTest {
                 context.sendt() shouldBe emptySet()
             }
             verify(it.oppgaveService).opprettOppgaveMedSystembruker(any())
-            verify(it.brevService, times(0)).lagDokumentPdf(any<GenererDokumentCommand>(), anyOrNull())
+            verify(it.brevService, times(0)).lagDokumentPdf(any<BrevCommand>(), anyOrNull())
         }
     }
 

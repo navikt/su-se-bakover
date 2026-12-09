@@ -90,13 +90,13 @@ internal fun Application.setupKtorRoutes(
                     historiskAlderRoutes(
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
-                        historiskAlderTestmodus = applicationConfig.historiskAlderTestmodus,
+                        miljø = applicationConfig.runtimeEnvironment,
                     )
                     historiskInfotrygdRevurderingRoutes(
                         service = accessProtectedServices.historiskInfotrygdRevurderingService,
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
-                        historiskAlderTestmodus = applicationConfig.historiskAlderTestmodus,
+                        miljø = applicationConfig.runtimeEnvironment,
                     )
                     søknadRoutes(
                         søknadService = accessProtectedServices.søknad,
@@ -110,12 +110,10 @@ internal fun Application.setupKtorRoutes(
                         clock = clock,
                         formuegrenserFactory = formuegrenserFactoryIDag,
                         satsFactory = satsFactoryIDag,
-                        applicationConfig = applicationConfig,
                     )
                     avstemmingRoutes(accessProtectedServices.avstemming, clock)
                     driftRoutes(
                         søknadService = accessProtectedServices.søknad,
-                        resendStatistikkhendelserService = accessProtectedServices.resendStatistikkhendelserService,
                         ferdigstillVedtakService = accessProtectedServices.ferdigstillVedtak,
                         personhendelseService = accessProtectedServices.personhendelseService,
                         kontrollsamtaleDriftOversiktService = accessProtectedServices.kontrollsamtaleDriftOversiktService,

@@ -13,8 +13,6 @@ import no.nav.su.se.bakover.domain.klage.KunneIkkeOppretteKlage
 import no.nav.su.se.bakover.domain.klage.OpprettetKlage
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.oppgave.domain.KunneIkkeOppretteOppgave
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.argThat
@@ -63,9 +61,6 @@ internal class OpprettKlageTest {
     @Test
     fun `kan opprette en klage med en brukt journalpost-id dersom klagen har blitt avsluttet`() {
         val (sak, avsluttetKlage) = avsluttetKlage()
-        val observerMock: StatistikkEventObserver = mock {
-            on { handle(any(), any()) }.then {}
-        }
         val mocks = KlageServiceMocks(
             sakServiceMock = mock {
                 on { hentSak(any<UUID>()) } doReturn sak.right()
@@ -85,7 +80,6 @@ internal class OpprettKlageTest {
             oppgaveService = mock {
                 on { opprettOppgave(any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = observerMock,
         )
 
         val request = NyKlageRequest(
@@ -100,26 +94,6 @@ internal class OpprettKlageTest {
 
         val nyKlage = mocks.service.opprett(request).getOrFail()
 
-        verify(observerMock).handle(
-            argThat {
-                it shouldBe StatistikkEvent.Behandling.Klage.Opprettet(
-                    nyKlage,
-                    request.relatertBehandlingId,
-                    request.erInfotrygdSakId,
-                )
-            },
-            any(),
-        )
-        verify(observerMock).handle(
-            argThat {
-                it shouldBe StatistikkEvent.Behandling.Klage.Opprettet(
-                    nyKlage,
-                    request.relatertBehandlingId,
-                    request.erInfotrygdSakId,
-                )
-            },
-            any(),
-        )
         nyKlage.shouldBeTypeOf<OpprettetKlage>()
         nyKlage.journalpostId shouldBe avsluttetKlage.journalpostId
     }
@@ -228,9 +202,6 @@ internal class OpprettKlageTest {
     fun `kan opprette klage`() {
         val sak = nySakMedjournalførtSøknadOgOppgave().first
 
-        val observerMock: StatistikkEventObserver = mock {
-            on { handle(any(), any()) }.then {}
-        }
         val mocks = KlageServiceMocks(
             sakServiceMock = mock {
                 on { hentSak(any<UUID>()) } doReturn sak.right()
@@ -244,7 +215,6 @@ internal class OpprettKlageTest {
             oppgaveService = mock {
                 on { opprettOppgave(any()) } doReturn nyOppgaveHttpKallResponse().right()
             },
-            observer = observerMock,
         )
         val request = NyKlageRequest(
             sakId = sak.id,
@@ -271,14 +241,6 @@ internal class OpprettKlageTest {
                 infotrygdSakId = null,
             )
             it shouldBe expectedKlage
-            verify(observerMock).handle(
-                argThat { expected -> StatistikkEvent.Behandling.Klage.Opprettet(it, request.relatertBehandlingId, request.erInfotrygdSakId) shouldBe expected },
-                any(),
-            )
-            verify(observerMock).handle(
-                argThat { expected -> StatistikkEvent.Behandling.Klage.Opprettet(it, request.relatertBehandlingId, request.erInfotrygdSakId) shouldBe expected },
-                any(),
-            )
         }
 
         verify(mocks.sakServiceMock).hentSak(sak.id)

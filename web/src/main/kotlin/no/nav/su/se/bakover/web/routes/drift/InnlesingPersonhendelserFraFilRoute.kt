@@ -10,7 +10,7 @@ import io.ktor.http.content.PartData
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.deserializeList
@@ -82,7 +82,7 @@ private suspend fun getDataFromMultipartOrResultat(
             is PartData.FormItem -> {
                 Either.catch {
                     LocalDate.parse(part.value).also {
-                        part.dispose
+                        part.release()
                     }.toMåned().right()
                 }.getOrElse {
                     HttpStatusCode.BadRequest.errorJson(
@@ -100,8 +100,8 @@ private suspend fun getDataFromMultipartOrResultat(
     val personhendelser = parts.readPart().let {
         when (it) {
             is PartData.FileItem -> {
-                val fileBytes = it.provider().readRemaining().readByteArray()
-                it.dispose
+                val fileBytes = it.provider().readBuffer().readByteArray()
+                it.release()
                 val fileAsString = String(fileBytes)
                 Either.catch {
                     deserializeList<PersonhendelseJson>(fileAsString).mapNotNull {

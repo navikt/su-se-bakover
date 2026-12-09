@@ -1,12 +1,10 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
-import dokument.domain.generer.bygger.brev
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
@@ -31,15 +29,16 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val fritekst: String?,
-    val dato: String,
     val kravgrunnlag: KravgrunnlagBrev?,
     val dødsbo: Boolean,
-    override val sakstype: Sakstype,
-    // TODO PdfBygger ryddejobb - kan fjernes med su-pdfgen
-    val fraOgMed: String? = null,
-    val tilOgMed: String? = null,
+    val sakstype: Sakstype,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tilbakekreving.Forhåndsvarsel(dødsbo)
+    override val tittel = if (dødsbo) "$TITTEL til dødsbo" else TITTEL
+    override fun lagPdfBestilling() = forhåndsvarselTilbakekreving(this)
+
+    companion object {
+        const val TITTEL = "Varsel om mulig tilbakekreving"
+    }
 }
 
 data class KravgrunnlagBrev(
@@ -53,7 +52,7 @@ data class BeregningFeilutbetaltBeløp(
     val bruttoSkalTilbakekreve: Int,
 )
 
-val forhåndsvarselTilbakekreving = { _: String, pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
+val forhåndsvarselTilbakekreving = { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
     when (pdfInnhold.dødsbo) {
         false -> forhåndsvarselBruker(pdfInnhold)
         true -> forhåndsvarselDødsbo(pdfInnhold)
@@ -61,14 +60,12 @@ val forhåndsvarselTilbakekreving = { _: String, pdfInnhold: ForhåndsvarselTilb
 }
 
 private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
-    brev(
+    informasjonsbrev(
         tittel = "Varsel om at Nav vurderer å kreve tilbake feilutbetalt supplerende stønad",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
-        attestant = null,
         vedlegg = vedleggOmFeilutbetaltBeløp(pdfInnhold.kravgrunnlag),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         pdfInnhold.kravgrunnlag?.let { kravgrunnlag ->
             paragraph("Du har fått utbetalt for mye supplerende stønad. Vi vurderer å kreve tilbake dette beløpet.")
             paragraph("Beløpet er ${kravgrunnlag.sumBruttoSkalTilbakekreve.kroner(utenDesimaler = true)} kroner før skatt.")
@@ -109,13 +106,25 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
     }
 }
 
+private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
+    val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder
+    paragraph("Slik kan du uttale deg:")
+    punktliste(
+        "Du kan gi tilbakemelding via Nav sin nettside nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
+        "Send et skriftlig svar ved å bruke vedlagte forside $forside " +
+            "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
+    )
+    paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
+    postadresse()
+}
+
 private val forhåndsvarselDødsbo =
     { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
-        brev(
+        informasjonsbrev(
             tittel = "Vi vurderer om boet må betale tilbake supplerende stønad",
             personalia = pdfInnhold.personalia,
             saksbehandler = pdfInnhold.saksbehandlerNavn,
-            attestant = null,
+            dødsbo = true,
             vedlegg = vedleggOmFeilutbetaltBeløp(pdfInnhold.kravgrunnlag),
         ) {
             if (pdfInnhold.kravgrunnlag != null) {
@@ -192,18 +201,8 @@ private val forhåndsvarselDødsbo =
     }
 
 private val forsideEttersendelseUføre = "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
-private val forsideEttersendelseAlder = "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
-
-private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
-    val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder
-    paragraph("Slik kan du uttale deg:")
-    punktliste(
-        "Du kan gi tilbakemelding via Nav sin nettside nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
-        "Send et skriftlig svar ved å bruke vedlagte forside $forside " +
-            "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
-    )
-    paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
-}
+private val forsideEttersendelseAlder =
+    "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
 
 fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachment> {
     if (kravgrunnlag == null) return emptyList()

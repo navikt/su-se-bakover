@@ -9,11 +9,8 @@ import no.nav.su.se.bakover.common.infrastructure.config.AzureConfig
 fun applicationConfig() = ApplicationConfig(
     runtimeEnvironment = ApplicationConfig.RuntimeEnvironment.Test,
     naisCluster = null,
-    gitCommit = null,
     leaderPodLookupPath = "leaderPodLookupPath",
-    pdfgenLocal = false,
     pdfByggerLocal = false,
-    historiskAlderTestmodus = false,
     serviceUser = ServiceUserConfig(
         username = "serviceUserTestUsername",
         password = "serviceUserTestPassword",
@@ -64,7 +61,6 @@ fun applicationConfig() = ApplicationConfig(
             url = "pdlUrl",
             clientId = "pdlClientId",
         ),
-        pdfgenUrl = "pdfgenUrl",
         kontaktOgReservasjonsregisterConfig = ApplicationConfig.ClientsConfig.KontaktOgReservasjonsregisterConfig(
             appId = "krrId",
             url = "krrUrl",
@@ -107,7 +103,6 @@ fun applicationConfig() = ApplicationConfig(
         pdfByggerConfig = ApplicationConfig.ClientsConfig.PdfByggerConfig.createLocalConfig(),
     ),
     kafkaConfig = ApplicationConfig.KafkaConfig(
-        producerCfg = ApplicationConfig.KafkaConfig.ProducerCfg(emptyMap()),
         consumerCfg = ApplicationConfig.KafkaConfig.ConsumerCfg(emptyMap()),
     ),
     kabalKafkaConfig = ApplicationConfig.KabalKafkaConfig(

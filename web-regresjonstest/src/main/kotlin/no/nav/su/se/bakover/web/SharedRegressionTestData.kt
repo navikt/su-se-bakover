@@ -18,15 +18,14 @@ import no.nav.su.se.bakover.client.pesys.PesysClient
 import no.nav.su.se.bakover.client.pesys.PesysclientStub
 import no.nav.su.se.bakover.client.stubs.azure.AzureClientStub
 import no.nav.su.se.bakover.client.stubs.dokdistfordeling.DokDistFordelingStub
-import no.nav.su.se.bakover.client.stubs.kafka.KafkaPublisherStub
 import no.nav.su.se.bakover.client.stubs.krr.KontaktOgReservasjonsregisterStub
 import no.nav.su.se.bakover.client.stubs.nais.LeaderPodLookupStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.AvstemmingStub
+import no.nav.su.se.bakover.client.stubs.oppdrag.HistoriskSimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.SimuleringStub
 import no.nav.su.se.bakover.client.stubs.oppdrag.UtbetalingStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveClientStub
 import no.nav.su.se.bakover.client.stubs.oppgave.OppgaveV2ClientStub
-import no.nav.su.se.bakover.client.stubs.pdf.PdfGeneratorStub
 import no.nav.su.se.bakover.client.stubs.person.IdentClientStub
 import no.nav.su.se.bakover.client.stubs.person.PersonOppslagStub
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
@@ -265,7 +264,6 @@ data class TestClientsBuilder(
     private val testClients = Clients(
         azureAd = AzureClientStub,
         personOppslag = personOppslag,
-        pdfGenerator = PdfGeneratorStub,
         pdfByggerKlient = PdfByggerKlientStub,
         journalførClients = JournalførClients(
             skattedokumentUtenforSak = JournalførSkattedokumentUtenforSakFakeClient(journalpostIdGenerator),
@@ -283,13 +281,13 @@ data class TestClientsBuilder(
             utbetalingerKjørtTilOgMed = utbetalingerKjørtTilOgMed,
             utbetalingRepo = databaseRepos.utbetaling,
         ),
+        historiskSimuleringClient = HistoriskSimuleringStub(clock),
         utbetalingPublisher = UtbetalingStub,
         dokDistFordeling = DokDistFordelingStub,
         avstemmingPublisher = AvstemmingStub,
         identClient = IdentClientStub,
         kontaktOgReservasjonsregister = KontaktOgReservasjonsregisterStub,
         leaderPodLookup = LeaderPodLookupStub,
-        kafkaPublisher = KafkaPublisherStub,
         klageClient = KlageClientStub,
         queryJournalpostClient = QueryJournalpostClientStub,
         skatteOppslag = SkatteClientStub(clock),

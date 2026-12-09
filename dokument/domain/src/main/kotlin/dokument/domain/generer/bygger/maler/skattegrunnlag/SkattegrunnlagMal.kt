@@ -1,9 +1,8 @@
 package dokument.domain.generer.bygger.maler.skattegrunnlag
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.maler.seksjon
 import no.nav.brev.brevbaker.markup.dsl.cell
@@ -25,7 +24,7 @@ import java.util.UUID
 data class SkattegrunnlagsPdfInnhold(
     val saksnummer: String?,
     val behandlingstype: BehandlingstypeForSkattemelding,
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val behandlingsId: UUID?,
     val vedtaksId: UUID?,
     val hentet: Tidspunkt,
@@ -34,13 +33,17 @@ data class SkattegrunnlagsPdfInnhold(
     val eps: SkattPdfDataJson?,
     val begrunnelse: String?,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Skattegrunnlag(
-        nyTittel = if (søkers == null && eps != null) "Skattegrunnlag - EPS" else null,
-    )
+    override val tittel = if (søkers == null && eps != null) "$TITTEL - EPS" else TITTEL
+
+    override fun lagPdfBestilling() = skattegrunnlag(this)
+
+    companion object {
+        const val TITTEL = "Skattegrunnlag"
+    }
 }
 
-val skattegrunnlag = { _: String, pdfInnhold: SkattegrunnlagsPdfInnhold ->
-    dokument("", personalia = null) {
+val skattegrunnlag = { pdfInnhold: SkattegrunnlagsPdfInnhold ->
+    dokument(pdfInnhold.tittel) {
         pdfInnhold.søkers?.let { søkers ->
             title2("Skattegrunnlag for ${søkers.fnr}")
             skattemeldingForNav(pdfInnhold)
@@ -53,7 +56,7 @@ val skattegrunnlag = { _: String, pdfInnhold: SkattegrunnlagsPdfInnhold ->
             årsgrunnlag(eps)
         }
         paragraph("Beskrivelse av teknisk navn kan man finne hos Skatteetaten")
-        if (!pdfInnhold.begrunnelse.isNullOrEmpty()) {
+        if (!pdfInnhold.begrunnelse.isNullOrBlank()) {
             title4("Begrunnelse")
             fritekst(pdfInnhold.begrunnelse)
         }
@@ -96,12 +99,26 @@ private fun Innhold.årsgrunnlag(person: SkattPdfDataJson) {
                 skattedel("Summert oppjustering av eierinntekter", år.oppjusteringAvEierinntekter)
                 skattedel("Summert annet", år.annet)
                 spesifisertKjøretøy(år.kjøretøy)
+                if (år.harIngenPoster()) paragraph("Ingen poster i skattegrunnlaget")
             }
 
             is SamletÅrsgrunnlagPdfJson.HarIkkeSkattegrunnlagForÅrOgStadie -> paragraph(år.grunn.tekst())
         }
     }
 }
+
+/** Domenet tillater et skattegrunnlag uten poster. Da står årsoverskriften ellers uten innhold. */
+private fun SamletÅrsgrunnlagPdfJson.HarSkattegrunnlagForÅrOgStadie.harIngenPoster(): Boolean =
+    listOf(
+        formue,
+        formuesfradrag,
+        inntekt,
+        inntektsfradrag,
+        verdsettingsrabattSomGirGjeldsreduksjon,
+        oppjusteringAvEierinntekter,
+        annet,
+        kjøretøy,
+    ).all { it.isEmpty() }
 
 private fun Innhold.spesifisertKjøretøy(kjøretøy: List<SpesifiseringPdfJson.KjøretøyJson>) {
     if (kjøretøy.isEmpty()) return

@@ -47,17 +47,16 @@ data class DokumentSkattPostgresRepo(
     private fun lagre(dok: Skattedokument, session: Session) {
         """
             insert into
-                dokument_skatt (id, opprettet, generertDokument, dokumentjson, sakId, søkersSkatteId, epsSkatteId, vedtakId, journalpostId, skattedataHentet)
+                dokument_skatt (id, opprettet, generertDokument, sakId, søkersSkatteId, epsSkatteId, vedtakId, journalpostId, skattedataHentet)
             values
-                (:id, :opprettet, :generertDok, to_jsonb(:dokumentjson::jsonb), :sakId, :sokers, :eps, :vedtakId, :journalpostId, :skattedataHentet)
+                (:id, :opprettet, :generertDok, :sakId, :sokers, :eps, :vedtakId, :journalpostId, :skattedataHentet)
             on conflict (id) do update set
-                opprettet=:opprettet, generertDokument=:generertDok, dokumentjson=to_jsonb(:dokumentjson::jsonb), sakId=:sakId, søkersSkatteId=:sokers, epsSkatteId=:eps, vedtakId=:vedtakId, journalpostId=:journalpostId, skattedataHentet=:skattedataHentet
+                opprettet=:opprettet, generertDokument=:generertDok, sakId=:sakId, søkersSkatteId=:sokers, epsSkatteId=:eps, vedtakId=:vedtakId, journalpostId=:journalpostId, skattedataHentet=:skattedataHentet
         """.trimIndent().insert(
             mapOf(
                 "id" to dok.id,
                 "opprettet" to Tidspunkt.now(clock),
                 "generertDok" to dok.generertDokument.getContent(),
-                "dokumentjson" to dok.dokumentJson,
                 "sakId" to dok.sakid,
                 "sokers" to dok.søkersSkatteId,
                 "eps" to dok.epsSkatteId,
@@ -97,7 +96,6 @@ data class DokumentSkattPostgresRepo(
         val eps = uuidOrNull("epsskatteid")
         val sakId = uuid("sakid")
         val vedtakId = uuid("vedtakId")
-        val dokumentJson = string("dokumentjson")
         val generertDokument = bytes("generertDokument")
         val journalpostId = stringOrNull("journalpostId")
         val skattedataHentet = tidspunkt("skattedataHentet")
@@ -109,7 +107,6 @@ data class DokumentSkattPostgresRepo(
             sakid = sakId,
             vedtakid = vedtakId,
             generertDokument = PdfA(generertDokument),
-            dokumentJson = dokumentJson,
             skattedataHentet = skattedataHentet,
         )
 

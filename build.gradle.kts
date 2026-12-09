@@ -10,6 +10,10 @@ plugins {
 
 version = "0.0.1"
 
+repositories {
+    mavenCentral()
+}
+
 subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
     apply(plugin = "com.diffplug.spotless")
@@ -68,7 +72,6 @@ subprojects {
         implementation(rootProject.libs.logstash.logback.encoder)
         implementation(rootProject.libs.logback.syslog4j)
         implementation(rootProject.libs.dotenv.kotlin)
-        implementation(rootProject.libs.json.schema.validator)
         implementation(rootProject.libs.com.ibm.mq.allclient)
         implementation(rootProject.libs.kafka.clients) {
             exclude("org.apache.kafka", "kafka-raft")

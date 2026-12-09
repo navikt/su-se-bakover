@@ -17,13 +17,14 @@ Backend for saksbehandling av supplerende stønad (SU). Frontend er
 |----------|---------|
 | [Installasjon og tilganger](docs/installasjon-og-tilganger.md) | verktøy, IntelliJ-lisens og token for GitHub Packages |
 | [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, sjekkliste, oppstart og lokal database |
-| [Autentisering lokalt](docs/autentisering-lokalt.md) | mock-oauth, bytte av saksbehandlerident, Azure og STS |
+| [Autentisering lokalt](docs/autentisering-lokalt.md) | mock-oauth2, bytte av saksbehandlerident, dev-rutene og Azure |
 | [Database](docs/database.md) | tilkobling til dev/prod, kopi fra dev, backup/import og PDF fra databasen |
 | [Feilsøking](docs/feilsoking.md) | debugging av distroless i Nais, Colima/Testcontainers og embedded Postgres |
 | [Kodestil](docs/kodestil.md) | Spotless og ktlint |
 | [Drift](docs/drift.md) | Kubernetes, metrikker, alerts og IBM MQ |
 | [Vedlikehold](docs/vedlikehold.md) | Dependabot og oppgradering av Gradle, Kotlin og Java |
 | [Historikk](docs/historikk.md) | utdatert oppsett  |
+| [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, oppstart og lokal database |
 
 Moduldokumentasjon:
 
@@ -38,7 +39,10 @@ Infotrygd revurdering:
 
 ## Statistikk
 
-Se https://confluence.adeo.no/spaces/TESUS/pages/514138632/su-topics
+Behandlingsstatistikk lagres i PostgreSQL og overføres til BigQuery. Månedlig
+stønadsstatistikk har en egen flyt med databaselagring og oversendelse til BigQuery.
+Se [Statistikk](docs/statistikk.md) for dataflyt, kodeinnganger og status for de
+gamle Kafka-topicene.
 
 ## Regel i kode
 

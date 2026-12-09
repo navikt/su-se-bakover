@@ -1,9 +1,8 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
@@ -11,17 +10,27 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class PåminnelseNyStønadsperiodePdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val utløpsdato: String,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tidsstyrt.PåminnelseNyStønadsperiode
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = påminnelseOmNyStønadsperiode(this)
+
+    companion object {
+        const val TITTEL = "Påminnelse om ny stønadsperiode"
+    }
 }
 
-val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
-    dokument("Du må søke supplerende stønad på nytt", personalia = pdfInnhold.personalia) {
+val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodePdfInnhold ->
+    informasjonsbrev(
+        tittel = "Du må søke supplerende stønad på nytt",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = null,
+    ) {
         if (pdfInnhold.uføreSomFyller67) {
             paragraph(
                 "Din supplerende stønad stopper ${pdfInnhold.utløpsdato} fordi du har fylt 67 år og dermed ikke lenger har rett til " +
@@ -49,7 +58,7 @@ val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStøn
             paragraph("Dette må du gjøre", FontType.BOLD)
             paragraph("Slik bestiller du time for møte:")
             punktliste(
-                "Ring til Nav på tlf. ${telefonnummer(pdfInnhold)} for å bestille time.",
+                "Ring til Nav på tlf. ${telefonnummer(pdfInnhold.sakstype)} for å bestille time.",
                 "Si fra til oss hvis du trenger tolk på møtet.",
             )
         }
@@ -67,7 +76,5 @@ val påminnelseOmNyStønadsperiode = { _: String, pdfInnhold: PåminnelseNyStøn
             "Når vi behandler søknaden din, kontrollerer vi opplysningene du har gitt oss. Hvis du har gitt feil " +
                 "opplysninger, kan du få feil utbetaling. Feil utbetaling må betales tilbake.",
         )
-        paragraph("Med hilsen")
-        paragraph("Nav Familie-og pensjonsytelser Ålesund")
     }
 }

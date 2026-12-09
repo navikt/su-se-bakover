@@ -29,7 +29,6 @@ import no.nav.su.se.bakover.domain.regulering.ReguleringStatusUteståendeService
 import no.nav.su.se.bakover.domain.sak.SakFactory
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.kontrollsamtale.application.KontrollsamtaleDriftOversiktServiceImpl
 import no.nav.su.se.bakover.kontrollsamtale.application.kontrollnotat.KontrollsamtaleNotatServiceImpl
 import no.nav.su.se.bakover.kontrollsamtale.infrastructure.setup.KontrollsamtaleSetup
@@ -37,7 +36,6 @@ import no.nav.su.se.bakover.service.SendPåminnelserOmNyStønadsperiodeServiceIm
 import no.nav.su.se.bakover.service.antivirus.VirusFileScannerService
 import no.nav.su.se.bakover.service.avstemming.AvstemmingServiceImpl
 import no.nav.su.se.bakover.service.brev.BrevServiceImpl
-import no.nav.su.se.bakover.service.brev.PdfByggerService
 import no.nav.su.se.bakover.service.fritekst.FritekstServiceImpl
 import no.nav.su.se.bakover.service.historisk.LokalHistoriskImportSeed
 import no.nav.su.se.bakover.service.historisk.SupstonadHistoriskServiceImpl
@@ -74,8 +72,6 @@ import no.nav.su.se.bakover.service.skatt.JournalførSkattDokumentService
 import no.nav.su.se.bakover.service.skatt.SkattDokumentService
 import no.nav.su.se.bakover.service.skatt.SkattDokumentServiceImpl
 import no.nav.su.se.bakover.service.skatt.SkatteServiceImpl
-import no.nav.su.se.bakover.service.statistikk.FritekstAvslagServiceImpl
-import no.nav.su.se.bakover.service.statistikk.ResendStatistikkhendelserServiceImpl
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryGatewayImpl
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryGatewayInMemory
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
@@ -90,7 +86,6 @@ import no.nav.su.se.bakover.service.søknad.lukk.LukkSøknadServiceImpl
 import no.nav.su.se.bakover.service.søknadsbehandling.IverksettSøknadsbehandlingServiceImpl
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServiceImpl
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServices
-import no.nav.su.se.bakover.statistikk.StatistikkEventObserverBuilder
 import no.nav.su.se.bakover.vedtak.application.FerdigstillVedtakServiceImpl
 import no.nav.su.se.bakover.vedtak.application.VedtakServiceImpl
 import no.nav.su.se.bakover.web.services.fradragssjekken.FradragsjobbenServiceImpl
@@ -115,13 +110,19 @@ data object ServiceBuilder {
         applicationConfig: ApplicationConfig,
         dbMetrics: DbMetrics,
         sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkService: SakStatistikkService = SakStatistikkService(
+            sakStatistikkRepo = sakStatistikkRepo,
+            clock = clock,
+            personOppslag = clients.personOppslag,
+            sakRepo = databaseRepos.sak,
+        ),
     ): Services {
         val kjerneTjenester = buildKjerneTjenester(
             databaseRepos = databaseRepos,
             clients = clients,
             clock = clock,
             applicationConfig = applicationConfig,
-            sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkService = sakStatistikkService,
         )
         val søknadService = buildSøknadService(
             databaseRepos = databaseRepos,
@@ -212,7 +213,6 @@ data object ServiceBuilder {
             satsFactory = satsFactory,
             clock = clock,
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
-            clients = clients,
         )
         val gjenopptaYtelseService = buildGjenopptaYtelseService(
             databaseRepos = databaseRepos,
@@ -271,7 +271,7 @@ data object ServiceBuilder {
             sakService = kjerneTjenester.sakService,
             personService = kjerneTjenester.personService,
             repository = databaseRepos.kontrollsamtaleNotatRepo,
-            pdfGenerator = kjerneTjenester.pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             clock = clock,
             journalførKontrollnotatClient = clients.journalførClients.journalførKontrollnotatClient,
             forstesideGeneratorService = forstesideGeneratorService,
@@ -348,11 +348,6 @@ data object ServiceBuilder {
             gjenopptaYtelse = gjenopptaYtelseService,
             kontrollsamtaleSetup = kontrollsamtaleSetup,
             kontrollsamtaleNotatService = kontrollsamtaleNotatServiceImpl,
-            resendStatistikkhendelserService = ResendStatistikkhendelserServiceImpl(
-                vedtakService = vedtakService,
-                sakRepo = databaseRepos.sak,
-                statistikkEventObserver = kjerneTjenester.statistikkEventObserver,
-            ),
             personhendelseService = PersonhendelseServiceImpl(
                 sakRepo = databaseRepos.sak,
                 personhendelseRepo = databaseRepos.personhendelseRepo,
@@ -386,7 +381,6 @@ data object ServiceBuilder {
             ),
             sakstatistikkBigQueryService = kjerneTjenester.sakStatistikkBigQueryService,
             statistikkVisningService = StatistikkVisningServiceImpl(databaseRepos.statistikkVisningRepo),
-            fritekstAvslagService = FritekstAvslagServiceImpl(databaseRepos.fritekstAvslagRepo),
             søknadStatistikkService = SøknadStatistikkServiceImpl(databaseRepos.søknadStatistikkRepo),
             mottakerService = mottakerService,
             notatService = notatService,
@@ -405,8 +399,6 @@ data object ServiceBuilder {
                 ),
                 historiskAlderProjeksjonRepo = historiskAlderProjeksjonRepo,
             ),
-            // TODO(HISTORISK_SIMULERING): Injiser historisk simulering via en avklart klientkontrakt.
-            // Gjenbruk eksisterende proxyklient i Nais og stub/fake i Local og Test.
             historiskInfotrygdRevurderingService = HistoriskInfotrygdRevurderingService(
                 sakRepo = databaseRepos.sak,
                 tidslinjeRepo = HistoriskInfotrygdTidslinjePostgresRepo(
@@ -414,6 +406,8 @@ data object ServiceBuilder {
                     dbMetrics = dbMetrics,
                 ),
                 revurderingRepo = historiskInfotrygdRevurderingRepo,
+                simuleringClient = clients.historiskSimuleringClient,
+                utbetalingRepo = databaseRepos.utbetaling,
                 vedtakServiceForInfotrygd = VedtakServiceForInfotrygdImpl(databaseRepos.vedtakRepo),
                 brevService = kjerneTjenester.brevService,
                 mottakerService = mottakerService,
@@ -436,13 +430,11 @@ data object ServiceBuilder {
         val personService: PersonService,
         val sakService: SakService,
         val oppgaveService: OppgaveService,
-        val pdfByggerService: PdfByggerService,
         val brevService: BrevService,
         val fritekstService: FritekstService,
         val utbetalingService: UtbetalingService,
         val sakStatistikkService: SakStatistikkService,
         val sakStatistikkBigQueryService: SakStatistikkBigQueryService,
-        val statistikkEventObserver: StatistikkEventObserver,
         val virusScanService: VirusScanService,
     )
 
@@ -475,17 +467,11 @@ data object ServiceBuilder {
         clients: Clients,
         clock: Clock,
         applicationConfig: ApplicationConfig,
-        sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkService: SakStatistikkService,
     ): KjerneTjenester {
         val personService = PersonServiceImpl(
             personOppslag = clients.personOppslag,
             personRepo = databaseRepos.person,
-        )
-        val sakStatistikkService = SakStatistikkService(
-            sakStatistikkRepo = sakStatistikkRepo,
-            clock = clock,
-            personOppslag = clients.personOppslag,
-            sakRepo = databaseRepos.sak,
         )
         val sakStatistikkBigQueryGateway = when (applicationConfig.runtimeEnvironment) {
             ApplicationConfig.RuntimeEnvironment.Dev,
@@ -499,27 +485,19 @@ data object ServiceBuilder {
             repo = databaseRepos.sakStatistikkRepo,
             bigQueryGateway = sakStatistikkBigQueryGateway,
         )
-        val statistikkEventObserver = StatistikkEventObserverBuilder(
-            kafkaPublisher = clients.kafkaPublisher,
-            personService = personService,
-            clock = clock,
-            gitCommit = applicationConfig.gitCommit,
-        ).statistikkService
         val utbetalingService = UtbetalingServiceImpl(
             utbetalingRepo = databaseRepos.utbetaling,
             simuleringClient = clients.simuleringClient,
             utbetalingPublisher = clients.utbetalingPublisher,
         )
-        val pdfByggerService = PdfByggerService(clients.pdfByggerKlient)
         val brevService = BrevServiceImpl(
-            pdfGenerator = pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             dokumentRepo = databaseRepos.dokumentRepo,
             personService = personService,
             identClient = clients.identClient,
             forstesideGeneratorService = ForstesideGeneratorService(
                 forstesideGeneratorClient = clients.forstesideGeneratorClient,
             ),
-            clock = clock,
         )
         val fritekstService = FritekstServiceImpl(
             repository = databaseRepos.fritekstRepo,
@@ -536,7 +514,7 @@ data object ServiceBuilder {
             fritekstService = fritekstService,
             sessionFactory = databaseRepos.sessionFactory,
             virusScanService = virusScanService,
-        ).apply { addObserver(statistikkEventObserver) }
+        )
         val oppgaveService = OppgaveServiceImpl(
             oppgaveClient = clients.oppgaveClient,
         )
@@ -544,13 +522,11 @@ data object ServiceBuilder {
             personService = personService,
             sakService = sakService,
             oppgaveService = oppgaveService,
-            pdfByggerService = pdfByggerService,
             brevService = brevService,
             fritekstService = fritekstService,
             utbetalingService = utbetalingService,
             sakStatistikkService = sakStatistikkService,
             sakStatistikkBigQueryService = sakStatistikkBigQueryService,
-            statistikkEventObserver = statistikkEventObserver,
             virusScanService = virusScanService,
         )
     }
@@ -565,7 +541,7 @@ data object ServiceBuilder {
             søknadRepo = databaseRepos.søknad,
             sakService = kjerneTjenester.sakService,
             sakFactory = SakFactory(clock = clock),
-            pdfGenerator = kjerneTjenester.pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             journalførSøknadClient = clients.journalførClients.søknad,
             personService = kjerneTjenester.personService,
             oppgaveService = kjerneTjenester.oppgaveService,
@@ -576,9 +552,7 @@ data object ServiceBuilder {
             forstesideGeneratorService = ForstesideGeneratorService(
                 forstesideGeneratorClient = clients.forstesideGeneratorClient,
             ),
-        ).apply {
-            addObserver(kjerneTjenester.statistikkEventObserver)
-        }
+        )
     }
 
     private fun buildSkattServices(
@@ -588,7 +562,7 @@ data object ServiceBuilder {
         kjerneTjenester: KjerneTjenester,
     ): SkattServices {
         val skattDokumentService = SkattDokumentServiceImpl(
-            pdfGenerator = kjerneTjenester.pdfByggerService,
+            pdfByggerKlient = clients.pdfByggerKlient,
             personService = kjerneTjenester.personService,
             dokumentSkattRepo = databaseRepos.dokumentSkattRepo,
             journalførSkattDokumentService = JournalførSkattDokumentService(
@@ -635,9 +609,7 @@ data object ServiceBuilder {
             skatteService = skatteService,
             fritekstService = kjerneTjenester.fritekstService,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
-        ).apply {
-            addObserver(kjerneTjenester.statistikkEventObserver)
-        }
+        )
     }
 
     private fun buildVedtakService(
@@ -656,9 +628,7 @@ data object ServiceBuilder {
             clock = clock,
             sessionFactory = databaseRepos.sessionFactory,
             sakStatistikkRepo = sakStatistikkRepo,
-        ).apply {
-            addObserver(kjerneTjenester.statistikkEventObserver)
-        }
+        )
     }
 
     private fun buildMottakerService(
@@ -708,7 +678,7 @@ data object ServiceBuilder {
             clock = clock,
             sessionFactory = databaseRepos.sessionFactory,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
-        ).apply { addObserver(kjerneTjenester.statistikkEventObserver) }
+        )
     }
 
     private fun buildKontrollsamtaleSetup(
@@ -747,7 +717,6 @@ data object ServiceBuilder {
         vedtakService: VedtakServiceImpl,
         mottakerService: MottakerServiceImpl,
         kontrollsamtaleSetup: KontrollsamtaleSetup,
-        clients: Clients,
         formuegrenserFactory: FormuegrenserFactory,
         satsFactory: SatsFactory,
         clock: Clock,
@@ -771,10 +740,7 @@ data object ServiceBuilder {
             fritekstService = kjerneTjenester.fritekstService,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
-            forstesideGeneratorService = ForstesideGeneratorService(
-                forstesideGeneratorClient = clients.forstesideGeneratorClient,
-            ),
-        ).apply { addObserver(kjerneTjenester.statistikkEventObserver) }
+        )
     }
 
     private fun buildGjenopptaYtelseService(
@@ -791,7 +757,7 @@ data object ServiceBuilder {
             sakService = kjerneTjenester.sakService,
             sessionFactory = databaseRepos.sessionFactory,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
-        ).apply { addObserver(kjerneTjenester.statistikkEventObserver) }
+        )
     }
 
     private fun buildReguleringServices(
@@ -901,7 +867,7 @@ data object ServiceBuilder {
             dokumentHendelseRepo = databaseRepos.dokumentHendelseRepo,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
-        ).apply { addObserver(kjerneTjenester.statistikkEventObserver) }
+        )
         val klageinstanshendelseService = KlageinstanshendelseServiceImpl(
             klageinstanshendelseRepo = databaseRepos.klageinstanshendelseRepo,
             klageRepo = databaseRepos.klageRepo,
@@ -946,9 +912,7 @@ data object ServiceBuilder {
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
             personService = kjerneTjenester.personService,
             oppgaveV2Service = oppgaveV2Service,
-        ).apply {
-            addObserver(kjerneTjenester.statistikkEventObserver)
-        }
+        )
     }
 
     private fun buildLukkSøknadService(
@@ -965,8 +929,6 @@ data object ServiceBuilder {
             sakService = kjerneTjenester.sakService,
             sessionFactory = databaseRepos.sessionFactory,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
-        ).apply {
-            addObserver(kjerneTjenester.statistikkEventObserver)
-        }
+        )
     }
 }

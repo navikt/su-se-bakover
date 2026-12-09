@@ -15,8 +15,6 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.år
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
-import no.nav.su.se.bakover.domain.statistikk.StatistikkEventObserver
 import no.nav.su.se.bakover.domain.søknadsbehandling.IverksattSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
@@ -40,7 +38,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import person.domain.PersonService
 import java.util.UUID
@@ -145,13 +142,11 @@ class SøknadsbehandlingServiceUnderkjennTest {
 
         val personServiceMock = mock<PersonService>()
         val oppgaveServiceMock = mock<OppgaveService>()
-        val observerMock: StatistikkEventObserver = mock()
 
         val actual = createSøknadsbehandlingService(
             søknadsbehandlingRepo = søknadsbehandlingRepoMock,
             oppgaveService = oppgaveServiceMock,
             personService = personServiceMock,
-            observer = observerMock,
         ).underkjenn(
             SøknadsbehandlingService.UnderkjennRequest(
                 behandlingId = innvilgetBehandlingTilAttestering.id,
@@ -175,7 +170,6 @@ class SøknadsbehandlingServiceUnderkjennTest {
             personServiceMock,
             oppgaveServiceMock,
         )
-        verifyNoInteractions(observerMock)
     }
 
     @Test
@@ -188,12 +182,11 @@ class SøknadsbehandlingServiceUnderkjennTest {
         val oppgaveServiceMock = mock<OppgaveService> {
             on { oppdaterOppgave(any(), any()) } doReturn KunneIkkeOppdatereOppgave.FeilVedHentingAvOppgave.left()
         }
-        val observerMock: StatistikkEventObserver = mock()
 
         val actual = createSøknadsbehandlingService(
             søknadsbehandlingRepo = søknadsbehandlingRepoMock,
             oppgaveService = oppgaveServiceMock,
-            observer = observerMock,
+
         ).underkjenn(
             SøknadsbehandlingService.UnderkjennRequest(
                 behandlingId = innvilgetBehandlingTilAttestering.id,
@@ -227,7 +220,6 @@ class SøknadsbehandlingServiceUnderkjennTest {
         inOrder(
             søknadsbehandlingRepoMock,
             oppgaveServiceMock,
-            observerMock,
         ) {
             verify(søknadsbehandlingRepoMock).hent(argThat { it shouldBe innvilgetBehandlingTilAttestering.id })
             verify(oppgaveServiceMock).oppdaterOppgave(
@@ -244,14 +236,6 @@ class SøknadsbehandlingServiceUnderkjennTest {
             verify(søknadsbehandlingRepoMock).lagre(
                 søknadsbehandling = argThat { it shouldBe underkjentMedNyOppgaveIdOgAttestering },
                 sessionContext = anyOrNull(),
-            )
-            verify(observerMock).handle(
-                argThat {
-                    it shouldBe StatistikkEvent.Behandling.Søknad.Underkjent.Innvilget(
-                        underkjentMedNyOppgaveIdOgAttestering,
-                    )
-                },
-                any(),
             )
         }
 

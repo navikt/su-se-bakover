@@ -76,7 +76,7 @@ class LagBrevutkastForForhåndsvarslingTest {
                 on { hent(any()) } doReturn simulertRevurdering().second
             },
             brevService = mock {
-                on { lagDokumentMedForsideSomVedlegg(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+                on { lagDokumentMedForsideSomVedlegg(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
             },
         ).let {
             it.revurderingService.lagBrevutkastForForhåndsvarsling(
@@ -84,7 +84,7 @@ class LagBrevutkastForForhåndsvarslingTest {
                 saksbehandler,
                 "fritekst til forhåndsvarsling",
             ) shouldBe KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ).left()
         }
     }

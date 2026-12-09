@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.client
 
-import dokument.domain.PdfGenerator
 import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.distribuering.DokDistFordeling
 import dokument.domain.forsteside.ForstesideGeneratorClient
@@ -17,9 +16,9 @@ import no.nav.su.se.bakover.client.pesys.PesysClient
 import no.nav.su.se.bakover.client.proxy.SUProxyClient
 import no.nav.su.se.bakover.client.regoppslag.RegoppslagKlient
 import no.nav.su.se.bakover.common.auth.AzureAd
-import no.nav.su.se.bakover.common.domain.kafka.KafkaPublisher
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.nais.LeaderPodLookup
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
 import no.nav.su.se.bakover.domain.klage.KlageClient
 import no.nav.su.se.bakover.domain.notat.JournalførVedtaksnotatClient
 import no.nav.su.se.bakover.domain.oppdrag.avstemming.AvstemmingPublisher
@@ -40,7 +39,6 @@ interface ClientsBuilder {
 data class Clients(
     val azureAd: AzureAd,
     val personOppslag: PersonOppslag,
-    val pdfGenerator: PdfGenerator,
     val journalførClients: JournalførClients,
     val forstesideGeneratorClient: ForstesideGeneratorClient,
     val pdfByggerKlient: PensjonPdfByggerKlient,
@@ -48,13 +46,13 @@ data class Clients(
     val oppgaveV2Client: OppgaveV2Client,
     val kodeverk: Kodeverk,
     val simuleringClient: SimuleringClient,
+    val historiskSimuleringClient: HistoriskSimuleringClient,
     val utbetalingPublisher: UtbetalingPublisher,
     val dokDistFordeling: DokDistFordeling,
     val avstemmingPublisher: AvstemmingPublisher,
     val identClient: IdentClient,
     val kontaktOgReservasjonsregister: KontaktOgReservasjonsregister,
     val leaderPodLookup: LeaderPodLookup,
-    val kafkaPublisher: KafkaPublisher,
     val klageClient: KlageClient,
     val queryJournalpostClient: QueryJournalpostClient,
     val skatteOppslag: Skatteoppslag,

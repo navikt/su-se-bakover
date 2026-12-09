@@ -33,28 +33,28 @@ internal fun KontrollsimuleringFeilet.tilResultat(): Resultat {
 internal fun KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.tilResultat(): Resultat {
     return when (this) {
         KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.UlikFeilutbetaling -> {
-            HttpStatusCode.InternalServerError.errorJson(
+            HttpStatusCode.Conflict.errorJson(
                 "Kryssjekk av saksbehandlers og attestants simulering feilet - ulik verdi for feilutbetaling",
                 "kontrollsimulering_ulik_saksbehandlers_simulering",
             )
         }
 
         KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.UlikGjelderId -> {
-            HttpStatusCode.InternalServerError.errorJson(
+            HttpStatusCode.Conflict.errorJson(
                 "Kryssjekk av saksbehandlers og attestants simulering feilet - ulik verdi for gjelder id",
                 "kontrollsimulering_ulik_saksbehandlers_simulering",
             )
         }
 
         KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.UlikPeriode -> {
-            HttpStatusCode.InternalServerError.errorJson(
+            HttpStatusCode.Conflict.errorJson(
                 "Kryssjekk av saksbehandlers og attestants simulering feilet - ulik verdi for periode",
                 "kontrollsimulering_ulik_saksbehandlers_simulering",
             )
         }
 
         KryssjekkAvSaksbehandlersOgAttestantsSimuleringFeilet.UliktBeløp -> {
-            HttpStatusCode.InternalServerError.errorJson(
+            HttpStatusCode.Conflict.errorJson(
                 "Kryssjekk av saksbehandlers og attestants simulering feilet - ulik verdi for beløp",
                 "kontrollsimulering_ulik_saksbehandlers_simulering",
             )

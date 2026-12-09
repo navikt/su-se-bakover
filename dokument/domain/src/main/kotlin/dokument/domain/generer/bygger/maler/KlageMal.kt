@@ -1,12 +1,12 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.dokument
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
+import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.hilsen
+import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
@@ -14,36 +14,55 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 sealed interface KlagePdfInnhold : PdfInnhold {
     data class Oppretthold(
-        override val sakstype: Sakstype,
+        val sakstype: Sakstype,
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
-        val attestantNavn: String?,
+        val attestantNavn: String,
         val fritekst: String,
         val klageDato: String,
         val vedtakDato: String?,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
-        override val dokumentMal = DokumentMal.Klage.Oppretthold
+        override val tittel = TITTEL
+
+        override fun lagPdfBestilling(): PdfBestilling.Brev = sendtTilKlageinstans(this)
+
+        companion object {
+            const val TITTEL = "Oversendelsesbrev til klager"
+        }
     }
 
     data class Avvist(
-        override val sakstype: Sakstype,
+        val sakstype: Sakstype,
         val saksnummer: Long,
         val personalia: PersonaliaPdfInnhold,
         val saksbehandlerNavn: String,
-        val attestantNavn: String?,
+        val attestantNavn: String,
         val fritekst: String,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
-        override val dokumentMal = DokumentMal.Klage.Avvist
+        override val tittel = TITTEL
+
+        override fun lagPdfBestilling() = avvistKlage(this)
+
+        companion object {
+            const val TITTEL = "Avvist klage"
+        }
     }
 }
 
-val sendtTilKlageinstans = { _: String, pdfInnhold: KlagePdfInnhold.Oppretthold ->
-    val tittel = "Vi har sendt saken til Nav Klageinstans"
+val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
     val vedtakDato = pdfInnhold.vedtakDato ?: ""
-    dokument(tittel, pdfInnhold.personalia) {
+    // Dette brevet er ikke formelt et vedtak siden behandlingen videreføres hos klageinstans.
+    // Til tross for det så har behandlingen i su-app en attestant og for å få attestant
+    // med i signaturen krever PdfBygger brevtype vedtak.
+    vedtaksbrev(
+        tittel = "Vi har sendt saken til Nav Klageinstans",
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+    ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
         if (pdfInnhold.dødsbo) {
             paragraph(
@@ -96,19 +115,23 @@ val sendtTilKlageinstans = { _: String, pdfInnhold: KlagePdfInnhold.Oppretthold 
                     "lettere gi deg rask og god hjelp.",
             )
         }
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
+        postadresse()
     }
 }
-val avvistKlage = { _: String, pdfInnhold: KlagePdfInnhold.Avvist ->
+val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
     val tittel = if (pdfInnhold.dødsbo) {
         "Nav har avvist dødsboets klage"
     } else {
         "Nav har avvist klagen din"
     }
-    dokument(tittel, pdfInnhold.personalia, dødsbo = pdfInnhold.dødsbo) {
-        paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
+    vedtaksbrev(
+        tittel = tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+        dødsbo = pdfInnhold.dødsbo,
+    ) {
         fritekst(pdfInnhold.fritekst)
         fellesKlageinfo(pdfInnhold.sakstype, dødsbo = pdfInnhold.dødsbo)
-        hilsen(saksbehandler = pdfInnhold.saksbehandlerNavn, attestant = pdfInnhold.attestantNavn)
     }
 }

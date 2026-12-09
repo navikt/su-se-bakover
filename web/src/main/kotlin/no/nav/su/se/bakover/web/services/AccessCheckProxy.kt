@@ -14,9 +14,9 @@ import behandling.revurdering.domain.bosituasjon.LeggTilBosituasjonerForRevurder
 import behandling.søknadsbehandling.domain.KunneIkkeStarteSøknadsbehandling
 import behandling.søknadsbehandling.domain.bosituasjon.KunneIkkeLeggeTilBosituasjongrunnlag
 import behandling.søknadsbehandling.domain.bosituasjon.LeggTilBosituasjonerCommand
+import dokument.domain.BrevCommand
 import dokument.domain.Dokument
 import dokument.domain.DokumentPdf
-import dokument.domain.GenererDokumentCommand
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import dokument.domain.brev.Brevvalg
@@ -66,6 +66,7 @@ import no.nav.su.se.bakover.domain.klage.KunneIkkeBekrefteKlagesteg
 import no.nav.su.se.bakover.domain.klage.KunneIkkeFerdigstilleOmgjøringsKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeIverksetteAvvistKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLeggeTilFritekstForAvvist
+import no.nav.su.se.bakover.domain.klage.KunneIkkeOppdatereKlagebrev
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOppretteKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeOversendeKlage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeSendeKlageTilAttestering
@@ -253,8 +254,6 @@ import no.nav.su.se.bakover.service.nøkkeltall.NøkkeltallService
 import no.nav.su.se.bakover.service.personhendelser.DryrunResult
 import no.nav.su.se.bakover.service.personhendelser.PersonhendelseService
 import no.nav.su.se.bakover.service.regoppslag.RegoppslagServiceInterface
-import no.nav.su.se.bakover.service.statistikk.FritekstAvslagService
-import no.nav.su.se.bakover.service.statistikk.ResendStatistikkhendelserService
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkBigQueryService
 import no.nav.su.se.bakover.service.statistikk.SakstatistikkSvar
 import no.nav.su.se.bakover.service.statistikk.StatistikkVisningService
@@ -310,7 +309,6 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
-import kotlin.reflect.KClass
 
 open class AccessCheckProxy(
     private val personRepo: PersonRepo,
@@ -571,14 +569,14 @@ open class AccessCheckProxy(
             brev = object : BrevService {
 
                 override fun lagDokumentPdf(
-                    command: GenererDokumentCommand,
+                    command: BrevCommand,
                     id: UUID,
                 ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
                     kastKanKunKallesFraAnnenService()
                 }
 
                 override fun lagDokumentMedForsideSomVedlegg(
-                    command: GenererDokumentCommand,
+                    command: BrevCommand,
                     id: UUID,
                 ): Either<KunneIkkeLageDokument, Dokument.UtenMetadata> {
                     kastKanKunKallesFraAnnenService()
@@ -1338,6 +1336,21 @@ open class AccessCheckProxy(
                     return services.klageService.leggTilAvvistFritekstTilBrev(klageId, saksbehandler, fritekst)
                 }
 
+                override fun oppdaterFritekstTilBrev(
+                    sakId: UUID,
+                    klageId: KlageId,
+                    attestant: NavIdentBruker.Attestant,
+                    fritekst: String,
+                ): Either<KunneIkkeOppdatereKlagebrev, KlageTilAttestering> {
+                    assertHarTilgangTilKlage(klageId)
+                    return services.klageService.oppdaterFritekstTilBrev(
+                        sakId = sakId,
+                        klageId = klageId,
+                        attestant = attestant,
+                        fritekst = fritekst,
+                    )
+                }
+
                 override fun sendTilAttestering(
                     klageId: KlageId,
                     saksbehandler: NavIdentBruker.Saksbehandler,
@@ -1661,28 +1674,6 @@ open class AccessCheckProxy(
                 override val utløptFristForKontrollsamtaleService: UtløptFristForKontrollsamtaleService
                     get() = kastKanKunKallesFraAnnenService()
             },
-            resendStatistikkhendelserService =
-            object : ResendStatistikkhendelserService {
-                override fun resendIverksattSøknadsbehandling(fraOgMedDato: LocalDate) {
-                    // Driftsendepunkt, ingen direkteoppslag på person og ingen returdata
-                    services.resendStatistikkhendelserService.resendIverksattSøknadsbehandling(fraOgMedDato)
-                }
-
-                override fun resendStatistikkForVedtak(
-                    vedtakId: UUID,
-                    requiredType: KClass<*>?,
-                ): Either<Unit, Unit> {
-                    // Driftsendepunkt - returnerer ikke data, bare status
-                    return services.resendStatistikkhendelserService.resendStatistikkForVedtak(
-                        vedtakId,
-                        requiredType,
-                    )
-                }
-
-                override fun resendStatistikkForSak(fraOgMed: LocalDate, tilOgMed: LocalDate) {
-                    return services.resendStatistikkhendelserService.resendStatistikkForSak(fraOgMed, tilOgMed)
-                }
-            },
             personhendelseService = object : PersonhendelseService {
                 override fun prosesserNyHendelse(fraOgMed: Måned, personhendelse: Personhendelse.IkkeTilknyttetSak) {
                     // Driftsendepunkt ingen returdata
@@ -1783,11 +1774,6 @@ open class AccessCheckProxy(
 
                 override fun genererVentendeStønadstatistikk(maksAntall: Int) {
                     services.statistikkVisningService.genererVentendeStønadstatistikk(maksAntall)
-                }
-            },
-            fritekstAvslagService = object : FritekstAvslagService {
-                override fun hentOgSendAvslagFritekstTilBigquery() {
-                    services.fritekstAvslagService.hentOgSendAvslagFritekstTilBigquery()
                 }
             },
             søknadStatistikkService = object : SøknadStatistikkService {

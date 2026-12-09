@@ -2,7 +2,7 @@ package no.nav.su.se.bakover.service.kontrollsamtalenotat
 
 import arrow.core.right
 import dokument.domain.forsteside.PostForstesideResponse
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnholdNy
+import dokument.domain.generer.bygger.PdfBestilling
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
@@ -46,7 +46,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
         )
 
         val journalpostId = JournalpostId("journalpostId")
-        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
+        val pdfBytes =
+            requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
 
         val pdf = PdfA(pdfBytes)
         val forstesideResponse = PostForstesideResponse(
@@ -92,8 +93,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
                 on { oppdaterJournalpostId(any(), any()) } doReturn true
             },
 
-            pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+            pdfByggerKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
 
             forstesideGeneratorService = mock {
@@ -138,7 +139,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
         )
 
         val journalpostId = JournalpostId("journalpostId")
-        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
+        val pdfBytes =
+            requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
 
         val pdf = PdfA(pdfBytes)
         val forstesideResponse = PostForstesideResponse(
@@ -184,8 +186,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
                 on { lagre(any(), any()) } doReturn true
                 on { oppdaterJournalpostId(any(), any()) } doReturn false
             },
-            pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+            pdfByggerKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forstesideResponse.right()
@@ -221,7 +223,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
         )
 
         val journalpostId = JournalpostId("journalpostId")
-        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
+        val pdfBytes =
+            requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
 
         val pdf = PdfA(pdfBytes)
         val forstesideResponse = PostForstesideResponse(
@@ -272,8 +275,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
             },
             repository = repository,
 
-            pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+            pdfByggerKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forstesideResponse.right()
@@ -315,7 +318,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
         )
 
         val journalpostId = JournalpostId("journalpostId")
-        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
+        val pdfBytes =
+            requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
 
         val pdf = PdfA(pdfBytes)
         val forstesideResponse = PostForstesideResponse(
@@ -366,8 +370,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
             },
             repository = repository,
 
-            pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+            pdfByggerKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
             forstesideGeneratorService = mock {
                 on { genererForKontrollnotat(any()) } doReturn forstesideResponse.right()
@@ -401,7 +405,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
         )
 
         val journalpostId = JournalpostId("journalpostId")
-        val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
+        val pdfBytes =
+            requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
 
         val pdf = PdfA(pdfBytes)
         val forstesideResponse = PostForstesideResponse(
@@ -447,8 +452,8 @@ internal class KontrollsamtaleNotatServiceImplTest {
                 on { oppdaterJournalpostId(any(), any()) } doReturn true
             },
 
-            pdfGenerator = mock {
-                on { genererPdf(any<KontrollnotatPdfInnholdNy>()) } doReturn pdf.right()
+            pdfByggerKlient = mock {
+                on { lagPdf(any<PdfBestilling>()) } doReturn pdf.right()
             },
 
             forstesideGeneratorService = mock {

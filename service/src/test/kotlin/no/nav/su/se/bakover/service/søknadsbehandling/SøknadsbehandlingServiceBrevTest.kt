@@ -36,7 +36,7 @@ internal class SøknadsbehandlingServiceBrevTest {
     @Test
     fun `svarer med feil hvis vi ikke finner person`() {
         val brevServiceMock = mock<BrevService> {
-            on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+            on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
         }
         val søknadsbehandlingRepoMock = mock<SøknadsbehandlingRepo> {
             on { hent(any()) } doReturn tilAttesteringInnvilget
@@ -63,7 +63,7 @@ internal class SøknadsbehandlingServiceBrevTest {
                     utførtAv = attestant,
                 ),
             ) shouldBe KunneIkkeGenerereBrevutkastForSøknadsbehandling.UnderliggendeFeil(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ).left()
 
             verify(it.brevService).lagDokumentPdf(any(), anyOrNull())
@@ -80,7 +80,7 @@ internal class SøknadsbehandlingServiceBrevTest {
     @Test
     fun `svarer med feil hvis vi ikke finner navn på attestant eller saksbehandler`() {
         val brevServiceMock = mock<BrevService> {
-            on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+            on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
         }
         val søknadsbehandlingRepoMock = mock<SøknadsbehandlingRepo> {
             on { hent(any()) } doReturn tilAttesteringInnvilget
@@ -105,7 +105,7 @@ internal class SøknadsbehandlingServiceBrevTest {
                     utførtAv = attestant,
                 ),
             ) shouldBe KunneIkkeGenerereBrevutkastForSøknadsbehandling.UnderliggendeFeil(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ).left()
             verify(it.brevService).lagDokumentPdf(any(), anyOrNull())
             verify(it.søknadsbehandlingRepo).hent(tilAttesteringInnvilget.id)
@@ -167,7 +167,6 @@ internal class SøknadsbehandlingServiceBrevTest {
             opprettet = fixedTidspunkt,
             tittel = "tittel1",
             generertDokument = generertDokument,
-            generertDokumentJson = "{}",
         )
         val brevServiceMock = mock<BrevService> {
             on { lagDokumentPdf(any(), anyOrNull()) } doReturn dokumentUtenMetadata.right()

@@ -45,7 +45,6 @@ internal class LagBrevutkastForRevurderingTest {
                     opprettet = fixedTidspunkt,
                     tittel = "tittel1",
                     generertDokument = minimumPdfAzeroPadded(),
-                    generertDokumentJson = "brev",
                 ).right()
             },
             fritekstService = mock {
@@ -78,7 +77,7 @@ internal class LagBrevutkastForRevurderingTest {
                 on { hent(revurderingId) } doReturn revurdering
             },
             brevService = mock {
-                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
             },
             fritekstService = mock {
                 on { hentFritekst(any(), any(), anyOrNull()) } doReturn FritekstFeil.FantIkkeFritekst.left()
@@ -87,7 +86,7 @@ internal class LagBrevutkastForRevurderingTest {
             it.revurderingService.lagBrevutkastForRevurdering(
                 revurderingId = revurderingId,
             ) shouldBe KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ).left()
 
             inOrder(
@@ -108,7 +107,7 @@ internal class LagBrevutkastForRevurderingTest {
                 on { hent(revurderingId) } doReturn revurdering
             },
             brevService = mock {
-                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FeilVedHentingAvInformasjon.left()
+                on { lagDokumentPdf(any(), anyOrNull()) } doReturn KunneIkkeLageDokument.FantIkkePerson.left()
             },
             fritekstService = mock {
                 on { hentFritekst(any(), any(), anyOrNull()) } doReturn FritekstFeil.FantIkkeFritekst.left()
@@ -117,7 +116,7 @@ internal class LagBrevutkastForRevurderingTest {
             it.revurderingService.lagBrevutkastForRevurdering(
                 revurderingId = revurderingId,
             ) shouldBe KunneIkkeLageBrevutkastForRevurdering.KunneIkkeGenererePdf(
-                KunneIkkeLageDokument.FeilVedHentingAvInformasjon,
+                KunneIkkeLageDokument.FantIkkePerson,
             ).left()
 
             inOrder(

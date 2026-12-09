@@ -23,8 +23,6 @@ internal data class GenerertDokumentHendelseDbJson(
     val navnEkstraMottaker: String?,
     val distribueringsAdresseJson: String?,
     val tittel: String,
-    /* Siden denne allerede er serialisert, vil Jackson escape den som en string. Dette kan påvirke jsonb-funksjonaliteten til Postgres. */
-    val generertDokumentJson: String,
     val relaterteHendelse: String,
     val dokumentMeta: DokumentMetaDataDbJson,
     val skalSendeBrev: Boolean,
@@ -59,7 +57,6 @@ internal data class GenerertDokumentHendelseDbJson(
                         it,
                     )
                 },
-                generertDokumentJson = deserialized.generertDokumentJson,
             )
 
             return when (type) {
@@ -109,7 +106,6 @@ internal data class GenerertDokumentHendelseDbJson(
                 ekstraMottaker = this.ekstraMottaker,
                 navnEkstraMottaker = this.navnEkstraMottaker,
                 tittel = this.tittel,
-                generertDokumentJson = this.generertDokumentJson,
                 relaterteHendelse = relaterteHendelse.toString(),
                 dokumentMeta = this.metadata.toHendelseDbJson(),
                 skalSendeBrev = skalSendeBrev,

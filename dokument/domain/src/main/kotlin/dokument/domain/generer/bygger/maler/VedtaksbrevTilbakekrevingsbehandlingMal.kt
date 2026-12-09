@@ -1,15 +1,12 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.brev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
 import dokument.domain.generer.bygger.harDuSpørsmål
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.linjer
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.rettTilInnsyn
@@ -28,12 +25,11 @@ import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
-    val attestantNavn: String?,
+    val attestantNavn: String,
     val fritekst: String?,
-    val dato: String,
     val månedsoversiktMedSum: MånedsoversiktMedSum,
     val skalTilbakekreve: Boolean,
     val dødsbo: Boolean,
@@ -42,7 +38,13 @@ data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
      */
     val bruttoSkalIkkeTilbakekreveSummert: Int,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Tilbakekreving.Vedtaksbrev(dødsbo)
+    override val tittel = if (dødsbo) "$TITTEL til dødsbo" else TITTEL
+
+    override fun lagPdfBestilling() = vedtaksbrevTilbakekrevingsbehandling(this)
+
+    companion object {
+        const val TITTEL = "Tilbakekreving av Supplerende stønad"
+    }
 }
 
 data class MånedsoversiktMedSum(
@@ -63,7 +65,7 @@ data class EnkeltMånedsoversikt(
     val nettoSkalTilbakekreve: Int,
 )
 
-val vedtaksbrevTilbakekrevingsbehandling = { _: String, pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
+val vedtaksbrevTilbakekrevingsbehandling = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
     when (pdfInnhold.dødsbo) {
         false -> vedtaksbrevBruker(pdfInnhold)
         true -> vedtaksbrevDødsbo(pdfInnhold)
@@ -71,7 +73,7 @@ val vedtaksbrevTilbakekrevingsbehandling = { _: String, pdfInnhold: VedtaksbrevT
 }
 
 private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = if (pdfInnhold.skalTilbakekreve) {
             "Du må betale tilbake supplerende stønad"
         } else {
@@ -91,7 +93,6 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
             emptyList()
         },
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         if (pdfInnhold.skalTilbakekreve) {
             paragraph("Du har fått for mye supplerende stønad som du må betale tilbake.")
             paragraph(
@@ -136,21 +137,20 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
         } else {
             fellesKlageinfo(pdfInnhold.sakstype)
         }
-        postadresse()
     }
 }
 
 private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
-    brev(
+    vedtaksbrev(
         tittel = "Boet må betale tilbake supplerende stønad",
         personalia = pdfInnhold.personalia,
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
+        dødsbo = true,
         vedlegg = listOf(
             vedleggOversiktOverFeilutbetalingen(pdfInnhold),
         ),
     ) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
         paragraph("Vi har kommet frem til at for mye utbetalt supplerende stønad må betales tilbake.")
         paragraph(
             "Beløpet boet skylder før skatt er " +
@@ -219,7 +219,6 @@ private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandl
         )
         rettTilInnsyn(true)
         harDuSpørsmål(pdfInnhold.sakstype, dødsbo = true)
-        postadresse()
     }
 }
 
@@ -254,9 +253,7 @@ private fun informasjonOmKlageOgAnke(): Attachment {
                     "finner på www.nav.no/klage. Klagen kan sendes via innlogging på nettsiden vår, www.nav.no, eller " +
                     "sendes til oss i posten til",
             )
-            paragraph {
-                linjer("Nav skanning\nPostboks 1400\n0109 OSLO")
-            }
+            postadresse(medOverskrift = false)
             paragraph(
                 "Hvis du velger å sende klagen per post, må du huske å undertegne den. Hvis klagen ikke er undertegnet, vil vi " +
                     "dessverre måtte returnere den til deg.",

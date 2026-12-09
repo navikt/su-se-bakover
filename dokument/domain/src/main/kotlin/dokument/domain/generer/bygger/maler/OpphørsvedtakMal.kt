@@ -1,19 +1,16 @@
 package dokument.domain.generer.bygger.maler
 
-import dokument.domain.generer.DokumentMal
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.Innhold
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
-import dokument.domain.generer.bygger.dokument
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.fødselsnummerAvsnitt
-import dokument.domain.generer.bygger.hilsen
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -35,7 +32,7 @@ enum class OpphørsgrunnBrev {
 }
 
 data class OpphørsvedtakPdfInnhold(
-    override val sakstype: Sakstype,
+    val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
     val opphørsgrunner: List<OpphørsgrunnBrev>,
     val avslagsparagrafer: List<Int>,
@@ -50,13 +47,22 @@ data class OpphørsvedtakPdfInnhold(
     val satsoversikt: SatsoversiktBrev,
     val harFradrag: Boolean,
 ) : PdfInnhold {
-    override val dokumentMal = DokumentMal.Revurdering.Opphørsvedtak
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = opphørsvedtak(this)
+
+    companion object {
+        const val TITTEL = "Vedtak om opphør av supplerende stønad"
+    }
 }
 
-val opphørsvedtak = { tittel: String, pdfInnhold: OpphørsvedtakPdfInnhold ->
-
-    dokument(tittel, personalia = pdfInnhold.personalia) {
-        fødselsnummerAvsnitt(pdfInnhold.personalia)
+val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
+    vedtaksbrev(
+        tittel = pdfInnhold.tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+    ) {
         if (pdfInnhold.opphørsgrunner.contains(OpphørsgrunnBrev.FAMILIEGJENFORENING)) {
             paragraph("Vi har opphørt stønaden din fordi oppholdstillatelsen din ikke gir deg rett til supplerende stønad.")
         } else {
@@ -85,11 +91,6 @@ val opphørsvedtak = { tittel: String, pdfInnhold: OpphørsvedtakPdfInnhold ->
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)
-        hilsen(
-            saksbehandler = pdfInnhold.saksbehandlerNavn,
-            attestant = pdfInnhold.attestantNavn,
-            visPostadresse = true,
-        )
     }
 }
 

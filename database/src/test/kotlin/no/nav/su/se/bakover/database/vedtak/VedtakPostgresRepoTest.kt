@@ -814,7 +814,6 @@ internal class VedtakPostgresRepoTest(private val dataSource: DataSource) {
                 opprettet = fixedTidspunkt,
                 tittel = "tittel",
                 generertDokument = minimumPdfAzeroPadded(),
-                generertDokumentJson = """{"some": "json"}""",
                 metadata = Dokument.Metadata(
                     sakId = sak.id,
                     vedtakId = vedtak.id,

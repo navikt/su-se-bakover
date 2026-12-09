@@ -5,17 +5,12 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import no.nav.su.se.bakover.common.domain.tid.periode.EmptyPerioder.tilOgMed
-import no.nav.su.se.bakover.common.domain.tid.toBrevformat
 import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
-import java.time.Clock
-import java.time.LocalDate
 import javax.jms.IllegalStateException
 
 fun ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand.fromBrevCommand(
     personalia: PersonaliaPdfInnhold,
     saksbehandlerNavn: String,
-    clock: Clock,
 ): PdfInnhold {
     if (dødsbo) {
         kravgrunnlag?.periode
@@ -25,13 +20,9 @@ fun ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand.fromBrevCommand(
         personalia = personalia,
         saksbehandlerNavn = saksbehandlerNavn,
         fritekst = fritekst,
-        dato = LocalDate.now(clock).toBrevformat(),
         kravgrunnlag = kravgrunnlag?.toBrev(),
         sakstype = sakstype,
         dødsbo = dødsbo,
-        // TODO kan fjernes med su-pdfgen
-        fraOgMed = kravgrunnlag?.periode?.fraOgMed?.toString(),
-        tilOgMed = kravgrunnlag?.periode?.tilOgMed?.toString(),
     )
 }
 
