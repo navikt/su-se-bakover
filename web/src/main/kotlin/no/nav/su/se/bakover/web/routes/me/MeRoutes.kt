@@ -24,7 +24,7 @@ data class UserData(
 internal fun Route.meRoutes(applicationConfig: ApplicationConfig, azureGroupMapper: AzureGroupMapper) {
     get("/me") {
         val roller =
-            getGroupsFromJWT(applicationConfig, call.principal<JWTPrincipal>()!!)
+            getGroupsFromJWT(call.principal<JWTPrincipal>()!!)
                 .mapNotNull { azureGroupMapper.fromAzureGroup(it) }
 
         call.svar(
