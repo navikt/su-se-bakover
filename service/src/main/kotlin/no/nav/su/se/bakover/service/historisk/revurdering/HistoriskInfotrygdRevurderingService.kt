@@ -299,6 +299,10 @@ class HistoriskInfotrygdRevurderingService(
     ): Either<KunneIkkeSimulereHistoriskRevurderingService, HistoriskInfotrygdRevurdering> {
         val (sakInfo, eksisterende) = hentMedSakInfo(id)
             ?: return KunneIkkeSimulereHistoriskRevurderingService.FantIkkeBehandling.left()
+        if (eksisterende.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()) {
+            return KunneIkkeSimulereHistoriskRevurderingService
+                .UgyldigGrunnlag(FORSØRGINGSTILLEGG_KREVER_KONTROLL).left()
+        }
         eksisterende.validerForSimulering().getOrElse {
             return KunneIkkeSimulereHistoriskRevurderingService.UgyldigTilstand(it).left()
         }
@@ -442,7 +446,7 @@ class HistoriskInfotrygdRevurderingService(
         saksbehandler: NavIdentBruker.Saksbehandler,
         begrunnelse: String,
     ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> =
-        sjekkSåOppdaterRevurdering(id) { eksisterende ->
+        sjekkSåOppdaterRevurdering(id, kontrollerHistoriskForsørgingstillegg = false) { eksisterende ->
             eksisterende.avslutt(
                 saksbehandler = saksbehandler,
                 begrunnelse = begrunnelse,
@@ -526,6 +530,10 @@ class HistoriskInfotrygdRevurderingService(
     ): Either<KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel, HistoriskInfotrygdRevurdering> {
         val (sakInfo, eksisterende) = hentMedSakInfo(id)
             ?: return KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel.FantIkkeBehandling.left()
+        if (eksisterende.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()) {
+            return KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel
+                .UgyldigTilstand(FORSØRGINGSTILLEGG_KREVER_KONTROLL).left()
+        }
         val oppdatert = eksisterende.markerForhåndsvarselSomSendt(
             fritekst = fritekst,
             saksbehandler = saksbehandler,
@@ -570,12 +578,20 @@ class HistoriskInfotrygdRevurderingService(
 
     private fun sjekkSåOppdaterRevurdering(
         id: HistoriskInfotrygdRevurderingId,
+        kontrollerHistoriskForsørgingstillegg: Boolean = true,
         endring: (
             HistoriskInfotrygdRevurdering,
         ) -> Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering>,
     ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> {
         val eksisterende = revurderingRepo.hent(id)
             ?: return KunneIkkeEndreHistoriskInfotrygdRevurdering.FantIkkeBehandling.left()
+        if (
+            kontrollerHistoriskForsørgingstillegg &&
+            eksisterende.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()
+        ) {
+            return KunneIkkeEndreHistoriskInfotrygdRevurdering
+                .UgyldigTilstand(FORSØRGINGSTILLEGG_KREVER_KONTROLL).left()
+        }
         return endring(eksisterende).map { oppdatert ->
             revurderingRepo.lagre(oppdatert)
             oppdatert
@@ -741,6 +757,7 @@ sealed interface KunneIkkeEndreHistoriskInfotrygdRevurdering {
 sealed interface KunneIkkeSimulereHistoriskRevurderingService {
     data object FantIkkeBehandling : KunneIkkeSimulereHistoriskRevurderingService
     data object UgyldigResultat : KunneIkkeSimulereHistoriskRevurderingService
+    data class UgyldigGrunnlag(val begrunnelse: String) : KunneIkkeSimulereHistoriskRevurderingService
     data class UgyldigTilstand(
         val feil: KunneIkkeSimulereHistoriskInfotrygdRevurdering,
     ) : KunneIkkeSimulereHistoriskRevurderingService
@@ -796,3 +813,6 @@ class VedtakServiceForInfotrygdImpl(
 
 // TODO Avklar endelig skjæringsdato. Juni 2026 er foreløpig veiledende. -> mer nøyaktig blir denne grensa veilende deretter første vedtaksperiode OK i suapp.
 private val sisteHistoriskeMåned = Måned.fra(YearMonth.of(2026, 6))
+
+private const val FORSØRGINGSTILLEGG_KREVER_KONTROLL =
+    "Revurderinger med startdato før 1. januar 2015 er sperret."
