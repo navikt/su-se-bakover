@@ -22,12 +22,14 @@ data class BrevDato private constructor(
 
 fun LocalDate.toBrevDato() = BrevDato.create(this)
 
-// TODO PdfBygger ta i bruk BrevDato
 data class BrevPeriode(
     val fraOgMed: BrevDato,
     val tilOgMed: BrevDato,
 ) {
-    override fun toString(): String = "${fraOgMed.numerisk()} - ${tilOgMed.numerisk()}"
+    override fun toString(): String = numerisk()
+
+    fun dagOgMåned() = "$fraOgMed til $tilOgMed"
+    fun numerisk(): String = "${fraOgMed.numerisk()} - ${tilOgMed.numerisk()}"
 }
 
 fun Periode.tilBrevperiode(): BrevPeriode {

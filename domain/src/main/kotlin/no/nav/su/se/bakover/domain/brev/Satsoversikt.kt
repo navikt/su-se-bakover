@@ -2,10 +2,10 @@ package no.nav.su.se.bakover.domain.brev
 
 import arrow.core.getOrElse
 import beregning.domain.utledBeregningsstrategi
+import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.SatsoversiktBrev
+import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
-import no.nav.su.se.bakover.common.domain.tid.parseDdMMyyyy
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
@@ -13,20 +13,21 @@ import satser.domain.SatsFactory
 import satser.domain.Satskategori
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import vilkår.bosituasjon.domain.grunnlag.fullstendigOrThrow
+import java.time.LocalDate
 
 data class Satsoversikt(
     val perioder: List<Satsperiode>,
 ) {
     data class Satsperiode(
-        val fraOgMed: String,
-        val tilOgMed: String,
+        val fraOgMed: LocalDate,
+        val tilOgMed: LocalDate,
         val sats: String,
         val satsBeløp: Int,
         val satsGrunn: String,
     ) {
         private val periode = Periode.create(
-            fraOgMed = fraOgMed.parseDdMMyyyy(),
-            tilOgMed = tilOgMed.parseDdMMyyyy(),
+            fraOgMed = fraOgMed,
+            tilOgMed = tilOgMed,
         )
 
         fun tilstøterOgErLik(other: Satsperiode): Boolean {
@@ -40,8 +41,8 @@ data class Satsoversikt(
             if (!tilstøterOgErLik(other)) throw IllegalArgumentException()
             val nyPeriode = periode.slåSammen(other.periode).getOrElse { throw IllegalArgumentException() }
             return Satsperiode(
-                fraOgMed = nyPeriode.fraOgMed.ddMMyyyy(),
-                tilOgMed = nyPeriode.tilOgMed.ddMMyyyy(),
+                fraOgMed = nyPeriode.fraOgMed,
+                tilOgMed = nyPeriode.tilOgMed,
                 sats = sats,
                 satsBeløp = satsBeløp,
                 satsGrunn = satsGrunn,
@@ -68,8 +69,8 @@ data class Satsoversikt(
                             val (strategi, sats) = bosituasjon.utledBeregningsstrategi(satsFactory, sakstype)
                                 .let { it to it.beregn(måned) }
                             Satsperiode(
-                                fraOgMed = måned.fraOgMed.ddMMyyyy(),
-                                tilOgMed = måned.tilOgMed.ddMMyyyy(),
+                                fraOgMed = måned.fraOgMed,
+                                tilOgMed = måned.tilOgMed,
                                 sats = sats.satskategori.toJsonstring(),
                                 satsBeløp = sats.satsForMånedAvrundet,
                                 satsGrunn = strategi.satsgrunn().toString(),
@@ -78,7 +79,7 @@ data class Satsoversikt(
                 }.let {
                     Satsoversikt(
                         it.slåSammenLikePerioder()
-                            .sortedBy { it.fraOgMed.parseDdMMyyyy() },
+                            .sortedBy { it.fraOgMed },
                     )
                 }
         }
@@ -109,8 +110,7 @@ data class Satsoversikt(
 fun Satsoversikt.toBrev() = SatsoversiktBrev(
     perioder = perioder.map {
         SatsoversiktBrev.Satsperiode(
-            fraOgMed = it.fraOgMed,
-            tilOgMed = it.tilOgMed,
+            periode = BrevPeriode(it.fraOgMed.toBrevDato(), it.tilOgMed.toBrevDato()),
             sats = it.sats,
             satsBeløp = it.satsBeløp,
             satsGrunn = it.satsGrunn,

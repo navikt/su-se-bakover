@@ -69,7 +69,7 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
             paragraph("Vi har opphørt fordi:")
             opphørsgrunner(pdfInnhold)
             paragraph(
-                "Stønaden din blir opphørt i perioden ${pdfInnhold.opphørsperiode.fraOgMed}-${pdfInnhold.opphørsperiode.tilOgMed}.",
+                "Stønaden din blir opphørt i perioden ${pdfInnhold.opphørsperiode}.",
             )
             paragraph(
                 "Vedtaket er gjort etter lov om supplerende stønad for personer " +

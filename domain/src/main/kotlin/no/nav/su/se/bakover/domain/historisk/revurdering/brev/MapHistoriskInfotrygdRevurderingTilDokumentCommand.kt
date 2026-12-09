@@ -7,7 +7,6 @@ import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.tilBrevperiode
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.Satsoversikt.Companion.slåSammenLikePerioder
 import no.nav.su.se.bakover.domain.brev.beregning.toMånedsfradragPerType
@@ -99,8 +98,8 @@ private fun List<HistoriskInfotrygdRevurdertMånedsresultat>.tilSatsoversikt(): 
     Satsoversikt(
         map {
             Satsoversikt.Satsperiode(
-                fraOgMed = it.måned.fraOgMed.ddMMyyyy(),
-                tilOgMed = it.måned.tilOgMed.ddMMyyyy(),
+                fraOgMed = it.måned.fraOgMed,
+                tilOgMed = it.måned.tilOgMed,
                 sats = it.bosituasjon.brevtekst(),
                 satsBeløp = it.sats.avrundetTilInt(),
                 satsGrunn = it.bosituasjon.historiskSatskategori()?.let { kategori ->
