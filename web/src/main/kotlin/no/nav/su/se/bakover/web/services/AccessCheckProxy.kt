@@ -365,7 +365,7 @@ open class AccessCheckProxy(
                     kastKanKunKallesFraAnnenService()
                 }
 
-                override fun hentGjeldendeUtbetaling(
+                override fun hentGjeldendeUtbetalingPaaDato(
                     sakId: UUID,
                     forDato: LocalDate,
                 ) = kastKanKunKallesFraAnnenService()

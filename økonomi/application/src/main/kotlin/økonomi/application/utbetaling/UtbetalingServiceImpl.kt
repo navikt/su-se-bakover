@@ -71,7 +71,7 @@ class UtbetalingServiceImpl(
             } ?: (FantIkkeUtbetaling.left().also { log.warn("Fant ikke utbetaling med id: $utbetalingId") })
     }
 
-    override fun hentGjeldendeUtbetaling(
+    override fun hentGjeldendeUtbetalingPaaDato(
         sakId: UUID,
         forDato: LocalDate,
     ): Either<Utbetalinger.FantIkkeGjeldendeUtbetaling, UtbetalingslinjePåTidslinje> {

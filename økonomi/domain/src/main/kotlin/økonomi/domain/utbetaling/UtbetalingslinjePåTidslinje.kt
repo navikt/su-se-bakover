@@ -20,6 +20,11 @@ sealed interface UtbetalingslinjePåTidslinje {
 
     fun nyPeriode(periode: Periode): UtbetalingslinjePåTidslinje
 
+    fun erStans(): Boolean = when (this) {
+        is Stans -> true
+        is Ny, is Reaktivering, is Opphør -> false
+    }
+
     data class Ny(
         override val kopiertFraId: UUID30,
         override val periode: Periode,
