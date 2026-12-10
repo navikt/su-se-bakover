@@ -144,38 +144,10 @@ internal class FradragssjekkRunPostgresRepo(
             .filter { it.status == FradragssjekkSakStatus.EKSTERN_FEIL }
     }
 
+    /** Finner også oppgaver fra kjøringer som ble avbrutt før kjøringsraden ble lagret. */
     fun hentSakIderMedOppgaveOpprettetForMåned(
         sakIder: List<UUID>,
         måned: Måned,
-    ): Set<UUID> {
-        if (sakIder.isEmpty()) return emptySet()
-
-        return sessionFactory.withSession { session ->
-            """
-            select distinct r.sak_id
-            from fradragssjekk_resultat_per_kjoring r
-              join fradragssjekk_kjoring k on k.id = r.kjoring_id
-            where k.dry_run = false
-              and r.dato = :dato
-              and r.sak_id = any (:sakIder)
-              and r.status = :status
-            """.trimIndent().hentListe(
-                mapOf(
-                    "dato" to måned.fraOgMed,
-                    "sakIder" to session.uuidInClauseWith(sakIder),
-                    "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
-                ),
-                session,
-            ) { row ->
-                row.uuid("sak_id")
-            }.toSet()
-        }
-    }
-
-    /** Finner også oppgaver fra kjøringer som ble avbrutt før kjøringsraden ble lagret. */
-    fun hentSakIderMedOppgaveOpprettetDenneMåneden(
-        sakIder: List<UUID>,
-        kjøringsmåned: Måned,
     ): Set<UUID> {
         if (sakIder.isEmpty()) return emptySet()
 
@@ -188,7 +160,7 @@ internal class FradragssjekkRunPostgresRepo(
                   and status = :status
             """.trimIndent().hentListe(
                 mapOf(
-                    "dato" to kjøringsmåned.fraOgMed,
+                    "dato" to måned.fraOgMed,
                     "sakIder" to session.uuidInClauseWith(sakIder),
                     "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
                 ),

@@ -109,7 +109,7 @@ internal class UtbetalingServiceImplTest {
                     on { hentOversendteUtbetalinger(any(), any()) } doReturn sak.utbetalinger
                 },
             ).also {
-                it.service.hentGjeldendeUtbetaling(
+                it.service.hentGjeldendeUtbetalingPaaDato(
                     sakId = sak.id,
                     forDato = 15.januar(2021),
                 ) shouldBe UtbetalingslinjePåTidslinje.Ny(
@@ -118,7 +118,7 @@ internal class UtbetalingServiceImplTest {
                     beløp = 19946,
                 ).right()
 
-                it.service.hentGjeldendeUtbetaling(
+                it.service.hentGjeldendeUtbetalingPaaDato(
                     sakId = sak.id,
                     forDato = 29.mars(2021),
                 ) shouldBe UtbetalingslinjePåTidslinje.Ny(
