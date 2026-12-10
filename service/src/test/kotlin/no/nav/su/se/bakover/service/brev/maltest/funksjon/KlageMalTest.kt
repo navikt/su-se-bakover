@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
-import dokument.domain.generer.bygger.dagOgMåned
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -42,9 +41,8 @@ internal class KlageMalTest {
 
     @Test
     fun `oversendelse viser når klagen ble mottatt`() {
-        val innhold = klageOversendt(dødsbo = false)
-
-        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato.dagOgMåned()
+        // klageDato i [klageOversendt] er 20.12.2021
+        bestillingFor(klageOversendt(dødsbo = false)).avsnittMed("som vi mottok") shouldContain "20. desember 2021"
     }
 
     @Test
