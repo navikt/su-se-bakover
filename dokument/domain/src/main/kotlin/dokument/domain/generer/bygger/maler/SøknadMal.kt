@@ -3,8 +3,8 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
+import dokument.domain.generer.bygger.dato
 import dokument.domain.generer.bygger.datoOgTidspunkt
-import dokument.domain.generer.bygger.ddMMyyyy
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.epsFormue
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.søkersFormue
@@ -227,7 +227,7 @@ private fun Number?.kr(): String = "${kroner()} kr"
 private fun Innhold.forNav(pdfInnhold: SøknadPdfInnhold, forNav: ForNav) = seksjon("For Nav") {
     rad("Saksnummer:", pdfInnhold.saksnummer.toString())
     rad("Søknads-id:", pdfInnhold.søknadsId.toString())
-    rad("Søknadsdato:", pdfInnhold.søknadOpprettet.ddMMyyyy())
+    rad("Søknadsdato:", pdfInnhold.søknadOpprettet.dato())
     when (forNav) {
         is ForNav.DigitalSøknad -> {
             val vergemål = forNav.harFullmektigEllerVerge
@@ -237,7 +237,7 @@ private fun Innhold.forNav(pdfInnhold: SøknadPdfInnhold, forNav: ForNav) = seks
 
         is ForNav.Papirsøknad -> {
             rad("Søknad innsendt på papir:", "Ja")
-            rad("Mottatt dato:", forNav.mottaksdatoForSøknad.ddMMyyyy())
+            rad("Mottatt dato:", forNav.mottaksdatoForSøknad.dato())
             rad(
                 "Grunn for papirinnsending:",
                 when (forNav.grunnForPapirinnsending) {
@@ -336,8 +336,8 @@ private fun Innhold.boforhold(boforhold: Boforhold) = seksjon("Bo og opphold i N
     val innlagt = boforhold.innlagtPåInstitusjon
     jaNeiSpørsmål("Har du vært innlagt på institusjon de siste tre månedene?", innlagt != null)
     if (innlagt != null) {
-        rad("Dato for innleggelse:", innlagt.datoForInnleggelse.ddMMyyyy())
-        rad("Dato for utskrivelse:", innlagt.datoForUtskrivelse?.ddMMyyyy() ?: "Fortsatt innlagt")
+        rad("Dato for innleggelse:", innlagt.datoForInnleggelse.dato())
+        rad("Dato for utskrivelse:", innlagt.datoForUtskrivelse?.dato() ?: "Fortsatt innlagt")
     }
     jaNeiSpørsmål("Deler du bolig med noen over 18 år?", boforhold.delerBolig)
     if (boforhold.delerBolig) {
@@ -420,8 +420,8 @@ private fun Innhold.inntektOgPensjon(inntekt: InntektOgPensjon, t: Inntektstekst
 private fun Innhold.utenlandsopphold(utenlandsopphold: Utenlandsopphold) = seksjon("Reise til utlandet") {
     fun perioder(perioder: List<UtenlandsoppholdPeriode>) {
         perioder.forEach {
-            rad("Utreisedato", it.utreisedato.ddMMyyyy())
-            rad("Innreisedato", it.innreisedato.ddMMyyyy())
+            rad("Utreisedato", it.utreisedato.dato())
+            rad("Innreisedato", it.innreisedato.dato())
         }
     }
     val registrerte = utenlandsopphold.registrertePerioder.orEmpty()

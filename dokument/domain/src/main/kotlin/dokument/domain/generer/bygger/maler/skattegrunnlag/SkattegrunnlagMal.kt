@@ -3,8 +3,8 @@ package dokument.domain.generer.bygger.maler.skattegrunnlag
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
+import dokument.domain.generer.bygger.dato
 import dokument.domain.generer.bygger.datoOgTidspunkt
-import dokument.domain.generer.bygger.ddMMyyyy
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.maler.seksjon
 import no.nav.brev.brevbaker.markup.dsl.cell
@@ -82,7 +82,7 @@ private fun Innhold.årsgrunnlag(person: SkattPdfDataJson) {
         when (år) {
             is SamletÅrsgrunnlagPdfJson.HarSkattegrunnlagForÅrOgStadie -> {
                 if (år.stadie == ÅrsgrunnlagStadie.Oppgjør) {
-                    paragraph("Oppgjørsdato: ${år.oppgjørsdato?.ddMMyyyy() ?: "-"}")
+                    paragraph("Oppgjørsdato: ${år.oppgjørsdato?.dato() ?: "-"}")
                 }
                 skattedel("Summert formue", år.formue)
                 skattedel("Summert formuesfradrag", år.formuesfradrag)

@@ -6,19 +6,19 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Eksempel: 1. mai 2020 */
+/** Hovedsaklig denne skal brukes i brevtekst. Eksempel: 1. mai 2020 */
 fun LocalDate.dagOgMåned(): String = format(
     DateTimeFormatter.ofPattern("d. LLLL yyyy", Locale.of("nb", "NO")),
 )
 
 /** Eksempel: 01.05.2020 */
-fun LocalDate.ddMMyyyy(): String = format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+fun LocalDate.dato(): String = format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
 
 /** Eksempel: 1. mai 2020 til 31. mai 2020. Gjelder også [no.nav.su.se.bakover.common.tid.periode.Periode]. */
 fun DatoIntervall.fraOgMedTilOgMed(): String = "fra ${fraOgMed.dagOgMåned()} til ${tilOgMed.dagOgMåned()}"
 
 /** Eksempel: 01.05.2020 - 31.05.2020. Brukes i tabellceller. */
-fun DatoIntervall.ddMMyyyyFraOgTil(): String = "${fraOgMed.ddMMyyyy()} - ${tilOgMed.ddMMyyyy()}"
+fun DatoIntervall.fraOgTilDato(): String = "${fraOgMed.dato()} - ${tilOgMed.dato()}"
 
 /** Eksempel: 01.05.2020 13:45 */
 fun LocalDateTime.datoOgTidspunkt(): String = format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))

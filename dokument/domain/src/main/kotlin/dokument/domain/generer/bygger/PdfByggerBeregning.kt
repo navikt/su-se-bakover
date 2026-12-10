@@ -147,7 +147,7 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
         satsperioder.forEach { satsperiode ->
             val satsgrunn = satsGrunner[satsperiode.satsGrunn]
             row {
-                cell(satsperiode.periode.ddMMyyyyFraOgTil())
+                cell(satsperiode.periode.fraOgTilDato())
                 cell(if (!satsgrunn.isNullOrEmpty()) satsgrunn else "")
                 cell(satsperiode.sats.storForbokstav())
                 cell("${satsperiode.satsBeløp.kroner()} kr")

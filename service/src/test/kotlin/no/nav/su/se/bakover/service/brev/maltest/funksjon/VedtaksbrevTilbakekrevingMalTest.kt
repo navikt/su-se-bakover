@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
 import dokument.domain.generer.bygger.PdfBestilling
-import dokument.domain.generer.bygger.ddMMyyyyFraOgTil
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
@@ -96,7 +96,7 @@ internal class VedtaksbrevTilbakekrevingMalTest {
         etterSkatt shouldNotContain brutto
 
         val oversikt = bestilling.oversiktsrader()
-        oversikt.map { it.first() } shouldContainExactly listOf(januar.periode.ddMMyyyyFraOgTil(), februar.periode.ddMMyyyyFraOgTil(), "sum")
+        oversikt.map { it.first() } shouldContainExactly listOf(januar.periode.fraOgTilDato(), februar.periode.fraOgTilDato(), "sum")
         oversikt.last() shouldBe summeringsrad
 
         bestilling.tekst() shouldContain brukersInnsyn

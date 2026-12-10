@@ -3,8 +3,8 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.ddMMyyyyFraOgTil
 import dokument.domain.generer.bygger.fellesKlageinfo
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.harDuSpørsmål
 import dokument.domain.generer.bygger.kroner
@@ -314,7 +314,7 @@ private fun vedleggOversiktOverFeilutbetalingen(
                 }
                 månedsoversikt.sorterteMåneder.forEach { måned ->
                     row {
-                        cell(måned.periode.ddMMyyyyFraOgTil())
+                        cell(måned.periode.fraOgTilDato())
                         cell("${måned.bruttoSkalTilbakekreve.kroner(utenDesimaler = true)} kroner")
                         cell(
                             if (måned.vurdering == Vurdering.SkalTilbakekreve) {

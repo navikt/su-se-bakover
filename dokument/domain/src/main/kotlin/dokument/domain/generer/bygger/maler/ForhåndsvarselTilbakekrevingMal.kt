@@ -4,8 +4,8 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.ddMMyyyyFraOgTil
 import dokument.domain.generer.bygger.fraOgMedTilOgMed
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.postadresse
@@ -219,7 +219,7 @@ fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachmen
                         }
                         feilutbetalteBeløper.forEach { feilutbetalteBeløp ->
                             row {
-                                cell(feilutbetalteBeløp.periode.ddMMyyyyFraOgTil())
+                                cell(feilutbetalteBeløp.periode.fraOgTilDato())
                                 cell("${feilutbetalteBeløp.bruttoSkalTilbakekreve.kroner(true)} kr")
                             }
                         }
