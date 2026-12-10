@@ -10,6 +10,7 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
@@ -18,7 +19,7 @@ class BeregningsperiodeBrev(
     val satsbeløpPerMåned: Int,
     val epsFribeløp: Int,
     val fradrag: FradragForBrev,
-    val periode: BrevPeriode,
+    val periode: Periode,
     val sats: String,
 )
 
@@ -52,7 +53,7 @@ data class SatsoversiktBrev(
     val perioder: List<Satsperiode>,
 ) {
     data class Satsperiode(
-        val periode: BrevPeriode,
+        val periode: Periode,
         val sats: String,
         val satsBeløp: Int,
         val satsGrunn: String,
@@ -146,7 +147,7 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
         satsperioder.forEach { satsperiode ->
             val satsgrunn = satsGrunner[satsperiode.satsGrunn]
             row {
-                cell("${satsperiode.periode}")
+                cell(satsperiode.periode.numerisk())
                 cell(if (!satsgrunn.isNullOrEmpty()) satsgrunn else "")
                 cell(satsperiode.sats.storForbokstav())
                 cell("${satsperiode.satsBeløp.kroner()} kr")

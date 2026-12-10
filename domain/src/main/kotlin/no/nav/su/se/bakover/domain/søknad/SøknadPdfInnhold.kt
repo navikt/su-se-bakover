@@ -1,8 +1,6 @@
 package no.nav.su.se.bakover.domain.søknad
 
 import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
-import dokument.domain.generer.bygger.toBrevDato
-import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
@@ -26,8 +24,8 @@ fun lagSøknadPdfInnhold(
     saksnummer = saksnummer,
     søknadsId = søknadsId,
     navn = navn,
-    dagensDatoOgTidspunkt = LocalDateTime.now(clock.withZone(zoneIdOslo)).toDokumentTidspunkt(),
-    søknadOpprettet = søknadOpprettet.toLocalDate(zoneIdOslo).toBrevDato(),
+    dagensDatoOgTidspunkt = LocalDateTime.now(clock.withZone(zoneIdOslo)),
+    søknadOpprettet = søknadOpprettet.toLocalDate(zoneIdOslo),
     søknadInnhold = søknadInnhold,
     clock = clock,
 )

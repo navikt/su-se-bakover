@@ -7,7 +7,6 @@ import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagPdfJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SpesifiseringPdfJson
 import dokument.domain.generer.bygger.maler.skattegrunnlag.ÅrsgrunnlagStadie
-import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.person.Fnr
 import person.domain.Person
@@ -21,8 +20,8 @@ val skattegrunnlagPdf = SkattegrunnlagsPdfInnhold(
     sakstype = Sakstype.UFØRE,
     behandlingsId = UUID.fromString("6c4c1d47-a9f5-4b28-a9fb-336356992477"),
     vedtaksId = UUID.fromString("2539cd71-0019-4989-899f-7821681a23d0"),
-    hentet = LocalDateTime.of(2020, 5, 2, 12, 0).toDokumentTidspunkt(),
-    opprettet = LocalDateTime.of(2020, 5, 22, 15, 46).toDokumentTidspunkt(),
+    hentet = LocalDateTime.of(2020, 5, 2, 12, 0),
+    opprettet = LocalDateTime.of(2020, 5, 22, 15, 46),
     søkers = SkattPdfDataJson(
         fnr = Fnr("12345678901"),
         navn = Person.Navn(

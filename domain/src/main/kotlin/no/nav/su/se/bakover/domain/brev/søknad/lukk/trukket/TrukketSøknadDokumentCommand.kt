@@ -7,7 +7,6 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
-import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -29,8 +28,8 @@ data class TrukketSøknadDokumentCommand(
     override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
         val innhold = TrukketSøknadPdfInnhold(
             personalia = personalia,
-            søknadMottatt = søknadMottatt.toBrevDato(),
-            trukketDato = trukketDato.toBrevDato(),
+            søknadMottatt = søknadMottatt,
+            trukketDato = trukketDato,
             saksbehandlerNavn = saksbehandler,
             sakstype = sakstype,
         )

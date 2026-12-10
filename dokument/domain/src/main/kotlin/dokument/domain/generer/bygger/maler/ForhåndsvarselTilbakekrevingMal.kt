@@ -2,11 +2,12 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.dagOgMåned
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.kroner
+import dokument.domain.generer.bygger.numerisk
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
@@ -22,6 +23,7 @@ import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.markup.dsl.title3
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
 data class ForhåndsvarselTilbakekrevingPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
@@ -42,11 +44,11 @@ data class ForhåndsvarselTilbakekrevingPdfInnhold(
 data class KravgrunnlagBrev(
     val sumBruttoSkalTilbakekreve: Int,
     val beregningFeilutbetaltBeløp: List<BeregningFeilutbetaltBeløp>,
-    val periode: BrevPeriode?,
+    val periode: DatoIntervall?,
 )
 
 data class BeregningFeilutbetaltBeløp(
-    val periode: BrevPeriode,
+    val periode: DatoIntervall,
     val bruttoSkalTilbakekreve: Int,
 )
 
@@ -217,7 +219,7 @@ fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachmen
                         }
                         feilutbetalteBeløper.forEach { feilutbetalteBeløp ->
                             row {
-                                cell("${feilutbetalteBeløp.periode}")
+                                cell(feilutbetalteBeløp.periode.numerisk())
                                 cell("${feilutbetalteBeløp.bruttoSkalTilbakekreve.kroner(true)} kr")
                             }
                         }

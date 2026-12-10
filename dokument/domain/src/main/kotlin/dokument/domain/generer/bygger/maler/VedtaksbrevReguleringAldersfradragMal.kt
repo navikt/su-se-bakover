@@ -3,15 +3,15 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 data class VedtakVedReguleringPdfInnhold(
     val sakstype: Sakstype,
-    val fraOgMed: BrevDato,
+    val fraOgMed: LocalDate,
     val alderEndretFraOgMed: String,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,

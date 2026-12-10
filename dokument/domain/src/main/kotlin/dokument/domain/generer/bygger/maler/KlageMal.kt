@@ -2,9 +2,9 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.PdfBestilling
+import dokument.domain.generer.bygger.dagOgMåned
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.postadresse
@@ -12,6 +12,7 @@ import dokument.domain.generer.bygger.rettTilInnsyn
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 sealed interface KlagePdfInnhold : PdfInnhold {
     data class Oppretthold(
@@ -21,8 +22,8 @@ sealed interface KlagePdfInnhold : PdfInnhold {
         val saksbehandlerNavn: String,
         val attestantNavn: String,
         val fritekst: String,
-        val klageDato: BrevDato,
-        val vedtakDato: BrevDato?,
+        val klageDato: LocalDate,
+        val vedtakDato: LocalDate?,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {
         override val tittel = TITTEL
@@ -73,7 +74,7 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
             paragraph("Informasjon om saksbehandlingstid finner boet på www.nav.no.")
             title2("Dette har vi lagt vekt på i vurderingen vår")
             paragraph(
-                "Vi viser til vedtak av $vedtakDato og klagen på dette vedtaket som vi mottok ${pdfInnhold.klageDato}.",
+                "Vi viser til vedtak av $vedtakDato og klagen på dette vedtaket som vi mottok ${pdfInnhold.klageDato.dagOgMåned()}.",
             )
             fritekst(pdfInnhold.fritekst)
             paragraph(
@@ -97,7 +98,7 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
             paragraph("Informasjon om saksbehandlingstid finner du på www.nav.no.")
             title2("Dette har vi lagt vekt på i vurderingen vår")
             paragraph(
-                "Vi viser til vedtak av $vedtakDato og klagen din på dette vedtaket som vi mottok ${pdfInnhold.klageDato}.",
+                "Vi viser til vedtak av $vedtakDato og klagen din på dette vedtaket som vi mottok ${pdfInnhold.klageDato.dagOgMåned()}.",
             )
             fritekst(pdfInnhold.fritekst)
             paragraph(

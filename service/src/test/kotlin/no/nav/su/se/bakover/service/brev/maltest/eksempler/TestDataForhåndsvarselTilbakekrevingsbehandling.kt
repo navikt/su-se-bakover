@@ -4,7 +4,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import dokument.domain.generer.bygger.toBrevperiode
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
@@ -25,14 +24,14 @@ val forhåndsvarselTilbakekrevingPdf = ForhåndsvarselTilbakekrevingPdfInnhold(
                 periode = Periode.create(
                     LocalDate.of(2023, 1, 1),
                     LocalDate.of(2023, 1, 31),
-                ).toBrevperiode(),
+                ),
                 bruttoSkalTilbakekreve = 3000,
             ),
             BeregningFeilutbetaltBeløp(
                 periode = Periode.create(
                     LocalDate.of(2023, 2, 1),
                     LocalDate.of(2023, 2, 28),
-                ).toBrevperiode(),
+                ),
                 bruttoSkalTilbakekreve = 3000,
             ),
         ),

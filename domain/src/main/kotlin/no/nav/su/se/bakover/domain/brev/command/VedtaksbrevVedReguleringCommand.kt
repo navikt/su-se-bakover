@@ -5,7 +5,6 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
-import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -32,7 +31,7 @@ data class VedtaksbrevVedReguleringCommand(
     ): DokumentTittelOgPdfBestilling {
         val innhold = VedtakVedReguleringPdfInnhold(
             sakstype = sakstype,
-            fraOgMed = fraOgMed.toBrevDato(),
+            fraOgMed = fraOgMed,
             alderEndretFraOgMed = fraOgMed.minusMonths(1).formatMonthYear(),
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
@@ -54,7 +53,7 @@ fun VedtaksbrevVedReguleringCommand.fromBrevCommand(
 ): VedtakVedReguleringPdfInnhold {
     return VedtakVedReguleringPdfInnhold(
         sakstype = sakstype,
-        fraOgMed = fraOgMed.toBrevDato(),
+        fraOgMed = fraOgMed,
         alderEndretFraOgMed = fraOgMed.minusMonths(1).formatMonthYear(),
         personalia = personalia,
         saksbehandlerNavn = saksbehandlerNavn,

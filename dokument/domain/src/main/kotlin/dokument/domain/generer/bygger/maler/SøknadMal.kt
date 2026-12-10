@@ -1,16 +1,15 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.BrevDato
-import dokument.domain.generer.bygger.DokumentTidspunkt
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
+import dokument.domain.generer.bygger.datoOgTidspunkt
 import dokument.domain.generer.bygger.kroner
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.epsFormue
 import dokument.domain.generer.bygger.maler.Formuetekster.Companion.søkersFormue
 import dokument.domain.generer.bygger.maler.Inntektstekster.Companion.epsInntekt
 import dokument.domain.generer.bygger.maler.Inntektstekster.Companion.søkersInntekt
-import dokument.domain.generer.bygger.toBrevDato
+import dokument.domain.generer.bygger.numerisk
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
 import no.nav.brev.brevbaker.markup.dsl.header
@@ -35,6 +34,8 @@ import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Utenlandsopphold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.UtenlandsoppholdPeriode
 import person.domain.Person
 import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 data class SøknadPdfInnhold(
@@ -43,8 +44,8 @@ data class SøknadPdfInnhold(
     val søknadsId: UUID,
     val navn: Person.Navn,
     private val clock: Clock,
-    val dagensDatoOgTidspunkt: DokumentTidspunkt,
-    val søknadOpprettet: BrevDato,
+    val dagensDatoOgTidspunkt: LocalDateTime,
+    val søknadOpprettet: LocalDate,
     val søknadInnhold: SøknadInnhold,
 ) : PdfInnhold {
     override val tittel = TITTEL
@@ -87,7 +88,7 @@ val soknad = { pdfInnhold: SøknadPdfInnhold ->
         utenlandsopphold(innhold.utenlandsopphold)
         paragraph(
             "Signatur, ${pdfInnhold.navn.fornavn} ${pdfInnhold.navn.mellomnavn ?: ""} ${pdfInnhold.navn.etternavn}, " +
-                pdfInnhold.dagensDatoOgTidspunkt,
+                pdfInnhold.dagensDatoOgTidspunkt.datoOgTidspunkt(),
         )
         paragraph("--------------------------------------------------")
     }
@@ -236,7 +237,7 @@ private fun Innhold.forNav(pdfInnhold: SøknadPdfInnhold, forNav: ForNav) = seks
 
         is ForNav.Papirsøknad -> {
             rad("Søknad innsendt på papir:", "Ja")
-            rad("Mottatt dato:", forNav.mottaksdatoForSøknad.toBrevDato().numerisk())
+            rad("Mottatt dato:", forNav.mottaksdatoForSøknad.numerisk())
             rad(
                 "Grunn for papirinnsending:",
                 when (forNav.grunnForPapirinnsending) {
@@ -335,8 +336,8 @@ private fun Innhold.boforhold(boforhold: Boforhold) = seksjon("Bo og opphold i N
     val innlagt = boforhold.innlagtPåInstitusjon
     jaNeiSpørsmål("Har du vært innlagt på institusjon de siste tre månedene?", innlagt != null)
     if (innlagt != null) {
-        rad("Dato for innleggelse:", innlagt.datoForInnleggelse.toBrevDato().numerisk())
-        rad("Dato for utskrivelse:", innlagt.datoForUtskrivelse?.toBrevDato()?.numerisk() ?: "Fortsatt innlagt")
+        rad("Dato for innleggelse:", innlagt.datoForInnleggelse.numerisk())
+        rad("Dato for utskrivelse:", innlagt.datoForUtskrivelse?.numerisk() ?: "Fortsatt innlagt")
     }
     jaNeiSpørsmål("Deler du bolig med noen over 18 år?", boforhold.delerBolig)
     if (boforhold.delerBolig) {
@@ -419,8 +420,8 @@ private fun Innhold.inntektOgPensjon(inntekt: InntektOgPensjon, t: Inntektstekst
 private fun Innhold.utenlandsopphold(utenlandsopphold: Utenlandsopphold) = seksjon("Reise til utlandet") {
     fun perioder(perioder: List<UtenlandsoppholdPeriode>) {
         perioder.forEach {
-            rad("Utreisedato", it.utreisedato.toBrevDato().numerisk())
-            rad("Innreisedato", it.innreisedato.toBrevDato().numerisk())
+            rad("Utreisedato", it.utreisedato.numerisk())
+            rad("Innreisedato", it.innreisedato.numerisk())
         }
     }
     val registrerte = utenlandsopphold.registrertePerioder.orEmpty()

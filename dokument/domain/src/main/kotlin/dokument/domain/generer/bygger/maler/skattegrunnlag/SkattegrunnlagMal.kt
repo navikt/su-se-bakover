@@ -1,12 +1,12 @@
 package dokument.domain.generer.bygger.maler.skattegrunnlag
 
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.DokumentTidspunkt
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
+import dokument.domain.generer.bygger.datoOgTidspunkt
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.maler.seksjon
-import dokument.domain.generer.bygger.toBrevDato
+import dokument.domain.generer.bygger.numerisk
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
 import no.nav.brev.brevbaker.markup.dsl.header
@@ -17,6 +17,7 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.dsl.title3
 import no.nav.brev.brevbaker.markup.dsl.title4
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDateTime
 import java.util.UUID
 
 data class SkattegrunnlagsPdfInnhold(
@@ -25,8 +26,8 @@ data class SkattegrunnlagsPdfInnhold(
     val sakstype: Sakstype,
     val behandlingsId: UUID?,
     val vedtaksId: UUID?,
-    val hentet: DokumentTidspunkt,
-    val opprettet: DokumentTidspunkt,
+    val hentet: LocalDateTime,
+    val opprettet: LocalDateTime,
     val søkers: SkattPdfDataJson?,
     val eps: SkattPdfDataJson?,
     val begrunnelse: String?,
@@ -66,8 +67,8 @@ private fun Innhold.skattemeldingForNav(pdfInnhold: SkattegrunnlagsPdfInnhold) =
     rad("Behandlingstype:", pdfInnhold.behandlingstype.name)
     pdfInnhold.behandlingsId?.let { rad("behandling-id:", it.toString()) }
     pdfInnhold.vedtaksId?.let { rad("Vedtaksid-id:", it.toString()) }
-    rad("Skattegrunnlag hentet:", pdfInnhold.hentet.toString())
-    rad("Pdf generert:", pdfInnhold.opprettet.toString())
+    rad("Skattegrunnlag hentet:", pdfInnhold.hentet.datoOgTidspunkt())
+    rad("Pdf generert:", pdfInnhold.opprettet.datoOgTidspunkt())
 }
 
 private fun Innhold.skattemeldingPersonopplysninger(person: SkattPdfDataJson) = seksjon("Personopplysninger") {
@@ -81,7 +82,7 @@ private fun Innhold.årsgrunnlag(person: SkattPdfDataJson) {
         when (år) {
             is SamletÅrsgrunnlagPdfJson.HarSkattegrunnlagForÅrOgStadie -> {
                 if (år.stadie == ÅrsgrunnlagStadie.Oppgjør) {
-                    paragraph("Oppgjørsdato: ${år.oppgjørsdato?.toBrevDato()?.numerisk() ?: "-"}")
+                    paragraph("Oppgjørsdato: ${år.oppgjørsdato?.numerisk() ?: "-"}")
                 }
                 skattedel("Summert formue", år.formue)
                 skattedel("Summert formuesfradrag", år.formuesfradrag)

@@ -4,7 +4,6 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
-import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -38,8 +37,8 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
                 fritekst = fritekst,
-                klageDato = klageDato.toBrevDato(),
-                vedtakDato = vedtaksbrevDato?.toBrevDato(),
+                klageDato = klageDato,
+                vedtakDato = vedtaksbrevDato,
                 saksnummer = saksnummer.nummer,
                 dødsbo = dødsbo,
             )

@@ -2,18 +2,19 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.dagOgMåned
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 data class PåminnelseNyStønadsperiodePdfInnhold(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
-    val utløpsdato: BrevDato,
+    val utløpsdato: LocalDate,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
 ) : PdfInnhold {
@@ -34,7 +35,7 @@ val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodeP
     ) {
         if (pdfInnhold.uføreSomFyller67) {
             paragraph(
-                "Din supplerende stønad stopper ${pdfInnhold.utløpsdato} fordi du har fylt 67 år og dermed ikke lenger har rett til " +
+                "Din supplerende stønad stopper ${pdfInnhold.utløpsdato.dagOgMåned()} fordi du har fylt 67 år og dermed ikke lenger har rett til " +
                     "supplerende stønad som ufør flyktning.",
             )
             paragraph(
@@ -54,7 +55,7 @@ val påminnelseOmNyStønadsperiode = { pdfInnhold: PåminnelseNyStønadsperiodeP
         } else {
             paragraph(
                 "Alle som får supplerende stønad, må søke på nytt en gang i året. Den supplerende stønaden din " +
-                    "stopper ${pdfInnhold.utløpsdato}. Du må bestille time hos Nav nå for å søke på nytt.",
+                    "stopper ${pdfInnhold.utløpsdato.dagOgMåned()}. Du må bestille time hos Nav nå for å søke på nytt.",
             )
             paragraph("Dette må du gjøre", FontType.BOLD)
             paragraph("Slik bestiller du time for møte:")

@@ -4,7 +4,6 @@ import beregning.domain.EkvivalenteMånedsberegninger
 import beregning.domain.SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
-import dokument.domain.generer.bygger.toBrevperiode
 import kotlin.collections.isNotEmpty
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
@@ -17,7 +16,7 @@ data class LagBrevinnholdForBeregning(
         SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder(beregning.getMånedsberegninger()).beregningsperioder.map { beregningsperiode ->
             BeregningsperiodeBrev(
                 // periode = beregningsperiode.periode.formaterForBrev(),
-                periode = beregningsperiode.periode.toBrevperiode(),
+                periode = beregningsperiode.periode,
                 ytelsePerMåned = beregningsperiode.getSumYtelse(),
                 satsbeløpPerMåned = beregningsperiode.getSatsbeløp().roundToInt(),
                 epsFribeløp = beregningsperiode.getFribeløpForEps().roundToInt(),

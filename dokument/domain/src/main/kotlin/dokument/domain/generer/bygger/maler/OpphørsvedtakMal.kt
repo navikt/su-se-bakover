@@ -3,7 +3,6 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
@@ -11,9 +10,11 @@ import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
+import dokument.domain.generer.bygger.numerisk
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 
 enum class OpphørsgrunnBrev {
     UFØRHET,
@@ -43,7 +44,7 @@ data class OpphørsvedtakPdfInnhold(
     val fritekst: String?,
     val forventetInntektStørreEnn0: Boolean,
     val halvGrunnbeløp: Int,
-    val opphørsperiode: BrevPeriode,
+    val opphørsperiode: Periode,
     val satsoversikt: SatsoversiktBrev,
     val harFradrag: Boolean,
 ) : PdfInnhold {
@@ -69,7 +70,7 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
             paragraph("Vi har opphørt fordi:")
             opphørsgrunner(pdfInnhold)
             paragraph(
-                "Stønaden din blir opphørt i perioden ${pdfInnhold.opphørsperiode}.",
+                "Stønaden din blir opphørt i perioden ${pdfInnhold.opphørsperiode.numerisk()}.",
             )
             paragraph(
                 "Vedtaket er gjort etter lov om supplerende stønad for personer " +

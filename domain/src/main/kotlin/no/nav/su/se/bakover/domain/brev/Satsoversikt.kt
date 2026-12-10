@@ -2,9 +2,7 @@ package no.nav.su.se.bakover.domain.brev
 
 import arrow.core.getOrElse
 import beregning.domain.utledBeregningsstrategi
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
@@ -110,7 +108,7 @@ data class Satsoversikt(
 fun Satsoversikt.toBrev() = SatsoversiktBrev(
     perioder = perioder.map {
         SatsoversiktBrev.Satsperiode(
-            periode = BrevPeriode(it.fraOgMed.toBrevDato(), it.tilOgMed.toBrevDato()),
+            periode = Periode.create(it.fraOgMed, it.tilOgMed),
             sats = it.sats,
             satsBeløp = it.satsBeløp,
             satsGrunn = it.satsGrunn,

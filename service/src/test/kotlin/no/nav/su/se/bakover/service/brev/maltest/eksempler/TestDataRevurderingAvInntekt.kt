@@ -2,13 +2,12 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
-import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 
 private const val HOY_SATS = "høy"
@@ -34,9 +33,9 @@ val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
     attestantNavn = "James Eugene Raynor",
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
-            periode = BrevPeriode(
-                fraOgMed = LocalDate.of(2020, 1, 1).toBrevDato(),
-                tilOgMed = LocalDate.of(2020, 12, 31).toBrevDato(),
+            periode = Periode.create(
+                fraOgMed = LocalDate.of(2020, 1, 1),
+                tilOgMed = LocalDate.of(2020, 12, 31),
             ),
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = HOY_SATSBELOP,
@@ -63,18 +62,18 @@ val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
             SatsoversiktBrev.Satsperiode(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 1, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 1, 1),
+                    tilOgMed = LocalDate.of(2020, 4, 30),
                 ),
                 sats = HOY_SATS,
                 satsBeløp = HOY_SATSBELOP,
                 satsGrunn = "ENSLIG",
             ),
             SatsoversiktBrev.Satsperiode(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 12, 31).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 12, 31),
                 ),
                 sats = "ordinær",
                 satsBeløp = 19250,

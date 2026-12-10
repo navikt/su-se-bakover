@@ -1,59 +1,31 @@
 package dokument.domain.generer.bygger
 
-import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
-import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
-import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class BrevDato private constructor(
-    private val dato: LocalDate,
-) {
-    override fun toString(): String = dagOgMåned()
+private val norwegianLocale: Locale = Locale.of("nb", "NO")
+private val dagOgMånedFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d. LLLL yyyy", norwegianLocale)
+private val månedFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", norwegianLocale)
+private val numeriskFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val datoOgTidspunktFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
-    fun dagOgMåned(): String = dato.format(DateTimeFormatter.ofPattern("d. LLLL yyyy", norwegianLocale))
-    fun måned(): String = dato.format(DateTimeFormatter.ofPattern("LLLL yyyy", norwegianLocale))
-    fun numerisk(): String = dato.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+/** Eksempel: 1. mai 2020 */
+fun LocalDate.dagOgMåned(): String = format(dagOgMånedFormat)
 
-    companion object {
-        private val norwegianLocale: Locale = Locale.of("nb", "NO")
+/** Eksempel: mai 2020 */
+fun LocalDate.måned(): String = format(månedFormat)
 
-        // Bør lage LocalDate først og bruke toBrevDato
-        fun create(dato: LocalDate) = BrevDato(dato)
-    }
-}
+/** Eksempel: 01.05.2020 */
+fun LocalDate.numerisk(): String = format(numeriskFormat)
 
-fun LocalDate.toBrevDato() = BrevDato.create(this)
+/** Eksempel: 1. mai 2020 til 31. mai 2020. Gjelder også [no.nav.su.se.bakover.common.tid.periode.Periode]. */
+fun DatoIntervall.dagOgMåned(): String = "${fraOgMed.dagOgMåned()} til ${tilOgMed.dagOgMåned()}"
 
-data class BrevPeriode(
-    val fraOgMed: BrevDato,
-    val tilOgMed: BrevDato,
-) {
-    override fun toString(): String = numerisk()
+/** Eksempel: 01.05.2020 - 31.05.2020. Brukes i tabellceller. */
+fun DatoIntervall.numerisk(): String = "${fraOgMed.numerisk()} - ${tilOgMed.numerisk()}"
 
-    fun dagOgMåned() = "$fraOgMed til $tilOgMed"
-
-    // brukes i tabellceller
-    fun numerisk(): String = "${fraOgMed.numerisk()} - ${tilOgMed.numerisk()}"
-}
-
-fun Periode.toBrevperiode() = BrevPeriode(
-    fraOgMed = fraOgMed.toBrevDato(),
-    tilOgMed = tilOgMed.toBrevDato(),
-)
-
-fun DatoIntervall.toBrevperiode() = BrevPeriode(
-    fraOgMed = fraOgMed.toBrevDato(),
-    tilOgMed = tilOgMed.toBrevDato(),
-)
-
-data class DokumentTidspunkt(
-    private val tidspunkt: LocalDateTime,
-) {
-    override fun toString(): String = tidspunkt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
-}
-fun LocalDateTime.toDokumentTidspunkt() = DokumentTidspunkt(this)
-fun Tidspunkt.toDokumentTidspunkt() = DokumentTidspunkt(this.toLocalDateTime(zoneIdOslo))
+/** Eksempel: 01.05.2020 13:45 */
+fun LocalDateTime.datoOgTidspunkt(): String = format(datoOgTidspunktFormat)

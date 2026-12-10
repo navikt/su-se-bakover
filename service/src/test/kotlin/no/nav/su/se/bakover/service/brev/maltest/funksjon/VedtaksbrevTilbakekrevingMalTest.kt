@@ -1,12 +1,11 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.Vurdering
-import dokument.domain.generer.bygger.toBrevDato
+import dokument.domain.generer.bygger.numerisk
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -15,6 +14,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.service.brev.maltest.ATTESTANT
 import no.nav.su.se.bakover.service.brev.maltest.SAKSBEHANDLER
 import no.nav.su.se.bakover.service.brev.maltest.avsnittMed
@@ -35,18 +35,18 @@ import java.time.LocalDate
 internal class VedtaksbrevTilbakekrevingMalTest {
 
     private val januar = EnkeltMånedsoversikt(
-        periode = BrevPeriode(
-            LocalDate.of(2021, 1, 1).toBrevDato(),
-            LocalDate.of(2021, 1, 31).toBrevDato(),
+        periode = Periode.create(
+            LocalDate.of(2021, 1, 1),
+            LocalDate.of(2021, 1, 31),
         ),
         vurdering = Vurdering.SkalTilbakekreve,
         bruttoSkalTilbakekreve = 10_000,
         nettoSkalTilbakekreve = 7_000,
     )
     private val februar = EnkeltMånedsoversikt(
-        periode = BrevPeriode(
-            LocalDate.of(2021, 2, 1).toBrevDato(),
-            LocalDate.of(2021, 2, 28).toBrevDato(),
+        periode = Periode.create(
+            LocalDate.of(2021, 2, 1),
+            LocalDate.of(2021, 2, 28),
         ),
         vurdering = Vurdering.SkalTilbakekreve,
         bruttoSkalTilbakekreve = 2_345,
@@ -96,7 +96,7 @@ internal class VedtaksbrevTilbakekrevingMalTest {
         etterSkatt shouldNotContain brutto
 
         val oversikt = bestilling.oversiktsrader()
-        oversikt.map { it.first() } shouldContainExactly listOf(januar.periode, februar.periode, "sum")
+        oversikt.map { it.first() } shouldContainExactly listOf(januar.periode.numerisk(), februar.periode.numerisk(), "sum")
         oversikt.last() shouldBe summeringsrad
 
         bestilling.tekst() shouldContain brukersInnsyn

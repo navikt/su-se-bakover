@@ -1,10 +1,10 @@
 package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.DokumentTidspunkt
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.TekstInnhold
+import dokument.domain.generer.bygger.datoOgTidspunkt
 import dokument.domain.generer.bygger.fritekstUtenAvsnitt
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
@@ -16,12 +16,13 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import person.domain.Person
+import java.time.LocalDateTime
 
 data class KontrollnotatPdfInnhold(
     val sakstype: Sakstype,
     val saksnummer: Saksnummer,
     val navn: Person.Navn,
-    val dagensDatoOgTidspunkt: DokumentTidspunkt,
+    val dagensDatoOgTidspunkt: LocalDateTime,
     val personligOppmøte: Boolean,
     val fullmaktOgLegeerklæring: Boolean?,
     val originalPass: Boolean,
@@ -56,7 +57,7 @@ val kontrollnotat = { pdfInnhold: KontrollnotatPdfInnhold ->
                 cell { feltMedVerdi("Saksnummer:", pdfInnhold.saksnummer.toString()) }
             }
             row {
-                cell { feltMedVerdi("Dato og tidspunkt:", pdfInnhold.dagensDatoOgTidspunkt.toString()) }
+                cell { feltMedVerdi("Dato og tidspunkt:", pdfInnhold.dagensDatoOgTidspunkt.datoOgTidspunkt()) }
                 cell("")
             }
         }
@@ -175,7 +176,7 @@ val kontrollnotat = { pdfInnhold: KontrollnotatPdfInnhold ->
                 }
             }
         }
-        paragraph("Signatur, ${fulltNavn(pdfInnhold.navn)}, ${pdfInnhold.dagensDatoOgTidspunkt}")
+        paragraph("Signatur, ${fulltNavn(pdfInnhold.navn)}, ${pdfInnhold.dagensDatoOgTidspunkt.datoOgTidspunkt()}")
         paragraph("--------------------------------------------------")
     }
 }

@@ -3,10 +3,8 @@ package no.nav.su.se.bakover.domain.brev.beregning
 import beregning.domain.BeregningFactory
 import beregning.domain.BeregningStrategy
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
-import dokument.domain.generer.bygger.toBrevDato
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.april
@@ -48,9 +46,9 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2021, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                 ),
                 ytelsePerMåned = 19946,
                 satsbeløpPerMåned = 20946,
@@ -108,9 +106,9 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 5, 31).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 5, 31),
                 ),
                 ytelsePerMåned = 19946,
                 satsbeløpPerMåned = 20946,
@@ -130,9 +128,9 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "høy",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 6, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 8, 31).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 6, 1),
+                    tilOgMed = LocalDate.of(2020, 8, 31),
                 ),
                 ytelsePerMåned = 8947,
                 satsbeløpPerMåned = 20946,
@@ -159,9 +157,9 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "høy",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 9, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2021, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 9, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                 ),
                 ytelsePerMåned = 19946,
                 satsbeløpPerMåned = 20946,
@@ -220,9 +218,9 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 11, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 11, 30),
                 ),
                 ytelsePerMåned = 13067,
                 satsbeløpPerMåned = 19257,
@@ -253,9 +251,9 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "ordinær",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 12, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 12, 31).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 12, 1),
+                    tilOgMed = LocalDate.of(2020, 12, 31),
                 ),
                 ytelsePerMåned = 12067,
                 satsbeløpPerMåned = 19257,
@@ -293,9 +291,9 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "ordinær",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2021, 1, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2021, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2021, 1, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                 ),
                 ytelsePerMåned = 13067,
                 satsbeløpPerMåned = 19257,
@@ -358,9 +356,9 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2021, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                 ),
                 ytelsePerMåned = 18257,
                 satsbeløpPerMåned = 19257,
@@ -428,9 +426,9 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2021, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                 ),
                 ytelsePerMåned = 15067,
                 satsbeløpPerMåned = 19257,

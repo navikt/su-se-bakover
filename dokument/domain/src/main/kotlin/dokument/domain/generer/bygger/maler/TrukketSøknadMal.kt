@@ -2,16 +2,17 @@ package dokument.domain.generer.bygger.maler
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BrevDato
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.dagOgMåned
 import dokument.domain.generer.bygger.harDuSpørsmål
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 data class TrukketSøknadPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
-    val søknadMottatt: BrevDato,
-    val trukketDato: BrevDato,
+    val søknadMottatt: LocalDate,
+    val trukketDato: LocalDate,
     val saksbehandlerNavn: String,
     val sakstype: Sakstype,
 ) : PdfInnhold {
@@ -31,8 +32,8 @@ val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
     ) {
         paragraph(
-            "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.søknadMottatt}. " +
-                "Du har i henvendelse av ${pdfInnhold.trukketDato} opplyst at du ønsker å trekke søknaden.",
+            "Nav viser til søknaden din om supplerende stønad mottatt ${pdfInnhold.søknadMottatt.dagOgMåned()}. " +
+                "Du har i henvendelse av ${pdfInnhold.trukketDato.dagOgMåned()} opplyst at du ønsker å trekke søknaden.",
         )
         paragraph(
             "Vi vil med dette bekrefte at søknaden om supplerende stønad er trukket, og ikke vil bli ytterligere behandlet.",

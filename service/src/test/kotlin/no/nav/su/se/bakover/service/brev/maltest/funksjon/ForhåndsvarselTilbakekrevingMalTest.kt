@@ -3,7 +3,7 @@ package no.nav.su.se.bakover.service.brev.maltest.funksjon
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import dokument.domain.generer.bygger.toBrevperiode
+import dokument.domain.generer.bygger.numerisk
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -31,14 +31,14 @@ internal class ForhåndsvarselTilbakekrevingMalTest {
         periode = Periode.create(
             LocalDate.of(2021, 1, 1),
             LocalDate.of(2021, 1, 31),
-        ).toBrevperiode(),
+        ),
         bruttoSkalTilbakekreve = 10_000,
     )
     private val februar = BeregningFeilutbetaltBeløp(
         periode = Periode.create(
             LocalDate.of(2021, 2, 1),
             LocalDate.of(2021, 2, 28),
-        ).toBrevperiode(),
+        ),
         bruttoSkalTilbakekreve = 2_345,
     )
     private val kravgrunnlag = KravgrunnlagBrev(
@@ -66,8 +66,8 @@ internal class ForhåndsvarselTilbakekrevingMalTest {
         bestilling.avsnittMed("Beløpet er") shouldContain sum
         bestilling.vedleggstitler() shouldContainExactly listOf(beregningsvedlegg)
         bestilling.tabellrader() shouldContainExactly listOf(
-            listOf(januar.periode, "10 000 kr"),
-            listOf(februar.periode, "2 345 kr"),
+            listOf(januar.periode.numerisk(), "10 000 kr"),
+            listOf(februar.periode.numerisk(), "2 345 kr"),
         )
         bestilling.tekst() shouldContain "Slik kan du uttale deg"
         bestilling.tekst() shouldNotContain "Boet"

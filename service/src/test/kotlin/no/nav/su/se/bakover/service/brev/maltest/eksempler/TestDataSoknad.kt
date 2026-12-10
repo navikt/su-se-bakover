@@ -1,8 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
-import dokument.domain.generer.bygger.toBrevDato
-import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Boforhold
@@ -176,8 +174,8 @@ private fun soknadPdf(søknadInnhold: SøknadInnhold) = SøknadPdfInnhold(
     søknadsId = UUID.fromString("98465998-f749-4db4-b9ae-fd19a8f027fa"),
     navn = Person.Navn(fornavn = "Leeroy", mellomnavn = "Johnas", etternavn = "Jenkins"),
     clock = fixedClock,
-    dagensDatoOgTidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0).toDokumentTidspunkt(),
-    søknadOpprettet = LocalDate.of(2021, 1, 1).toBrevDato(),
+    dagensDatoOgTidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0),
+    søknadOpprettet = LocalDate.of(2021, 1, 1),
     søknadInnhold = søknadInnhold,
 )
 

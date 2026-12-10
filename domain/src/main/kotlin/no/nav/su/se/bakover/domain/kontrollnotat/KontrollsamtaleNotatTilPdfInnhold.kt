@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.domain.kontrollnotat
 
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
-import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
@@ -14,7 +13,7 @@ fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer
         sakstype = sakstype,
         saksnummer = saksnummer,
         navn = navn,
-        dagensDatoOgTidspunkt = LocalDateTime.now(clock.withZone(zoneIdOslo)).toDokumentTidspunkt(),
+        dagensDatoOgTidspunkt = LocalDateTime.now(clock.withZone(zoneIdOslo)),
         personligOppmøte = personligOppmøte,
         fullmaktOgLegeerklæring = fullmaktOgLegeerklæring,
         originalPass = originalPass,

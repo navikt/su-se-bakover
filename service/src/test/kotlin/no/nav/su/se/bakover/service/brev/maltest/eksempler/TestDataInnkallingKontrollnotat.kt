@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
-import dokument.domain.generer.bygger.toDokumentTidspunkt
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import person.domain.Person
@@ -15,7 +14,7 @@ val kontrollnotatPdf = KontrollnotatPdfInnhold(
         mellomnavn = "Johnas",
         etternavn = "Jenkins",
     ),
-    dagensDatoOgTidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0).toDokumentTidspunkt(),
+    dagensDatoOgTidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0),
     personligOppmøte = true,
     fullmaktOgLegeerklæring = false,
     originalPass = true,

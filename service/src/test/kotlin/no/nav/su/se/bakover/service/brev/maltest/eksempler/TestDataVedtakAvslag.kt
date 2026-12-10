@@ -2,7 +2,6 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
@@ -10,8 +9,8 @@ import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvslagsgrunnBrev
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
-import dokument.domain.generer.bygger.toBrevDato
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 
 val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
@@ -28,9 +27,9 @@ val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
     halvGrunnbeløp = 10,
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
-            periode = BrevPeriode(
-                fraOgMed = LocalDate.of(2021, 1, 1).toBrevDato(),
-                tilOgMed = LocalDate.of(2021, 12, 31).toBrevDato(),
+            periode = Periode.create(
+                fraOgMed = LocalDate.of(2021, 1, 1),
+                tilOgMed = LocalDate.of(2021, 12, 31),
             ),
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = 20637,
@@ -95,18 +94,18 @@ val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
             SatsoversiktBrev.Satsperiode(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 1, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 4, 30).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 1, 1),
+                    tilOgMed = LocalDate.of(2020, 4, 30),
                 ),
                 sats = "høy",
                 satsBeløp = 20637,
                 satsGrunn = "ENSLIG",
             ),
             SatsoversiktBrev.Satsperiode(
-                periode = BrevPeriode(
-                    fraOgMed = LocalDate.of(2020, 5, 1).toBrevDato(),
-                    tilOgMed = LocalDate.of(2020, 12, 31).toBrevDato(),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 12, 31),
                 ),
                 sats = "ordinær",
                 satsBeløp = 19250,

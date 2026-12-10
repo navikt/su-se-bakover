@@ -11,7 +11,6 @@ import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
-import dokument.domain.generer.bygger.toBrevperiode
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -112,7 +111,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 fritekst = fritekst,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 halvGrunnbeløp = halvtGrunnbeløp,
-                opphørsperiode = opphørsperiode.toBrevperiode(),
+                opphørsperiode = opphørsperiode,
                 satsoversikt = satsoversikt.toBrev(),
             )
             return DokumentTittelOgPdfBestilling(

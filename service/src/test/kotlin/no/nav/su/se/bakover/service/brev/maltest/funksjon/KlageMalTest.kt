@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
+import dokument.domain.generer.bygger.numerisk
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
