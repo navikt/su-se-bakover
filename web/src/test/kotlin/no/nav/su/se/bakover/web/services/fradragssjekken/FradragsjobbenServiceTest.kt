@@ -1,17 +1,28 @@
 package no.nav.su.se.bakover.web.services.fradragssjekken
 
+import arrow.core.nonEmptyListOf
+import arrow.core.right
 import io.kotest.assertions.arrow.core.shouldBeLeft
+import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import no.nav.su.se.bakover.client.aap.AapApiInternClient
+import no.nav.su.se.bakover.client.pesys.PesysClient
+import no.nav.su.se.bakover.common.domain.Stønadsperiode
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.februar
+import no.nav.su.se.bakover.domain.sak.SakService
+import no.nav.su.se.bakover.domain.vedtak.GjeldendeVedtaksdata
 import no.nav.su.se.bakover.test.defaultMock
 import no.nav.su.se.bakover.test.fixedClock
+import no.nav.su.se.bakover.test.nySakAlder
 import no.nav.su.se.bakover.test.sakInfo
 import no.nav.su.se.bakover.test.utbetaling.utbetalingerNy
 import no.nav.su.se.bakover.test.utbetaling.utbetalingerOpphør
 import no.nav.su.se.bakover.test.utbetaling.utbetalingerReaktivering
 import no.nav.su.se.bakover.test.utbetaling.utbetalingerStans
+import no.nav.su.se.bakover.test.vedtakSøknadsbehandlingIverksattInnvilget
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -214,15 +225,82 @@ internal class FradragsjobbenServiceTest {
         verifyNoInteractions(fradragssjekkRunPostgresRepo)
     }
 
+    @Test
+    fun `hopper over saker med oppgave denne måneden i ett batchoppslag etter kontrollen for forrige måned`() {
+        val måned = Måned.now(fixedClock)
+        val forrigeMåned = måned.minusMonths(1)
+        val sakstype = Sakstype.ALDER
+        val sakMedOppgaveForrigeMåned = sakInfo(sakId = UUID.randomUUID(), type = sakstype)
+        val sakerMedOppgaveDenneMåneden = List(2) { sakInfo(sakId = UUID.randomUUID(), type = sakstype) }
+        val saker = listOf(sakMedOppgaveForrigeMåned) + sakerMedOppgaveDenneMåneden
+        val sakIder = saker.map { it.sakId }
+        val aktuelleSakIder = sakerMedOppgaveDenneMåneden.map { it.sakId }
+        val gjeldendeMånedsutbetaling = 5000
+        val gjeldendeVedtaksdataPerSak = saker.associate { sak ->
+            val (_, vedtak) = vedtakSøknadsbehandlingIverksattInnvilget(
+                clock = fixedClock,
+                stønadsperiode = Stønadsperiode.create(måned),
+                sakOgSøknad = nySakAlder(clock = fixedClock, sakInfo = sak),
+            )
+            sak.sakId to GjeldendeVedtaksdata(
+                periode = måned,
+                vedtakListe = nonEmptyListOf(vedtak),
+                clock = fixedClock,
+            )
+        }
+        val fradragssjekkRunPostgresRepo = mock<FradragssjekkRunPostgresRepo> {
+            on { harOrdinaerKjoringForMåned(måned) } doReturn false
+            on {
+                hentSakIderMedOppgaveOpprettetForMåned(sakIder, forrigeMåned)
+            } doReturn setOf(sakMedOppgaveForrigeMåned.sakId)
+            on {
+                hentSakIderMedOppgaveOpprettetDenneMåneden(aktuelleSakIder, måned)
+            } doReturn aktuelleSakIder.toSet()
+        }
+        val aapKlient = defaultMock<AapApiInternClient>()
+        val pesysKlient = defaultMock<PesysClient>()
+        val oppgaveoppretter = defaultMock<FradragssjekkOppgaveoppretter>()
+        val service = lagService(
+            fradragssjekkRunPostgresRepo = fradragssjekkRunPostgresRepo,
+            utbetalingsRepo = mock {
+                on { hentOversendteUtbetalingerForSakIder(sakIder) } doReturn saker.associate { sak ->
+                    sak.sakId to utbetalingerNy(
+                        clock = fixedClock,
+                        sakId = sak.sakId,
+                        periode = måned,
+                        beløp = gjeldendeMånedsutbetaling,
+                    )
+                }
+            },
+            fradragssjekkOppgaveoppretter = oppgaveoppretter,
+            sakService = mock {
+                on { hentSakIdSaksnummerOgFnrForAlleSakerNyesteFørst() } doReturn saker
+                saker.forEach { sak ->
+                    on { hentGjeldendeVedtaksdata(sak.sakId, måned) } doReturn gjeldendeVedtaksdataPerSak.getValue(sak.sakId).right()
+                }
+            },
+            aapKlient = aapKlient,
+            pesysKlient = pesysKlient,
+        )
+
+        service.kjørFradragssjekkForMånedMedValidering(måned) shouldBeRight Unit
+
+        verify(fradragssjekkRunPostgresRepo).hentSakIderMedOppgaveOpprettetDenneMåneden(aktuelleSakIder, måned)
+        verifyNoInteractions(aapKlient, pesysKlient, oppgaveoppretter)
+    }
+
     private fun lagService(
         fradragssjekkRunPostgresRepo: FradragssjekkRunPostgresRepo = mock(),
         utbetalingsRepo: økonomi.domain.utbetaling.UtbetalingRepo = defaultMock(),
         fradragssjekkOppgaveoppretter: FradragssjekkOppgaveoppretter = defaultMock(),
+        sakService: SakService = defaultMock(),
+        aapKlient: AapApiInternClient = defaultMock(),
+        pesysKlient: PesysClient = defaultMock(),
     ): FradragsjobbenServiceImpl {
         return FradragsjobbenServiceImpl(
-            aapKlient = defaultMock(),
-            pesysKlient = defaultMock(),
-            sakService = defaultMock(),
+            aapKlient = aapKlient,
+            pesysKlient = pesysKlient,
+            sakService = sakService,
             fradragssjekkOppgaveoppretter = fradragssjekkOppgaveoppretter,
             utbetalingsRepo = utbetalingsRepo,
             satsFactory = defaultMock(),

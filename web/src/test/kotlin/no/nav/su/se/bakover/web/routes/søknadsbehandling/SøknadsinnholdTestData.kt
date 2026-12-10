@@ -95,6 +95,10 @@ val alderssøknadsinnholdJson =
                 "depositumsBeløp":1000.0,
                 "verdiPåEiendom":3,
                 "eiendomBrukesTil":"",
+                "harBoligIUtlandet":null,
+                "boligIUtlandetLand":null,
+                "verdiPåBoligIUtlandet":null,
+                "boligIUtlandetBrukesTil":null,
                 "kjøretøy": [
                     {
                         "verdiPåKjøretøy":  25000,
@@ -119,6 +123,10 @@ val alderssøknadsinnholdJson =
                 "depositumsBeløp":0,
                 "verdiPåEiendom":0,
                 "eiendomBrukesTil":"",
+                "harBoligIUtlandet":null,
+                "boligIUtlandetLand":null,
+                "verdiPåBoligIUtlandet":null,
+                "boligIUtlandetBrukesTil":null,
                 "kjøretøy": [],
                 "innskuddsBeløp": 0,
                 "verdipapirBeløp": 0,
