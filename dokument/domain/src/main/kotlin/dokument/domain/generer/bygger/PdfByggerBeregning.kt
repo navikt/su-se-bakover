@@ -14,7 +14,7 @@ import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
-class BeregningsperiodeBrev(
+data class BeregningsperiodeBrev(
     val ytelsePerMåned: Int,
     val satsbeløpPerMåned: Int,
     val epsFribeløp: Int,
