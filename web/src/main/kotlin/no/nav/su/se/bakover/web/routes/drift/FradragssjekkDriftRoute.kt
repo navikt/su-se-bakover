@@ -73,7 +73,7 @@ internal fun Route.fradragssjekkDriftRoute(
                 }
 
                 if (body.dryRun) {
-                    call.svar(
+                    return@withBody call.svar(
                         HttpStatusCode.BadRequest.errorJson(
                             message = "Dryruns er ikke støttet lenger da en dryrun vil kræsje med sjekkene for måneden den kjøres for og for neste måned. For å teste dryruns må man se på de to sjekkene se hentSakIderMedOppgaveOpprettetForMåned" +
                                 ". Enkeltlagringer lagrer ikke ned om det er dryrun eller ei, det skjer kun på oppsummering som ikke alltid skjer og da har man et problem",
