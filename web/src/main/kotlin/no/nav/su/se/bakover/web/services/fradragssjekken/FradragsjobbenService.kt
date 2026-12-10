@@ -27,7 +27,7 @@ interface FradragsjobbenService {
     fun kjørFradragssjekkForMånedMedValidering(måned: Måned, dryRun: Boolean = false): Either<FradragsSjekkFeil, Unit>
     fun validerKjøringForMåned(måned: Måned): FradragsSjekkFeil?
     fun harOrdinaerKjoringForMåned(måned: Måned): Boolean
-    fun hentSisteResultatForDrift(): FradragssjekkDriftResultat?
+    fun hentDriftoversikt(): FradragssjekkDriftoversikt
 }
 
 private const val INTERN_SAK_BATCH_STORRELSE = 500
@@ -78,8 +78,16 @@ internal class FradragsjobbenServiceImpl(
         return fradragssjekkPostgresRepo.harOrdinaerKjoringForMåned(måned)
     }
 
-    override fun hentSisteResultatForDrift(): FradragssjekkDriftResultat? {
-        return fradragssjekkPostgresRepo.hentSisteResultatForDrift()
+    override fun hentDriftoversikt(): FradragssjekkDriftoversikt {
+        val måned = Måned.now(clock)
+        return FradragssjekkDriftoversikt(
+            sisteKjøring = fradragssjekkPostgresRepo.hentSisteResultatForDrift(),
+            oppgaverForMåned = FradragssjekkOppgaverForMåned(
+                månedFraOgMed = måned.fraOgMed,
+                opprettedeOppgaver = fradragssjekkPostgresRepo.hentOpprettedeOppgaverForMåned(måned)
+                    .sortedBy { it.saksnummer.nummer },
+            ),
+        )
     }
 
     override fun validerKjøringForMåned(

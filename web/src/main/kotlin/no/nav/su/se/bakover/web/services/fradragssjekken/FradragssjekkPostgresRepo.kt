@@ -3,6 +3,7 @@ package no.nav.su.se.bakover.web.services.fradragssjekken
 import com.fasterxml.jackson.annotation.JsonInclude
 import kotliquery.Row
 import no.nav.su.se.bakover.common.deserialize
+import no.nav.su.se.bakover.common.deserializeList
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionFactory
@@ -171,6 +172,30 @@ internal class FradragssjekkPostgresRepo(
         }
     }
 
+    fun hentOpprettedeOppgaverForMåned(
+        måned: Måned,
+    ): List<FradragssjekkOpprettetOppgave> {
+        return sessionFactory.withSession { session ->
+            """
+                select
+                    r.sak_id,
+                    s.saksnummer,
+                    r.resultat #>> '{opprettetOppgave,oppgaveId}' as oppgave_id,
+                    r.resultat -> 'oppgaveGrunnlag' as oppgavegrunnlag
+                from fradragssjekk_resultat_per_kjoring r
+                    join sak s on s.id = r.sak_id
+                where r.dato = :dato
+                  and r.status = :status
+            """.trimIndent().hentListe(
+                mapOf(
+                    "dato" to måned.fraOgMed,
+                    "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
+                ),
+                session,
+            ) { it.tilOpprettetOppgave() }
+        }
+    }
+
     fun lagreSaksresultater(
         saker: List<FradragssjekkSakResultat>,
         måned: Måned,
@@ -239,7 +264,8 @@ internal class FradragssjekkPostgresRepo(
             select
                 r.sak_id,
                 s.saksnummer,
-                r.resultat #>> '{opprettetOppgave,oppgaveId}' as oppgave_id
+                r.resultat #>> '{opprettetOppgave,oppgaveId}' as oppgave_id,
+                r.resultat -> 'oppgaveGrunnlag' as oppgavegrunnlag
             from fradragssjekk_resultat_per_kjoring r
                 join sak s on s.id = r.sak_id
             where r.kjoring_id = :kjoringId
@@ -251,14 +277,20 @@ internal class FradragssjekkPostgresRepo(
                 "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
             ),
             session,
-        ) { row ->
-            FradragssjekkOpprettetOppgave(
-                sakId = row.uuid("sak_id"),
-                saksnummer = Saksnummer(row.long("saksnummer")),
-                oppgaveId = OppgaveId(row.string("oppgave_id")),
-            )
-        }
+        ) { it.tilOpprettetOppgave() }
     }
+}
+
+private fun Row.tilOpprettetOppgave(): FradragssjekkOpprettetOppgave {
+    val grunnlag = stringOrNull("oppgavegrunnlag")
+        ?.let { deserializeList<Fradragsfunn.Oppgavegrunnlag>(it) }
+        .orEmpty()
+    return FradragssjekkOpprettetOppgave(
+        sakId = uuid("sak_id"),
+        saksnummer = Saksnummer(long("saksnummer")),
+        oppgaveId = OppgaveId(string("oppgave_id")),
+        fradragstyper = grunnlag.mapNotNull { it.fradragstype?.kategori?.name }.distinct().sorted(),
+    )
 }
 
 private fun Row.tilFradragssjekkKjoring(

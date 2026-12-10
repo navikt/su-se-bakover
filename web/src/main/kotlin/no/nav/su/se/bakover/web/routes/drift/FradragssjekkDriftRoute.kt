@@ -32,15 +32,8 @@ internal fun Route.fradragssjekkDriftRoute(
 
     get("$DRIFT_PATH/fradragssjekk/resultat") {
         authorize(Brukerrolle.Drift) {
-            val resultat = fradragsjobbenService.hentSisteResultatForDrift()
-                ?: return@authorize call.svar(
-                    HttpStatusCode.NotFound.errorJson(
-                        message = "Fant ingen fradragssjekkjøringer",
-                        code = "fradragssjekk_resultat_ikke_funnet",
-                    ),
-                )
-
-            call.svar(Resultat.json(HttpStatusCode.OK, serialize(resultat)))
+            val oversikt = fradragsjobbenService.hentDriftoversikt()
+            call.svar(Resultat.json(HttpStatusCode.OK, serialize(oversikt)))
         }
     }
 

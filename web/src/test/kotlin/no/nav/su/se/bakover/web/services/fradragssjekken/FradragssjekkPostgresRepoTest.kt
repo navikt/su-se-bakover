@@ -494,9 +494,48 @@ internal class FradragssjekkPostgresRepoTest(private val dataSource: DataSource)
                     sakId = sakId,
                     saksnummer = saksnummer,
                     oppgaveId = OppgaveId("12345"),
+                    fradragstyper = listOf(Fradragstype.Kategori.Alderspensjon.name),
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `henter opprettede oppgaver for valgt måned også uten lagret kjøring`() {
+        val helper = TestDataHelper(dataSource)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
+        val måned = februar(2026)
+        val forrigeMåned = måned.minusMonths(1)
+        val opprettet = Instant.parse("2026-02-01T08:00:00Z")
+        val sak = SakInfoNy(sakId = UUID.randomUUID(), fnr = Fnr.generer(), type = Sakstype.ALDER)
+        helper.databaseRepos.sak.opprettSak(sak)
+        val saksnummer = checkNotNull(helper.databaseRepos.sak.hentSakInfo(sak.sakId)).saksnummer
+        val alderspensjon = Fradragstype.Alderspensjon
+        val uføretrygd = Fradragstype.Uføretrygd
+        val grunnlagAlder = lagOppgaveGrunnlag("Avvik i alderspensjon", FradragstypeData.fraDomain(alderspensjon))
+        val grunnlagUfør = lagOppgaveGrunnlag("Avvik i uføretrygd", FradragstypeData.fraDomain(uføretrygd))
+        val oppgave = lagOpprettetOppgaveSaksresultat(sak.sakId, sak.fnr).copy(
+            oppgaveGrunnlag = listOf(grunnlagUfør, grunnlagAlder, grunnlagAlder),
+        )
+        val avbruttKjøringId = UUID.randomUUID()
+
+        repo.lagreSaksresultater(listOf(oppgave), måned, avbruttKjøringId, opprettet)
+        repo.lagreSaksresultater(
+            listOf(oppgave.copy(oppgaveGrunnlag = emptyList())),
+            forrigeMåned,
+            UUID.randomUUID(),
+            opprettet,
+        )
+
+        repo.hentKjoring(avbruttKjøringId) shouldBe null
+        val forventetOppgave = FradragssjekkOpprettetOppgave(
+            sakId = sak.sakId,
+            saksnummer = saksnummer,
+            oppgaveId = oppgave.opprettetOppgave.oppgaveId,
+            fradragstyper = listOf(alderspensjon.kategori.name, uføretrygd.kategori.name),
+        )
+        repo.hentOpprettedeOppgaverForMåned(måned) shouldBe listOf(forventetOppgave)
+        repo.hentOpprettedeOppgaverForMåned(forrigeMåned) shouldBe listOf(forventetOppgave.copy(fradragstyper = emptyList()))
     }
 
     @Test
@@ -769,7 +808,7 @@ internal class FradragssjekkPostgresRepoTest(private val dataSource: DataSource)
     private fun lagOpprettetOppgaveSaksresultat(
         sakId: UUID,
         fnr: Fnr,
-    ): FradragssjekkSakResultat {
+    ): FradragssjekkSakResultat.OppgaveOpprettet {
         return FradragssjekkSakResultat.OppgaveOpprettet(
             sakId = sakId,
             sakstype = Sakstype.ALDER,
