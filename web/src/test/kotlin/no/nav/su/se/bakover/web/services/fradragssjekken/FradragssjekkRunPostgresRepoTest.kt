@@ -148,7 +148,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
 
         repo.hentKjoring(kjøringId) shouldBe null
         repo.harOrdinaerKjoringForMåned(måned) shouldBe false
-        repo.hentSakIderMedOppgaveOpprettetDenneMåneden(
+        repo.hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = listOf(
                 førsteOppgave.sakId,
                 andreOppgave.sakId,
@@ -157,19 +157,55 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
                 feiletOppgaveopprettelse.sakId,
                 UUID.randomUUID(),
             ),
-            kjøringsmåned = måned,
+            måned = måned,
         ) shouldBe setOf(førsteOppgave.sakId, andreOppgave.sakId)
     }
 
     @Test
-    fun `oppslag etter opprettede oppgaver denne måneden håndterer tomt saksutvalg`() {
+    fun `oppslag etter opprettede oppgaver for en måned håndterer tomt saksutvalg`() {
         val helper = TestDataHelper(dataSource)
         val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
 
-        repo.hentSakIderMedOppgaveOpprettetDenneMåneden(
+        repo.hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = emptyList(),
-            kjøringsmåned = februar(2026),
+            måned = februar(2026),
         ) shouldBe emptySet()
+    }
+
+    @Test
+    fun `finner forrige måneds oppgave fra avbrutt kjøring etter fullført omkjøring`() {
+        val helper = TestDataHelper(dataSource)
+        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val måned = januar(2026)
+        val nesteMåned = måned.plusMonths(1)
+        val avbruttKjøringId = UUID.randomUUID()
+        val opprettet = Instant.parse("2026-01-15T08:00:00Z")
+        val oppgave = lagOpprettetOppgaveSaksresultat(UUID.randomUUID(), Fnr.generer())
+        val sakIder = listOf(oppgave.sakId)
+        val forventedeSakIder = setOf(oppgave.sakId)
+
+        repo.lagreSaksresultater(listOf(oppgave), måned, avbruttKjøringId, opprettet)
+
+        repo.hentSakIderMedOppgaveOpprettetForMåned(sakIder, måned) shouldBe forventedeSakIder
+
+        repo.lagreKjoring(
+            kjoring = FradragssjekkKjøring(
+                id = UUID.randomUUID(),
+                dato = måned.fraOgMed,
+                dryRun = false,
+                status = FradragssjekkKjøringStatus.FULLFØRT,
+                opprettet = opprettet.plusSeconds(60),
+                ferdigstilt = opprettet.plusSeconds(120),
+            ),
+            oppsummering = lagFradragssjekkOppsummering(emptyList()),
+        )
+
+        repo.hentKjoring(avbruttKjøringId) shouldBe null
+        repo.harOrdinaerKjoringForMåned(måned) shouldBe true
+        repo.hentSakIderMedOppgaveOpprettetForMåned(
+            sakIder = sakIder,
+            måned = nesteMåned.minusMonths(1),
+        ) shouldBe forventedeSakIder
     }
 
     @Test
@@ -310,7 +346,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
         val opprettet = Instant.parse("2026-01-15T08:01:00Z")
         val sakMedOppgave = UUID.randomUUID()
         val sakMedEksternFeil = UUID.randomUUID()
-        val sakMedOppgaveIDryRun = UUID.randomUUID()
+        val sakMedDryRunResultat = UUID.randomUUID()
         val sakMedOppgaveIAnnenMåned = UUID.randomUUID()
         val sakMedOppgaveSomIkkeEtterspørres = UUID.randomUUID()
 
@@ -330,7 +366,12 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
         val dryRunKjøring = lagKjoring(måned = måned, dryRun = true, opprettet = opprettet.plusSeconds(60))
         repo.lagreKjoring(dryRunKjøring, lagFradragssjekkOppsummering(emptyList()))
         repo.lagreSaksresultater(
-            saker = listOf(lagOpprettetOppgaveSaksresultat(sakId = sakMedOppgaveIDryRun, fnr = Fnr.generer())),
+            saker = listOf(
+                FradragssjekkSakResultat.OppgaveIkkeOpprettetDryRun(
+                    sakId = sakMedDryRunResultat,
+                    sakstype = Sakstype.ALDER,
+                ),
+            ),
             måned = måned,
             kjøringId = dryRunKjøring.id,
             opprettet = opprettet.plusSeconds(60),
@@ -349,7 +390,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
             sakIder = listOf(
                 sakMedOppgave,
                 sakMedEksternFeil,
-                sakMedOppgaveIDryRun,
+                sakMedDryRunResultat,
                 sakMedOppgaveIAnnenMåned,
             ),
             måned = måned,
