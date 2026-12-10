@@ -62,6 +62,7 @@ fun AvbruttTilbakekrevingsbehandling.toTilbakeStatistikkAvbryt(
 ) = toTilbakeStatistikk(
     generellSakStatistikk = generellSakStatistikk,
     behandlingStatus = BehandlingStatus.Avbrutt.value,
+    behandlingResultat = BehandlingResultat.Avbrutt.value,
     ansvarligBeslutter = this.avsluttetAv.navIdent,
 )
 
