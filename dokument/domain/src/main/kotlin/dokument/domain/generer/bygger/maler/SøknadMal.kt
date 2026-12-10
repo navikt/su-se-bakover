@@ -33,7 +33,6 @@ import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdUføre
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Utenlandsopphold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.UtenlandsoppholdPeriode
 import person.domain.Person
-import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -43,7 +42,6 @@ data class SøknadPdfInnhold(
     val saksnummer: Saksnummer,
     val søknadsId: UUID,
     val navn: Person.Navn,
-    private val clock: Clock,
     val dagensDatoOgTidspunkt: LocalDateTime,
     val søknadOpprettet: LocalDate,
     val søknadInnhold: SøknadInnhold,

@@ -6,13 +6,16 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val localNo = Locale.of("nb", "NO")
+private val ddMMyyy = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val dagOgMånedFormat = DateTimeFormatter.ofPattern("d. LLLL yyyy", localNo)
+private val datoOgTidspunktFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+
 /** Hovedsaklig denne skal brukes i brevtekst. Eksempel: 1. mai 2020 */
-fun LocalDate.dagOgMåned(): String = format(
-    DateTimeFormatter.ofPattern("d. LLLL yyyy", Locale.of("nb", "NO")),
-)
+fun LocalDate.dagOgMåned(): String = format(dagOgMånedFormat)
 
 /** Eksempel: 01.05.2020 */
-fun LocalDate.dato(): String = format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+fun LocalDate.dato(): String = format(ddMMyyy)
 
 /** Eksempel: 1. mai 2020 til 31. mai 2020. Gjelder også [no.nav.su.se.bakover.common.tid.periode.Periode]. */
 fun DatoIntervall.fraOgMedTilOgMed(): String = "fra ${fraOgMed.dagOgMåned()} til ${tilOgMed.dagOgMåned()}"
@@ -21,7 +24,7 @@ fun DatoIntervall.fraOgMedTilOgMed(): String = "fra ${fraOgMed.dagOgMåned()} ti
 fun DatoIntervall.fraOgTilDato(): String = "${fraOgMed.dato()} - ${tilOgMed.dato()}"
 
 /** Eksempel: 01.05.2020 13:45 */
-fun LocalDateTime.datoOgTidspunkt(): String = format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+fun LocalDateTime.datoOgTidspunkt(): String = format(datoOgTidspunktFormat)
 
 fun Int.kroner(utenDesimaler: Boolean = false): String = kroner(toString(), utenDesimaler)
 

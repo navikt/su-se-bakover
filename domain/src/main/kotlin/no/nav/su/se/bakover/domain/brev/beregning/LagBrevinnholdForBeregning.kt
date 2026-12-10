@@ -15,7 +15,6 @@ data class LagBrevinnholdForBeregning(
     internal val brevInnhold: List<BeregningsperiodeBrev> =
         SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder(beregning.getMånedsberegninger()).beregningsperioder.map { beregningsperiode ->
             BeregningsperiodeBrev(
-                // periode = beregningsperiode.periode.formaterForBrev(),
                 periode = beregningsperiode.periode,
                 ytelsePerMåned = beregningsperiode.getSumYtelse(),
                 satsbeløpPerMåned = beregningsperiode.getSatsbeløp().roundToInt(),
