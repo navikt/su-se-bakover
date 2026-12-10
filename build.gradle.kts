@@ -51,7 +51,7 @@ subprojects {
         githubPackages("pdfgen-core", "no.nav.pdfgen")
     }
     dependencies {
-        implementation("io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0:2.16.0-alpha")
+        implementation("io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0:2.34.0-alpha")
         implementation(rootProject.libs.kotlin.reflect)
         implementation(rootProject.libs.kotlin.script.runtime)
         implementation(rootProject.libs.kotlin.compiler.embeddable)
