@@ -16,7 +16,7 @@ import no.nav.su.se.bakover.common.tid.periode.Måned
 import java.time.Instant
 import java.util.UUID
 
-internal class FradragssjekkRunPostgresRepo(
+internal class FradragssjekkPostgresRepo(
     private val sessionFactory: PostgresSessionFactory,
 ) {
     fun lagreKjoring(
