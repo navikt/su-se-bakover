@@ -276,7 +276,7 @@ data object ServiceBuilder {
             journalførKontrollnotatClient = clients.journalførClients.journalførKontrollnotatClient,
             forstesideGeneratorService = forstesideGeneratorService,
             oppgaveService = kjerneTjenester.oppgaveService,
-            kontrollsamtaleService = kontrollsamtaleSetup.kontrollsamtaleService,
+            utbetalingService = kjerneTjenester.utbetalingService,
         )
         val historiskImportRepo = HistoriskImportPostgresRepo(
             sessionFactory = postgresSessionFactory,

@@ -3,31 +3,46 @@ package no.nav.su.se.bakover.service.kontrollsamtalenotat
 import arrow.core.right
 import dokument.domain.forsteside.PostForstesideResponse
 import dokument.domain.generer.bygger.PdfBestilling
+import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.person.Fnr
+import no.nav.su.se.bakover.common.tid.periode.Periode
+import no.nav.su.se.bakover.common.tid.periode.år
 import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleNotat
 import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleNotatRepo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.kontrollsamtale.application.kontrollnotat.KontrollsamtaleNotatServiceImpl
-import no.nav.su.se.bakover.kontrollsamtale.domain.Kontrollsamtaler
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHttpKallResponse
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.person
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerNy
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerOpphør
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerReaktivering
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerStans
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
+import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.utbetaling.Utbetalinger
+import java.time.LocalDate
 import java.util.UUID
 
 internal class KontrollsamtaleNotatServiceImplTest {
@@ -35,9 +50,14 @@ internal class KontrollsamtaleNotatServiceImplTest {
     private val sakId = UUID.randomUUID()
     private val kontrollnotatId = UUID.randomUUID()
     private val fnr = Fnr.generer()
+    private val utbetalingService = mock<UtbetalingService>()
 
-    @Test
-    fun `oppretter gosys oppgave når saken ikke har registrert kontrollsamtale`() {
+    @ParameterizedTest
+    @MethodSource("utbetalingstilfeller")
+    fun `oppretter bare gosys oppgave når siste utbetalingslinje er stans`(
+        utbetalinger: Utbetalinger,
+        antallOppgaver: Int,
+    ) {
         val sakInfo = SakInfo(
             sakId = sakId,
             saksnummer = Saksnummer(2021),
@@ -106,27 +126,26 @@ internal class KontrollsamtaleNotatServiceImplTest {
                     journalpostId.right()
             },
             oppgaveService = oppgaveService,
-            kontrollsamtaleService = mock {
-                on { hentKontrollsamtaler(sakId) } doReturn Kontrollsamtaler(
-                    sakId = sakId,
-                    kontrollsamtaler = emptyList(),
-                )
+            utbetalingService = mock {
+                on { hentUtbetalingerForSakId(sakId) } doReturn utbetalinger
             },
         )
         service.lagre(
             sakId = sakId,
             kontrollsamtaleNotat = kontrollsamtaleNotat,
-        )
+        ) shouldBe kontrollsamtaleNotat.right()
 
-        verify(oppgaveService).opprettOppgave(
+        verify(oppgaveService, times(antallOppgaver)).opprettOppgave(
             argThat { config ->
                 config is OppgaveConfig.KontrollnotatUtenKontrollsamtale &&
                     config.saksnummer == sakInfo.saksnummer &&
                     config.fnr == sakInfo.fnr &&
-                    config.sakstype == sakInfo.type
-                config.journalpostId == journalpostId
+                    config.sakstype == sakInfo.type &&
+                    config.journalpostId == journalpostId
             },
         )
+        verify(oppgaveService, never()).opprettOppgaveMedSystembruker(any())
+        verifyNoMoreInteractions(oppgaveService)
     }
 
     @Test
@@ -198,12 +217,7 @@ internal class KontrollsamtaleNotatServiceImplTest {
                     journalpostId.right()
             },
             oppgaveService = oppgaveService,
-            kontrollsamtaleService = mock {
-                on { hentKontrollsamtaler(sakId) } doReturn Kontrollsamtaler(
-                    sakId = sakId,
-                    kontrollsamtaler = emptyList(),
-                )
-            },
+            utbetalingService = utbetalingService,
         )
         service.lagre(
             sakId = sakId,
@@ -211,10 +225,15 @@ internal class KontrollsamtaleNotatServiceImplTest {
         )
 
         verify(oppgaveService, never()).opprettOppgave(any())
+        verifyNoInteractions(utbetalingService)
     }
 
-    @Test
-    fun `oppretter gosys oppgave ved forsøk på journalføring på nytt når dette er første journalføring`() {
+    @ParameterizedTest
+    @MethodSource("utbetalingstilfeller")
+    fun `oppretter bare gosys oppgave når siste utbetalingslinje er stans ved ny journalføring`(
+        utbetalinger: Utbetalinger,
+        antallOppgaver: Int,
+    ) {
         val sakInfo = SakInfo(
             sakId = sakId,
             saksnummer = Saksnummer(2021),
@@ -287,25 +306,24 @@ internal class KontrollsamtaleNotatServiceImplTest {
                     journalpostId.right()
             },
             oppgaveService = oppgaveService,
-            kontrollsamtaleService = mock {
-                on { hentKontrollsamtaler(sakId) } doReturn Kontrollsamtaler(
-                    sakId = sakId,
-                    kontrollsamtaler = emptyList(),
-                )
+            utbetalingService = mock {
+                on { hentUtbetalingerForSakId(sakId) } doReturn utbetalinger
             },
         )
 
         service.forsøkJournalpostPåNytt()
 
-        verify(oppgaveService).opprettOppgaveMedSystembruker(
+        verify(oppgaveService, times(antallOppgaver)).opprettOppgaveMedSystembruker(
             argThat { config ->
                 config is OppgaveConfig.KontrollnotatUtenKontrollsamtale &&
                     config.saksnummer == sakInfo.saksnummer &&
                     config.fnr == sakInfo.fnr &&
-                    config.sakstype == sakInfo.type
-                config.journalpostId == journalpostId
+                    config.sakstype == sakInfo.type &&
+                    config.journalpostId == journalpostId
             },
         )
+        verify(oppgaveService, never()).opprettOppgave(any())
+        verifyNoMoreInteractions(oppgaveService)
     }
 
     @Test
@@ -382,17 +400,13 @@ internal class KontrollsamtaleNotatServiceImplTest {
                     journalpostId.right()
             },
             oppgaveService = oppgaveService,
-            kontrollsamtaleService = mock {
-                on { hentKontrollsamtaler(sakId) } doReturn Kontrollsamtaler(
-                    sakId = sakId,
-                    kontrollsamtaler = emptyList(),
-                )
-            },
+            utbetalingService = utbetalingService,
         )
 
         service.forsøkJournalpostPåNytt()
 
         verify(oppgaveService, never()).opprettOppgaveMedSystembruker(any())
+        verifyNoInteractions(utbetalingService)
     }
 
     @Test
@@ -465,16 +479,41 @@ internal class KontrollsamtaleNotatServiceImplTest {
                     journalpostId.right()
             },
             oppgaveService = oppgaveService,
-            kontrollsamtaleService = mock {
-                on { hentKontrollsamtaler(sakId) } doReturn Kontrollsamtaler(
-                    sakId = sakId,
-                    kontrollsamtaler = emptyList(),
-                )
+            utbetalingService = mock {
+                on { hentUtbetalingerForSakId(sakId) } doReturn utbetalingerStans(sakId = sakId)
             },
         )
         service.lagre(
             sakId = sakId,
             kontrollsamtaleNotat = kontrollsamtaleNotat,
-        )
+        ) shouldBe kontrollsamtaleNotat.right()
+    }
+
+    companion object {
+        @JvmStatic
+        fun utbetalingstilfeller(): List<Arguments> {
+            val iDag = LocalDate.now(fixedClock)
+            val periode = Periode.create(
+                fraOgMed = iDag.withDayOfMonth(1),
+                tilOgMed = år(iDag.plusYears(1).year).tilOgMed,
+            )
+            val stansNesteMåned = iDag.plusMonths(1).withDayOfMonth(1)
+            return listOf(
+                Arguments.of(utbetalingerStans(nyPeriode = periode), 1),
+                Arguments.of(utbetalingerStans(nyPeriode = periode, stansFraOgMed = stansNesteMåned), 1),
+                Arguments.of(utbetalingerNy(periode = periode), 0),
+                Arguments.of(utbetalingerReaktivering(nyPeriode = periode), 0),
+                Arguments.of(
+                    utbetalingerReaktivering(
+                        nyPeriode = periode,
+                        stansFraOgMed = stansNesteMåned,
+                        reaktiveringFraOgMed = stansNesteMåned,
+                    ),
+                    0,
+                ),
+                Arguments.of(utbetalingerOpphør(nyPeriode = periode), 0),
+                Arguments.of(Utbetalinger(), 0),
+            )
+        }
     }
 }
