@@ -32,7 +32,7 @@ data class VedtaksbrevVedReguleringCommand(
         val innhold = VedtakVedReguleringPdfInnhold(
             sakstype = sakstype,
             fraOgMed = fraOgMed,
-            alderEndretFraOgMed = fraOgMed.minusMonths(1).formatMonthYear(),
+            alderEndretFraOgMed = fraOgMed.minusMonths(1),
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
             beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold,
@@ -54,7 +54,7 @@ fun VedtaksbrevVedReguleringCommand.fromBrevCommand(
     return VedtakVedReguleringPdfInnhold(
         sakstype = sakstype,
         fraOgMed = fraOgMed,
-        alderEndretFraOgMed = fraOgMed.minusMonths(1).formatMonthYear(),
+        alderEndretFraOgMed = fraOgMed.minusMonths(1),
         personalia = personalia,
         saksbehandlerNavn = saksbehandlerNavn,
         beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold,

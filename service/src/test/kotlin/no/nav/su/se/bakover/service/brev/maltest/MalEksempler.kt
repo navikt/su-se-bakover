@@ -165,7 +165,7 @@ private fun vedtaksbrevTilbakekreving(
 private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdfInnhold(
     sakstype = Sakstype.ALDER,
     fraOgMed = LocalDate.of(2021, 5, 1),
-    alderEndretFraOgMed = "april 2021",
+    alderEndretFraOgMed = LocalDate.of(2021, 5, 1),
     personalia = testpersonalia,
     saksbehandlerNavn = SAKSBEHANDLER,
     beregningsperioder = revurderingAvInntektPdf.beregningsperioder,

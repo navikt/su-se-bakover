@@ -18,7 +18,7 @@ fun LocalDate.dagOgMåned(): String = format(dagOgMånedFormat)
 fun LocalDate.dato(): String = format(ddMMyyy)
 
 /** Eksempel: 1. mai 2020 til 31. mai 2020. Gjelder også [no.nav.su.se.bakover.common.tid.periode.Periode]. */
-fun DatoIntervall.fraOgMedTilOgMed(): String = "fra ${fraOgMed.dagOgMåned()} til ${tilOgMed.dagOgMåned()}"
+fun DatoIntervall.fraOgMedTilOgMed(): String = "fra ${fraOgMed.dagOgMåned()} til og med ${tilOgMed.dagOgMåned()}"
 
 /** Eksempel: 01.05.2020 - 31.05.2020. Brukes i tabellceller. */
 fun DatoIntervall.fraOgTilDato(): String = "${fraOgMed.dato()} - ${tilOgMed.dato()}"

@@ -7,6 +7,7 @@ import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
+import dokument.domain.generer.bygger.fraOgMedTilOgMed
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
@@ -16,12 +17,11 @@ import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 
 data class InnvilgetSøknadsbehandlingPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
-    val fradato: String,
-    val tildato: String,
-    val søkedato: String,
+    val periode: Periode,
     val forventetInntektStørreEnn0: Boolean,
     val harEktefelle: Boolean,
     val beregningsperioder: List<BeregningsperiodeBrev>,
@@ -50,7 +50,7 @@ val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
         vedlegg = listOf(ekstraInnvilgelsesinformasjon(pdfInnhold.sakstype)),
     ) {
         paragraph(
-            "Du får supplerende stønad fra ${pdfInnhold.fradato} til og med ${pdfInnhold.tildato} fordi du er " +
+            "Du får supplerende stønad ${pdfInnhold.periode.fraOgMedTilOgMed()} fordi du er " +
                 if (pdfInnhold.sakstype == Sakstype.ALDER) "over 67 år og har kort botid i Norge." else "ufør flyktning.",
         )
         paragraph("Vedtaket er gjort etter lov om supplerende stønad til personer med kort botid i Norge, §§ 3, 5, 6 og 7.")
