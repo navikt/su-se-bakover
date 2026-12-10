@@ -119,3 +119,8 @@ fun Innhold.punktliste(punkter: List<List<String>>) {
         }
     }
 }
+
+fun forsideEttersendelse(sakstype: Sakstype) = when (sakstype) {
+    Sakstype.ALDER -> "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
+    Sakstype.UFØRE -> "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
+}
