@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
+import dokument.domain.generer.bygger.ddMMyyyyFraOgTil
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import dokument.domain.generer.bygger.numerisk
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -66,8 +66,8 @@ internal class ForhåndsvarselTilbakekrevingMalTest {
         bestilling.avsnittMed("Beløpet er") shouldContain sum
         bestilling.vedleggstitler() shouldContainExactly listOf(beregningsvedlegg)
         bestilling.tabellrader() shouldContainExactly listOf(
-            listOf(januar.periode.numerisk(), "10 000 kr"),
-            listOf(februar.periode.numerisk(), "2 345 kr"),
+            listOf(januar.periode.ddMMyyyyFraOgTil(), "10 000 kr"),
+            listOf(februar.periode.ddMMyyyyFraOgTil(), "2 345 kr"),
         )
         bestilling.tekst() shouldContain "Slik kan du uttale deg"
         bestilling.tekst() shouldNotContain "Boet"

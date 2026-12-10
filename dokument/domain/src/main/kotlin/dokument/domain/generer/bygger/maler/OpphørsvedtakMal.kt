@@ -8,9 +8,9 @@ import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
+import dokument.domain.generer.bygger.ddMMyyyyFraOgTil
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.numerisk
 import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -70,7 +70,7 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
             paragraph("Vi har opphørt fordi:")
             opphørsgrunner(pdfInnhold)
             paragraph(
-                "Stønaden din blir opphørt i perioden ${pdfInnhold.opphørsperiode.numerisk()}.",
+                "Stønaden din blir opphørt i perioden ${pdfInnhold.opphørsperiode.ddMMyyyyFraOgTil()}.",
             )
             paragraph(
                 "Vedtaket er gjort etter lov om supplerende stønad for personer " +

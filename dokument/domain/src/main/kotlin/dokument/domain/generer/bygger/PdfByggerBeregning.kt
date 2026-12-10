@@ -94,7 +94,7 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
     val visEpsFribeløp = epsFradrag.isNotEmpty() && beregningsperiode.epsFribeløp > 0
     table {
         header {
-            column("Din suplerende stønad fra ${beregningsperiode.periode.dagOgMåned()}", span = 3)
+            column("Din suplerende stønad ${beregningsperiode.periode.fraOgMedTilOgMed()}", span = 3)
             column("", ColumnAlignment.RIGHT)
         }
         row {
@@ -147,7 +147,7 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
         satsperioder.forEach { satsperiode ->
             val satsgrunn = satsGrunner[satsperiode.satsGrunn]
             row {
-                cell(satsperiode.periode.numerisk())
+                cell(satsperiode.periode.ddMMyyyyFraOgTil())
                 cell(if (!satsgrunn.isNullOrEmpty()) satsgrunn else "")
                 cell(satsperiode.sats.storForbokstav())
                 cell("${satsperiode.satsBeløp.kroner()} kr")

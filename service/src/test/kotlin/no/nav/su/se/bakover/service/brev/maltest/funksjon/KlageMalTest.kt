@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
-import dokument.domain.generer.bygger.numerisk
+import dokument.domain.generer.bygger.dagOgMåned
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -44,7 +44,7 @@ internal class KlageMalTest {
     fun `oversendelse viser når klagen ble mottatt`() {
         val innhold = klageOversendt(dødsbo = false)
 
-        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato.numerisk()
+        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato.dagOgMåned()
     }
 
     @Test

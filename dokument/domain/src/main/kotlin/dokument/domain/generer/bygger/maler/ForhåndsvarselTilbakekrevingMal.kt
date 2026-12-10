@@ -4,10 +4,10 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.dagOgMåned
+import dokument.domain.generer.bygger.ddMMyyyyFraOgTil
+import dokument.domain.generer.bygger.fraOgMedTilOgMed
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.numerisk
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
@@ -129,7 +129,7 @@ private val forhåndsvarselDødsbo =
         ) {
             if (pdfInnhold.kravgrunnlag != null) {
                 val periodeStreng = if (pdfInnhold.kravgrunnlag.periode != null) {
-                    "supplerende stønad fra og med ${pdfInnhold.kravgrunnlag.periode.dagOgMåned()}."
+                    "supplerende stønad ${pdfInnhold.kravgrunnlag.periode.fraOgMedTilOgMed()}."
                 } else {
                     "supplerende stønad."
                 }
@@ -219,7 +219,7 @@ fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachmen
                         }
                         feilutbetalteBeløper.forEach { feilutbetalteBeløp ->
                             row {
-                                cell(feilutbetalteBeløp.periode.numerisk())
+                                cell(feilutbetalteBeløp.periode.ddMMyyyyFraOgTil())
                                 cell("${feilutbetalteBeløp.bruttoSkalTilbakekreve.kroner(true)} kr")
                             }
                         }
