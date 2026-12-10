@@ -16,7 +16,7 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.tid.periode.Periode
+import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import person.domain.Person
 import java.time.LocalDateTime
 import kotlin.collections.forEachIndexed
@@ -31,9 +31,9 @@ data class KontrollnotatPdfInnhold(
     val originalPass: Boolean,
     val gyldigPass: Boolean,
     val harVærtUtenlands: Boolean,
-    val utenlandsoppholdDatoer: List<Periode>,
+    val utenlandsoppholdDatoer: List<DatoIntervall>,
     val harPlanerOmUtenlandsreise: Boolean,
-    val planlagteUtenlandsreiseDatoer: List<Periode>,
+    val planlagteUtenlandsreiseDatoer: List<DatoIntervall>,
     val reiseDokumentasjon: Boolean,
     val økonomiskSituasjon: Boolean,
     val andreForhold: Boolean,
@@ -214,7 +214,7 @@ private fun Innhold.kontrollseksjon(tittel: String, rader: List<SpørsmålRad>) 
 
 private fun svar(tekst: String): TekstInnhold.() -> Unit = { text(tekst) }
 
-private fun periodeListe(datoer: List<Periode>, hvisIngenTekst: String): TekstInnhold.() -> Unit = {
+private fun periodeListe(datoer: List<DatoIntervall>, hvisIngenTekst: String): TekstInnhold.() -> Unit = {
     if (datoer.isEmpty()) {
         text(hvisIngenTekst)
     } else {

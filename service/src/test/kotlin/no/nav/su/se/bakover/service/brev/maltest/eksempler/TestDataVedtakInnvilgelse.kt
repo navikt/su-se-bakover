@@ -19,9 +19,10 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
         etternavn = "Planetus",
         saksnummer = 2021,
     ),
-    fradato = "januar 2021",
-    tildato = "desember 2021",
-    søkedato = "november 2021",
+    periode = Periode.create(
+        fraOgMed = LocalDate.of(2021, 1, 1),
+        tilOgMed = LocalDate.of(2021, 12, 31),
+    ),
     forventetInntektStørreEnn0 = true,
     harEktefelle = true,
     beregningsperioder = listOf(

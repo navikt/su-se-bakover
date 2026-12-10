@@ -4,7 +4,7 @@ import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
-import no.nav.su.se.bakover.common.tid.periode.Periode
+import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import person.domain.Person
 import java.time.Clock
 import java.time.LocalDateTime
@@ -20,9 +20,9 @@ fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer
         originalPass = originalPass,
         gyldigPass = gyldigPass,
         harVærtUtenlands = harVærtUtenlands,
-        utenlandsoppholdDatoer = utenlandsoppholdDatoer.map { it.toPeriode() },
+        utenlandsoppholdDatoer = utenlandsoppholdDatoer.map { it.toDatoIntervall() },
         harPlanerOmUtenlandsreise = harPlanerOmUtenlandsreise,
-        planlagteUtenlandsreiseDatoer = planlagteUtenlandsreiseDatoer.map { it.toPeriode() },
+        planlagteUtenlandsreiseDatoer = planlagteUtenlandsreiseDatoer.map { it.toDatoIntervall() },
         reiseDokumentasjon = reiseDokumentasjon,
         økonomiskSituasjon = økonomiskSituasjon,
         andreForhold = andreForhold,
@@ -30,4 +30,5 @@ fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer
         fritekst = fritekst,
     )
 
-fun KontrollsamtaleReiseDato.toPeriode() = Periode.create(utreiseDato, innreiseDato)
+/** Reisedatoer følger ikke månedsgrenser, derfor [DatoIntervall] og ikke [no.nav.su.se.bakover.common.tid.periode.Periode]. */
+fun KontrollsamtaleReiseDato.toDatoIntervall() = DatoIntervall(utreiseDato, innreiseDato)
