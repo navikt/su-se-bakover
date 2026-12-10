@@ -6,7 +6,6 @@ import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.Attachment
@@ -115,7 +114,6 @@ private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
             "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
     )
     paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
-    postadresse()
 }
 
 private val forhåndsvarselDødsbo =
@@ -196,7 +194,6 @@ private val forhåndsvarselDødsbo =
                     "Hvis boet oppgir fødselsnummeret til avdøde når " +
                     "de tar kontakt med Nav, kan vi lettere gi rask og god hjelp.",
             )
-            postadresse()
         }
     }
 
