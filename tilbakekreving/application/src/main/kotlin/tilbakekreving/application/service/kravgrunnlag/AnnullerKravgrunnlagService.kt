@@ -7,11 +7,10 @@ import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.sikkerLogg
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.hendelse.domain.HendelseId
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.LoggerFactory
-import tilbakekreving.application.service.statistikk.GenerellSakStatistikk
-import tilbakekreving.application.service.statistikk.toTilbakeStatistikkAnnuller
 import tilbakekreving.domain.AvbruttTilbakekrevingsbehandling
 import tilbakekreving.domain.KanAnnullere
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
@@ -31,7 +30,7 @@ class AnnullerKravgrunnlagService(
     private val kravgrunnlagRepo: KravgrunnlagRepo,
     private val tilbakekrevingsklient: Tilbakekrevingsklient,
     private val sessionFactory: SessionFactory,
-    private val sakStatistikkRepo: SakStatistikkRepo,
+    private val sakStatistikkService: SakStatistikkService,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -79,6 +78,10 @@ class AnnullerKravgrunnlagService(
             }
         } ?: (null to null)
 
+        val kode6Vurdering = avbruttBehandling?.let {
+            sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+        }
+
         return tilbakekrevingsklient.annullerKravgrunnlag(command.annullertAv, kravgrunnlag).mapLeft {
             KunneIkkeAnnullereKravgrunnlag.FeilMotTilbakekrevingskomponenten(it)
         }.map { råTilbakekrevingsvedtakForsendelse ->
@@ -115,15 +118,12 @@ class AnnullerKravgrunnlagService(
                     )
                 }
                 avbruttBehandling?.let {
-                    val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(it.id, tx)
-                    sakStatistikkRepo.lagreSakStatistikk(
-                        it.toTilbakeStatistikkAnnuller(
-                            GenerellSakStatistikk.create(
-                                clock = clock,
-                                sak = sak,
-                                relatertId = førsteLinje?.relatertBehandlingId,
-                            ),
+                    sakStatistikkService.lagre(
+                        StatistikkEvent.Behandling.Tilbakekreving.Annullert(
+                            it,
+                            sak.type,
                         ),
+                        requireNotNull(kode6Vurdering),
                         tx,
                     )
                 }

@@ -10,11 +10,10 @@ import no.nav.su.se.bakover.domain.mottaker.MottakerIdentifikator
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.LoggerFactory
 import person.domain.PersonService
-import tilbakekreving.application.service.statistikk.GenerellSakStatistikk
-import tilbakekreving.application.service.statistikk.toTilbakeStatistikkIverksatt
 import tilbakekreving.domain.IverksattTilbakekrevingsbehandling
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
 import tilbakekreving.domain.TilbakekrevingsbehandlingTilAttestering
@@ -33,7 +32,7 @@ class IverksettTilbakekrevingService(
     private val clock: Clock,
     private val tilbakekrevingsbehandlingRepo: TilbakekrevingsbehandlingRepo,
     private val tilbakekrevingsklient: Tilbakekrevingsklient,
-    private val sakStatistikkRepo: SakStatistikkRepo,
+    private val sakStatistikkService: SakStatistikkService,
     private val mottakerService: MottakerService,
     private val personService: PersonService,
 ) {
@@ -92,6 +91,8 @@ class IverksettTilbakekrevingService(
             }
         }
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+
         val iverksettelse = behandling.iverksett(
             nesteVersjon = sak.versjon.inc(),
             clock = clock,
@@ -123,16 +124,13 @@ class IverksettTilbakekrevingService(
                     ),
                     tx,
                 )
-                val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(hendelse.id, tx)
-                sakStatistikkRepo.lagreSakStatistikk(
-                    iverksattBehandling.toTilbakeStatistikkIverksatt(
-                        generellSakStatistikk = GenerellSakStatistikk.create(
-                            clock = clock,
-                            sak = sak,
-                            relatertId = førsteLinje?.relatertBehandlingId,
-                        ),
-                        ferdigbehandletTid = hendelse.hendelsestidspunkt,
+                sakStatistikkService.lagre(
+                    StatistikkEvent.Behandling.Tilbakekreving.Iverksatt(
+                        tilbakekrevingsbehandling = iverksattBehandling,
+                        sakstype = sak.type,
+                        ferdigBehandletTid = hendelse.hendelsestidspunkt,
                     ),
+                    kode6Vurdering,
                     tx,
                 )
                 iverksattBehandling.right()

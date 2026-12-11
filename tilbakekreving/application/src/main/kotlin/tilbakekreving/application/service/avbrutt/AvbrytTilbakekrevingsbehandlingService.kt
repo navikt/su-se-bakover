@@ -6,10 +6,9 @@ import arrow.core.left
 import arrow.core.right
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.LoggerFactory
-import tilbakekreving.application.service.statistikk.GenerellSakStatistikk
-import tilbakekreving.application.service.statistikk.toTilbakeStatistikkAvbryt
 import tilbakekreving.domain.AvbruttTilbakekrevingsbehandling
 import tilbakekreving.domain.KanEndres
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
@@ -25,7 +24,7 @@ class AvbrytTilbakekrevingsbehandlingService(
     private val sakService: SakService,
     private val clock: Clock,
     private val tilbakekrevingsbehandlingRepo: TilbakekrevingsbehandlingRepo,
-    private val sakStatistikkRepo: SakStatistikkRepo,
+    private val sakStatistikkService: SakStatistikkService,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -48,6 +47,8 @@ class AvbrytTilbakekrevingsbehandlingService(
                 ?: throw IllegalStateException("Kunne ikke avbryte tilbakekrevingsbehandling ${command.behandlingsId}, behandlingen er ikke i tilstanden KanEndres. Command: $command")
         }
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+
         return behandling.avbryt(
             nesteVersjon = sak.versjon.inc(),
             clock = clock,
@@ -56,15 +57,12 @@ class AvbrytTilbakekrevingsbehandlingService(
         ).let { (hendelse, avbruttBehandling) ->
             sessionFactory.withTransactionContext { tx ->
                 tilbakekrevingsbehandlingRepo.lagre(hendelse, command.defaultHendelseMetadata(), tx)
-                val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(avbruttBehandling.id, tx)
-                sakStatistikkRepo.lagreSakStatistikk(
-                    avbruttBehandling.toTilbakeStatistikkAvbryt(
-                        GenerellSakStatistikk.create(
-                            clock = clock,
-                            sak = sak,
-                            relatertId = førsteLinje?.relatertBehandlingId,
-                        ),
+                sakStatistikkService.lagre(
+                    StatistikkEvent.Behandling.Tilbakekreving.Avbrutt(
+                        tilbakekrevingsbehandling = avbruttBehandling,
+                        sakstype = sak.type,
                     ),
+                    kode6Vurdering,
                     tx,
                 )
                 avbruttBehandling.right()
