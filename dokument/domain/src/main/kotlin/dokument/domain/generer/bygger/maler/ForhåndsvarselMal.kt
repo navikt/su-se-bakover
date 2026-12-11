@@ -3,6 +3,7 @@ package dokument.domain.generer.bygger.maler
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.forsideEttersendelse
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
@@ -26,11 +27,6 @@ data class ForhåndsvarselPdfInnhold(
 }
 
 val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
-    val forside = if (pdfInnhold.sakstype == Sakstype.UFØRE) {
-        "Ettersendelse til Søknad om supplerende stønad til ufør flyktning"
-    } else {
-        "Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge"
-    }
     informasjonsbrev(
         tittel = pdfInnhold.tittel,
         personalia = pdfInnhold.personalia,
@@ -48,7 +44,7 @@ val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
         paragraph("Slik kan du uttale deg:")
         punktliste(
             "Du kan gi tilbakemelding via Nav sin nettside https://www.nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
-            "Send en skriftlig uttalelse ved å bruke vedlagte forside ($forside) " +
+            "Send en skriftlig uttalelse ved å bruke vedlagte forside ${forsideEttersendelse(pdfInnhold.sakstype)} " +
                 "eller du kan sende inn uttalelsen i tjenesten https://www.nav.no/ettersende.",
         )
         paragraph("Du kan få hjelp ved å ringe ${telefonnummer(pdfInnhold.sakstype)} eller henvende deg til Nav-kontoret ditt.")

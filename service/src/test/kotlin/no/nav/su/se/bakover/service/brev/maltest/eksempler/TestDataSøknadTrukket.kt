@@ -3,6 +3,7 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 val søknadTrukketPdf = TrukketSøknadPdfInnhold(
     sakstype = Sakstype.UFØRE,
@@ -13,6 +14,6 @@ val søknadTrukketPdf = TrukketSøknadPdfInnhold(
         etternavn = "Jenkins",
         saksnummer = 2021L,
     ),
-    datoSøknadOpprettet = "01.08.2020",
-    trukketDato = "03.08.2020",
+    søknadMottatt = LocalDate.of(2020, 8, 1),
+    trukketDato = LocalDate.of(2020, 8, 3),
 )

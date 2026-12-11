@@ -28,6 +28,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import java.time.LocalDate
 
 internal class SøknadsbehandlingServiceBrevTest {
     private val tilAttesteringInnvilget = søknadsbehandlingTilAttesteringInnvilget().second
@@ -209,8 +210,8 @@ internal class SøknadsbehandlingServiceBrevTest {
                         satsoversikt = Satsoversikt(
                             listOf(
                                 Satsoversikt.Satsperiode(
-                                    fraOgMed = "01.01.2021",
-                                    tilOgMed = "31.12.2021",
+                                    fraOgMed = LocalDate.of(2021, 1, 1),
+                                    tilOgMed = LocalDate.of(2021, 12, 31),
                                     sats = "høy",
                                     satsBeløp = 20946,
                                     satsGrunn = "ENSLIG",

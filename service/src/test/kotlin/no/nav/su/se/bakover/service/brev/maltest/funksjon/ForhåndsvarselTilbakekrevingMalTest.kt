@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
@@ -9,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.service.brev.maltest.SAKSBEHANDLER
 import no.nav.su.se.bakover.service.brev.maltest.avsnitt
 import no.nav.su.se.bakover.service.brev.maltest.avsnittMed
@@ -20,12 +22,25 @@ import no.nav.su.se.bakover.service.brev.maltest.testpersonalia
 import no.nav.su.se.bakover.service.brev.maltest.tittel
 import no.nav.su.se.bakover.service.brev.maltest.vedleggstitler
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 /** Funksjonstest av forhåndsvarselet om tilbakekreving: mottaker, beløp og vedlegg. */
 internal class ForhåndsvarselTilbakekrevingMalTest {
 
-    private val januar = BeregningFeilutbetaltBeløp(periode = "01.01.2021 - 31.01.2021", bruttoSkalTilbakekreve = 10_000)
-    private val februar = BeregningFeilutbetaltBeløp(periode = "01.02.2021 - 28.02.2021", bruttoSkalTilbakekreve = 2_345)
+    private val januar = BeregningFeilutbetaltBeløp(
+        periode = Periode.create(
+            LocalDate.of(2021, 1, 1),
+            LocalDate.of(2021, 1, 31),
+        ),
+        bruttoSkalTilbakekreve = 10_000,
+    )
+    private val februar = BeregningFeilutbetaltBeløp(
+        periode = Periode.create(
+            LocalDate.of(2021, 2, 1),
+            LocalDate.of(2021, 2, 28),
+        ),
+        bruttoSkalTilbakekreve = 2_345,
+    )
     private val kravgrunnlag = KravgrunnlagBrev(
         sumBruttoSkalTilbakekreve = 12_345,
         beregningFeilutbetaltBeløp = listOf(januar, februar),
@@ -51,8 +66,8 @@ internal class ForhåndsvarselTilbakekrevingMalTest {
         bestilling.avsnittMed("Beløpet er") shouldContain sum
         bestilling.vedleggstitler() shouldContainExactly listOf(beregningsvedlegg)
         bestilling.tabellrader() shouldContainExactly listOf(
-            listOf(januar.periode, "10 000 kr"),
-            listOf(februar.periode, "2 345 kr"),
+            listOf(januar.periode.fraOgTilDato(), "10 000 kr"),
+            listOf(februar.periode.fraOgTilDato(), "2 345 kr"),
         )
         bestilling.tekst() shouldContain "Slik kan du uttale deg"
         bestilling.tekst() shouldNotContain "Boet"

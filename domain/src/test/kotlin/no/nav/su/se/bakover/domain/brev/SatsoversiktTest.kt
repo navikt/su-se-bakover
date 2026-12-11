@@ -12,6 +12,7 @@ import no.nav.su.se.bakover.test.bosituasjongrunnlagEnslig
 import no.nav.su.se.bakover.test.bosituasjongrunnlagEpsUførFlyktning
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 internal class SatsoversiktTest {
     @Test
@@ -25,15 +26,15 @@ internal class SatsoversiktTest {
         ) shouldBe Satsoversikt(
             perioder = listOf(
                 Satsoversikt.Satsperiode(
-                    fraOgMed = "01.01.2021",
-                    tilOgMed = "30.04.2021",
+                    fraOgMed = LocalDate.of(2021, 1, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                     sats = "høy",
                     satsBeløp = 20946,
                     satsGrunn = "ENSLIG",
                 ),
                 Satsoversikt.Satsperiode(
-                    fraOgMed = "01.05.2021",
-                    tilOgMed = "31.12.2021",
+                    fraOgMed = LocalDate.of(2021, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 12, 31),
                     sats = "høy",
                     satsBeløp = 21989,
                     satsGrunn = "ENSLIG",
@@ -54,22 +55,22 @@ internal class SatsoversiktTest {
         ) shouldBe Satsoversikt(
             perioder = listOf(
                 Satsoversikt.Satsperiode(
-                    fraOgMed = "01.04.2021",
-                    tilOgMed = "30.04.2021",
+                    fraOgMed = LocalDate.of(2021, 4, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
                     sats = "høy",
                     satsBeløp = 20946,
                     satsGrunn = "ENSLIG",
                 ),
                 Satsoversikt.Satsperiode(
-                    fraOgMed = "01.05.2021",
-                    tilOgMed = "31.05.2021",
+                    fraOgMed = LocalDate.of(2021, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 5, 31),
                     sats = "høy",
                     satsBeløp = 21989,
                     satsGrunn = "ENSLIG",
                 ),
                 Satsoversikt.Satsperiode(
-                    fraOgMed = "01.06.2021",
-                    tilOgMed = "31.12.2021",
+                    fraOgMed = LocalDate.of(2021, 6, 1),
+                    tilOgMed = LocalDate.of(2021, 12, 31),
                     sats = "ordinær",
                     satsBeløp = 20216,
                     satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING",

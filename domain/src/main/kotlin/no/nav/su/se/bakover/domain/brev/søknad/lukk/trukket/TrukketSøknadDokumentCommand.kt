@@ -9,7 +9,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import java.time.LocalDate
@@ -29,9 +28,8 @@ data class TrukketSøknadDokumentCommand(
     override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
         val innhold = TrukketSøknadPdfInnhold(
             personalia = personalia,
-            // TODO PdfBygger ryddejobb: Gi datoSøknadOpprettet nytt navn, datoSøknadMottatt, når PDFGen er faset ut (feltet er kontrakt mot søknadTrukket.hbs)
-            datoSøknadOpprettet = søknadMottatt.ddMMyyyy(),
-            trukketDato = trukketDato.ddMMyyyy(),
+            søknadMottatt = søknadMottatt,
+            trukketDato = trukketDato,
             saksbehandlerNavn = saksbehandler,
             sakstype = sakstype,
         )
