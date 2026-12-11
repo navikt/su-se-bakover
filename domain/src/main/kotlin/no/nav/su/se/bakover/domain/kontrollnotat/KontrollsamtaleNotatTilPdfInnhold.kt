@@ -32,7 +32,10 @@ fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer
 
 // Det finnes to saker i prod med utreise og innreise baklengs, de stanger under journalføring.
 // Denne gjøres midlertidig for å får dem gjennom før dette fjernes.
-fun KontrollsamtaleReiseDato.midlertidigStreng() = "$utreiseDato - $innreiseDato"
+fun KontrollsamtaleReiseDato.midlertidigStreng(): String {
+    val datoformat = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
+    return "${utreiseDato.format(datoformat)} - ${innreiseDato.format(datoformat)}"
+}
 
 /** Reisedatoer følger ikke månedsgrenser, derfor [DatoIntervall] og ikke [no.nav.su.se.bakover.common.tid.periode.Periode]. */
 fun KontrollsamtaleReiseDato.toDatoIntervall() = DatoIntervall(utreiseDato, innreiseDato)
