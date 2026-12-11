@@ -29,7 +29,6 @@ data class InnvilgetSøknadsbehandlingPdfInnhold(
     val attestantNavn: String,
     val fritekst: String,
     val satsoversikt: SatsoversiktBrev,
-    val harFradrag: Boolean,
     val sakstype: Sakstype,
 ) : PdfInnhold {
     override val tittel = TITTEL
@@ -58,7 +57,6 @@ val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
         beregning(
             sakstype = pdfInnhold.sakstype,
             satsoversikt = pdfInnhold.satsoversikt,
-            stønadErRedusert = pdfInnhold.harFradrag,
             forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0,
             beregningsperioder = pdfInnhold.beregningsperioder,
         )

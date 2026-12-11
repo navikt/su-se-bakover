@@ -10,7 +10,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
+import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 import java.time.LocalDate
 
@@ -35,7 +35,7 @@ data class VedtaksbrevVedReguleringCommand(
             alderEndretFraOgMed = fraOgMed.minusMonths(1),
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
-            beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold,
+            beregningsperioder = beregning.tilBeregningsperioderForBrev(),
             satsoversikt = satsoversikt.toBrev(),
             attestantNavn = attestant,
         )
@@ -57,7 +57,7 @@ fun VedtaksbrevVedReguleringCommand.fromBrevCommand(
         alderEndretFraOgMed = fraOgMed.minusMonths(1),
         personalia = personalia,
         saksbehandlerNavn = saksbehandlerNavn,
-        beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold,
+        beregningsperioder = beregning.tilBeregningsperioderForBrev(),
         satsoversikt = satsoversikt.toBrev(),
         attestantNavn = attestantNavn,
     )
