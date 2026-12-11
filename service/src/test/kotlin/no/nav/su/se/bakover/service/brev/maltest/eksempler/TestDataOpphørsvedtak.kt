@@ -6,6 +6,8 @@ import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
+import java.time.LocalDate
 
 val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
     sakstype = Sakstype.UFØRE,
@@ -21,9 +23,9 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
     harFradrag = true,
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
-            periode = dokument.domain.generer.bygger.BrevPeriode(
-                fraOgMed = "januar 2021",
-                tilOgMed = "desember 2021",
+            periode = Periode.create(
+                fraOgMed = LocalDate.of(2021, 1, 1),
+                tilOgMed = LocalDate.of(2021, 12, 31),
             ),
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = 20637,
@@ -66,22 +68,26 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
     fritekst = "Her er friteksten jeg la til.....",
     forventetInntektStørreEnn0 = false,
     halvGrunnbeløp = 50000,
-    opphørsperiode = dokument.domain.generer.bygger.BrevPeriode(
-        fraOgMed = "01.12.2022",
-        tilOgMed = "31.12.2022",
+    opphørsperiode = Periode.create(
+        fraOgMed = LocalDate.of(2022, 12, 1),
+        tilOgMed = LocalDate.of(2022, 12, 31),
     ),
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.01.2020",
-                tilOgMed = "30.04.2020",
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 1, 1),
+                    tilOgMed = LocalDate.of(2020, 4, 30),
+                ),
                 sats = "høy",
                 satsBeløp = 20637,
                 satsGrunn = "ENSLIG",
             ),
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.05.2020",
-                tilOgMed = "31.12.2020",
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 12, 31),
+                ),
                 sats = "ordinær",
                 satsBeløp = 19250,
                 satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",

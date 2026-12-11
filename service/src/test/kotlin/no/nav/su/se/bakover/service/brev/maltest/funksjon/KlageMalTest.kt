@@ -41,9 +41,8 @@ internal class KlageMalTest {
 
     @Test
     fun `oversendelse viser når klagen ble mottatt`() {
-        val innhold = klageOversendt(dødsbo = false)
-
-        bestillingFor(innhold).avsnittMed("som vi mottok") shouldContain innhold.klageDato
+        // klageDato i [klageOversendt] er 20.12.2021
+        bestillingFor(klageOversendt(dødsbo = false)).avsnittMed("som vi mottok") shouldContain "20. desember 2021"
     }
 
     @Test

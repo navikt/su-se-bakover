@@ -21,9 +21,6 @@ import vilkår.common.domain.Avslagsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
 import vilkår.formue.domain.Formueverdier
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
     /**
@@ -46,13 +43,10 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val tildato = beregning.periode.tilOgMed
             val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
             val innhold = InnvilgetSøknadsbehandlingPdfInnhold(
                 personalia = personalia,
-                fradato = beregning.periode.fraOgMed.formatMonthYear(),
-                tildato = tildato.formatMonthYear(),
-                søkedato = tildato.minusMonths(1).formatMonthYear(),
+                periode = beregning.periode,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
@@ -155,6 +149,3 @@ fun Avslagsgrunn.toBrev(): AvslagsgrunnBrev = when (this) {
     Avslagsgrunn.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER -> AvslagsgrunnBrev.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER
     Avslagsgrunn.FAMILIEGJENFORENING -> AvslagsgrunnBrev.FAMILIEGJENFORENING
 }
-
-fun LocalDate.formatMonthYear(): String =
-    this.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("nb-NO")))

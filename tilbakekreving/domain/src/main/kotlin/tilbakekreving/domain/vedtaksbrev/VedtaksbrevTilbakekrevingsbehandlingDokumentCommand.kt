@@ -65,7 +65,7 @@ fun VurderingerMedKrav.månedsoversiktMedSum(): MånedsoversiktMedSum {
     return MånedsoversiktMedSum(
         sorterteMåneder = this.perioder.map {
             EnkeltMånedsoversikt(
-                periode = it.periode.ddMMyyyy(),
+                periode = it.periode,
                 vurdering = when (it) {
                     is PeriodevurderingMedKrav.SkalIkkeTilbakekreve -> Vurdering.SkalIkkeTilbakekreve
                     is PeriodevurderingMedKrav.SkalTilbakekreve -> Vurdering.SkalTilbakekreve

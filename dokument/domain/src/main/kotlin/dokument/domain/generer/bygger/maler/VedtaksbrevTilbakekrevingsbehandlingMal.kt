@@ -4,6 +4,7 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.fellesKlageinfo
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.harDuSpørsmål
 import dokument.domain.generer.bygger.kroner
@@ -23,6 +24,7 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.dsl.title3
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
 data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
     val sakstype: Sakstype,
@@ -59,7 +61,7 @@ enum class Vurdering {
 }
 
 data class EnkeltMånedsoversikt(
-    val periode: String,
+    val periode: DatoIntervall,
     val vurdering: Vurdering,
     val bruttoSkalTilbakekreve: Int,
     val nettoSkalTilbakekreve: Int,
@@ -312,7 +314,7 @@ private fun vedleggOversiktOverFeilutbetalingen(
                 }
                 månedsoversikt.sorterteMåneder.forEach { måned ->
                     row {
-                        cell(måned.periode)
+                        cell(måned.periode.fraOgTilDato())
                         cell("${måned.bruttoSkalTilbakekreve.kroner(utenDesimaler = true)} kroner")
                         cell(
                             if (måned.vurdering == Vurdering.SkalTilbakekreve) {
