@@ -418,7 +418,7 @@ internal class LagBrevinnholdForBeregningTest {
                     eps = FradragForBrev.Eps(
                         listOf(
                             MånedsfradragForBrev(
-                                type = Fradragstype.BidragEtterEkteskapsloven,
+                                type = Fradragstype.Kontantstøtte,
                                 beløp = 6000,
                                 utenlandskInntekt = null,
                             ),
@@ -428,7 +428,7 @@ internal class LagBrevinnholdForBeregningTest {
                                 utenlandskInntekt = null,
                             ),
                             MånedsfradragForBrev(
-                                type = Fradragstype.Kontantstøtte,
+                                type = Fradragstype.BidragEtterEkteskapsloven,
                                 beløp = 6000,
                                 utenlandskInntekt = null,
                             ),

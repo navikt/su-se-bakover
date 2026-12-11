@@ -110,13 +110,13 @@ internal class FradragsMapperTest {
 
         fradrag.epsFradragForBrev(januar(2020)) shouldBe listOf(
             MånedsfradragForBrev(
-                type = Fradragstype.Arbeidsinntekt,
-                beløp = 10000,
+                type = Fradragstype.Kapitalinntekt,
+                beløp = 3337,
                 utenlandskInntekt = null,
             ),
             MånedsfradragForBrev(
-                type = Fradragstype.Kapitalinntekt,
-                beløp = 3337,
+                type = Fradragstype.Arbeidsinntekt,
+                beløp = 10000,
                 utenlandskInntekt = null,
             ),
         )

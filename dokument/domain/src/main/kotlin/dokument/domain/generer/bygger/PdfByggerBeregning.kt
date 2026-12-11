@@ -19,7 +19,7 @@ import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
  * En beregningsperiode slik den vises i brev. De eksisterende beregningsklassene er domenetunge og lite praktiske
  * å bruke når PDF-en bygges.
  *
- * Lages av `Beregning.tilBeregningsperioderForBrev()` i `LagBrevinnholdForBeregning.kt`
+ * Lages av `Beregning.tilBeregningsperioderForBrev()` i `BeregningForBrev.kt`
  * (modulen `domain`, pakken `no.nav.su.se.bakover.domain.brev.beregning`).
  */
 data class BeregningsperiodeBrev(
@@ -110,27 +110,9 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
             cell("Supplerende stønad, ${beregningsperiode.sats} sats")
             cell("${beregningsperiode.satsbeløpPerMåned.kroner()} kr")
         }
-        brukerFradrag.forEach { fradrag ->
-            row {
-                cell(
-                    if (fradrag.type == Fradragstype.Sosialstønad) {
-                        "Fradrag for utbetalt sosialstønad"
-                    } else {
-                        fradrag.fradragstypeTekst()
-                    },
-                )
-                cell("-${fradrag.beløp.kroner()} kr")
-            }
-            utenlandskInntekt(fradrag)
-        }
+        fradrag(brukerFradrag)
         if (epsFradrag.isNotEmpty()) {
-            epsFradrag.forEach { fradrag ->
-                row {
-                    cell("${fradrag.fradragstypeTekst()} (Ektefelle/samboer)")
-                    cell("- ${fradrag.beløp.kroner()} kr")
-                }
-                utenlandskInntekt(fradrag)
-            }
+            fradrag(epsFradrag, true)
             if (visEpsFribeløp) {
                 row {
                     cell("Fribeløp (Ektefelle/samboer)")
@@ -171,6 +153,20 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
     }
 }
 
+private fun Tabell.fradrag(
+    fradrag: List<MånedsfradragForBrev>,
+    eps: Boolean = false,
+) {
+    fradrag.sortedBy { it.fradragstypeTekst() }.forEach {
+        row {
+            val tekst = if (eps) "${it.fradragstypeTekst()} Ektefelle/samboer" else it.fradragstypeTekst()
+            cell(tekst)
+            cell("- ${it.beløp.kroner()} kr")
+        }
+        utenlandskInntekt(it)
+    }
+}
+
 private fun Tabell.utenlandskInntekt(fradrag: MånedsfradragForBrev) {
     val utenlandsk = fradrag.utenlandskInntekt ?: return
     row {
@@ -191,7 +187,7 @@ private val satsGrunner = mapOf(
     Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING.name to "Ektefelle eller samboer under 67 år og ufør flyktning",
 )
 
-fun MånedsfradragForBrev.fradragstypeTekst() =
+private fun MånedsfradragForBrev.fradragstypeTekst() =
     when (this.type) {
         Fradragstype.Alderspensjon -> "Alderspensjon"
         is Fradragstype.Annet -> "Annet"
@@ -215,7 +211,7 @@ fun MånedsfradragForBrev.fradragstypeTekst() =
         Fradragstype.OffentligPensjon -> "Offentlig pensjon"
         Fradragstype.Omsorgsstønad -> "Omsorgsstønad"
         Fradragstype.PrivatPensjon -> "Privat pensjon"
-        Fradragstype.Sosialstønad -> "Sosialstønad"
+        Fradragstype.Sosialstønad -> "Fradrag for utbetalt sosialstønad"
         Fradragstype.StatensLånekasse -> "Statens lånekasse"
         Fradragstype.SupplerendeStønad -> "Supplerende stønad"
         Fradragstype.Sykepenger -> "Sykepenger"

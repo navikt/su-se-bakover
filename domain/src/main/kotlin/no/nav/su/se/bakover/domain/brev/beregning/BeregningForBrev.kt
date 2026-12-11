@@ -8,9 +8,6 @@ import dokument.domain.generer.bygger.MånedsfradragForBrev
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.inntekt.domain.grunnlag.Fradrag
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.isNotEmpty
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
 
@@ -94,4 +91,3 @@ internal fun List<Fradrag>.toMånedsfradragPerType(): List<MånedsfradragForBrev
                 utenlandskInntekt = fradrag[0].utenlandskInntekt,
             )
         }
-        .sortedBy { it.type.kategori }
