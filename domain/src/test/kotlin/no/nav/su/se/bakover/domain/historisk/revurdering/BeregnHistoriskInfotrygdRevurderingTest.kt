@@ -24,10 +24,13 @@ import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
+import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Currency
+import java.util.Locale
 import java.util.UUID
 
 internal class BeregnHistoriskInfotrygdRevurderingTest {
@@ -46,6 +49,56 @@ internal class BeregnHistoriskInfotrygdRevurderingTest {
             beregnetBeløp = forventetMånedssats,
             resultatBeløp = forventetMånedssats,
         )
+    }
+
+    @Test
+    fun `valutakursen bestemmer fradrag og ytelse selv om innsendte kronebeløp er like`() {
+        val valuta = Currency.getInstance(Locale.US).currencyCode
+        val beløpIUtenlandskValuta = 125
+        val innsendtMånedsbeløp = 300.0
+        val grunnlag = listOf(januar to 8.5, februar to 10.0).map { (måned, kurs) ->
+            grunnlag(
+                måned,
+                fradragUnderMinstegrensen(måned).copy(
+                    månedsbeløp = innsendtMånedsbeløp,
+                    utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta, valuta, kurs),
+                ),
+            )
+        }
+        val beregning = gjeldende().beregnRevurdering(grunnlag).shouldBeRight()
+        val januarFradrag = BigDecimal(1_063)
+        val februarFradrag = BigDecimal(1_250)
+        val forventetFradrag = mapOf(januar to januarFradrag, februar to februarFradrag)
+
+        grunnlag.forEach { månedsgrunnlag ->
+            val måned = månedsgrunnlag.måned
+            val resultat = beregning.månedsresultater.getValue(måned) as HistoriskInfotrygdRevurdertMånedsresultat.Ytelse
+            val fradrag = forventetFradrag.getValue(måned)
+            val forventetBeløp = forventetMånedssats - fradrag
+            val omregnetFradrag = månedsgrunnlag.fradrag.single().copy(månedsbeløp = fradrag.toDouble())
+            val forventetRegelbeløp = forventetBeløp.setScale(1)
+
+            resultat.sumFradrag shouldBeEqualIgnoringScale fradrag
+            resultat.beløp shouldBeEqualIgnoringScale forventetBeløp
+            resultat.fradrag shouldBe listOf(omregnetFradrag)
+            resultat.benyttetRegel shouldBe forventetRegeltre(
+                grunnlag = listOf(månedsgrunnlag.copy(fradrag = listOf(omregnetFradrag))),
+                resultatregel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE,
+                beregnetBeløp = forventetRegelbeløp,
+                resultatBeløp = forventetRegelbeløp,
+            ).getValue(måned)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = [0.0, Double.NaN, Double.POSITIVE_INFINITY])
+    fun `avviser kurs som ikke er positiv og endelig`(kurs: Double) {
+        val fradrag = fradragUnderMinstegrensen(januar).copy(
+            utenlandskInntekt = UtenlandskInntekt.create(125, Currency.getInstance(Locale.US).currencyCode, kurs),
+        )
+
+        gjeldende().beregnRevurdering(listOf(grunnlag(januar, fradrag), grunnlag(februar)))
+            .shouldBeLeft() shouldBe KunneIkkeBeregneHistoriskInfotrygdRevurdering.UgyldigValutakurs(januar)
     }
 
     @Test

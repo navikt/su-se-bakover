@@ -15,6 +15,7 @@ import satser.domain.historisk.HistoriskInfotrygdSats
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 
 data class HistoriskInfotrygdBeregningsgrunnlagForMåned(
@@ -114,8 +115,16 @@ fun GjeldendeHistoriskInfotrygdVedtaksdata.beregnRevurdering(
             kategori = HistoriskInfotrygdSatskategori.EN,
         )!!
         val minstegrense = HistoriskInfotrygdMinstegrense.beregn(ensligMånedssats)
+        val fradrag = månedsgrunnlag.fradrag.map { fradrag ->
+            val utenlandskInntekt = fradrag.utenlandskInntekt ?: return@map fradrag
+            val beløpIKroner = utenlandskInntekt.beløpIUtenlandskValuta * utenlandskInntekt.kurs
+            if (utenlandskInntekt.kurs <= 0.0 || !beløpIKroner.isFinite()) {
+                return KunneIkkeBeregneHistoriskInfotrygdRevurdering.UgyldigValutakurs(måned).left()
+            }
+            fradrag.copy(månedsbeløp = BigDecimal(beløpIKroner).setScale(0, RoundingMode.HALF_UP).toDouble())
+        }
         val fradragsgrunnlag = RegelspesifisertGrunnlag.GRUNNLAG_FRADRAG.benyttGrunnlag(
-            månedsgrunnlag.fradrag.toString(),
+            fradrag.toString(),
         )
         val epsFribeløp = ordinærUføreSats?.satsForMåned
             ?: bosituasjon.standardFribeløp(månedssats.månedssats)
@@ -125,7 +134,7 @@ fun GjeldendeHistoriskInfotrygdVedtaksdata.beregnRevurdering(
                 avhengigeRegler = listOf(it.sats.benyttetRegel),
             )
         }
-        val samletFradrag = månedsgrunnlag.fradrag.samletFradragEtterEpsRegler(
+        val samletFradrag = fradrag.samletFradragEtterEpsRegler(
             bosituasjon = bosituasjon,
             sats = månedssats.månedssats,
             epsFribeløp = epsFribeløp,
@@ -193,7 +202,7 @@ fun GjeldendeHistoriskInfotrygdVedtaksdata.beregnRevurdering(
                 bosituasjon = bosituasjon,
                 sats = månedssats.månedssats,
                 epsFribeløp = epsFribeløp,
-                fradrag = månedsgrunnlag.fradrag,
+                fradrag = fradrag,
                 opphørsgrunn = opphørsgrunn,
                 manueltOpphør = månedsgrunnlag.manueltOpphør != null,
                 benyttetRegel = regel.benyttRegelspesifisering(
@@ -216,7 +225,7 @@ fun GjeldendeHistoriskInfotrygdVedtaksdata.beregnRevurdering(
                 bosituasjon = bosituasjon,
                 sats = månedssats.månedssats,
                 epsFribeløp = epsFribeløp,
-                fradrag = månedsgrunnlag.fradrag,
+                fradrag = fradrag,
                 benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE.benyttRegelspesifisering(
                     verdi = beregnetBeløp.toPlainString(),
                     avhengigeRegler = listOf(månedsregel),
@@ -290,6 +299,7 @@ private fun GjeldendeHistoriskInfotrygdMånedsdata.referanser() = when (this) {
 }
 
 sealed interface KunneIkkeBeregneHistoriskInfotrygdRevurdering {
+    data class UgyldigValutakurs(val måned: Måned) : KunneIkkeBeregneHistoriskInfotrygdRevurdering
     data object GrunnlagDekkerIkkeHelePerioden : KunneIkkeBeregneHistoriskInfotrygdRevurdering
     data class ManglerGjeldendeData(val måned: Måned) : KunneIkkeBeregneHistoriskInfotrygdRevurdering
     data class ManglerVedtak(val måned: Måned) : KunneIkkeBeregneHistoriskInfotrygdRevurdering

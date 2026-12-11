@@ -46,6 +46,12 @@ beskriver avtalt oppførsel som ikke er ferdig koblet sammen. Spørsmålene nede
 - Saksbehandler registrerer fradrag med de samme typene som brukes ved ordinær revurdering. Saksbehandler skal
   registrere fradragsgrunnlaget, ikke sluttbeløpet. Ordinære regler for fradrag som tilhører ektefellen gjelder
   også i denne kanalen.
+- Ved ny beregning omregner backend utenlandsk månedsinntekt til norske kroner med kursen saksbehandler har
+  registrert. Beløpet avrundes til nærmeste hele krone før fradraget inngår i beregningen. Tidligere lagrede
+  beregningsresultater endres ikke.
+  Saksbehandler velger fra samme valutaliste som i ordinær revurdering. Når utenlandsk inntekt er valgt,
+  brukes ikke det vanlige beløpsfeltet. Beregningsresultatet viser valutabeløpet, den registrerte kursen
+  og kronebeløpet fra beregningen.
 - Historisk forsørgingstillegg rekonstrueres ikke automatisk. Opprinnelig lov § 5 ga
   40 prosent av grunnbeløpet per barn under 18 år som mottakeren forsørget og bodde sammen med. Etter
   pensjonsomleggingen viser `T_BEREGN_FAKTOR.TILL_BARN_PROS` 20 prosent; Prop. 14 L (2014–2015) beskriver dette
