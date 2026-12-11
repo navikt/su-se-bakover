@@ -5,7 +5,6 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.AvslagsgrunnBrev
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
@@ -16,7 +15,6 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
-import vilkår.common.domain.Avslagsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
 import vilkår.formue.domain.Formueverdier
@@ -87,7 +85,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
-                avslagsgrunner = avslagsgrunner.map { it.toBrev() },
+                avslagsgrunner = avslagsgrunner,
                 avslagsparagrafer = avslagsgrunner.getDistinkteParagrafer(),
                 harFlereAvslagsgrunner = avslagsgrunner.size > 1,
                 harEktefelle = avslag.harEktefelle,
@@ -127,23 +125,4 @@ fun Formueverdier.tilFormueVerdierForBrev(): FormueVerdierForBrev {
         aksjerOgVerdiPapir = this.verdipapir,
         pengerSøkerSkyldes = this.pengerSkyldt,
     )
-}
-
-fun Avslagsgrunn.toBrev(): AvslagsgrunnBrev = when (this) {
-    Avslagsgrunn.UFØRHET -> AvslagsgrunnBrev.UFØRHET
-    Avslagsgrunn.FLYKTNING -> AvslagsgrunnBrev.FLYKTNING
-    Avslagsgrunn.OPPHOLDSTILLATELSE -> AvslagsgrunnBrev.OPPHOLDSTILLATELSE
-    Avslagsgrunn.PERSONLIG_OPPMØTE -> AvslagsgrunnBrev.PERSONLIG_OPPMØTE
-    Avslagsgrunn.FORMUE -> AvslagsgrunnBrev.FORMUE
-    Avslagsgrunn.BOR_OG_OPPHOLDER_SEG_I_NORGE -> AvslagsgrunnBrev.BOR_OG_OPPHOLDER_SEG_I_NORGE
-    Avslagsgrunn.FOR_HØY_INNTEKT -> AvslagsgrunnBrev.FOR_HØY_INNTEKT
-    Avslagsgrunn.SU_UNDER_MINSTEGRENSE -> AvslagsgrunnBrev.SU_UNDER_MINSTEGRENSE
-    Avslagsgrunn.UTENLANDSOPPHOLD_OVER_90_DAGER -> AvslagsgrunnBrev.UTENLANDSOPPHOLD_OVER_90_DAGER
-    Avslagsgrunn.INNLAGT_PÅ_INSTITUSJON -> AvslagsgrunnBrev.INNLAGT_PÅ_INSTITUSJON
-    Avslagsgrunn.MANGLENDE_DOKUMENTASJON -> AvslagsgrunnBrev.MANGLENDE_DOKUMENTASJON
-    Avslagsgrunn.SØKNAD_MANGLER_DOKUMENTASJON -> AvslagsgrunnBrev.SØKNAD_MANGLER_DOKUMENTASJON
-    Avslagsgrunn.ALDERSPENSJON_FOLKETRYGDEN -> AvslagsgrunnBrev.ALDERSPENSJON_FOLKETRYGDEN
-    Avslagsgrunn.ALDERSPENSJON_ANDRE_NORSKE_PENSJONSORDNINGER -> AvslagsgrunnBrev.ALDERSPENSJON_ANDRE_NORSKE_PENSJONSORDNINGER
-    Avslagsgrunn.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER -> AvslagsgrunnBrev.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER
-    Avslagsgrunn.FAMILIEGJENFORENING -> AvslagsgrunnBrev.FAMILIEGJENFORENING
 }

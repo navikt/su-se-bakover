@@ -1,13 +1,9 @@
 package no.nav.su.se.bakover.domain.brev.command
 
-import behandling.revurdering.domain.Opphørsgrunn
-import behandling.revurdering.domain.getDistinkteParagrafer
-import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -18,6 +14,9 @@ import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
+import vilkår.common.domain.Opphørsgrunn
+import vilkår.common.domain.getDistinkteParagrafer
+import vilkår.common.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 
 sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
 
@@ -99,7 +98,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 sakstype = sakstype,
                 personalia = personalia,
                 // Hvis både FOR_HØY_INNTEKT og SU_UNDER_MINSTEGRENSE, ønsker vi kun FOR_HØY_INNTEKT
-                opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense().map { it.tilBrev() },
+                opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense(),
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
@@ -116,23 +115,5 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 pdfBestilling = innhold.lagPdfBestilling(),
             )
         }
-    }
-}
-
-fun Opphørsgrunn.tilBrev(): OpphørsgrunnBrev {
-    return when (this) {
-        Opphørsgrunn.FOR_HØY_INNTEKT -> OpphørsgrunnBrev.FOR_HØY_INNTEKT
-        Opphørsgrunn.SU_UNDER_MINSTEGRENSE -> OpphørsgrunnBrev.SU_UNDER_MINSTEGRENSE
-        Opphørsgrunn.UTENLANDSOPPHOLD -> OpphørsgrunnBrev.UTENLANDSOPPHOLD
-        Opphørsgrunn.MANGLENDE_DOKUMENTASJON -> OpphørsgrunnBrev.MANGLENDE_DOKUMENTASJON
-        Opphørsgrunn.OPPHOLDSTILLATELSE -> OpphørsgrunnBrev.OPPHOLDSTILLATELSE
-        Opphørsgrunn.FLYKTNING -> OpphørsgrunnBrev.FLYKTNING
-        Opphørsgrunn.BOR_OG_OPPHOLDER_SEG_I_NORGE -> OpphørsgrunnBrev.BOR_OG_OPPHOLDER_SEG_I_NORGE
-        Opphørsgrunn.PERSONLIG_OPPMØTE -> OpphørsgrunnBrev.PERSONLIG_OPPMØTE
-        Opphørsgrunn.INNLAGT_PÅ_INSTITUSJON -> OpphørsgrunnBrev.INNLAGT_PÅ_INSTITUSJON
-        Opphørsgrunn.ALDERSPENSJON -> OpphørsgrunnBrev.ALDERSPENSJON
-        Opphørsgrunn.FAMILIEGJENFORENING -> OpphørsgrunnBrev.FAMILIEGJENFORENING
-        Opphørsgrunn.UFØRHET -> OpphørsgrunnBrev.UFØRHET
-        Opphørsgrunn.FORMUE -> OpphørsgrunnBrev.FORMUE
     }
 }

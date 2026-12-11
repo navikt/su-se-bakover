@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.domain.revurdering.opphør
 
 import arrow.core.nonEmptyListOf
-import behandling.revurdering.domain.Opphørsgrunn
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.tid.desember
 import no.nav.su.se.bakover.common.domain.tid.januar
@@ -29,6 +28,7 @@ import no.nav.su.se.bakover.test.vilkårsvurderingerRevurderingInnvilget
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.common.domain.Vurdering
 import vilkår.uføre.domain.UføreVilkår
 import vilkår.uføre.domain.VurderingsperiodeUføre

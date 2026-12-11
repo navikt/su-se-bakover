@@ -4,7 +4,6 @@ import BehandlingResultat
 import BehandlingStatus
 import Behandlingstype
 import YtelseType
-import behandling.revurdering.domain.Opphørsgrunn
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -30,6 +29,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import statistikk.domain.StønadsklassifiseringDto
 import statistikk.domain.StønadstatistikkDto
+import vilkår.common.domain.Opphørsgrunn
 import java.time.YearMonth
 import java.util.UUID
 import javax.sql.DataSource

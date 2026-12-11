@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.service.historisk.revurdering
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
-import behandling.revurdering.domain.Opphørsgrunn
 import dokument.domain.Brevtype
 import dokument.domain.Dokument
 import dokument.domain.KunneIkkeLageDokument
@@ -85,6 +84,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
