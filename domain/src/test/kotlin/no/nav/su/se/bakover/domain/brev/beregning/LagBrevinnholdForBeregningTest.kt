@@ -44,7 +44,7 @@ internal class LagBrevinnholdForBeregningTest {
             ),
         )
 
-        LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
+        beregning.tilBeregningsperioderForBrev() shouldBe listOf(
             BeregningsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),
@@ -102,7 +102,7 @@ internal class LagBrevinnholdForBeregningTest {
             ),
         )
 
-        LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
+        beregning.tilBeregningsperioderForBrev() shouldBe listOf(
             BeregningsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),
@@ -206,7 +206,7 @@ internal class LagBrevinnholdForBeregningTest {
             ),
         )
 
-        LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
+        beregning.tilBeregningsperioderForBrev() shouldBe listOf(
             BeregningsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),
@@ -330,7 +330,7 @@ internal class LagBrevinnholdForBeregningTest {
 
         )
 
-        LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
+        beregning.tilBeregningsperioderForBrev() shouldBe listOf(
             BeregningsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),
@@ -398,7 +398,7 @@ internal class LagBrevinnholdForBeregningTest {
             ),
         )
 
-        LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
+        beregning.tilBeregningsperioderForBrev() shouldBe listOf(
             BeregningsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),

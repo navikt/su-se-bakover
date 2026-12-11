@@ -16,7 +16,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
+import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 
 sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
@@ -48,7 +48,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
+            val beregningsperioder = beregning.tilBeregningsperioderForBrev()
             val innhold = RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
@@ -91,7 +91,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
             ) {
-                LagBrevinnholdForBeregning(beregning).brevInnhold
+                beregning.tilBeregningsperioderForBrev()
             } else {
                 emptyList()
             }
