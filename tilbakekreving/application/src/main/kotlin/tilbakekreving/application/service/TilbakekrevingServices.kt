@@ -190,7 +190,7 @@ class TilbakekrevingServices(
                     clock = clock,
                     tilbakekrevingsbehandlingRepo = tilbakekrevingsbehandlingRepo,
                     tilbakekrevingsklient = tilbakekrevingsklient,
-                    sakStatistikkRepo = sakStatistikkRepo,
+                    sakStatistikkService = sakStatistikkService,
                     mottakerService = mottakerService,
                     personService = personService,
                 ),
@@ -200,7 +200,7 @@ class TilbakekrevingServices(
                     sakService = sakService,
                     clock = clock,
                     tilbakekrevingsbehandlingRepo = tilbakekrevingsbehandlingRepo,
-                    sakStatistikkRepo = sakStatistikkRepo,
+                    sakStatistikkService = sakStatistikkService,
                 ),
                 lukkOppgaveForTilbakekrevingshendelserKonsument = LukkOppgaveForTilbakekrevingshendelserKonsument(
                     sakService = sakService,
@@ -250,7 +250,7 @@ class TilbakekrevingServices(
                     kravgrunnlagRepo = kravgrunnlagRepo,
                     tilbakekrevingsklient = tilbakekrevingsklient,
                     sessionFactory = sessionFactory,
-                    sakStatistikkRepo = sakStatistikkRepo,
+                    sakStatistikkService = sakStatistikkService,
                     clock = clock,
                 ),
             )

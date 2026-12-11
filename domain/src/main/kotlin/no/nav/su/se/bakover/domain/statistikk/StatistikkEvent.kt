@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.domain.statistikk
 
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.klage.AvsluttetKlage
 import no.nav.su.se.bakover.domain.klage.FerdigstiltOmgjortKlage
 import no.nav.su.se.bakover.domain.klage.IverksattAvvistKlage
@@ -31,6 +32,8 @@ import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetRegulering
 import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetRevurdering
 import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetSøknadsbehandling
 import no.nav.su.se.bakover.domain.vedtak.VedtakStansAvYtelse
+import tilbakekreving.domain.AvbruttTilbakekrevingsbehandling
+import tilbakekreving.domain.IverksattTilbakekrevingsbehandling
 import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
 import tilbakekreving.domain.Tilbakekrevingsbehandling
 import tilbakekreving.domain.UnderBehandling
@@ -227,6 +230,22 @@ sealed interface StatistikkEvent {
 
             data class Underkjent(
                 override val tilbakekrevingsbehandling: UnderBehandling.MedKravgrunnlag.Utfylt,
+                val sakstype: Sakstype,
+            ) : Tilbakekreving
+
+            data class Iverksatt(
+                override val tilbakekrevingsbehandling: IverksattTilbakekrevingsbehandling,
+                val sakstype: Sakstype,
+                val ferdigBehandletTid: Tidspunkt,
+            ) : Tilbakekreving
+
+            data class Avbrutt(
+                override val tilbakekrevingsbehandling: AvbruttTilbakekrevingsbehandling,
+                val sakstype: Sakstype,
+            ) : Tilbakekreving
+
+            data class Annullert(
+                override val tilbakekrevingsbehandling: AvbruttTilbakekrevingsbehandling,
                 val sakstype: Sakstype,
             ) : Tilbakekreving
         }

@@ -524,6 +524,64 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                         },
                     )
                 }
+
+                is StatistikkEvent.Behandling.Tilbakekreving.Iverksatt -> {
+                    val behandlingResultat = utledResultat(
+                        tilbakekrevingsbehandling.vurderingerMedKrav,
+                    )
+                    this.toBehandlingsstatistikkGenerell(
+                        clock = clock,
+                        behandling = tilbakekrevingsbehandling,
+                        behandlingType = Behandlingstype.TILBAKEKREVING,
+                        saktype = sakstype,
+                        behandlingStatus = BehandlingStatus.Iverksatt.value,
+                        opprettetAv = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        saksbehandler = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        relatertId = førsteLinje?.relatertBehandlingId,
+                        behandlingResultat = behandlingResultat.name,
+                        ansvarligBeslutter = tilbakekrevingsbehandling.attesteringer.hentSisteAttestering().attestant.navIdent,
+                        ferdigbehandletTid = ferdigBehandletTid,
+                        funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag.periode?.fraOgMed,
+                        funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag.periode?.tilOgMed,
+                        tilbakekrevBeløp = tilbakekrevingsbehandling.vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong(),
+                    )
+                }
+
+                is StatistikkEvent.Behandling.Tilbakekreving.Avbrutt -> {
+                    this.toBehandlingsstatistikkGenerell(
+                        clock = clock,
+                        behandling = tilbakekrevingsbehandling,
+                        behandlingType = Behandlingstype.TILBAKEKREVING,
+                        saktype = sakstype,
+                        behandlingStatus = BehandlingStatus.Avbrutt.value,
+                        opprettetAv = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        saksbehandler = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        relatertId = førsteLinje?.relatertBehandlingId,
+                        behandlingResultat = BehandlingResultat.Avbrutt.value,
+                        ansvarligBeslutter = tilbakekrevingsbehandling.avsluttetAv.navIdent,
+                        funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.fraOgMed,
+                        funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.tilOgMed,
+
+                    )
+                }
+
+                is StatistikkEvent.Behandling.Tilbakekreving.Annullert -> {
+                    this.toBehandlingsstatistikkGenerell(
+                        clock = clock,
+                        behandling = tilbakekrevingsbehandling,
+                        behandlingType = Behandlingstype.TILBAKEKREVING,
+                        saktype = sakstype,
+                        behandlingStatus = BehandlingStatus.Avbrutt.value,
+                        opprettetAv = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        saksbehandler = tilbakekrevingsbehandling.opprettetAv.navIdent,
+                        relatertId = førsteLinje?.relatertBehandlingId,
+                        behandlingResultat = BehandlingResultat.Avbrutt.value,
+                        ansvarligBeslutter = tilbakekrevingsbehandling.avsluttetAv.navIdent,
+                        funksjonellPeriodeFom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.fraOgMed,
+                        funksjonellPeriodeTom = tilbakekrevingsbehandling.kravgrunnlag?.periode?.tilOgMed,
+
+                    )
+                }
             }
         }
 

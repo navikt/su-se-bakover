@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.service.statistikk
 
+import BehandlingResultat
 import BehandlingStatus
 import arrow.core.left
 import arrow.core.nonEmptyListOf
@@ -61,7 +62,10 @@ import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
 import tilbakekreving.domain.TilbakekrevingsbehandlingId
 import tilbakekreving.domain.Tilbakekrevingsbehandlinger
 import tilbakekreving.domain.UnderBehandling
+import tilbakekreving.domain.avbryt
+import tilbakekreving.domain.iverksett
 import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
+import tilbakekreving.domain.tilAttestering
 import tilbakekreving.domain.vedtak.VedtakTilbakekrevingsbehandling
 import tilbakekreving.domain.vurdering.VurderingerMedKrav
 import toBehandlingsstatistikkOverordnet
@@ -563,26 +567,11 @@ internal class SakStatistikkServiceTest {
     ) {
         val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
         val kravgrunnlag = kravgrunnlag(saksnummer = sak.saksnummer)
-        val vurderingerMedKrav: VurderingerMedKrav = vurderingerMedKrav(kravgrunnlag = kravgrunnlag)
-        val tilbakekreving: UnderBehandling.MedKravgrunnlag.Utfylt = OpprettetTilbakekrevingsbehandling.MedKravgrunnlag(
-            id = TilbakekrevingsbehandlingId.generer(),
-            sakId = sak.id,
-            fnr = sak.fnr,
-            saksnummer = sak.saksnummer,
-            opprettet = fixedTidspunkt,
-            opprettetAv = fiktivSaksbehandler,
+        val vurderingerMedKrav = vurderingerMedKrav(kravgrunnlag = kravgrunnlag)
+        val tilbakekreving = utfyltTilbakekreving(
+            sak,
             kravgrunnlag = kravgrunnlag,
-            versjon = Hendelsesversjon.ny(),
-            hendelseId = HendelseId.generer(),
-            erKravgrunnlagUtdatert = false,
-        ).leggTilVurderinger(
-            månedsvurderinger = vurderingerMedKrav,
-            hendelseId = HendelseId.generer(),
-            versjon = Hendelsesversjon.ny(),
-        ).oppdaterVedtaksbrev(
-            vedtaksbrevvalg = Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.UtenFritekst(),
-            hendelseId = HendelseId.generer(),
-            versjon = Hendelsesversjon.ny(),
+            vurderingerMedKrav = vurderingerMedKrav,
         )
         val hendelse = StatistikkEvent.Behandling.Tilbakekreving.TilAttestering(
             tilbakekrevingsbehandling = tilbakekreving,
@@ -619,26 +608,11 @@ internal class SakStatistikkServiceTest {
     ) {
         val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
         val kravgrunnlag = kravgrunnlag(saksnummer = sak.saksnummer)
-        val vurderingerMedKrav: VurderingerMedKrav = vurderingerMedKrav(kravgrunnlag = kravgrunnlag)
-        val tilbakekreving: UnderBehandling.MedKravgrunnlag.Utfylt = OpprettetTilbakekrevingsbehandling.MedKravgrunnlag(
-            id = TilbakekrevingsbehandlingId.generer(),
-            sakId = sak.id,
-            fnr = sak.fnr,
-            saksnummer = sak.saksnummer,
-            opprettet = fixedTidspunkt,
-            opprettetAv = fiktivSaksbehandler,
+        val vurderingerMedKrav = vurderingerMedKrav(kravgrunnlag = kravgrunnlag)
+        val tilbakekreving = utfyltTilbakekreving(
+            sak,
             kravgrunnlag = kravgrunnlag,
-            versjon = Hendelsesversjon.ny(),
-            hendelseId = HendelseId.generer(),
-            erKravgrunnlagUtdatert = false,
-        ).leggTilVurderinger(
-            månedsvurderinger = vurderingerMedKrav,
-            hendelseId = HendelseId.generer(),
-            versjon = Hendelsesversjon.ny(),
-        ).oppdaterVedtaksbrev(
-            vedtaksbrevvalg = Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.UtenFritekst(),
-            hendelseId = HendelseId.generer(),
-            versjon = Hendelsesversjon.ny(),
+            vurderingerMedKrav = vurderingerMedKrav,
         )
         val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Underkjent(
             tilbakekrevingsbehandling = tilbakekreving,
@@ -660,6 +634,136 @@ internal class SakStatistikkServiceTest {
         rad.opprettetAv shouldBe identForKode6
         rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
         rad.ansvarligBeslutter shouldBe null
+        rad.ansvarligEnhet shouldBe vikafossen
+        rad.funksjonellPeriodeFom shouldBe kravgrunnlag.periode?.fraOgMed
+        rad.funksjonellPeriodeTom shouldBe kravgrunnlag.periode?.tilOgMed
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 søker maskerer statistikk ved iverksettelse av tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
+        val kravgrunnlag = kravgrunnlag(saksnummer = sak.saksnummer)
+        val vurderingerMedKrav: VurderingerMedKrav = vurderingerMedKrav(kravgrunnlag = kravgrunnlag)
+        val utfylt = utfyltTilbakekreving(sak, kravgrunnlag, vurderingerMedKrav)
+        val tilAttestering = utfylt.tilAttestering(
+            nesteVersjon = Hendelsesversjon.ny(),
+            clock = fixedClock,
+            utførtAv = fiktivSaksbehandler,
+        ).applyToState(utfylt)
+        val (_, iverksatt, _) = tilAttestering.iverksett(
+            nesteVersjon = Hendelsesversjon.ny(),
+            clock = fixedClock,
+            utførtAv = attestant,
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Iverksatt(
+            tilbakekrevingsbehandling = iverksatt,
+            sakstype = sak.type,
+            ferdigBehandletTid = fixedTidspunkt,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(sak.fnr, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingStatus shouldBe BehandlingStatus.Iverksatt.value
+        rad.behandlingResultat shouldBe TilbakekrevingsresultatStatistikk.SKAL_TILBAKEKREVE.name
+        rad.tilbakekrevBeløp shouldBe vurderingerMedKrav.bruttoSkalTilbakekreveSummert.toLong()
+        rad.ferdigbehandletTid shouldBe fixedTidspunkt
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe identForKode6
+        rad.ansvarligEnhet shouldBe vikafossen
+        rad.funksjonellPeriodeFom shouldBe kravgrunnlag.periode?.fraOgMed
+        rad.funksjonellPeriodeTom shouldBe kravgrunnlag.periode?.tilOgMed
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 søker maskerer statistikk ved avbrutt tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
+        val kravgrunnlag = kravgrunnlag(saksnummer = sak.saksnummer)
+        val utfylt = utfyltTilbakekreving(sak, kravgrunnlag, vurderingerMedKrav(kravgrunnlag = kravgrunnlag))
+        val (_, avbrutt) = utfylt.avbryt(
+            nesteVersjon = Hendelsesversjon.ny(),
+            clock = fixedClock,
+            utførtAv = fiktivSaksbehandler,
+            begrunnelse = "avbrutt i test",
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Avbrutt(
+            tilbakekrevingsbehandling = avbrutt,
+            sakstype = sak.type,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(sak.fnr, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingStatus shouldBe BehandlingStatus.Avbrutt.value
+        rad.behandlingResultat shouldBe BehandlingResultat.Avbrutt.value
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe identForKode6
+        rad.ansvarligEnhet shouldBe vikafossen
+        rad.funksjonellPeriodeFom shouldBe kravgrunnlag.periode?.fraOgMed
+        rad.funksjonellPeriodeTom shouldBe kravgrunnlag.periode?.tilOgMed
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 søker maskerer statistikk ved annullert tilbakekreving`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (sak, _) = vedtakSøknadsbehandlingIverksattInnvilget(clock = fixedClock)
+        val kravgrunnlag = kravgrunnlag(saksnummer = sak.saksnummer)
+        val utfylt = utfyltTilbakekreving(sak, kravgrunnlag, vurderingerMedKrav(kravgrunnlag = kravgrunnlag))
+        val (_, annullert) = utfylt.annuller(
+            annulleringstidspunkt = fixedTidspunkt,
+            annullertAv = fiktivSaksbehandler,
+            versjon = Hendelsesversjon.ny(),
+        )
+        val hendelse = StatistikkEvent.Behandling.Tilbakekreving.Annullert(
+            tilbakekrevingsbehandling = annullert,
+            sakstype = sak.type,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(sak.fnr, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingStatus shouldBe BehandlingStatus.Avbrutt.value
+        rad.behandlingResultat shouldBe BehandlingResultat.Avbrutt.value
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe identForKode6
         rad.ansvarligEnhet shouldBe vikafossen
         rad.funksjonellPeriodeFom shouldBe kravgrunnlag.periode?.fraOgMed
         rad.funksjonellPeriodeTom shouldBe kravgrunnlag.periode?.tilOgMed
@@ -787,6 +891,31 @@ internal class SakStatistikkServiceTest {
             ),
         ) to vedtak
     }
+
+    private fun utfyltTilbakekreving(
+        sak: Sak,
+        kravgrunnlag: Kravgrunnlag,
+        vurderingerMedKrav: VurderingerMedKrav,
+    ): UnderBehandling.MedKravgrunnlag.Utfylt = OpprettetTilbakekrevingsbehandling.MedKravgrunnlag(
+        id = TilbakekrevingsbehandlingId.generer(),
+        sakId = sak.id,
+        fnr = sak.fnr,
+        saksnummer = sak.saksnummer,
+        opprettet = fixedTidspunkt,
+        opprettetAv = fiktivSaksbehandler,
+        kravgrunnlag = kravgrunnlag,
+        versjon = Hendelsesversjon.ny(),
+        hendelseId = HendelseId.generer(),
+        erKravgrunnlagUtdatert = false,
+    ).leggTilVurderinger(
+        månedsvurderinger = vurderingerMedKrav,
+        hendelseId = HendelseId.generer(),
+        versjon = Hendelsesversjon.ny(),
+    ).oppdaterVedtaksbrev(
+        vedtaksbrevvalg = Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.UtenFritekst(),
+        hendelseId = HendelseId.generer(),
+        versjon = Hendelsesversjon.ny(),
+    )
 
     private fun ordinærePersoner() {
         whenever(personOppslag.person(any(), any()))
