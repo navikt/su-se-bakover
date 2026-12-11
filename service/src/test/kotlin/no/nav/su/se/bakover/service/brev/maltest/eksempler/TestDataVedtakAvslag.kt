@@ -6,11 +6,11 @@ import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.AvslagsgrunnBrev
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import vilkår.common.domain.Avslagsgrunn
 import java.time.LocalDate
 
 val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
@@ -20,7 +20,7 @@ val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
         etternavn = "Jenkins",
         saksnummer = 2021,
     ),
-    avslagsgrunner = listOf(AvslagsgrunnBrev.FORMUE),
+    avslagsgrunner = listOf(Avslagsgrunn.FORMUE),
     avslagsparagrafer = listOf(1, 2, 5, 6, 7, 18),
     harFlereAvslagsgrunner = false,
     harEktefelle = true,

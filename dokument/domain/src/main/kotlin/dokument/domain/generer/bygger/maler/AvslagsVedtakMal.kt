@@ -21,10 +21,11 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import vilkår.common.domain.Avslagsgrunn
 
 data class AvslagSøknadsbehandlingPdfInnhold(
     val personalia: PersonaliaPdfInnhold,
-    val avslagsgrunner: List<AvslagsgrunnBrev>,
+    val avslagsgrunner: List<Avslagsgrunn>,
     val avslagsparagrafer: List<Int>,
     val harFlereAvslagsgrunner: Boolean,
     val harEktefelle: Boolean,
@@ -64,26 +65,6 @@ data class FormueVerdierForBrev(
     val pengerSøkerSkyldes: Int,
 )
 
-// Midlertidig duplisering av Avslagsgrunn.kt frem til vi løser modularisering av dokument/brev
-enum class AvslagsgrunnBrev {
-    UFØRHET,
-    FLYKTNING,
-    OPPHOLDSTILLATELSE,
-    PERSONLIG_OPPMØTE,
-    FORMUE,
-    BOR_OG_OPPHOLDER_SEG_I_NORGE,
-    FOR_HØY_INNTEKT,
-    SU_UNDER_MINSTEGRENSE,
-    UTENLANDSOPPHOLD_OVER_90_DAGER,
-    INNLAGT_PÅ_INSTITUSJON,
-    MANGLENDE_DOKUMENTASJON,
-    SØKNAD_MANGLER_DOKUMENTASJON,
-    ALDERSPENSJON_FOLKETRYGDEN,
-    ALDERSPENSJON_ANDRE_NORSKE_PENSJONSORDNINGER,
-    ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER,
-    FAMILIEGJENFORENING,
-}
-
 val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
     vedtaksbrev(
         tittel = "Vi har avslått søknaden din om supplerende stønad",
@@ -104,7 +85,7 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
                 "med kort botid i Norge ${avslagsparagrafer(pdfInnhold.avslagsparagrafer)}.",
         )
         if (pdfInnhold.fritekst.isNotEmpty()) fritekst(pdfInnhold.fritekst)
-        if (pdfInnhold.avslagsgrunner.contains(AvslagsgrunnBrev.FORMUE)) formueTabell(pdfInnhold)
+        if (pdfInnhold.avslagsgrunner.contains(Avslagsgrunn.FORMUE)) formueTabell(pdfInnhold)
         if (pdfInnhold.beregningsperioder.isNotEmpty()) {
             beregning(
                 sakstype = pdfInnhold.sakstype,
@@ -118,46 +99,46 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
     }
 }
 
-private fun List<AvslagsgrunnBrev>.tilPunktliste(
+private fun List<Avslagsgrunn>.tilPunktliste(
     sakstype: Sakstype,
     harEktefelle: Boolean,
     halvGrunnbeløp: Int,
 ) = this.mapNotNull { grunn ->
     val halvG = halvGrunnbeløp.kroner(true)
     when (grunn) {
-        AvslagsgrunnBrev.UFØRHET -> listOf("Du har ikke fått vedtak om uføretrygd der vilkårene i folketrygdloven §§ 12-4 til 12-7 er oppfylte.")
-        AvslagsgrunnBrev.FLYKTNING -> listOf("Du har ikke status som flyktning etter § 28 i Utlendingsloven.")
-        AvslagsgrunnBrev.OPPHOLDSTILLATELSE -> listOf(
+        Avslagsgrunn.UFØRHET -> listOf("Du har ikke fått vedtak om uføretrygd der vilkårene i folketrygdloven §§ 12-4 til 12-7 er oppfylte.")
+        Avslagsgrunn.FLYKTNING -> listOf("Du har ikke status som flyktning etter § 28 i Utlendingsloven.")
+        Avslagsgrunn.OPPHOLDSTILLATELSE -> listOf(
             if (sakstype == Sakstype.ALDER) "Du har ikke varig lovlig opphold i Norge." else "Du har ikke lovlig opphold i Norge.",
         )
 
-        AvslagsgrunnBrev.BOR_OG_OPPHOLDER_SEG_I_NORGE -> listOf("Du er ikke registrert bosatt i Norge.")
-        AvslagsgrunnBrev.INNLAGT_PÅ_INSTITUSJON -> listOf("Du oppholder deg på institusjon.")
-        AvslagsgrunnBrev.UTENLANDSOPPHOLD_OVER_90_DAGER -> listOf("Du skal oppholde deg utenfor Norge i mer enn 90 dager.")
-        AvslagsgrunnBrev.FAMILIEGJENFORENING -> listOf(
+        Avslagsgrunn.BOR_OG_OPPHOLDER_SEG_I_NORGE -> listOf("Du er ikke registrert bosatt i Norge.")
+        Avslagsgrunn.INNLAGT_PÅ_INSTITUSJON -> listOf("Du oppholder deg på institusjon.")
+        Avslagsgrunn.UTENLANDSOPPHOLD_OVER_90_DAGER -> listOf("Du skal oppholde deg utenfor Norge i mer enn 90 dager.")
+        Avslagsgrunn.FAMILIEGJENFORENING -> listOf(
             "Du har fått oppholdstillatelse i Norge på grunn av familiegjenforening med barn, barnebarn, nevø " +
                 "eller niese. I det første vedtaket ditt om oppholdstillatelse ble det stilt krav til at den du søkte " +
                 "gjenforening med, skulle forsørge deg. Selv om dette familiemedlemmet ikke lenger forsørger deg, har du likevel ikke rett til " +
                 "supplerende stønad.",
         )
 
-        AvslagsgrunnBrev.ALDERSPENSJON_FOLKETRYGDEN -> listOf(
+        Avslagsgrunn.ALDERSPENSJON_FOLKETRYGDEN -> listOf(
             "Du utnytter ikke fullt ut din rett til alderspensjon fra folketrygden, " +
                 "som er et krav for å kunne få rett til supplerende stønad. " +
                 "Dersom du ikke har søkt om alderspensjon, kan du kontakte Nav for å få vurdert om det er aktuelt.",
         )
 
-        AvslagsgrunnBrev.ALDERSPENSJON_ANDRE_NORSKE_PENSJONSORDNINGER -> listOf(
+        Avslagsgrunn.ALDERSPENSJON_ANDRE_NORSKE_PENSJONSORDNINGER -> listOf(
             "Du er registrert som medlem i en tjenestepensjonsordning. Vi har ikke mottatt informasjon om at " +
                 "du har fått vedtak fra denne ordningen. Du må ha utnyttet retten til alle pensjoner i Norge og " +
                 "utlandet for å få rett til supplerende stønad.",
         )
 
-        AvslagsgrunnBrev.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER -> listOf(
+        Avslagsgrunn.ALDERSPENSJON_UTENLANDSKE_PENSJONSORDNINGER -> listOf(
             "Du har ikke fått vedtak om pensjon fra utlandet, som er et krav for å få rett til supplerende stønad.",
         )
 
-        AvslagsgrunnBrev.FORMUE -> listOf(
+        Avslagsgrunn.FORMUE -> listOf(
             (
                 if (harEktefelle) {
                     "Formuen du og ektefellen/samboeren din har til sammen er mer enn halvparten av folketrygdens grunnbeløp. For tiden er dette $halvG kroner."
@@ -169,27 +150,27 @@ private fun List<AvslagsgrunnBrev>.tilPunktliste(
                 "Derfor må du dokumentere hva du har brukt formuen til hvis du søker på nytt.",
         )
 
-        AvslagsgrunnBrev.PERSONLIG_OPPMØTE -> listOf(
+        Avslagsgrunn.PERSONLIG_OPPMØTE -> listOf(
             "Du har ikke møtt personlig på Nav-kontoret, og har ikke dokumentert at du har vært for syk til å møte eller levert fullmakt som gir noen rett til å møte for deg.",
         )
 
-        AvslagsgrunnBrev.FOR_HØY_INNTEKT -> listOf(
+        Avslagsgrunn.FOR_HØY_INNTEKT -> listOf(
             (if (harEktefelle) "Inntekten du og ektefellen/samboeren din har til sammen er for høy." else "Du har for høy inntekt.") +
                 " Inntekten er høyere enn det du kan få i supplerende stønad.",
         )
 
-        AvslagsgrunnBrev.SU_UNDER_MINSTEGRENSE -> listOf(
+        Avslagsgrunn.SU_UNDER_MINSTEGRENSE -> listOf(
             "Stønaden vi har beregnet til deg er for lav til at den kan utbetales. " +
                 "Vi kan ikke utbetale stønad som er under to prosent av den høyeste stønadssatsen.",
         )
 
-        AvslagsgrunnBrev.MANGLENDE_DOKUMENTASJON -> listOf(
+        Avslagsgrunn.MANGLENDE_DOKUMENTASJON -> listOf(
             "Du har ikke sendt inn den dokumentasjonen vi har bedt om. Vi har derfor ikke nødvendig " +
                 "informasjon for å kunne vurdere om du har rett til supplerende stønad.",
             "Hvis vi mottar den dokumentasjonen vi har bedt om innen klagefristen, vil vi vurdere søknaden på ny.",
         )
 
-        AvslagsgrunnBrev.SØKNAD_MANGLER_DOKUMENTASJON -> null
+        Avslagsgrunn.SØKNAD_MANGLER_DOKUMENTASJON -> null
     }
 }
 
