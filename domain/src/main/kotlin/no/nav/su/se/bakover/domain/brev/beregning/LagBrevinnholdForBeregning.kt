@@ -8,7 +8,7 @@ import kotlin.collections.isNotEmpty
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
 
-// TODO PdfBygger ryddejobb - behøves en slik mapping nå som mal ligger i samme kodebase og kan brukes strukturert?
+// TODO PdfBygger ryddejobb - Må beholdes men kan renames
 data class LagBrevinnholdForBeregning(
     private val beregning: FaktiskBeregning,
 ) {
@@ -28,16 +28,16 @@ data class LagBrevinnholdForBeregning(
         }
 
     /**
-     * Deducing fradrag for EPS is a bit more complicated due to the "type erasure" of fradrag.
-     * When calculating each month, all input fradrag for EPS will be transformed into a single fradrag of type
-     * [no.nav.su.se.bakover.domain.beregning.fradrag.Fradragstype.BeregnetFradragEPS] if the total sum of fradrag
-     * exceedes the "fribeløp" for the specific month - otherwise no fradrag will actually be used for the calculation.
-     * To determine the types for fradrag actually used, we need to "backtrack" to the original input fradrag.
+     * Å finne fradragene for EPS er litt mer komplisert, fordi beregningen ikke tar vare på fradragstypene.
+     * Når hver måned beregnes, slås alle fradrag for EPS sammen til ett fradrag av typen
+     * [vilkår.inntekt.domain.grunnlag.Fradragstype.BeregnetFradragEPS], hvis summen av fradragene er høyere enn
+     * fribeløpet for måneden. Ellers brukes ingen av fradragene i beregningen.
+     * For å finne typene til fradragene som faktisk ble brukt, må vi gå tilbake til fradragene saksbehandler la inn.
      */
     private fun finnFradragForEps(beregningsperiode: EkvivalenteMånedsberegninger): FradragForBrev.Eps {
-        // find all input-fradrag that are applicable for the period in question
+        // finn alle fradrag saksbehandler la inn som gjelder for perioden
         val epsFradragFraSaksbehandler = EpsFradragFraSaksbehandlerIBeregningsperiode(
-            // found from the original input-fradrag
+            // hentet fra fradragene saksbehandler la inn
             beregning.getFradrag(),
             beregningsperiode.periode,
         ).fradrag
@@ -45,13 +45,13 @@ data class LagBrevinnholdForBeregning(
         return when (beregningsperiode.erFradragForEpsBenyttetIBeregning()) {
             true -> FradragForBrev.Eps(
                 fradrag = epsFradragFraSaksbehandler,
-                // eps fradrag used in calculation excludes this (eps fradrag below fribeløp will not be used in beregning)
+                // fradragene for EPS er brukt i beregningen, så summen kan ikke være under fribeløpet
                 harFradragMedSumSomErLavereEnnFribeløp = false,
             )
             false -> FradragForBrev.Eps(
-                // no fradrag for eps are actually used for the calculation, avoid display of all eps fradrag entirely
+                // ingen fradrag for EPS er brukt i beregningen, så ingen fradrag for EPS vises
                 fradrag = emptyList(),
-                // fradrag for eps are present, but not included in actual beregning
+                // det finnes fradrag for EPS, men de er ikke tatt med i beregningen
                 harFradragMedSumSomErLavereEnnFribeløp = epsFradragFraSaksbehandler.isNotEmpty(),
             )
         }

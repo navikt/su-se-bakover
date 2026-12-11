@@ -37,7 +37,7 @@ internal class FradragsMapperTest {
 
         BrukerFradragBenyttetIBeregningsperiode(fradrag).fradrag shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 5000,
                 utenlandskInntekt = null,
             ),
@@ -48,7 +48,7 @@ internal class FradragsMapperTest {
             beregningsperiode = periode,
         ).fradrag shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Bidrag etter ekteskapsloven",
+                type = Fradragstype.BidragEtterEkteskapsloven,
                 beløp = 3000,
                 utenlandskInntekt = null,
             ),
@@ -77,7 +77,7 @@ internal class FradragsMapperTest {
 
         BrukerFradragBenyttetIBeregningsperiode(fradrag).fradrag shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 3337,
                 utenlandskInntekt = null,
             ),
@@ -116,12 +116,12 @@ internal class FradragsMapperTest {
             januar(2020),
         ).fradrag shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Arbeidsinntekt",
+                type = Fradragstype.Arbeidsinntekt,
                 beløp = 10000,
                 utenlandskInntekt = null,
             ),
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 3337,
                 utenlandskInntekt = null,
             ),
@@ -132,7 +132,7 @@ internal class FradragsMapperTest {
             periode,
         ).fradrag shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 3337,
                 utenlandskInntekt = null,
             ),

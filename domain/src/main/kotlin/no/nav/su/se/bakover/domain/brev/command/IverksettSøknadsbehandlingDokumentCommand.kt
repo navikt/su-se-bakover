@@ -4,7 +4,6 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvslagsgrunnBrev
 import dokument.domain.generer.bygger.maler.FormueForBrev
@@ -54,7 +53,6 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 attestantNavn = attestant,
                 fritekst = fritekst,
                 satsoversikt = satsoversikt.toBrev(),
-                harFradrag = beregningsperioder.harFradrag(),
                 sakstype = sakstype,
             )
             return DokumentTittelOgPdfBestilling(

@@ -56,9 +56,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -116,9 +114,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -138,16 +134,12 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.Arbeidsinntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.Arbeidsinntekt,
                             beløp = 9999,
                             utenlandskInntekt = null,
                         ),
                         MånedsfradragForBrev(
-                            type = Fradragstype.Sosialstønad.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.Sosialstønad,
                             beløp = 2000,
                             utenlandskInntekt = null,
                         ),
@@ -167,9 +159,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -228,9 +218,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -238,9 +226,7 @@ internal class LagBrevinnholdForBeregningTest {
                     eps = FradragForBrev.Eps(
                         listOf(
                             MånedsfradragForBrev(
-                                type = Fradragstype.Arbeidsinntekt.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.Arbeidsinntekt,
                                 beløp = 20000,
                                 utenlandskInntekt = null,
                             ),
@@ -261,9 +247,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -271,16 +255,12 @@ internal class LagBrevinnholdForBeregningTest {
                     eps = FradragForBrev.Eps(
                         listOf(
                             MånedsfradragForBrev(
-                                type = Fradragstype.Arbeidsinntekt.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.Arbeidsinntekt,
                                 beløp = 20000,
                                 utenlandskInntekt = null,
                             ),
                             MånedsfradragForBrev(
-                                type = Fradragstype.Kapitalinntekt.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.Kapitalinntekt,
                                 beløp = 1000,
                                 utenlandskInntekt = null,
                             ),
@@ -301,9 +281,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -311,9 +289,7 @@ internal class LagBrevinnholdForBeregningTest {
                     eps = FradragForBrev.Eps(
                         listOf(
                             MånedsfradragForBrev(
-                                type = Fradragstype.Arbeidsinntekt.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.Arbeidsinntekt,
                                 beløp = 20000,
                                 utenlandskInntekt = null,
                             ),
@@ -366,9 +342,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -436,9 +410,7 @@ internal class LagBrevinnholdForBeregningTest {
                 fradrag = FradragForBrev(
                     bruker = listOf(
                         MånedsfradragForBrev(
-                            type = Fradragstype.ForventetInntekt.toReadableTypeName(
-                                utenlandsk = false,
-                            ),
+                            type = Fradragstype.ForventetInntekt,
                             beløp = 1000,
                             utenlandskInntekt = null,
                         ),
@@ -446,23 +418,17 @@ internal class LagBrevinnholdForBeregningTest {
                     eps = FradragForBrev.Eps(
                         listOf(
                             MånedsfradragForBrev(
-                                type = Fradragstype.BidragEtterEkteskapsloven.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.BidragEtterEkteskapsloven,
                                 beløp = 6000,
                                 utenlandskInntekt = null,
                             ),
                             MånedsfradragForBrev(
-                                type = Fradragstype.Introduksjonsstønad.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.Introduksjonsstønad,
                                 beløp = 6000,
                                 utenlandskInntekt = null,
                             ),
                             MånedsfradragForBrev(
-                                type = Fradragstype.Kontantstøtte.toReadableTypeName(
-                                    utenlandsk = false,
-                                ),
+                                type = Fradragstype.Kontantstøtte,
                                 beløp = 6000,
                                 utenlandskInntekt = null,
                             ),

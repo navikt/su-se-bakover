@@ -4,9 +4,9 @@ import dokument.domain.generer.bygger.MånedsfradragForBrev
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.inntekt.domain.grunnlag.Fradrag
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
-import vilkår.inntekt.domain.grunnlag.Fradragstype
 import kotlin.math.roundToInt
 
+// TODO PdfBygger ryddejobb - Må beholdes men kan renames
 internal data class BrukerFradragBenyttetIBeregningsperiode(
     private val fradragForBeregningsperiode: List<Fradrag>,
 ) {
@@ -42,57 +42,11 @@ internal fun List<Fradrag>.toMånedsfradragPerType(): List<MånedsfradragForBrev
         }
         .map { (_, fradrag) ->
             MånedsfradragForBrev(
-                type = fradrag[0]
-                    .fradragstype
-                    .toReadableTypeName(
-                        utenlandsk = fradrag[0].utenlandskInntekt != null,
-                    ),
+                type = fradrag[0].fradragstype,
                 beløp = fradrag
                     .sumOf { it.månedsbeløp }
                     .roundToInt(),
                 utenlandskInntekt = fradrag[0].utenlandskInntekt,
             )
         }
-        .sortedBy { it.type }
-
-fun Fradragstype.toReadableTypeName(utenlandsk: Boolean) =
-    when (this) {
-        Fradragstype.Alderspensjon -> "Alderspensjon"
-        is Fradragstype.Annet -> "Annet"
-        Fradragstype.Omstillingsstønad -> "Omstillingsstønad"
-        Fradragstype.Overgangsstønad -> "Overgangsstønad"
-        Fradragstype.Arbeidsavklaringspenger -> "Arbeidsavklaringspenger"
-        Fradragstype.Arbeidsinntekt -> "Arbeidsinntekt"
-        // jah: Selvom avkorting er historisk, har vi 4 innvilget søknadsbehandlinger med avkortingsfradrag vi må støtte.
-        Fradragstype.AvkortingUtenlandsopphold -> "Avkorting på grunn av tidligere utenlandsopphold"
-        Fradragstype.AvtalefestetPensjon -> "Avtalefestet pensjon (AFP)"
-        Fradragstype.AvtalefestetPensjonPrivat -> "Avtalefestet pensjon privat (AFP)"
-        Fradragstype.BeregnetFradragEPS -> "Utregnet fradrag for ektefelle/samboers inntekter"
-        Fradragstype.BidragEtterEkteskapsloven -> "Bidrag etter ekteskapsloven"
-        Fradragstype.Dagpenger -> "Dagpenger"
-        Fradragstype.ForventetInntekt -> "Forventet inntekt etter uførhet"
-        Fradragstype.Fosterhjemsgodtgjørelse -> "Fosterhjemgodtgjørelse"
-        Fradragstype.Gjenlevendepensjon -> "Gjenlevendepensjon"
-        Fradragstype.Introduksjonsstønad -> "Introduksjonsstønad"
-        Fradragstype.Kapitalinntekt -> "Kapitalinntekt"
-        Fradragstype.Kontantstøtte -> "Kontantstøtte"
-        Fradragstype.Kvalifiseringsstønad -> "Kvalifiseringsstønad"
-        Fradragstype.NAVytelserTilLivsopphold -> "NAV-ytelser til livsopphold"
-        Fradragstype.OffentligPensjon -> "Offentlig pensjon"
-        Fradragstype.Omsorgsstønad -> "Omsorgsstønad"
-        Fradragstype.PrivatPensjon -> "Privat pensjon"
-        Fradragstype.Sosialstønad -> "Sosialstønad"
-        Fradragstype.StatensLånekasse -> "Statens lånekasse"
-        Fradragstype.SupplerendeStønad -> "Supplerende stønad"
-        Fradragstype.Sykepenger -> "Sykepenger"
-        Fradragstype.Uføretrygd -> "Uføretrygd"
-        Fradragstype.UnderMinstenivå -> "Beløp under minstegrense for utbetaling"
-        Fradragstype.Tiltakspenger -> "Tiltakspenger"
-        Fradragstype.Ventestønad -> "Ventestønad"
-    }.let { fradragsnavn ->
-        if (utenlandsk) {
-            "$fradragsnavn — fra utlandet"
-        } else {
-            fradragsnavn
-        }
-    }
+        .sortedBy { it.type.kategori }

@@ -8,11 +8,12 @@ import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import vilkår.inntekt.domain.grunnlag.Fradragstype
+import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
 private const val HOY_SATS = "høy"
 private const val HOY_SATSBELOP = 20637
-private const val ARBEIDSINNTEKTSTYPE = "Arbeidsinntekt"
 private const val ARBEIDSINNTEKT = 1500
 
 val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
@@ -42,13 +43,17 @@ val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
             epsFribeløp = 12000,
             fradrag = FradragForBrev(
                 bruker = listOf(
-                    MånedsfradragForBrev(type = "Pensjon", beløp = 3000, utenlandskInntekt = null),
-                    MånedsfradragForBrev(type = ARBEIDSINNTEKTSTYPE, beløp = ARBEIDSINNTEKT, utenlandskInntekt = null),
-                    MånedsfradragForBrev(type = "UtenlandskInntekt", beløp = 1000, utenlandskInntekt = null),
+                    MånedsfradragForBrev(type = Fradragstype.OffentligPensjon, beløp = 3000, utenlandskInntekt = null),
+                    MånedsfradragForBrev(type = Fradragstype.Arbeidsinntekt, beløp = ARBEIDSINNTEKT, utenlandskInntekt = null),
+                    MånedsfradragForBrev(
+                        type = Fradragstype.Arbeidsinntekt,
+                        beløp = 1000,
+                        utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta = 100, valuta = "SEK", kurs = 10.0),
+                    ),
                 ),
                 eps = FradragForBrev.Eps(
                     fradrag = listOf(
-                        MånedsfradragForBrev(type = ARBEIDSINNTEKTSTYPE, beløp = ARBEIDSINNTEKT, utenlandskInntekt = null),
+                        MånedsfradragForBrev(type = Fradragstype.Arbeidsinntekt, beløp = ARBEIDSINNTEKT, utenlandskInntekt = null),
                     ),
                     harFradragMedSumSomErLavereEnnFribeløp = false,
                 ),
@@ -57,7 +62,6 @@ val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
         ),
     ),
     harEktefelle = true,
-    harFradrag = true,
     forventetInntektStørreEnn0 = false,
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
