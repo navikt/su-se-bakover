@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.domain.historisk.revurdering
 
-import behandling.revurdering.domain.Opphørsgrunn
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.bigdecimal.shouldBeEqualIgnoringScale
@@ -21,6 +20,7 @@ import satser.domain.historisk.HistoriskInfotrygdSats
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import satser.domain.historisk.HistoriskInfotrygdSatsverdi
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype

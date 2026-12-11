@@ -1,8 +1,5 @@
 package no.nav.su.se.bakover.domain.historisk.revurdering.brev
 
-import behandling.revurdering.domain.Opphørsgrunn
-import behandling.revurdering.domain.getDistinkteParagrafer
-import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
@@ -16,8 +13,10 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.command.tilBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
+import vilkår.common.domain.Opphørsgrunn
+import vilkår.common.domain.getDistinkteParagrafer
+import vilkår.common.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 
 /**
  * Vedtaksbrev for historisk Infotrygd-revurdering. Holdes adskilt fra IverksettRevurderingDokumentCommand,
@@ -96,7 +95,7 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             val innhold = OpphørsvedtakPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
-                opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense().map { it.tilBrev() },
+                opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense(),
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
                 beregningsperioder = brevperioder,

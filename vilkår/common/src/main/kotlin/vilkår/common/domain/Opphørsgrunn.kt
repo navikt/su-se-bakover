@@ -1,6 +1,4 @@
-package behandling.revurdering.domain
-
-import vilkår.common.domain.Avslagsgrunn
+package vilkår.common.domain
 
 /**
  * Vi legger på flere grunner etterhvert som det går ann å revurdere dem

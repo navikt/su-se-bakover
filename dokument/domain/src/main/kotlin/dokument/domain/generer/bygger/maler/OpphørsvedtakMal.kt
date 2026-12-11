@@ -15,27 +15,12 @@ import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
-
-enum class OpphørsgrunnBrev {
-    UFØRHET,
-    FOR_HØY_INNTEKT,
-    SU_UNDER_MINSTEGRENSE,
-    FORMUE,
-    UTENLANDSOPPHOLD,
-    MANGLENDE_DOKUMENTASJON,
-    OPPHOLDSTILLATELSE,
-    FLYKTNING,
-    BOR_OG_OPPHOLDER_SEG_I_NORGE,
-    PERSONLIG_OPPMØTE,
-    INNLAGT_PÅ_INSTITUSJON,
-    ALDERSPENSJON,
-    FAMILIEGJENFORENING,
-}
+import vilkår.common.domain.Opphørsgrunn
 
 data class OpphørsvedtakPdfInnhold(
     val sakstype: Sakstype,
     val personalia: PersonaliaPdfInnhold,
-    val opphørsgrunner: List<OpphørsgrunnBrev>,
+    val opphørsgrunner: List<Opphørsgrunn>,
     val avslagsparagrafer: List<Int>,
     val harEktefelle: Boolean,
     val beregningsperioder: List<BeregningsperiodeBrev>,
@@ -64,7 +49,7 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
     ) {
-        if (pdfInnhold.opphørsgrunner.contains(OpphørsgrunnBrev.FAMILIEGJENFORENING)) {
+        if (pdfInnhold.opphørsgrunner.contains(Opphørsgrunn.FAMILIEGJENFORENING)) {
             paragraph("Vi har opphørt stønaden din fordi oppholdstillatelsen din ikke gir deg rett til supplerende stønad.")
         } else {
             paragraph("Vi har opphørt fordi:")
@@ -100,20 +85,20 @@ fun Innhold.opphørsgrunner(data: OpphørsvedtakPdfInnhold) {
     val halvG = data.halvGrunnbeløp.toString()
     val punkter = data.opphørsgrunner.mapNotNull { grunn ->
         when (grunn) {
-            OpphørsgrunnBrev.UFØRHET -> listOf("Vi har mottatt opplysninger om at uføretrygden din er opphørt etter paragrafene 12-4 til 12-7.")
-            OpphørsgrunnBrev.FOR_HØY_INNTEKT -> listOf(
+            Opphørsgrunn.UFØRHET -> listOf("Vi har mottatt opplysninger om at uføretrygden din er opphørt etter paragrafene 12-4 til 12-7.")
+            Opphørsgrunn.FOR_HØY_INNTEKT -> listOf(
                 if (harEktefelle) {
                     "Nye opplysninger viser at inntekten du og ektefellen/samboeren din har til sammen er for høy."
                 } else {
                     "Nye opplysninger viser at du har for høy inntekt."
                 },
             )
-            OpphørsgrunnBrev.SU_UNDER_MINSTEGRENSE -> listOf(
+            Opphørsgrunn.SU_UNDER_MINSTEGRENSE -> listOf(
                 "Ny beregning av stønaden viser at den er for lav til at den kan utbetales. " +
                     "Vi kan ikke utbetale stønad som er under to prosent av den høyeste stønadssatsen.",
             )
-            OpphørsgrunnBrev.UTENLANDSOPPHOLD -> listOf("Vi har opphørt fordi du har vært eller planlagt å være mer enn 90 dager i utlandet.")
-            OpphørsgrunnBrev.FORMUE -> listOf(
+            Opphørsgrunn.UTENLANDSOPPHOLD -> listOf("Vi har opphørt fordi du har vært eller planlagt å være mer enn 90 dager i utlandet.")
+            Opphørsgrunn.FORMUE -> listOf(
                 if (harEktefelle) {
                     "Nye opplysninger viser at formuen du og ektefellen/samboeren din har til sammen er mer enn halvparten av " +
                         "folketrygdens grunnbeløp. For tiden er dette $halvG kroner."
@@ -124,23 +109,23 @@ fun Innhold.opphørsgrunner(data: OpphørsvedtakPdfInnhold) {
                     "Du kan ikke gi bort formuen for å få rett til supplerende stønad. " +
                     "Derfor må du dokumentere hva formuen er brukt til hvis du søker på nytt.",
             )
-            OpphørsgrunnBrev.MANGLENDE_DOKUMENTASJON -> listOf(
+            Opphørsgrunn.MANGLENDE_DOKUMENTASJON -> listOf(
                 "Du har ikke levert nødvendig dokumentasjon for at vi kan vurdere om du fortsatt har rett til supplerende stønad.",
             )
-            OpphørsgrunnBrev.FLYKTNING -> listOf(
+            Opphørsgrunn.FLYKTNING -> listOf(
                 "Nye opplysninger viser at du ikke er registrert som flyktning etter utlendingsloven § 28. Vi har " +
                     "derfor opphørt din stønad som ufør flyktning.",
             )
-            OpphørsgrunnBrev.OPPHOLDSTILLATELSE -> listOf("Nye opplysninger viser at du ikke har lovlig opphold i Norge.")
-            OpphørsgrunnBrev.BOR_OG_OPPHOLDER_SEG_I_NORGE -> listOf("Nye opplysninger viser at du ikke oppholder deg fast i Norge.")
-            OpphørsgrunnBrev.PERSONLIG_OPPMØTE -> listOf(
+            Opphørsgrunn.OPPHOLDSTILLATELSE -> listOf("Nye opplysninger viser at du ikke har lovlig opphold i Norge.")
+            Opphørsgrunn.BOR_OG_OPPHOLDER_SEG_I_NORGE -> listOf("Nye opplysninger viser at du ikke oppholder deg fast i Norge.")
+            Opphørsgrunn.PERSONLIG_OPPMØTE -> listOf(
                 "Nye opplysninger viser at du ikke møtte personlig når du søkte om supplerende stønad eller ved kontrollsamtale.",
             )
-            OpphørsgrunnBrev.INNLAGT_PÅ_INSTITUSJON -> listOf("Nye opplysninger viser at du er innlagt på institusjon.")
-            OpphørsgrunnBrev.ALDERSPENSJON -> listOf(
+            Opphørsgrunn.INNLAGT_PÅ_INSTITUSJON -> listOf("Nye opplysninger viser at du er innlagt på institusjon.")
+            Opphørsgrunn.ALDERSPENSJON -> listOf(
                 "Du har ikke fullt ut benyttet deg av retten til pensjon fra folketrygden eller andre norske eller utenlandske ordninger.",
             )
-            OpphørsgrunnBrev.FAMILIEGJENFORENING -> null
+            Opphørsgrunn.FAMILIEGJENFORENING -> null
         }
     }
     punktliste(punkter)

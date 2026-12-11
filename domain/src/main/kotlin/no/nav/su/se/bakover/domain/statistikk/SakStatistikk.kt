@@ -3,7 +3,6 @@ import behandling.klage.domain.FormkravTilKlage
 import behandling.klage.domain.Hjemmel
 import behandling.klage.domain.Klagehjemler
 import behandling.klage.domain.VurderingerTilKlage
-import behandling.revurdering.domain.Opphørsgrunn
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.statistikk.BehandlingMetode
 import no.nav.su.se.bakover.common.domain.statistikk.SakStatistikk
@@ -13,6 +12,7 @@ import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.søknad.Søknad
 import vilkår.common.domain.Avslagsgrunn
+import vilkår.common.domain.Opphørsgrunn
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID

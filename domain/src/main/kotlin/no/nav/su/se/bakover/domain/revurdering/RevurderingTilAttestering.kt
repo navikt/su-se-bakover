@@ -4,7 +4,6 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import behandling.revurdering.domain.GrunnlagsdataOgVilkårsvurderingerRevurdering
-import behandling.revurdering.domain.Opphørsgrunn
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
 import no.nav.su.se.bakover.common.domain.attestering.Attesteringshistorikk
@@ -21,6 +20,7 @@ import no.nav.su.se.bakover.domain.revurdering.steg.InformasjonSomRevurderes
 import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.vedtak.GjeldendeVedtaksdata
 import satser.domain.SatsFactory
+import vilkår.common.domain.Opphørsgrunn
 import økonomi.domain.simulering.Simulering
 import økonomi.domain.utbetaling.Utbetalinger
 import java.time.Clock

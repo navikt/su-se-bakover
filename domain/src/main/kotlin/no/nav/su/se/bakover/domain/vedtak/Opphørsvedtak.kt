@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.domain.vedtak
 
-import behandling.revurdering.domain.Opphørsgrunn
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.domain.revurdering.IverksattRevurdering
 import vedtak.domain.VedtakSomKanRevurderes
+import vilkår.common.domain.Opphørsgrunn
 import økonomi.domain.simulering.Simulering
 import java.time.Clock
 

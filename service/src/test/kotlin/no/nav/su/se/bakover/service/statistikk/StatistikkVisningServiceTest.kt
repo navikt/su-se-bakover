@@ -5,7 +5,6 @@ import BehandlingStatus
 import Behandlingstype
 import YtelseType
 import behandling.klage.domain.Hjemmel
-import behandling.revurdering.domain.Opphørsgrunn
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -15,6 +14,7 @@ import no.nav.su.se.bakover.domain.statistikk.SakStatistikkVisningsvalg
 import no.nav.su.se.bakover.domain.statistikk.Statistikkoppløsning
 import org.junit.jupiter.api.Test
 import vilkår.common.domain.Avslagsgrunn
+import vilkår.common.domain.Opphørsgrunn
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID

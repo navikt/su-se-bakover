@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.domain.revurdering
 import arrow.core.NonEmptyList
 import arrow.core.getOrElse
 import behandling.revurdering.domain.GrunnlagsdataOgVilkårsvurderingerRevurdering
-import behandling.revurdering.domain.Opphørsgrunn
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.attestering.Attestering
@@ -25,6 +24,7 @@ import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetRevurdering
 import no.nav.su.se.bakover.domain.vedtak.VedtakOpphørMedUtbetaling
 import vedtak.domain.VedtakSomKanRevurderes
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.uføre.domain.Uføregrunnlag
 import økonomi.domain.simulering.Simulering
 import java.time.Clock
