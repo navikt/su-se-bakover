@@ -20,22 +20,15 @@ fun KontrollsamtaleNotat.toPdfInnhold(sakstype: Sakstype, saksnummer: Saksnummer
         originalPass = originalPass,
         gyldigPass = gyldigPass,
         harVærtUtenlands = harVærtUtenlands,
-        utenlandsoppholdDatoer = utenlandsoppholdDatoer.map { it.midlertidigStreng() },
+        utenlandsoppholdDatoer = utenlandsoppholdDatoer.map { it.toDatoIntervall() },
         harPlanerOmUtenlandsreise = harPlanerOmUtenlandsreise,
-        planlagteUtenlandsreiseDatoer = planlagteUtenlandsreiseDatoer.map { it.midlertidigStreng() },
+        planlagteUtenlandsreiseDatoer = planlagteUtenlandsreiseDatoer.map { it.toDatoIntervall() },
         reiseDokumentasjon = reiseDokumentasjon,
         økonomiskSituasjon = økonomiskSituasjon,
         andreForhold = andreForhold,
         skatteOpplysninger = skatteOpplysninger,
         fritekst = fritekst,
     )
-
-// Det finnes to saker i prod med utreise og innreise baklengs, de stanger under journalføring.
-// Denne gjøres midlertidig for å får dem gjennom før dette fjernes.
-fun KontrollsamtaleReiseDato.midlertidigStreng(): String {
-    val datoformat = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
-    return "${utreiseDato.format(datoformat)} - ${innreiseDato.format(datoformat)}"
-}
 
 /** Reisedatoer følger ikke månedsgrenser, derfor [DatoIntervall] og ikke [no.nav.su.se.bakover.common.tid.periode.Periode]. */
 fun KontrollsamtaleReiseDato.toDatoIntervall() = DatoIntervall(utreiseDato, innreiseDato)
