@@ -1735,7 +1735,7 @@ open class AccessCheckProxy(
                     return services.fradragsjobbenService.harOrdinaerKjoringForMåned(måned)
                 }
 
-                override fun hentSisteResultatForDrift() = services.fradragsjobbenService.hentSisteResultatForDrift()
+                override fun hentDriftoversikt() = services.fradragsjobbenService.hentDriftoversikt()
             },
             sakstatistikkBigQueryService = object : SakStatistikkBigQueryService {
                 override fun lastTilBigQuery(fraOgMed: LocalDate, tilOgMed: LocalDate) {

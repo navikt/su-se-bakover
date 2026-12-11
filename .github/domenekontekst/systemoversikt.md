@@ -83,6 +83,17 @@ anta at alle klienter bruker samme tokenflyt.
 
 Se `docs/statistikk.md` for dataflyt, kodeinnganger og status for topicene.
 
+## Fradragssjekk i drift
+
+`GET /api/drift/fradragssjekk/resultat` returnerer `sisteKjøring` og
+`oppgaverForMåned`. Siste kjøring kan mangle, og oppsummeringen gjelder bare
+denne kjøringen. Oppgavelista gjelder inneværende måned og inkluderer lagrede
+oppgaver fra avbrutte kjøringer uten en registrert kjøringsrad. For hver oppgave
+viser lista fradragstypene fra det lagrede oppgavegrunnlaget, uten beløp eller
+oppgavetekst. Driftssiden teller opprettede oppgaver og fordeler dem på
+fradragstyper fra månedslista. Under siste kjøring viser den bare utfall uten
+opprettet oppgave.
+
 ## Persistens
 
 Hvert use case skal ha en tydelig eier av session eller transaksjon. Context kan
