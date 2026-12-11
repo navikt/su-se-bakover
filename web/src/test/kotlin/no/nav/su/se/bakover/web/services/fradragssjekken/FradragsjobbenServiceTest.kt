@@ -71,7 +71,7 @@ internal class FradragsjobbenServiceTest {
         val naaVærendeMåned: Måned = Måned.now(fixedClock)
 
         val service = lagService(
-            fradragssjekkRunPostgresRepo = mock {
+            fradragssjekkPostgresRepo = mock {
                 on { harOrdinaerKjoringForMåned(naaVærendeMåned) } doReturn false
             },
         )
@@ -84,7 +84,7 @@ internal class FradragsjobbenServiceTest {
         val naaVærendeMåned: Måned = Måned.now(fixedClock)
 
         val service = lagService(
-            fradragssjekkRunPostgresRepo = mock {
+            fradragssjekkPostgresRepo = mock {
                 on { harOrdinaerKjoringForMåned(naaVærendeMåned) } doReturn true
             },
         )
@@ -117,7 +117,7 @@ internal class FradragsjobbenServiceTest {
     fun `kjørFradragssjekkForMåned feiler hvis allerede kjørt for inneværende måned`() {
         val naaVærendeMåned: Måned = Måned.now(fixedClock)
         val service = lagService(
-            fradragssjekkRunPostgresRepo = mock {
+            fradragssjekkPostgresRepo = mock {
                 on { harOrdinaerKjoringForMåned(naaVærendeMåned) } doReturn true
             },
         )
@@ -201,7 +201,7 @@ internal class FradragsjobbenServiceTest {
         val måned = februar(2026)
         val saker = listOf(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID())
         val sakerMedOppgaveForrigeMåned = setOf(UUID.randomUUID(), UUID.randomUUID())
-        val fradragssjekkRunPostgresRepo = mock<FradragssjekkRunPostgresRepo> {
+        val fradragssjekkPostgresRepo = mock<FradragssjekkPostgresRepo> {
             on {
                 hentSakIderMedOppgaveOpprettetForMåned(
                     sakIder = saker,
@@ -209,7 +209,7 @@ internal class FradragsjobbenServiceTest {
                 )
             } doReturn sakerMedOppgaveForrigeMåned
         }
-        val service = lagService(fradragssjekkRunPostgresRepo = fradragssjekkRunPostgresRepo)
+        val service = lagService(fradragssjekkPostgresRepo = fradragssjekkPostgresRepo)
 
         service.hentSakerMedOppgaveForrigeMåned(
             saker = saker,
@@ -217,7 +217,7 @@ internal class FradragsjobbenServiceTest {
             måned = måned,
         ) shouldBe sakerMedOppgaveForrigeMåned
 
-        verify(fradragssjekkRunPostgresRepo).hentSakIderMedOppgaveOpprettetForMåned(
+        verify(fradragssjekkPostgresRepo).hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = saker,
             måned = måned.minusMonths(1),
         )
@@ -225,8 +225,8 @@ internal class FradragsjobbenServiceTest {
 
     @Test
     fun `hentSakerMedOppgaveForrigeMåned returnerer ingen ignorerbare saker for dry-run og tom liste`() {
-        val fradragssjekkRunPostgresRepo = mock<FradragssjekkRunPostgresRepo>()
-        val service = lagService(fradragssjekkRunPostgresRepo = fradragssjekkRunPostgresRepo)
+        val fradragssjekkPostgresRepo = mock<FradragssjekkPostgresRepo>()
+        val service = lagService(fradragssjekkPostgresRepo = fradragssjekkPostgresRepo)
         val saker = listOf(UUID.randomUUID(), UUID.randomUUID())
 
         service.hentSakerMedOppgaveForrigeMåned(
@@ -240,7 +240,7 @@ internal class FradragsjobbenServiceTest {
             dryRun = false,
             måned = februar(2026),
         ) shouldBe emptySet()
-        verifyNoInteractions(fradragssjekkRunPostgresRepo)
+        verifyNoInteractions(fradragssjekkPostgresRepo)
     }
 
     @Test
@@ -266,7 +266,7 @@ internal class FradragsjobbenServiceTest {
                 clock = fixedClock,
             )
         }
-        val fradragssjekkRunPostgresRepo = mock<FradragssjekkRunPostgresRepo> {
+        val fradragssjekkPostgresRepo = mock<FradragssjekkPostgresRepo> {
             on { harOrdinaerKjoringForMåned(måned) } doReturn false
             on {
                 hentSakIderMedOppgaveOpprettetForMåned(sakIder, forrigeMåned)
@@ -279,7 +279,7 @@ internal class FradragsjobbenServiceTest {
         val pesysKlient = defaultMock<PesysClient>()
         val oppgaveoppretter = defaultMock<FradragssjekkOppgaveoppretter>()
         val service = lagService(
-            fradragssjekkRunPostgresRepo = fradragssjekkRunPostgresRepo,
+            fradragssjekkPostgresRepo = fradragssjekkPostgresRepo,
             utbetalingsRepo = mock {
                 on { hentOversendteUtbetalingerForSakIder(sakIder) } doReturn saker.associate { sak ->
                     sak.sakId to utbetalingerNy(
@@ -303,7 +303,7 @@ internal class FradragsjobbenServiceTest {
 
         service.kjørFradragssjekkForMånedMedValidering(måned) shouldBeRight Unit
 
-        verify(fradragssjekkRunPostgresRepo).hentSakIderMedOppgaveOpprettetForMåned(aktuelleSakIder, måned)
+        verify(fradragssjekkPostgresRepo).hentSakIderMedOppgaveOpprettetForMåned(aktuelleSakIder, måned)
         verifyNoInteractions(aapKlient, pesysKlient, oppgaveoppretter)
     }
 
@@ -315,7 +315,7 @@ internal class FradragsjobbenServiceTest {
         val andreSvar = nyOppgaveHttpKallResponse(oppgaveId = OppgaveId("102"))
         val oppgaveoppretter = mock<FradragssjekkOppgaveoppretter>()
         whenever(oppgaveoppretter.opprett(any(), any())).thenReturn(førsteSvar.right(), andreSvar.right())
-        val repo = mock<FradragssjekkRunPostgresRepo>()
+        val repo = mock<FradragssjekkPostgresRepo>()
         val service = lagServiceMedLøpendeAlderssaker(
             saker = saker,
             måned = måned,
@@ -365,7 +365,7 @@ internal class FradragsjobbenServiceTest {
     fun `batchlagrer prøvekjøringsresultater uten å opprette oppgaver`() {
         val måned = Måned.now(fixedClock)
         val saker = List(2) { sakInfo(sakId = UUID.randomUUID(), fnr = Fnr.generer(), type = Sakstype.ALDER) }
-        val repo = mock<FradragssjekkRunPostgresRepo>()
+        val repo = mock<FradragssjekkPostgresRepo>()
         val oppgaveoppretter = mock<FradragssjekkOppgaveoppretter>()
         val service = lagServiceMedLøpendeAlderssaker(saker, måned, repo, oppgaveoppretter)
         val resultaterCaptor = argumentCaptor<List<FradragssjekkSakResultat>>()
@@ -386,7 +386,7 @@ internal class FradragsjobbenServiceTest {
         val oppgaveoppretter = mock<FradragssjekkOppgaveoppretter> {
             on { opprett(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
         }
-        val repo = mock<FradragssjekkRunPostgresRepo>()
+        val repo = mock<FradragssjekkPostgresRepo>()
         val lagringsfeil = IllegalStateException("Kunne ikke lagre oppgaveresultatet")
         doThrow(lagringsfeil).whenever(repo).lagreSaksresultater(any(), any(), any(), any())
         val service = lagServiceMedLøpendeAlderssaker(saker, måned, repo, oppgaveoppretter)
@@ -408,7 +408,7 @@ internal class FradragsjobbenServiceTest {
     private fun lagServiceMedLøpendeAlderssaker(
         saker: List<SakInfo>,
         måned: Måned,
-        repo: FradragssjekkRunPostgresRepo,
+        repo: FradragssjekkPostgresRepo,
         oppgaveoppretter: FradragssjekkOppgaveoppretter,
         sakerMedEksternPensjon: List<SakInfo> = saker,
     ): FradragsjobbenServiceImpl {
@@ -444,7 +444,7 @@ internal class FradragsjobbenServiceTest {
             feilendeFnr = emptyList(),
         )
         return lagService(
-            fradragssjekkRunPostgresRepo = repo,
+            fradragssjekkPostgresRepo = repo,
             fradragssjekkOppgaveoppretter = oppgaveoppretter,
             sakService = mock {
                 on { hentSakIdSaksnummerOgFnrForAlleSakerNyesteFørst() } doReturn saker
@@ -469,7 +469,7 @@ internal class FradragsjobbenServiceTest {
     }
 
     private fun lagService(
-        fradragssjekkRunPostgresRepo: FradragssjekkRunPostgresRepo = mock(),
+        fradragssjekkPostgresRepo: FradragssjekkPostgresRepo = mock(),
         utbetalingsRepo: økonomi.domain.utbetaling.UtbetalingRepo = defaultMock(),
         fradragssjekkOppgaveoppretter: FradragssjekkOppgaveoppretter = defaultMock(),
         sakService: SakService = defaultMock(),
@@ -483,7 +483,7 @@ internal class FradragsjobbenServiceTest {
             fradragssjekkOppgaveoppretter = fradragssjekkOppgaveoppretter,
             utbetalingsRepo = utbetalingsRepo,
             satsFactory = defaultMock(),
-            fradragssjekkRunPostgresRepo = fradragssjekkRunPostgresRepo,
+            fradragssjekkPostgresRepo = fradragssjekkPostgresRepo,
             clock = fixedClock,
         )
     }

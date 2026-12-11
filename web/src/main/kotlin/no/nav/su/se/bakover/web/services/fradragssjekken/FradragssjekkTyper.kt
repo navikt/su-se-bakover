@@ -91,10 +91,21 @@ data class FradragssjekkDriftResultat(
     val feilmelding: String? = null,
 )
 
+data class FradragssjekkDriftoversikt(
+    val sisteKjøring: FradragssjekkDriftResultat?,
+    val oppgaverForMåned: FradragssjekkOppgaverForMåned,
+)
+
+data class FradragssjekkOppgaverForMåned(
+    val månedFraOgMed: LocalDate,
+    val opprettedeOppgaver: List<FradragssjekkOpprettetOppgave>,
+)
+
 data class FradragssjekkOpprettetOppgave(
     val sakId: UUID,
     val saksnummer: Saksnummer,
     val oppgaveId: OppgaveId,
+    val fradragstyper: List<String>,
 )
 
 internal data class FradragssjekkKjøring(

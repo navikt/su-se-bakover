@@ -30,12 +30,12 @@ import java.util.UUID
 import javax.sql.DataSource
 
 @ExtendWith(DbExtension::class)
-internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSource) {
+internal class FradragssjekkPostgresRepoTest(private val dataSource: DataSource) {
 
     @Test
     fun `lagrer og henter kjøring og saksresultater`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
 
         val eksternFeil = lagEksternFeilSaksresultat(
             sakId = UUID.randomUUID(),
@@ -103,7 +103,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `finner opprettede oppgaver for flere saker i måneden uten registrert kjøring`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val måned = februar(2026)
         val forrigeMåned = måned.minusMonths(1)
         val sakstype = Sakstype.ALDER
@@ -164,7 +164,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `oppslag etter opprettede oppgaver for en måned håndterer tomt saksutvalg`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
 
         repo.hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = emptyList(),
@@ -175,7 +175,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `finner forrige måneds oppgave fra avbrutt kjøring etter fullført omkjøring`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val måned = januar(2026)
         val nesteMåned = måned.plusMonths(1)
         val avbruttKjøringId = UUID.randomUUID()
@@ -211,7 +211,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `lagrer saksresultater i ny tabell for en kjøring`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val kjoringId = UUID.randomUUID()
         val annenKjoringId = UUID.randomUUID()
         val opprettet = Instant.parse("2026-01-15T08:01:00Z")
@@ -298,7 +298,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `tillater ikke å sette inn samme primary key i resultat-tabellen to ganger`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val kjoringId = UUID.randomUUID()
         val opprettet = Instant.parse("2026-01-15T08:01:00Z")
         val saksresultat = lagOpprettetOppgaveSaksresultat(
@@ -341,7 +341,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `henter sakIder med oppgave opprettet for måned`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val måned = januar(2026)
         val opprettet = Instant.parse("2026-01-15T08:01:00Z")
         val sakMedOppgave = UUID.randomUUID()
@@ -400,7 +400,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `lagrer ferdig aggregert oppsummering i databasen`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val forventetOppsummering = FradragssjekkOppsummering(
             nøkkeltall = mapOf(
                 FradragssjekkSakStatus.OPPGAVE_OPPRETTET to 1,
@@ -448,7 +448,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `henter siste resultat for drift med saksnummer og oppgaveId`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val sakId = UUID.randomUUID()
         val fnr = Fnr.generer()
         helper.databaseRepos.sak.opprettSak(
@@ -494,15 +494,54 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
                     sakId = sakId,
                     saksnummer = saksnummer,
                     oppgaveId = OppgaveId("12345"),
+                    fradragstyper = listOf(Fradragstype.Kategori.Alderspensjon.name),
                 ),
             ),
         )
     }
 
     @Test
+    fun `henter opprettede oppgaver for valgt måned også uten lagret kjøring`() {
+        val helper = TestDataHelper(dataSource)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
+        val måned = februar(2026)
+        val forrigeMåned = måned.minusMonths(1)
+        val opprettet = Instant.parse("2026-02-01T08:00:00Z")
+        val sak = SakInfoNy(sakId = UUID.randomUUID(), fnr = Fnr.generer(), type = Sakstype.ALDER)
+        helper.databaseRepos.sak.opprettSak(sak)
+        val saksnummer = checkNotNull(helper.databaseRepos.sak.hentSakInfo(sak.sakId)).saksnummer
+        val alderspensjon = Fradragstype.Alderspensjon
+        val uføretrygd = Fradragstype.Uføretrygd
+        val grunnlagAlder = lagOppgaveGrunnlag("Avvik i alderspensjon", FradragstypeData.fraDomain(alderspensjon))
+        val grunnlagUfør = lagOppgaveGrunnlag("Avvik i uføretrygd", FradragstypeData.fraDomain(uføretrygd))
+        val oppgave = lagOpprettetOppgaveSaksresultat(sak.sakId, sak.fnr).copy(
+            oppgaveGrunnlag = listOf(grunnlagUfør, grunnlagAlder, grunnlagAlder),
+        )
+        val avbruttKjøringId = UUID.randomUUID()
+
+        repo.lagreSaksresultater(listOf(oppgave), måned, avbruttKjøringId, opprettet)
+        repo.lagreSaksresultater(
+            listOf(oppgave.copy(oppgaveGrunnlag = emptyList())),
+            forrigeMåned,
+            UUID.randomUUID(),
+            opprettet,
+        )
+
+        repo.hentKjoring(avbruttKjøringId) shouldBe null
+        val forventetOppgave = FradragssjekkOpprettetOppgave(
+            sakId = sak.sakId,
+            saksnummer = saksnummer,
+            oppgaveId = oppgave.opprettetOppgave.oppgaveId,
+            fradragstyper = listOf(alderspensjon.kategori.name, uføretrygd.kategori.name),
+        )
+        repo.hentOpprettedeOppgaverForMåned(måned) shouldBe listOf(forventetOppgave)
+        repo.hentOpprettedeOppgaverForMåned(forrigeMåned) shouldBe listOf(forventetOppgave.copy(fradragstyper = emptyList()))
+    }
+
+    @Test
     fun `henter kjøring med alle saksresultat-varianter`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val kjoringId = UUID.randomUUID()
         val opprettet = Instant.parse("2026-01-15T08:00:00Z")
         val ferdigstilt = Instant.parse("2026-01-15T08:05:00Z")
@@ -640,7 +679,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `henter feilet kjøring med feilmelding`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val kjoring = FradragssjekkKjøring(
             id = UUID.randomUUID(),
             dato = LocalDate.parse("2026-01-15"),
@@ -659,7 +698,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `tillater ikke flere ordinære kjøringer i samme år og måned`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val måned = januar(2026)
 
         repo.lagreKjoring(lagKjoring(måned = måned, dryRun = false), lagFradragssjekkOppsummering(emptyList()))
@@ -672,7 +711,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `tillater flere dry-runs i samme år og måned`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val måned = januar(2026)
 
         repo.lagreKjoring(lagKjoring(måned = måned, dryRun = true), lagFradragssjekkOppsummering(emptyList()))
@@ -682,7 +721,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `tillater ordinære kjøringer i ulike måneder`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
 
         repo.lagreKjoring(lagKjoring(måned = januar(2026), dryRun = false), lagFradragssjekkOppsummering(emptyList()))
         repo.lagreKjoring(lagKjoring(måned = februar(2026), dryRun = false), lagFradragssjekkOppsummering(emptyList()))
@@ -691,7 +730,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `harOrdinaerKjoringForMåned returnerer false når det ikke finnes noen kjøringer`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
 
         repo.harOrdinaerKjoringForMåned(januar(2026)) shouldBe false
     }
@@ -699,7 +738,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `harOrdinaerKjoringForMåned returnerer true bare når det finnes ordinær kjøring for måneden`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val januar = januar(2026)
         val februar = februar(2026)
 
@@ -720,7 +759,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     @Test
     fun `tillater dry-run og ordinær kjøring i samme år og måned`() {
         val helper = TestDataHelper(dataSource)
-        val repo = FradragssjekkRunPostgresRepo(helper.sessionFactory)
+        val repo = FradragssjekkPostgresRepo(helper.sessionFactory)
         val måned = januar(2026)
 
         repo.lagreKjoring(lagKjoring(måned = måned, dryRun = true), lagFradragssjekkOppsummering(emptyList()))
@@ -769,7 +808,7 @@ internal class FradragssjekkRunPostgresRepoTest(private val dataSource: DataSour
     private fun lagOpprettetOppgaveSaksresultat(
         sakId: UUID,
         fnr: Fnr,
-    ): FradragssjekkSakResultat {
+    ): FradragssjekkSakResultat.OppgaveOpprettet {
         return FradragssjekkSakResultat.OppgaveOpprettet(
             sakId = sakId,
             sakstype = Sakstype.ALDER,

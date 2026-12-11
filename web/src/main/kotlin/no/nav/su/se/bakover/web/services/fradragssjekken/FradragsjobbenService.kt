@@ -27,7 +27,7 @@ interface FradragsjobbenService {
     fun kjørFradragssjekkForMånedMedValidering(måned: Måned, dryRun: Boolean = false): Either<FradragsSjekkFeil, Unit>
     fun validerKjøringForMåned(måned: Måned): FradragsSjekkFeil?
     fun harOrdinaerKjoringForMåned(måned: Måned): Boolean
-    fun hentSisteResultatForDrift(): FradragssjekkDriftResultat?
+    fun hentDriftoversikt(): FradragssjekkDriftoversikt
 }
 
 private const val INTERN_SAK_BATCH_STORRELSE = 500
@@ -40,7 +40,7 @@ internal class FradragsjobbenServiceImpl(
     private val fradragssjekkOppgaveoppretter: FradragssjekkOppgaveoppretter,
     private val utbetalingsRepo: UtbetalingRepo,
     private val satsFactory: SatsFactory,
-    private val fradragssjekkRunPostgresRepo: FradragssjekkRunPostgresRepo,
+    private val fradragssjekkPostgresRepo: FradragssjekkPostgresRepo,
     private val clock: Clock,
 ) : FradragsjobbenService {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -75,11 +75,19 @@ internal class FradragsjobbenServiceImpl(
     }
 
     override fun harOrdinaerKjoringForMåned(måned: Måned): Boolean {
-        return fradragssjekkRunPostgresRepo.harOrdinaerKjoringForMåned(måned)
+        return fradragssjekkPostgresRepo.harOrdinaerKjoringForMåned(måned)
     }
 
-    override fun hentSisteResultatForDrift(): FradragssjekkDriftResultat? {
-        return fradragssjekkRunPostgresRepo.hentSisteResultatForDrift()
+    override fun hentDriftoversikt(): FradragssjekkDriftoversikt {
+        val måned = Måned.now(clock)
+        return FradragssjekkDriftoversikt(
+            sisteKjøring = fradragssjekkPostgresRepo.hentSisteResultatForDrift(),
+            oppgaverForMåned = FradragssjekkOppgaverForMåned(
+                månedFraOgMed = måned.fraOgMed,
+                opprettedeOppgaver = fradragssjekkPostgresRepo.hentOpprettedeOppgaverForMåned(måned)
+                    .sortedBy { it.saksnummer.nummer },
+            ),
+        )
     }
 
     override fun validerKjøringForMåned(
@@ -201,7 +209,7 @@ internal class FradragsjobbenServiceImpl(
         )
 
         try {
-            fradragssjekkRunPostgresRepo.lagreKjoring(
+            fradragssjekkPostgresRepo.lagreKjoring(
                 kjoring = kjoring,
                 oppsummering = lagFradragssjekkOppsummering(saksresultater),
             )
@@ -227,7 +235,7 @@ internal class FradragsjobbenServiceImpl(
      */
     internal fun hentSakerMedOppgaveForrigeMåned(saker: List<UUID>, dryRun: Boolean, måned: Måned): Set<UUID> {
         if (dryRun || saker.isEmpty()) return emptySet()
-        return fradragssjekkRunPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
+        return fradragssjekkPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = saker,
             måned = måned.minusMonths(1),
         ).also {
@@ -241,7 +249,7 @@ internal class FradragsjobbenServiceImpl(
 
     internal fun hentSakerMedOppgaveDenneMåneden(saker: List<UUID>, dryRun: Boolean, måned: Måned): Set<UUID> {
         if (dryRun || saker.isEmpty()) return emptySet()
-        return fradragssjekkRunPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
+        return fradragssjekkPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = saker,
             måned = måned,
         ).also {
@@ -300,7 +308,7 @@ internal class FradragsjobbenServiceImpl(
         val øvrigeResultater = saksresultater.filterNot {
             it is FradragssjekkSakResultat.OppgaveOpprettet
         }
-        fradragssjekkRunPostgresRepo.lagreSaksresultater(
+        fradragssjekkPostgresRepo.lagreSaksresultater(
             saker = øvrigeResultater,
             måned = måned,
             kjøringId = kjøringId,
@@ -317,7 +325,7 @@ internal class FradragsjobbenServiceImpl(
         e: Exception,
         oppsummering: FradragssjekkOppsummering,
     ) {
-        fradragssjekkRunPostgresRepo.lagreKjoring(
+        fradragssjekkPostgresRepo.lagreKjoring(
             FradragssjekkKjøring(
                 id = kjøringId,
                 dato = dato,
@@ -445,7 +453,7 @@ internal class FradragsjobbenServiceImpl(
                 dryRun = dryRun,
             )
             if (resultat is FradragssjekkSakResultat.OppgaveOpprettet) {
-                fradragssjekkRunPostgresRepo.lagreSaksresultater(
+                fradragssjekkPostgresRepo.lagreSaksresultater(
                     saker = listOf(resultat),
                     måned = måned,
                     kjøringId = kjøringId,

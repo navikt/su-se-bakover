@@ -89,7 +89,7 @@ import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingService
 import no.nav.su.se.bakover.vedtak.application.FerdigstillVedtakServiceImpl
 import no.nav.su.se.bakover.vedtak.application.VedtakServiceImpl
 import no.nav.su.se.bakover.web.services.fradragssjekken.FradragsjobbenServiceImpl
-import no.nav.su.se.bakover.web.services.fradragssjekken.FradragssjekkRunPostgresRepo
+import no.nav.su.se.bakover.web.services.fradragssjekken.FradragssjekkPostgresRepo
 import no.nav.su.se.bakover.web.services.fradragssjekken.MiljøstyrtFradragssjekkOppgaveoppretter
 import person.domain.PersonService
 import satser.domain.SatsFactory
@@ -374,7 +374,7 @@ data object ServiceBuilder {
                 ),
                 utbetalingsRepo = databaseRepos.utbetaling,
                 satsFactory = satsFactory,
-                fradragssjekkRunPostgresRepo = FradragssjekkRunPostgresRepo(
+                fradragssjekkPostgresRepo = FradragssjekkPostgresRepo(
                     sessionFactory = databaseRepos.requirePostgresSessionFactory(),
                 ),
                 clock = clock,
