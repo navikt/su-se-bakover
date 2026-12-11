@@ -15,9 +15,13 @@ import satser.domain.Satsgrunn
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
-/*
-* Eksisterende beregningsklasser er domenetunge og ikke praktisk å bruke i pdfbyggingen.
-*/
+/**
+ * En beregningsperiode slik den vises i brev. De eksisterende beregningsklassene er domenetunge og lite praktiske
+ * å bruke når PDF-en bygges.
+ *
+ * Lages av `Beregning.tilBeregningsperioderForBrev()` i `LagBrevinnholdForBeregning.kt`
+ * (modulen `domain`, pakken `no.nav.su.se.bakover.domain.brev.beregning`).
+ */
 data class BeregningsperiodeBrev(
     val ytelsePerMåned: Int,
     val satsbeløpPerMåned: Int,
