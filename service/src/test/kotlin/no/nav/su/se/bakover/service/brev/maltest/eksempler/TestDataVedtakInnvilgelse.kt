@@ -5,10 +5,10 @@ import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
@@ -37,17 +37,17 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
             fradrag = FradragForBrev(
                 bruker = listOf(
                     MånedsfradragForBrev(
-                        type = "Pensjon",
+                        type = Fradragstype.OffentligPensjon,
                         beløp = 3000,
                         utenlandskInntekt = null,
                     ),
                     MånedsfradragForBrev(
-                        type = "Arbeidsinntekt",
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 1500,
                         utenlandskInntekt = null,
                     ),
                     MånedsfradragForBrev(
-                        type = "Bidrag etter ekteskapsloven — fra utlandet",
+                        type = Fradragstype.BidragEtterEkteskapsloven,
                         beløp = 50,
                         utenlandskInntekt = UtenlandskInntekt.create(
                             beløpIUtenlandskValuta = 100,
@@ -56,7 +56,7 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
                         ),
                     ),
                     MånedsfradragForBrev(
-                        type = "Arbeidsinntekt — fra utlandet",
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 50,
                         utenlandskInntekt = UtenlandskInntekt.create(
                             beløpIUtenlandskValuta = 100,
@@ -65,7 +65,7 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
                         ),
                     ),
                     MånedsfradragForBrev(
-                        type = "UtenlandskInntekt",
+                        type = Fradragstype.SupplerendeStønad,
                         beløp = 1000,
                         utenlandskInntekt = null,
                     ),
@@ -88,7 +88,7 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
             fradrag = FradragForBrev(
                 bruker = listOf(
                     MånedsfradragForBrev(
-                        type = "Arbeidsinntekt",
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 1500,
                         utenlandskInntekt = null,
                     ),
@@ -127,5 +127,4 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
         ),
     ),
     sakstype = Sakstype.UFØRE,
-    harFradrag = true,
 )

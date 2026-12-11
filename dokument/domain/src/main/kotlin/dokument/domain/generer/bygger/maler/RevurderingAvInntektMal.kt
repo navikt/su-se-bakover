@@ -20,7 +20,6 @@ data class RevurderingAvInntektPdfInnhold(
     val harEktefelle: Boolean,
     val forventetInntektStørreEnn0: Boolean,
     val satsoversikt: SatsoversiktBrev,
-    val harFradrag: Boolean,
 ) : PdfInnhold {
     override val tittel = TITTEL
 
@@ -42,7 +41,6 @@ val revurderingAvInntekt = { pdfInnhold: RevurderingAvInntektPdfInnhold ->
         beregning(
             sakstype = pdfInnhold.sakstype,
             satsoversikt = pdfInnhold.satsoversikt,
-            stønadErRedusert = pdfInnhold.harFradrag,
             forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0,
             beregningsperioder = pdfInnhold.beregningsperioder,
         )

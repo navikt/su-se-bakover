@@ -31,7 +31,6 @@ data class OpphørsvedtakPdfInnhold(
     val halvGrunnbeløp: Int,
     val opphørsperiode: Periode,
     val satsoversikt: SatsoversiktBrev,
-    val harFradrag: Boolean,
 ) : PdfInnhold {
     override val tittel = TITTEL
 
@@ -71,7 +70,6 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
             beregning(
                 sakstype = pdfInnhold.sakstype,
                 satsoversikt = pdfInnhold.satsoversikt,
-                stønadErRedusert = pdfInnhold.harFradrag,
                 forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0,
                 beregningsperioder = pdfInnhold.beregningsperioder,
             )

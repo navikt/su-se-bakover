@@ -6,10 +6,9 @@ import arrow.core.left
 import arrow.core.right
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.LoggerFactory
-import tilbakekreving.application.service.statistikk.GenerellSakStatistikk
-import tilbakekreving.application.service.statistikk.toTilbakeStatistikkTilAttestering
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
 import tilbakekreving.domain.TilbakekrevingsbehandlingTilAttestering
 import tilbakekreving.domain.UnderBehandling
@@ -25,7 +24,7 @@ class TilbakekrevingsbehandlingTilAttesteringService(
     private val sakService: SakService,
     private val clock: Clock,
     private val tilbakekrevingsbehandlingRepo: TilbakekrevingsbehandlingRepo,
-    private val sakStatistikkRepo: SakStatistikkRepo,
+    private val sakStatistikkService: SakStatistikkService,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -57,6 +56,8 @@ class TilbakekrevingsbehandlingTilAttesteringService(
             return KunneIkkeSendeTilAttestering.KravgrunnlagetHarEndretSeg.left()
         }
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+
         return behandling.tilAttestering(
             nesteVersjon = sak.versjon.inc(),
             clock = clock,
@@ -64,15 +65,12 @@ class TilbakekrevingsbehandlingTilAttesteringService(
         ).let { hendelse ->
             sessionFactory.withTransactionContext { tx ->
                 tilbakekrevingsbehandlingRepo.lagre(hendelse, command.defaultHendelseMetadata(), tx)
-                val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(hendelse.id, tx)
-                sakStatistikkRepo.lagreSakStatistikk(
-                    behandling.toTilbakeStatistikkTilAttestering(
-                        GenerellSakStatistikk.create(
-                            clock = clock,
-                            sak = sak,
-                            relatertId = førsteLinje?.relatertBehandlingId,
-                        ),
+                sakStatistikkService.lagre(
+                    hendelse = StatistikkEvent.Behandling.Tilbakekreving.TilAttestering(
+                        tilbakekrevingsbehandling = behandling,
+                        sakstype = sak.type,
                     ),
+                    kode6Vurdering,
                     tx,
                 )
                 hendelse.applyToState(behandling).right()

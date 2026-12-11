@@ -90,9 +90,9 @@ val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
             beregning(
                 sakstype = pdfInnhold.sakstype,
                 satsoversikt = pdfInnhold.satsoversikt,
-                stønadErRedusert = false,
                 forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0 == true,
                 beregningsperioder = pdfInnhold.beregningsperioder,
+                stønadErRedusert = false,
             )
         }
         fellesKlageinfo(pdfInnhold.sakstype)

@@ -7,6 +7,8 @@ import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Opphørsgrunn
+import vilkår.inntekt.domain.grunnlag.Fradragstype
+import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
 val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
@@ -20,7 +22,6 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
     opphørsgrunner = listOf(Opphørsgrunn.FOR_HØY_INNTEKT),
     avslagsparagrafer = listOf(5, 6, 7),
     harEktefelle = true,
-    harFradrag = true,
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
             periode = Periode.create(
@@ -34,17 +35,17 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
                 bruker = listOf(
                     dokument.domain.generer.bygger.MånedsfradragForBrev(
                         utenlandskInntekt = null,
-                        type = "Pensjon",
+                        type = Fradragstype.OffentligPensjon,
                         beløp = 3000,
                     ),
                     dokument.domain.generer.bygger.MånedsfradragForBrev(
                         utenlandskInntekt = null,
-                        type = "Arbeidsinntekt",
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 1500,
                     ),
                     dokument.domain.generer.bygger.MånedsfradragForBrev(
-                        utenlandskInntekt = null,
-                        type = "UtenlandskInntekt",
+                        utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta = 100, valuta = "SEK", kurs = 10.0),
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 1000,
                     ),
                 ),
@@ -52,7 +53,7 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
                     fradrag = listOf(
                         dokument.domain.generer.bygger.MånedsfradragForBrev(
                             utenlandskInntekt = null,
-                            type = "Arbeidsinntekt",
+                            type = Fradragstype.Arbeidsinntekt,
                             beløp = 1500,
                         ),
                     ),

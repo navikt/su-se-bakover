@@ -4,7 +4,6 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -13,7 +12,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
+import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 import vilkår.common.domain.Opphørsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
@@ -48,7 +47,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
+            val beregningsperioder = beregning.tilBeregningsperioderForBrev()
             val innhold = RevurderingAvInntektPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
@@ -59,7 +58,6 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 harEktefelle = harEktefelle,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 satsoversikt = satsoversikt.toBrev(),
-                harFradrag = beregningsperioder.harFradrag(),
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,
@@ -92,7 +90,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
             ) {
-                LagBrevinnholdForBeregning(beregning).brevInnhold
+                beregning.tilBeregningsperioderForBrev()
             } else {
                 emptyList()
             }
@@ -104,7 +102,6 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
                 beregningsperioder = beregningsperioder,
-                harFradrag = beregningsperioder.harFradrag(),
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
                 fritekst = fritekst,

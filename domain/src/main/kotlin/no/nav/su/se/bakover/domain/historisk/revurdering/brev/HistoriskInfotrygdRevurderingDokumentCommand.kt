@@ -4,7 +4,6 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -55,7 +54,6 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 harEktefelle = harEktefelle,
                 forventetInntektStørreEnn0 = false,
                 satsoversikt = satsoversikt.toBrev(),
-                harFradrag = beregningsperioder.harFradrag(),
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,
@@ -99,7 +97,6 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
                 beregningsperioder = brevperioder,
-                harFradrag = brevperioder.harFradrag(),
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
                 fritekst = fritekst,

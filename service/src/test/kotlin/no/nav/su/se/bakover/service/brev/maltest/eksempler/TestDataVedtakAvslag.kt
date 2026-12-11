@@ -11,6 +11,8 @@ import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Avslagsgrunn
+import vilkår.inntekt.domain.grunnlag.Fradragstype
+import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
 val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
@@ -37,25 +39,25 @@ val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
             fradrag = FradragForBrev(
                 bruker = listOf(
                     MånedsfradragForBrev(
-                        type = "Pensjon",
+                        type = Fradragstype.OffentligPensjon,
                         beløp = 3000,
                         utenlandskInntekt = null,
                     ),
                     MånedsfradragForBrev(
-                        type = "Arbeidsinntekt",
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 1500,
                         utenlandskInntekt = null,
                     ),
                     MånedsfradragForBrev(
-                        type = "UtenlandskInntekt",
+                        type = Fradragstype.Arbeidsinntekt,
                         beløp = 1000,
-                        utenlandskInntekt = null,
+                        utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta = 100, valuta = "SEK", kurs = 10.0),
                     ),
                 ),
                 eps = FradragForBrev.Eps(
                     fradrag = listOf(
                         MånedsfradragForBrev(
-                            type = "Arbeidsinntekt",
+                            type = Fradragstype.Arbeidsinntekt,
                             beløp = 1500,
                             utenlandskInntekt = null,
                         ),

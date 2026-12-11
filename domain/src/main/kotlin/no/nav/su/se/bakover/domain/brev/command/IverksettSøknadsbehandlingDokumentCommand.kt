@@ -4,7 +4,6 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
@@ -14,7 +13,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.beregning.LagBrevinnholdForBeregning
+import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
 import no.nav.su.se.bakover.domain.brev.toBrev
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
@@ -41,7 +40,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val beregningsperioder = LagBrevinnholdForBeregning(beregning).brevInnhold
+            val beregningsperioder = beregning.tilBeregningsperioderForBrev()
             val innhold = InnvilgetSøknadsbehandlingPdfInnhold(
                 personalia = personalia,
                 periode = beregning.periode,
@@ -52,7 +51,6 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 attestantNavn = attestant,
                 fritekst = fritekst,
                 satsoversikt = satsoversikt.toBrev(),
-                harFradrag = beregningsperioder.harFradrag(),
                 sakstype = sakstype,
             )
             return DokumentTittelOgPdfBestilling(
@@ -92,7 +90,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
                 harFlereAvslagsgrunner = avslagsgrunner.size > 1,
                 harEktefelle = avslag.harEktefelle,
                 halvGrunnbeløp = avslag.halvtGrunnbeløpPerÅr,
-                beregningsperioder = avslag.beregning?.let { LagBrevinnholdForBeregning(it).brevInnhold }
+                beregningsperioder = avslag.beregning?.tilBeregningsperioderForBrev()
                     ?: emptyList(),
 
                 fritekst = fritekst,
