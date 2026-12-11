@@ -2,14 +2,15 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.harFradrag
 import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
+import java.time.LocalDate
 
 val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     personalia = PersonaliaPdfInnhold(
@@ -18,16 +19,17 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
         etternavn = "Planetus",
         saksnummer = 2021,
     ),
-    fradato = "januar 2021",
-    tildato = "desember 2021",
-    søkedato = "november 2021",
+    periode = Periode.create(
+        fraOgMed = LocalDate.of(2021, 1, 1),
+        tilOgMed = LocalDate.of(2021, 12, 31),
+    ),
     forventetInntektStørreEnn0 = true,
     harEktefelle = true,
     beregningsperioder = listOf(
         BeregningsperiodeBrev(
-            periode = BrevPeriode(
-                fraOgMed = "januar 2021",
-                tilOgMed = "mai 2021",
+            periode = Periode.create(
+                fraOgMed = LocalDate.of(2021, 1, 1),
+                tilOgMed = LocalDate.of(2021, 5, 31),
             ),
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = 20637,
@@ -76,9 +78,9 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
             sats = "høy",
         ),
         BeregningsperiodeBrev(
-            periode = BrevPeriode(
-                fraOgMed = "juni 2021",
-                tilOgMed = "desember 2021",
+            periode = Periode.create(
+                fraOgMed = LocalDate.of(2021, 6, 1),
+                tilOgMed = LocalDate.of(2021, 12, 31),
             ),
             ytelsePerMåned = 20500,
             satsbeløpPerMåned = 20637,
@@ -105,15 +107,19 @@ val vedtakInnvilgelsePdf = InnvilgetSøknadsbehandlingPdfInnhold(
     satsoversikt = SatsoversiktBrev(
         perioder = listOf(
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.01.2020",
-                tilOgMed = "31.04.2020",
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 1, 1),
+                    tilOgMed = LocalDate.of(2020, 4, 30),
+                ),
                 sats = "høy",
                 satsBeløp = 20637,
                 satsGrunn = "ENSLIG",
             ),
             SatsoversiktBrev.Satsperiode(
-                fraOgMed = "01.05.2020",
-                tilOgMed = "31.12.2020",
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 12, 31),
+                ),
                 sats = "ordinær",
                 satsBeløp = 19250,
                 satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",

@@ -58,7 +58,7 @@ private fun Kravgrunnlag.toBrev() = KravgrunnlagBrev(
     sumBruttoSkalTilbakekreve = summertBruttoFeilutbetaling,
     beregningFeilutbetaltBeløp = grunnlagsperioder.map {
         BeregningFeilutbetaltBeløp(
-            periode = it.periode.ddMMyyyy(),
+            periode = it.periode,
             bruttoSkalTilbakekreve = it.bruttoFeilutbetaling,
         )
     },

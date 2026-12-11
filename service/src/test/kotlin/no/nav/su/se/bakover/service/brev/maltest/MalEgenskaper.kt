@@ -21,7 +21,11 @@ internal class MalEgenskap(
     val sjekk: (eksempel: MalEksempel<*>, innhold: PdfInnhold) -> Unit,
 )
 
-private val lekkasje = Regex("""\bnull\b|\w+\(\w+=""")
+/**
+ * Tegn på at en verdi er skrevet ut med toString(): `null`, data-klasser (`Navn(fornavn=`) og ISO-datoer
+ * (`2021-01-01`) fra en LocalDate, LocalDateTime eller Tidspunkt som mangler formatering.
+ */
+private val lekkasje = Regex("""\bnull\b|\w+\(\w+=|\b\d{4}-\d{2}-\d{2}\b""")
 
 internal val malEgenskaper: List<MalEgenskap> = listOf(
     MalEgenskap("E1 lager bestilling uten å feile") { _, innhold ->
@@ -44,7 +48,7 @@ internal val malEgenskaper: List<MalEgenskap> = listOf(
         }
     },
 
-    MalEgenskap("E5 ingen null eller toString() i teksten") { _, innhold ->
+    MalEgenskap("E5 ingen null, toString() eller ISO-dato i teksten") { _, innhold ->
         bestillingFor(innhold).alleTekster().filter { lekkasje.containsMatchIn(it) }.shouldBeEmpty()
     },
 

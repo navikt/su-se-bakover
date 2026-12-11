@@ -6,6 +6,9 @@ import no.nav.brev.brevbaker.document.dsl.document
 import no.nav.brev.brevbaker.document.dsl.documentPDFRequest
 import no.nav.brev.brevbaker.markup.Attachment
 import no.nav.brev.brevbaker.markup.Markup
+import no.nav.brev.brevbaker.markup.dsl.ContentBuilder
+import no.nav.brev.brevbaker.markup.dsl.OutlineBuilder
+import no.nav.brev.brevbaker.markup.dsl.TableBuilder
 import no.nav.brev.brevbaker.markup.dsl.letterMarkup
 import no.nav.brev.brevbaker.markup.dsl.saksinformasjon
 import no.nav.brev.brevbaker.markup.dsl.signatur
@@ -14,6 +17,15 @@ import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
 import no.nav.su.se.bakover.common.SU_SE_BAKOVER_CONSUMER_ID
 import java.time.LocalDate
+
+// Brukes til funksjoner hvor innholdet er overordnet som paragraph, table, etc
+typealias Innhold = OutlineBuilder<TekstInnhold>
+
+// Funksjoner hvor innhold kun er ren tekst (text) og linjeskift (newline)
+typealias TekstInnhold = ContentBuilder
+
+// Innhold til table. row, header, etc
+typealias Tabell = TableBuilder<TekstInnhold>
 
 sealed interface PdfBestilling {
     data class Brev(val request: LetterPDFRequest) : PdfBestilling

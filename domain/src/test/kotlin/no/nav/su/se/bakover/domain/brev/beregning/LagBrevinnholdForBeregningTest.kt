@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.domain.brev.beregning
 import beregning.domain.BeregningFactory
 import beregning.domain.BeregningStrategy
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import io.kotest.matchers.shouldBe
@@ -12,17 +11,15 @@ import no.nav.su.se.bakover.common.domain.tid.april
 import no.nav.su.se.bakover.common.domain.tid.august
 import no.nav.su.se.bakover.common.domain.tid.juni
 import no.nav.su.se.bakover.common.domain.tid.mai
-import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.common.tid.periode.desember
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import org.junit.jupiter.api.Test
-import org.skyscreamer.jsonassert.JSONAssert
 import vilkår.inntekt.domain.grunnlag.FradragFactory
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
-import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
+import java.time.LocalDate
 
 internal class LagBrevinnholdForBeregningTest {
 
@@ -49,7 +46,10 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "mai 2020", tilOgMed = "april 2021"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
+                ),
                 ytelsePerMåned = 19946,
                 satsbeløpPerMåned = 20946,
                 epsFribeløp = 0,
@@ -106,7 +106,10 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "mai 2020", tilOgMed = "mai 2020"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 5, 31),
+                ),
                 ytelsePerMåned = 19946,
                 satsbeløpPerMåned = 20946,
                 epsFribeløp = 0,
@@ -125,7 +128,10 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "høy",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "juni 2020", tilOgMed = "august 2020"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 6, 1),
+                    tilOgMed = LocalDate.of(2020, 8, 31),
+                ),
                 ytelsePerMåned = 8947,
                 satsbeløpPerMåned = 20946,
                 epsFribeløp = 0,
@@ -151,7 +157,10 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "høy",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "september 2020", tilOgMed = "april 2021"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 9, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
+                ),
                 ytelsePerMåned = 19946,
                 satsbeløpPerMåned = 20946,
                 epsFribeløp = 0,
@@ -209,7 +218,10 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "mai 2020", tilOgMed = "november 2020"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2020, 11, 30),
+                ),
                 ytelsePerMåned = 13067,
                 satsbeløpPerMåned = 19257,
                 epsFribeløp = 14810,
@@ -239,7 +251,10 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "ordinær",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "desember 2020", tilOgMed = "desember 2020"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 12, 1),
+                    tilOgMed = LocalDate.of(2020, 12, 31),
+                ),
                 ytelsePerMåned = 12067,
                 satsbeløpPerMåned = 19257,
                 epsFribeløp = 14810,
@@ -276,7 +291,10 @@ internal class LagBrevinnholdForBeregningTest {
                 sats = "ordinær",
             ),
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "januar 2021", tilOgMed = "april 2021"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2021, 1, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
+                ),
                 ytelsePerMåned = 13067,
                 satsbeløpPerMåned = 19257,
                 epsFribeløp = 14810,
@@ -309,109 +327,6 @@ internal class LagBrevinnholdForBeregningTest {
     }
 
     @Test
-    fun `jsonformat på beregning stemmer overens med det som forventes av pdfgenerator`() {
-        val beregning = BeregningsperiodeBrev(
-            periode = BrevPeriode(fraOgMed = "mai 2020", tilOgMed = "april 2021"),
-            ytelsePerMåned = 100,
-            satsbeløpPerMåned = 100,
-            epsFribeløp = 100,
-            fradrag = FradragForBrev(
-                bruker = listOf(
-                    MånedsfradragForBrev(
-                        type = Fradragstype.Arbeidsinntekt.toReadableTypeName(utenlandsk = false),
-                        beløp = 10,
-                        utenlandskInntekt = null,
-                    ),
-                    MånedsfradragForBrev(
-                        type = Fradragstype.OffentligPensjon.toReadableTypeName(utenlandsk = false),
-                        beløp = 35,
-                        utenlandskInntekt = null,
-                    ),
-                    MånedsfradragForBrev(
-                        type = Fradragstype.OffentligPensjon.toReadableTypeName(utenlandsk = true),
-                        beløp = 70,
-                        utenlandskInntekt = UtenlandskInntekt.create(
-                            beløpIUtenlandskValuta = 140,
-                            valuta = "SEK",
-                            kurs = 0.5,
-                        ),
-                    ),
-                ),
-                eps = FradragForBrev.Eps(
-                    listOf(
-                        MånedsfradragForBrev(
-                            type = Fradragstype.Arbeidsinntekt.toReadableTypeName(utenlandsk = false),
-                            beløp = 20,
-                            utenlandskInntekt = null,
-                        ),
-                        MånedsfradragForBrev(
-                            type = Fradragstype.OffentligPensjon.toReadableTypeName(utenlandsk = false),
-                            beløp = 70,
-                            utenlandskInntekt = null,
-                        ),
-                    ),
-                    false,
-                ),
-            ),
-            sats = "høy",
-        )
-
-        //language=json
-        val expectedJson = """
-            {
-              "periode": {
-                "fraOgMed": "mai 2020",
-                "tilOgMed": "april 2021"
-              },
-              "ytelsePerMåned": 100,
-              "satsbeløpPerMåned": 100,
-              "epsFribeløp": 100.0,
-              "fradrag": {
-                "bruker": [
-                    {
-                      "type": "Arbeidsinntekt",
-                      "beløp": 10.0,
-                      "utenlandskInntekt": null
-                    },
-                    {
-                      "type": "Offentlig pensjon",
-                      "beløp": 35.0,
-                      "utenlandskInntekt": null
-                    },
-                    {
-                      "type": "Offentlig pensjon — fra utlandet",
-                      "beløp": 70.0,
-                      "utenlandskInntekt": {
-                        "beløpIUtenlandskValuta": 140,
-                        "valuta": "SEK",
-                        "kurs": 0.5
-                      }
-                  }
-                ],
-                "eps": {
-                  "fradrag": [
-                    {
-                      "type": "Arbeidsinntekt",
-                      "beløp": 20.0,
-                      "utenlandskInntekt": null
-                    },
-                    {
-                      "type": "Offentlig pensjon",
-                      "beløp": 70.0,
-                      "utenlandskInntekt": null
-                    }
-                  ],
-                  "harFradragMedSumSomErLavereEnnFribeløp": false
-                }
-            },
-            "sats": "høy"
-          }
-        """.trimIndent()
-
-        JSONAssert.assertEquals(expectedJson, serialize(beregning), true)
-    }
-
-    @Test
     fun `Fradrag for eps er tom liste hvis beløp er lavere enn fribeløp`() {
         val beregning = BeregningFactory(clock = fixedClock).ny(
             fradrag = listOf(
@@ -441,7 +356,10 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "mai 2020", tilOgMed = "april 2021"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
+                ),
                 ytelsePerMåned = 18257,
                 satsbeløpPerMåned = 19257,
                 epsFribeløp = 14810,
@@ -508,7 +426,10 @@ internal class LagBrevinnholdForBeregningTest {
 
         LagBrevinnholdForBeregning(beregning).brevInnhold shouldBe listOf(
             BeregningsperiodeBrev(
-                periode = BrevPeriode(fraOgMed = "mai 2020", tilOgMed = "april 2021"),
+                periode = Periode.create(
+                    fraOgMed = LocalDate.of(2020, 5, 1),
+                    tilOgMed = LocalDate.of(2021, 4, 30),
+                ),
                 ytelsePerMåned = 15067,
                 satsbeløpPerMåned = 19257,
                 epsFribeløp = 14810,
