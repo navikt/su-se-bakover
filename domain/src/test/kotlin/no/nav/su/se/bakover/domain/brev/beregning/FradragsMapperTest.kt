@@ -35,20 +35,17 @@ internal class FradragsMapperTest {
             fradragForEps,
         )
 
-        BrukerFradragBenyttetIBeregningsperiode(fradrag).fradrag shouldBe listOf(
+        fradrag.brukerFradragForBrev() shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 5000,
                 utenlandskInntekt = null,
             ),
         )
 
-        EpsFradragFraSaksbehandlerIBeregningsperiode(
-            fradragFraSaksbehandler = fradrag,
-            beregningsperiode = periode,
-        ).fradrag shouldBe listOf(
+        fradrag.epsFradragForBrev(beregningsperiode = periode) shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Bidrag etter ekteskapsloven",
+                type = Fradragstype.BidragEtterEkteskapsloven,
                 beløp = 3000,
                 utenlandskInntekt = null,
             ),
@@ -75,9 +72,9 @@ internal class FradragsMapperTest {
             ),
         )
 
-        BrukerFradragBenyttetIBeregningsperiode(fradrag).fradrag shouldBe listOf(
+        fradrag.brukerFradragForBrev() shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 3337,
                 utenlandskInntekt = null,
             ),
@@ -111,28 +108,22 @@ internal class FradragsMapperTest {
             ),
         )
 
-        EpsFradragFraSaksbehandlerIBeregningsperiode(
-            fradrag,
-            januar(2020),
-        ).fradrag shouldBe listOf(
+        fradrag.epsFradragForBrev(januar(2020)) shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Arbeidsinntekt",
-                beløp = 10000,
+                type = Fradragstype.Kapitalinntekt,
+                beløp = 3337,
                 utenlandskInntekt = null,
             ),
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
-                beløp = 3337,
+                type = Fradragstype.Arbeidsinntekt,
+                beløp = 10000,
                 utenlandskInntekt = null,
             ),
         )
 
-        EpsFradragFraSaksbehandlerIBeregningsperiode(
-            fradrag,
-            periode,
-        ).fradrag shouldBe listOf(
+        fradrag.epsFradragForBrev(periode) shouldBe listOf(
             MånedsfradragForBrev(
-                type = "Kapitalinntekt",
+                type = Fradragstype.Kapitalinntekt,
                 beløp = 3337,
                 utenlandskInntekt = null,
             ),
