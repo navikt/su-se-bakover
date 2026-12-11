@@ -3,22 +3,19 @@ package no.nav.su.se.bakover.domain.brev.beregning
 import beregning.domain.EkvivalenteMånedsberegninger
 import beregning.domain.SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.BrevPeriode
 import dokument.domain.generer.bygger.FradragForBrev
-import no.nav.su.se.bakover.common.domain.norwegianLocale
-import no.nav.su.se.bakover.common.tid.periode.Periode
-import java.time.format.DateTimeFormatter
 import kotlin.collections.isNotEmpty
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
 
+// TODO PdfBygger ryddejobb - behøves en slik mapping nå som mal ligger i samme kodebase og kan brukes strukturert?
 data class LagBrevinnholdForBeregning(
     private val beregning: FaktiskBeregning,
 ) {
     internal val brevInnhold: List<BeregningsperiodeBrev> =
         SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder(beregning.getMånedsberegninger()).beregningsperioder.map { beregningsperiode ->
             BeregningsperiodeBrev(
-                periode = beregningsperiode.periode.formaterForBrev(),
+                periode = beregningsperiode.periode,
                 ytelsePerMåned = beregningsperiode.getSumYtelse(),
                 satsbeløpPerMåned = beregningsperiode.getSatsbeløp().roundToInt(),
                 epsFribeløp = beregningsperiode.getFribeløpForEps().roundToInt(),
@@ -29,13 +26,6 @@ data class LagBrevinnholdForBeregning(
                 sats = beregningsperiode.getSats().toString().lowercase(),
             )
         }
-
-    private fun Periode.formaterForBrev() = DateTimeFormatter.ofPattern("LLLL yyyy", norwegianLocale).let {
-        BrevPeriode(
-            fraOgMed = it.format(this.fraOgMed),
-            tilOgMed = it.format(this.tilOgMed),
-        )
-    }
 
     /**
      * Deducing fradrag for EPS is a bit more complicated due to the "type erasure" of fradrag.

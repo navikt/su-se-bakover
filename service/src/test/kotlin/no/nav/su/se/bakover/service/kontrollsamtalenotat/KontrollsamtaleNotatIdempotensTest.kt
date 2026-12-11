@@ -20,16 +20,15 @@ import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleNotat
 import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleNotatRepo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.kontrollsamtale.application.kontrollnotat.KontrollsamtaleNotatServiceImpl
-import no.nav.su.se.bakover.kontrollsamtale.domain.KontrollsamtaleService
-import no.nav.su.se.bakover.kontrollsamtale.domain.Kontrollsamtaler
 import no.nav.su.se.bakover.kontrollsamtale.domain.kontrollnotat.KontrollsamtaleNotatService
 import no.nav.su.se.bakover.oppgave.domain.OppgaveHttpKallResponse
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
-import no.nav.su.se.bakover.test.kontrollsamtale.innkaltKontrollsamtale
-import no.nav.su.se.bakover.test.kontrollsamtale.planlagtKontrollsamtale
 import no.nav.su.se.bakover.test.person
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerNy
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerReaktivering
+import no.nav.su.se.bakover.test.utbetaling.utbetalingerStans
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -41,6 +40,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import økonomi.application.utbetaling.UtbetalingService
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
@@ -96,8 +96,10 @@ internal class KontrollsamtaleNotatIdempotensTest {
         on { opprettOppgave(any()) } doReturn oppgaveResponse.right()
         on { opprettOppgaveMedSystembruker(any()) } doReturn oppgaveResponse.right()
     }
-    private val kontrollsamtaleService = mock<KontrollsamtaleService> {
-        on { hentKontrollsamtaler(sakId) } doReturn Kontrollsamtaler(sakId, emptyList())
+
+    private val utbetalinger = utbetalingerStans(sakId = sakId, fnr = fnr, saksnummer = sakInfo.saksnummer)
+    private val utbetalingService = mock<UtbetalingService> {
+        on { hentUtbetalingerForSakId(sakId) } doReturn utbetalinger
     }
     private val pdfBytes = requireNotNull(javaClass.classLoader.getResourceAsStream("Foersteside.pdf")).use { it.readAllBytes() }
     private val pdf = PdfA(pdfBytes)
@@ -125,7 +127,7 @@ internal class KontrollsamtaleNotatIdempotensTest {
             clock = fixedClock,
             journalførKontrollnotatClient = journalførClient,
             oppgaveService = oppgaveService,
-            kontrollsamtaleService = kontrollsamtaleService,
+            utbetalingService = utbetalingService,
         )
     }
 
@@ -144,6 +146,7 @@ internal class KontrollsamtaleNotatIdempotensTest {
         verify(journalførClient, times(1)).journalførKontrollnotat(any())
         verify(oppgaveService, times(1)).opprettOppgave(any())
         verify(oppgaveService, never()).opprettOppgaveMedSystembruker(any())
+        verify(utbetalingService, times(1)).hentUtbetalingerForSakId(sakId)
     }
 
     @Test
@@ -235,9 +238,9 @@ internal class KontrollsamtaleNotatIdempotensTest {
     }
 
     @Test
-    fun `planlagt kontrollsamtale gir journalføring men ingen oppgave ved gjentatt innsending`() {
-        val kontrollsamtale = planlagtKontrollsamtale(sakId = sakId)
-        whenever(kontrollsamtaleService.hentKontrollsamtaler(sakId)).thenReturn(Kontrollsamtaler(sakId, listOf(kontrollsamtale)))
+    fun `løpende utbetaling gir journalføring men ingen oppgave ved gjentatt innsending`() {
+        val løpendeUtbetalinger = utbetalingerNy(sakId = sakId, fnr = fnr, saksnummer = sakInfo.saksnummer)
+        whenever(utbetalingService.hentUtbetalingerForSakId(sakId)).thenReturn(løpendeUtbetalinger)
         val service = service()
 
         service.lagre(sakId, notat)
@@ -247,12 +250,13 @@ internal class KontrollsamtaleNotatIdempotensTest {
         verify(journalførClient, times(1)).journalførKontrollnotat(any())
         verify(oppgaveService, never()).opprettOppgave(any())
         verify(oppgaveService, never()).opprettOppgaveMedSystembruker(any())
+        verify(utbetalingService, times(1)).hentUtbetalingerForSakId(sakId)
     }
 
     @Test
-    fun `innkalt kontrollsamtale gir journalføring men ingen oppgave etter journalføringsfeil`() {
-        val kontrollsamtale = innkaltKontrollsamtale(sakId = sakId)
-        whenever(kontrollsamtaleService.hentKontrollsamtaler(sakId)).thenReturn(Kontrollsamtaler(sakId, listOf(kontrollsamtale)))
+    fun `reaktivert utbetaling gir journalføring men ingen oppgave etter journalføringsfeil`() {
+        val reaktiverteUtbetalinger = utbetalingerReaktivering(sakId = sakId, fnr = fnr, saksnummer = sakInfo.saksnummer)
+        whenever(utbetalingService.hentUtbetalingerForSakId(sakId)).thenReturn(reaktiverteUtbetalinger)
         val journalføringsfeil = ClientError(500, "Feil ved journalføring")
         whenever(journalførClient.journalførKontrollnotat(any())).thenReturn(
             journalføringsfeil.left(),
@@ -268,5 +272,6 @@ internal class KontrollsamtaleNotatIdempotensTest {
         verify(journalførClient, times(2)).journalførKontrollnotat(any())
         verify(oppgaveService, never()).opprettOppgave(any())
         verify(oppgaveService, never()).opprettOppgaveMedSystembruker(any())
+        verify(utbetalingService, times(1)).hentUtbetalingerForSakId(sakId)
     }
 }

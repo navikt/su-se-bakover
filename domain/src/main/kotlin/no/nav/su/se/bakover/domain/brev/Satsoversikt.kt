@@ -4,8 +4,6 @@ import arrow.core.getOrElse
 import beregning.domain.utledBeregningsstrategi
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyyFormatter
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
@@ -19,15 +17,15 @@ data class Satsoversikt(
     val perioder: List<Satsperiode>,
 ) {
     data class Satsperiode(
-        val fraOgMed: String,
-        val tilOgMed: String,
+        val fraOgMed: LocalDate,
+        val tilOgMed: LocalDate,
         val sats: String,
         val satsBeløp: Int,
         val satsGrunn: String,
     ) {
         private val periode = Periode.create(
-            fraOgMed = LocalDate.parse(fraOgMed, ddMMyyyyFormatter),
-            tilOgMed = LocalDate.parse(tilOgMed, ddMMyyyyFormatter),
+            fraOgMed = fraOgMed,
+            tilOgMed = tilOgMed,
         )
 
         fun tilstøterOgErLik(other: Satsperiode): Boolean {
@@ -41,8 +39,8 @@ data class Satsoversikt(
             if (!tilstøterOgErLik(other)) throw IllegalArgumentException()
             val nyPeriode = periode.slåSammen(other.periode).getOrElse { throw IllegalArgumentException() }
             return Satsperiode(
-                fraOgMed = nyPeriode.fraOgMed.ddMMyyyy(),
-                tilOgMed = nyPeriode.tilOgMed.ddMMyyyy(),
+                fraOgMed = nyPeriode.fraOgMed,
+                tilOgMed = nyPeriode.tilOgMed,
                 sats = sats,
                 satsBeløp = satsBeløp,
                 satsGrunn = satsGrunn,
@@ -69,8 +67,8 @@ data class Satsoversikt(
                             val (strategi, sats) = bosituasjon.utledBeregningsstrategi(satsFactory, sakstype)
                                 .let { it to it.beregn(måned) }
                             Satsperiode(
-                                fraOgMed = måned.fraOgMed.ddMMyyyy(),
-                                tilOgMed = måned.tilOgMed.ddMMyyyy(),
+                                fraOgMed = måned.fraOgMed,
+                                tilOgMed = måned.tilOgMed,
                                 sats = sats.satskategori.toJsonstring(),
                                 satsBeløp = sats.satsForMånedAvrundet,
                                 satsGrunn = strategi.satsgrunn().toString(),
@@ -79,7 +77,7 @@ data class Satsoversikt(
                 }.let {
                     Satsoversikt(
                         it.slåSammenLikePerioder()
-                            .sortedBy { LocalDate.parse(it.fraOgMed, ddMMyyyyFormatter) },
+                            .sortedBy { it.fraOgMed },
                     )
                 }
         }
@@ -110,8 +108,7 @@ data class Satsoversikt(
 fun Satsoversikt.toBrev() = SatsoversiktBrev(
     perioder = perioder.map {
         SatsoversiktBrev.Satsperiode(
-            fraOgMed = it.fraOgMed,
-            tilOgMed = it.tilOgMed,
+            periode = Periode.create(it.fraOgMed, it.tilOgMed),
             sats = it.sats,
             satsBeløp = it.satsBeløp,
             satsGrunn = it.satsGrunn,

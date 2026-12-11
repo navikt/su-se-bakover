@@ -9,7 +9,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.ddMMyyyy
 import no.nav.su.se.bakover.common.domain.tid.endOfMonth
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
@@ -32,7 +31,7 @@ data class PåminnelseNyStønadsperiodeDokumentCommand(
         val innhold = PåminnelseNyStønadsperiodePdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
-            utløpsdato = utløpsdato.ddMMyyyy(),
+            utløpsdato = utløpsdato,
             uføreSomFyller67 = uføreSomFyller67,
         )
         return DokumentTittelOgPdfBestilling(

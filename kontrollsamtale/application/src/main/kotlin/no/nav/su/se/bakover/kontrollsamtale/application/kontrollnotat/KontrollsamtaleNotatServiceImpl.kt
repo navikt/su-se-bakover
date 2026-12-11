@@ -23,12 +23,12 @@ import no.nav.su.se.bakover.domain.kontrollnotat.toPdfInnhold
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.kontrollsamtale.domain.KontrollsamtaleService
-import no.nav.su.se.bakover.kontrollsamtale.domain.Kontrollsamtalestatus
 import no.nav.su.se.bakover.kontrollsamtale.domain.kontrollnotat.KontrollsamtaleNotatService
 import org.slf4j.LoggerFactory
 import person.domain.Person
 import person.domain.PersonService
+import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.utbetaling.Utbetalingslinje
 import java.time.Clock
 import java.util.UUID
 
@@ -41,16 +41,9 @@ class KontrollsamtaleNotatServiceImpl(
     private val clock: Clock,
     private val journalførKontrollnotatClient: JournalførKontrollnotatClient,
     private val oppgaveService: OppgaveService,
-    private val kontrollsamtaleService: KontrollsamtaleService,
+    private val utbetalingService: UtbetalingService,
 ) : KontrollsamtaleNotatService {
     private val log = LoggerFactory.getLogger(this::class.java)
-
-    private fun harAktivKontrollsamtale(sakId: UUID): Boolean {
-        return kontrollsamtaleService.hentKontrollsamtaler(sakId).any {
-            it.status == Kontrollsamtalestatus.PLANLAGT_INNKALLING ||
-                it.status == Kontrollsamtalestatus.INNKALT
-        }
-    }
 
     private sealed interface KunneIkkeGenererePdfMedVedlegg {
         data object KunneIkkeGenererePdf : KunneIkkeGenererePdfMedVedlegg
@@ -154,8 +147,8 @@ class KontrollsamtaleNotatServiceImpl(
                     log.info(
                         "Journalpost med id $journalpostId for kontrollsamtalenotat ${kontrollsamtaleNotat.id} sakid $sakId var allerede registrert. Oppretter ikke Gosys-oppgave på nytt.",
                     )
-                } else if (!harAktivKontrollsamtale(sakId)) {
-                    log.info("Kontrollsamtalenotat sendt inn uten at det finnes noen kontrollsamtale til inkalling på sakId $sakId. Oppretter Gosys-oppgave.")
+                } else if (sisteUtbetalingslinjeErStans(sakId)) {
+                    log.info("Kontrollsamtalenotat sendt inn med stans som siste utbetalingslinje på sakId $sakId. Oppretter Gosys-oppgave.")
                     oppgaveService.opprettOppgave(
                         OppgaveConfig.KontrollnotatUtenKontrollsamtale(
                             saksnummer = sakInfo.saksnummer,
@@ -165,13 +158,17 @@ class KontrollsamtaleNotatServiceImpl(
                             journalpostId = journalpostId,
                         ),
                     ).onLeft {
-                        log.error("Kunne ikke opprette Gosys-oppgave for kontrollsamtalenotat uten registrert kontrollsamtale til inkalling på sakId $sakId. Originalfeil: $it")
+                        log.error("Kunne ikke opprette Gosys-oppgave for kontrollsamtalenotat med stans som siste utbetalingslinje på sakId $sakId. Originalfeil: $it")
                     }
                 }
             },
         )
 
         return kontrollsamtaleNotat.right()
+    }
+
+    private fun sisteUtbetalingslinjeErStans(sakId: UUID): Boolean {
+        return utbetalingService.hentUtbetalingerForSakId(sakId).sisteUtbetalingslinje() is Utbetalingslinje.Endring.Stans
     }
 
     private fun håndterEksisterendeNotat(
@@ -305,7 +302,7 @@ class KontrollsamtaleNotatServiceImpl(
                         log.info(
                             "Journalpost med id $journalpostId for kontrollsamtalenotat ${kontrollsamtaleNotat.id} sakid ${kontrollsamtaleNotat.sakId} var allerede registrert. Oppretter ikke Gosys-oppgave på nytt.",
                         )
-                    } else if (!harAktivKontrollsamtale(kontrollsamtaleNotat.sakId)) {
+                    } else if (sisteUtbetalingslinjeErStans(kontrollsamtaleNotat.sakId)) {
                         oppgaveService.opprettOppgaveMedSystembruker(
                             OppgaveConfig.KontrollnotatUtenKontrollsamtale(
                                 saksnummer = sakInfo.saksnummer,
@@ -315,7 +312,7 @@ class KontrollsamtaleNotatServiceImpl(
                                 journalpostId = journalpostId,
                             ),
                         ).onLeft {
-                            log.error("Kunne ikke opprette Gosys-oppgave for kontrollsamtalenotat uten registrert kontrollsamtale på sakId ${kontrollsamtaleNotat.sakId}. Originalfeil: $it")
+                            log.error("Kunne ikke opprette Gosys-oppgave for kontrollsamtalenotat med stans som siste utbetalingslinje på sakId ${kontrollsamtaleNotat.sakId}. Originalfeil: $it")
                         }
                     }
                 }

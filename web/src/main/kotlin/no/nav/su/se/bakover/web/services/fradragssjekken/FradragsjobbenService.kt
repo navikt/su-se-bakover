@@ -27,7 +27,7 @@ interface FradragsjobbenService {
     fun kjørFradragssjekkForMånedMedValidering(måned: Måned, dryRun: Boolean = false): Either<FradragsSjekkFeil, Unit>
     fun validerKjøringForMåned(måned: Måned): FradragsSjekkFeil?
     fun harOrdinaerKjoringForMåned(måned: Måned): Boolean
-    fun hentSisteResultatForDrift(): FradragssjekkDriftResultat?
+    fun hentDriftoversikt(): FradragssjekkDriftoversikt
 }
 
 private const val INTERN_SAK_BATCH_STORRELSE = 500
@@ -40,7 +40,7 @@ internal class FradragsjobbenServiceImpl(
     private val fradragssjekkOppgaveoppretter: FradragssjekkOppgaveoppretter,
     private val utbetalingsRepo: UtbetalingRepo,
     private val satsFactory: SatsFactory,
-    private val fradragssjekkRunPostgresRepo: FradragssjekkRunPostgresRepo,
+    private val fradragssjekkPostgresRepo: FradragssjekkPostgresRepo,
     private val clock: Clock,
 ) : FradragsjobbenService {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -75,11 +75,19 @@ internal class FradragsjobbenServiceImpl(
     }
 
     override fun harOrdinaerKjoringForMåned(måned: Måned): Boolean {
-        return fradragssjekkRunPostgresRepo.harOrdinaerKjoringForMåned(måned)
+        return fradragssjekkPostgresRepo.harOrdinaerKjoringForMåned(måned)
     }
 
-    override fun hentSisteResultatForDrift(): FradragssjekkDriftResultat? {
-        return fradragssjekkRunPostgresRepo.hentSisteResultatForDrift()
+    override fun hentDriftoversikt(): FradragssjekkDriftoversikt {
+        val måned = Måned.now(clock)
+        return FradragssjekkDriftoversikt(
+            sisteKjøring = fradragssjekkPostgresRepo.hentSisteResultatForDrift(),
+            oppgaverForMåned = FradragssjekkOppgaverForMåned(
+                månedFraOgMed = måned.fraOgMed,
+                opprettedeOppgaver = fradragssjekkPostgresRepo.hentOpprettedeOppgaverForMåned(måned)
+                    .sortedBy { it.saksnummer.nummer },
+            ),
+        )
     }
 
     override fun validerKjøringForMåned(
@@ -158,9 +166,10 @@ internal class FradragsjobbenServiceImpl(
                         måned = måned,
                     )
                     val aktuelleSaker = sjekkgrunnlagForSaker.filter { it.sjekkplan.sak.sakId !in sakerMedOppaveForrigeMåned }
-                    val sakerMedOppgaveDenneMåneden = fradragssjekkRunPostgresRepo.hentSakIderMedOppgaveOpprettetDenneMåneden(
-                        sakIder = aktuelleSaker.map { it.sjekkplan.sak.sakId }.distinct(),
-                        kjøringsmåned = måned,
+                    val sakerMedOppgaveDenneMåneden = hentSakerMedOppgaveDenneMåneden(
+                        saker = aktuelleSaker.map { it.sjekkplan.sak.sakId }.distinct(),
+                        dryRun = dryRun,
+                        måned = måned,
                     )
                     val kjørbareSaker = aktuelleSaker.filter { it.sjekkplan.sak.sakId !in sakerMedOppgaveDenneMåneden }
 
@@ -200,7 +209,7 @@ internal class FradragsjobbenServiceImpl(
         )
 
         try {
-            fradragssjekkRunPostgresRepo.lagreKjoring(
+            fradragssjekkPostgresRepo.lagreKjoring(
                 kjoring = kjoring,
                 oppsummering = lagFradragssjekkOppsummering(saksresultater),
             )
@@ -226,12 +235,26 @@ internal class FradragsjobbenServiceImpl(
      */
     internal fun hentSakerMedOppgaveForrigeMåned(saker: List<UUID>, dryRun: Boolean, måned: Måned): Set<UUID> {
         if (dryRun || saker.isEmpty()) return emptySet()
-        return fradragssjekkRunPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
+        return fradragssjekkPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
             sakIder = saker,
             måned = måned.minusMonths(1),
         ).also {
             log.debug(
                 "Fradragssjekk: Grace-periode for sakIder {} i måned {}. Disse sakene fikk oppgave i forrige måned og vil derfor ikke få oppgave nå.",
+                it.joinToString(separator = ","),
+                måned,
+            )
+        }
+    }
+
+    internal fun hentSakerMedOppgaveDenneMåneden(saker: List<UUID>, dryRun: Boolean, måned: Måned): Set<UUID> {
+        if (dryRun || saker.isEmpty()) return emptySet()
+        return fradragssjekkPostgresRepo.hentSakIderMedOppgaveOpprettetForMåned(
+            sakIder = saker,
+            måned = måned,
+        ).also {
+            log.debug(
+                "Fradragssjekk: SakIder {} i måned {} har allerede fått oppgave denne måneden og vil derfor ikke få oppgave nå.",
                 it.joinToString(separator = ","),
                 måned,
             )
@@ -267,6 +290,8 @@ internal class FradragsjobbenServiceImpl(
                     sjekkgrunnlag = sjekkgrunnlagBatch,
                     måned = måned,
                     dryRun = dryRun,
+                    kjøringId = kjøringId,
+                    opprettet = opprettet,
                 )
 
                 log.debug(
@@ -280,9 +305,11 @@ internal class FradragsjobbenServiceImpl(
                 )
             }
 
-        // NB: Denne gjøres per INTERN_SAK_BATCH_STORRELSE MAX ish gang der vet man at minnet holder som regel under
-        fradragssjekkRunPostgresRepo.lagreSaksresultater(
-            saker = saksresultater,
+        val øvrigeResultater = saksresultater.filterNot {
+            it is FradragssjekkSakResultat.OppgaveOpprettet
+        }
+        fradragssjekkPostgresRepo.lagreSaksresultater(
+            saker = øvrigeResultater,
             måned = måned,
             kjøringId = kjøringId,
             opprettet = opprettet,
@@ -298,7 +325,7 @@ internal class FradragsjobbenServiceImpl(
         e: Exception,
         oppsummering: FradragssjekkOppsummering,
     ) {
-        fradragssjekkRunPostgresRepo.lagreKjoring(
+        fradragssjekkPostgresRepo.lagreKjoring(
             FradragssjekkKjøring(
                 id = kjøringId,
                 dato = dato,
@@ -409,6 +436,8 @@ internal class FradragsjobbenServiceImpl(
         sjekkgrunnlag: List<SjekkgrunnlagForSak>,
         måned: Måned,
         dryRun: Boolean,
+        kjøringId: UUID,
+        opprettet: Instant,
     ): List<FradragssjekkSakResultat> {
         if (sjekkgrunnlag.isEmpty()) return emptyList()
 
@@ -417,12 +446,21 @@ internal class FradragsjobbenServiceImpl(
             måned,
         )
         return sjekkgrunnlag.map { grunnlag ->
-            prosesserSjekkplan(
+            val resultat = prosesserSjekkplan(
                 sjekkgrunnlag = grunnlag,
                 måned = måned,
                 oppslagsresultater = oppslagsresultater,
                 dryRun = dryRun,
             )
+            if (resultat is FradragssjekkSakResultat.OppgaveOpprettet) {
+                fradragssjekkPostgresRepo.lagreSaksresultater(
+                    saker = listOf(resultat),
+                    måned = måned,
+                    kjøringId = kjøringId,
+                    opprettet = opprettet,
+                )
+            }
+            resultat
         }
     }
 

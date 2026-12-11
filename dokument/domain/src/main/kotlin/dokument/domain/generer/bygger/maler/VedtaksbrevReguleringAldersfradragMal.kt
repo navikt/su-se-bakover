@@ -7,11 +7,12 @@ import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import java.time.LocalDate
 
 data class VedtakVedReguleringPdfInnhold(
     val sakstype: Sakstype,
-    val fraOgMed: String,
-    val alderEndretFraOgMed: String,
+    val fraOgMed: LocalDate,
+    val alderEndretFraOgMed: LocalDate,
     val personalia: PersonaliaPdfInnhold,
     val saksbehandlerNavn: String,
     val beregningsperioder: List<BeregningsperiodeBrev>,
@@ -34,6 +35,6 @@ val vedtaksbrevReguleringAldersfradrag = { pdfInnhold: VedtakVedReguleringPdfInn
         saksbehandler = pdfInnhold.saksbehandlerNavn,
         attestant = pdfInnhold.attestantNavn,
     ) {
-        paragraph("test")
+        paragraph("Denne malen er ikke implementert enda")
     }
 }

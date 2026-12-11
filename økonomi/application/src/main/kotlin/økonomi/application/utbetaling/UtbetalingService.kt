@@ -42,7 +42,7 @@ interface UtbetalingService {
         transactionContext: TransactionContext,
     ): Either<KunneIkkeKlaregjøreUtbetaling, UtbetalingKlargjortForOversendelse<UtbetalingFeilet.Protokollfeil>>
 
-    fun hentGjeldendeUtbetaling(
+    fun hentGjeldendeUtbetalingPaaDato(
         sakId: UUID,
         forDato: LocalDate,
     ): Either<Utbetalinger.FantIkkeGjeldendeUtbetaling, UtbetalingslinjePåTidslinje>

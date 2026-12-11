@@ -17,6 +17,10 @@ data class Formue private constructor(
     val verdipapirBeløp: Number?,
     val skylderNoenMegPengerBeløp: Number?,
     val kontanterBeløp: Number?,
+    val harBoligIUtlandet: Boolean?,
+    val boligIUtlandetLand: String?,
+    val verdiPåBoligIUtlandet: Number?,
+    val boligIUtlandetBrukesTil: String?,
 ) {
 
     companion object {
@@ -28,6 +32,10 @@ data class Formue private constructor(
             depositumsBeløp: Number?,
             verdiPåEiendom: Number?,
             eiendomBrukesTil: String?,
+            harBoligIUtlandet: Boolean?,
+            boligIUtlandetLand: String?,
+            verdiPåBoligIUtlandet: Number?,
+            boligIUtlandetBrukesTil: String?,
             kjøretøy: List<Kjøretøy>?,
             innskuddsBeløp: Number?,
             verdipapirBeløp: Number?,
@@ -36,6 +44,7 @@ data class Formue private constructor(
         ): Either<FeilVedOpprettelseAvFormue, Formue> {
             validerBorIBolig(eierBolig, borIBolig).mapLeft { return it.left() }
             validerBolig(eierBolig, borIBolig, verdiPåBolig, boligBrukesTil).mapLeft { return it.left() }
+            validerBoligIUtlandet(harBoligIUtlandet, boligIUtlandetLand, verdiPåBoligIUtlandet, boligIUtlandetBrukesTil).mapLeft { return it.left() }
 
             return Formue(
                 eierBolig = eierBolig,
@@ -45,6 +54,10 @@ data class Formue private constructor(
                 depositumsBeløp = depositumsBeløp,
                 verdiPåEiendom = verdiPåEiendom,
                 eiendomBrukesTil = eiendomBrukesTil,
+                harBoligIUtlandet = harBoligIUtlandet,
+                boligIUtlandetLand = boligIUtlandetLand,
+                verdiPåBoligIUtlandet = verdiPåBoligIUtlandet,
+                boligIUtlandetBrukesTil = boligIUtlandetBrukesTil,
                 kjøretøy = kjøretøy,
                 innskuddsBeløp = innskuddsBeløp,
                 verdipapirBeløp = verdipapirBeløp,
@@ -66,6 +79,34 @@ data class Formue private constructor(
             boligBrukesTil: String?,
         ) =
             if ((eierBolig && borIBolig == false) && (verdiPåBolig == null || boligBrukesTil == null)) FeilVedOpprettelseAvFormue.BoligensVerdiEllerBeskrivelseErIkkeUtfylt.left() else Unit.right()
+
+        private fun validerBoligIUtlandet(
+            harBoligIUtlandet: Boolean?,
+            boligIUtlandetLand: String?,
+            verdiPåBoligIUtlandet: Number?,
+            boligIUtlandetBrukesTil: String?,
+        ) = when {
+            harBoligIUtlandet == true && boligIUtlandetLand.isNullOrBlank() ->
+                FeilVedOpprettelseAvFormue.BoligIUtlandetLandErIkkeUtfylt.left()
+
+            harBoligIUtlandet == true &&
+                (
+                    verdiPåBoligIUtlandet == null ||
+                        verdiPåBoligIUtlandet.toDouble() <= 0 ||
+                        boligIUtlandetBrukesTil.isNullOrBlank()
+                    ) ->
+                FeilVedOpprettelseAvFormue.BoligIUtlandetVerdiEllerBeskrivelseErIkkeUtfylt.left()
+
+            harBoligIUtlandet != true &&
+                (
+                    boligIUtlandetLand != null ||
+                        verdiPåBoligIUtlandet != null ||
+                        boligIUtlandetBrukesTil != null
+                    ) ->
+                FeilVedOpprettelseAvFormue.BoligIUtlandetFelterSkalIkkeVæreUtfylt.left()
+
+            else -> Unit.right()
+        }
     }
 }
 
@@ -78,4 +119,7 @@ sealed interface FeilVedOpprettelseAvFormue {
     data object DepositumsbeløpetErIkkeutfylt : FeilVedOpprettelseAvFormue
     data object BorIBoligErIkkeUtfylt : FeilVedOpprettelseAvFormue
     data object BoligensVerdiEllerBeskrivelseErIkkeUtfylt : FeilVedOpprettelseAvFormue
+    data object BoligIUtlandetLandErIkkeUtfylt : FeilVedOpprettelseAvFormue
+    data object BoligIUtlandetFelterSkalIkkeVæreUtfylt : FeilVedOpprettelseAvFormue
+    data object BoligIUtlandetVerdiEllerBeskrivelseErIkkeUtfylt : FeilVedOpprettelseAvFormue
 }

@@ -25,10 +25,10 @@ import no.nav.su.se.bakover.domain.søknad.søknadinnhold.TrygdeytelseIUtlandet
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Uførevedtak
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Utenlandsopphold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.UtenlandsoppholdPeriode
-import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.getOrFail
 import person.domain.Person
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 /** Fritekst for statsborgerskap i andre land. Påkrevd av [Oppholdstillatelse.tryCreate] når statsborgerskapAndreLand er true. */
@@ -79,6 +79,10 @@ private val formue = Formue.tryCreate(
     depositumsBeløp = null,
     verdiPåEiendom = 3,
     eiendomBrukesTil = null,
+    harBoligIUtlandet = null,
+    boligIUtlandetBrukesTil = null,
+    verdiPåBoligIUtlandet = null,
+    boligIUtlandetLand = null,
     kjøretøy = listOf(
         Kjøretøy(verdiPåKjøretøy = 25000, kjøretøyDeEier = "99001122"),
         Kjøretøy(verdiPåKjøretøy = 50000, kjøretøyDeEier = "00112233"),
@@ -115,6 +119,10 @@ private val ektefelle = Ektefelle(
         depositumsBeløp = 0,
         verdiPåEiendom = 0,
         eiendomBrukesTil = "",
+        harBoligIUtlandet = null,
+        boligIUtlandetBrukesTil = null,
+        verdiPåBoligIUtlandet = null,
+        boligIUtlandetLand = null,
         kjøretøy = emptyList(),
         innskuddsBeløp = 0,
         verdipapirBeløp = 0,
@@ -172,9 +180,8 @@ private fun soknadPdf(søknadInnhold: SøknadInnhold) = SøknadPdfInnhold(
     saksnummer = Saksnummer(2021),
     søknadsId = UUID.fromString("98465998-f749-4db4-b9ae-fd19a8f027fa"),
     navn = Person.Navn(fornavn = "Leeroy", mellomnavn = "Johnas", etternavn = "Jenkins"),
-    clock = fixedClock,
-    dagensDatoOgTidspunkt = "01.01.2021 12:00",
-    søknadOpprettet = "01.01.2021",
+    dagensDatoOgTidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0),
+    søknadOpprettet = LocalDate.of(2021, 1, 1),
     søknadInnhold = søknadInnhold,
 )
 

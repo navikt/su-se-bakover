@@ -4,9 +4,11 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
+import dokument.domain.generer.bygger.forsideEttersendelse
+import dokument.domain.generer.bygger.fraOgMedTilOgMed
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.punktliste
 import dokument.domain.generer.bygger.telefonnummer
 import no.nav.brev.brevbaker.markup.Attachment
@@ -21,8 +23,6 @@ import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.markup.dsl.title3
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.tid.periode.EmptyPerioder.fraOgMed
-import no.nav.su.se.bakover.common.domain.tid.periode.EmptyPerioder.tilOgMed
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
 data class ForhåndsvarselTilbakekrevingPdfInnhold(
@@ -48,7 +48,7 @@ data class KravgrunnlagBrev(
 )
 
 data class BeregningFeilutbetaltBeløp(
-    val periode: String,
+    val periode: DatoIntervall,
     val bruttoSkalTilbakekreve: Int,
 )
 
@@ -107,15 +107,13 @@ private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingP
 }
 
 private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
-    val forside = if (sakstype == Sakstype.UFØRE) forsideEttersendelseUføre else forsideEttersendelseAlder
     paragraph("Slik kan du uttale deg:")
     punktliste(
         "Du kan gi tilbakemelding via Nav sin nettside nav.no/melde. Velg tema «Pensjon» og aktuell tjeneste.",
-        "Send et skriftlig svar ved å bruke vedlagte forside $forside " +
+        "Send et skriftlig svar ved å bruke vedlagte forside ${forsideEttersendelse(sakstype)} " +
             "eller du kan sende inn dokumentasjon i tjenesten nav.no/ettersende.",
     )
     paragraph("Du kan få hjelp ved å ringe ${telefonnummer(sakstype)} eller henvende deg til Nav-kontoret ditt.")
-    postadresse()
 }
 
 private val forhåndsvarselDødsbo =
@@ -129,10 +127,7 @@ private val forhåndsvarselDødsbo =
         ) {
             if (pdfInnhold.kravgrunnlag != null) {
                 val periodeStreng = if (pdfInnhold.kravgrunnlag.periode != null) {
-                    val fraOgMed = pdfInnhold.kravgrunnlag.periode.fraOgMed
-                    val tilOgMed = pdfInnhold.kravgrunnlag.periode.tilOgMed
-                    // TODO PdfBygger ryddejobb - forbedre formatering
-                    "supplerende stønad fra og med $fraOgMed til og med $tilOgMed."
+                    "supplerende stønad ${pdfInnhold.kravgrunnlag.periode.fraOgMedTilOgMed()}."
                 } else {
                     "supplerende stønad."
                 }
@@ -175,13 +170,8 @@ private val forhåndsvarselDødsbo =
             punktliste(
                 "Boet kan gi tilbakemelding via Nav sin nettside www.nav.no/melde. " +
                     "Velg tema «Pensjon» og aktuell tjeneste.",
-                "Send et skriftlig svar ved å bruke vedlagte forside " +
-                    if (pdfInnhold.sakstype == Sakstype.UFØRE) {
-                        forsideEttersendelseUføre
-                    } else {
-                        forsideEttersendelseAlder
-                    } +
-                    " eller du kan sende inn dokumentasjon i tjenesten www.nav.no/ettersende.",
+                "Send et skriftlig svar ved å bruke vedlagte forside ${forsideEttersendelse(pdfInnhold.sakstype)} " +
+                    "eller du kan sende inn dokumentasjon i tjenesten www.nav.no/ettersende.",
             )
             paragraph("Boet kan få hjelp ved å ringe ${telefonnummer(pdfInnhold.sakstype)} eller boet kan kontakte det nærmeste Nav-kontor.")
 
@@ -196,22 +186,17 @@ private val forhåndsvarselDødsbo =
                     "Hvis boet oppgir fødselsnummeret til avdøde når " +
                     "de tar kontakt med Nav, kan vi lettere gi rask og god hjelp.",
             )
-            postadresse()
         }
     }
 
-private val forsideEttersendelseUføre = "(Ettersendelse til Søknad om supplerende stønad til ufør flyktning)"
-private val forsideEttersendelseAlder =
-    "(Ettersendelse til Søknad om supplerende stønad til personer med kort botid i Norge)"
-
 fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachment> {
     if (kravgrunnlag == null) return emptyList()
-    val perioder = kravgrunnlag.beregningFeilutbetaltBeløp
+    val feilutbetalteBeløper = kravgrunnlag.beregningFeilutbetaltBeløp
     return listOf(
         attachment {
             title1("Vedlegg: Beregning av feilutbetalt beløp")
             outline {
-                if (perioder.isEmpty()) {
+                if (feilutbetalteBeløper.isEmpty()) {
                     paragraph("Periode Feilutbetalt beløp")
                 } else {
                     table {
@@ -219,10 +204,10 @@ fun vedleggOmFeilutbetaltBeløp(kravgrunnlag: KravgrunnlagBrev?): List<Attachmen
                             column("Periode")
                             column("Feilutbetalt beløp", ColumnAlignment.RIGHT)
                         }
-                        perioder.forEach { periode ->
+                        feilutbetalteBeløper.forEach { feilutbetalteBeløp ->
                             row {
-                                cell(periode.periode)
-                                cell("${periode.bruttoSkalTilbakekreve.kroner(true)} kr")
+                                cell(feilutbetalteBeløp.periode.fraOgTilDato())
+                                cell("${feilutbetalteBeløp.bruttoSkalTilbakekreve.kroner(true)} kr")
                             }
                         }
                     }

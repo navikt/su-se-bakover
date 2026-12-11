@@ -3,6 +3,7 @@ package no.nav.su.se.bakover.web.services.fradragssjekken
 import com.fasterxml.jackson.annotation.JsonInclude
 import kotliquery.Row
 import no.nav.su.se.bakover.common.deserialize
+import no.nav.su.se.bakover.common.deserializeList
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionFactory
@@ -16,7 +17,7 @@ import no.nav.su.se.bakover.common.tid.periode.Måned
 import java.time.Instant
 import java.util.UUID
 
-internal class FradragssjekkRunPostgresRepo(
+internal class FradragssjekkPostgresRepo(
     private val sessionFactory: PostgresSessionFactory,
 ) {
     fun lagreKjoring(
@@ -144,6 +145,7 @@ internal class FradragssjekkRunPostgresRepo(
             .filter { it.status == FradragssjekkSakStatus.EKSTERN_FEIL }
     }
 
+    /** Finner også oppgaver fra kjøringer som ble avbrutt før kjøringsraden ble lagret. */
     fun hentSakIderMedOppgaveOpprettetForMåned(
         sakIder: List<UUID>,
         måned: Måned,
@@ -152,13 +154,11 @@ internal class FradragssjekkRunPostgresRepo(
 
         return sessionFactory.withSession { session ->
             """
-            select distinct r.sak_id
-            from fradragssjekk_resultat_per_kjoring r
-              join fradragssjekk_kjoring k on k.id = r.kjoring_id
-            where k.dry_run = false
-              and r.dato = :dato
-              and r.sak_id = any (:sakIder)
-              and r.status = :status
+                select distinct sak_id
+                from fradragssjekk_resultat_per_kjoring
+                where dato = :dato
+                  and sak_id = any (:sakIder)
+                  and status = :status
             """.trimIndent().hentListe(
                 mapOf(
                     "dato" to måned.fraOgMed,
@@ -172,30 +172,27 @@ internal class FradragssjekkRunPostgresRepo(
         }
     }
 
-    /** Finner også oppgaver fra kjøringer som ble avbrutt før kjøringsraden ble lagret. */
-    fun hentSakIderMedOppgaveOpprettetDenneMåneden(
-        sakIder: List<UUID>,
-        kjøringsmåned: Måned,
-    ): Set<UUID> {
-        if (sakIder.isEmpty()) return emptySet()
-
+    fun hentOpprettedeOppgaverForMåned(
+        måned: Måned,
+    ): List<FradragssjekkOpprettetOppgave> {
         return sessionFactory.withSession { session ->
             """
-                select distinct sak_id
-                from fradragssjekk_resultat_per_kjoring
-                where dato = :dato
-                  and sak_id = any (:sakIder)
-                  and status = :status
+                select
+                    r.sak_id,
+                    s.saksnummer,
+                    r.resultat #>> '{opprettetOppgave,oppgaveId}' as oppgave_id,
+                    r.resultat -> 'oppgaveGrunnlag' as oppgavegrunnlag
+                from fradragssjekk_resultat_per_kjoring r
+                    join sak s on s.id = r.sak_id
+                where r.dato = :dato
+                  and r.status = :status
             """.trimIndent().hentListe(
                 mapOf(
-                    "dato" to kjøringsmåned.fraOgMed,
-                    "sakIder" to session.uuidInClauseWith(sakIder),
+                    "dato" to måned.fraOgMed,
                     "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
                 ),
                 session,
-            ) { row ->
-                row.uuid("sak_id")
-            }.toSet()
+            ) { it.tilOpprettetOppgave() }
         }
     }
 
@@ -267,7 +264,8 @@ internal class FradragssjekkRunPostgresRepo(
             select
                 r.sak_id,
                 s.saksnummer,
-                r.resultat #>> '{opprettetOppgave,oppgaveId}' as oppgave_id
+                r.resultat #>> '{opprettetOppgave,oppgaveId}' as oppgave_id,
+                r.resultat -> 'oppgaveGrunnlag' as oppgavegrunnlag
             from fradragssjekk_resultat_per_kjoring r
                 join sak s on s.id = r.sak_id
             where r.kjoring_id = :kjoringId
@@ -279,14 +277,20 @@ internal class FradragssjekkRunPostgresRepo(
                 "status" to FradragssjekkSakStatus.OPPGAVE_OPPRETTET.name,
             ),
             session,
-        ) { row ->
-            FradragssjekkOpprettetOppgave(
-                sakId = row.uuid("sak_id"),
-                saksnummer = Saksnummer(row.long("saksnummer")),
-                oppgaveId = OppgaveId(row.string("oppgave_id")),
-            )
-        }
+        ) { it.tilOpprettetOppgave() }
     }
+}
+
+private fun Row.tilOpprettetOppgave(): FradragssjekkOpprettetOppgave {
+    val grunnlag = stringOrNull("oppgavegrunnlag")
+        ?.let { deserializeList<Fradragsfunn.Oppgavegrunnlag>(it) }
+        .orEmpty()
+    return FradragssjekkOpprettetOppgave(
+        sakId = uuid("sak_id"),
+        saksnummer = Saksnummer(long("saksnummer")),
+        oppgaveId = OppgaveId(string("oppgave_id")),
+        fradragstyper = grunnlag.mapNotNull { it.fradragstype?.kategori?.name }.distinct().sorted(),
+    )
 }
 
 private fun Row.tilFradragssjekkKjoring(

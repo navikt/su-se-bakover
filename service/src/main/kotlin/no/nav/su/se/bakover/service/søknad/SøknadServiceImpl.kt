@@ -260,7 +260,6 @@ class SøknadServiceImpl(
                 navn = person.navn,
                 søknadOpprettet = søknad.opprettet,
                 søknadInnhold = søknad.søknadInnhold,
-                clock = clock,
             ).lagPdfBestilling(),
         ).getOrElse {
             log.error("Ny søknad: Kunne ikke generere PDF. Originalfeil: $it")
@@ -360,7 +359,6 @@ class SøknadServiceImpl(
                                 navn = person.navn,
                                 søknadOpprettet = søknad.opprettet,
                                 søknadInnhold = søknad.søknadInnhold,
-                                clock = clock,
                             ).lagPdfBestilling(),
                         ).mapLeft {
                             log.error("Hent søknad-PDF: Kunne ikke generere PDF. Originalfeil: $it")
