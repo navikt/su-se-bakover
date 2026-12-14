@@ -2,7 +2,6 @@ package no.nav.su.se.bakover.service.brev.maltest
 
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
@@ -11,6 +10,7 @@ import dokument.domain.generer.bygger.maler.RevurderingForhåndsvarselPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingOpphørPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvvistPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadsbehandlingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
 import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
@@ -53,7 +53,7 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
         malEksempel("Innvilget søknad", vedtakInnvilgelsePdf, { it.personalia }, SøknadsbehandlingInnvilgelsePdfInnhold::fritekst),
         malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, SøknadsbehandlingAvslagPdfInnhold::fritekst),
         malEksempel("Trukket søknad", søknadTrukketPdf, { it.personalia }),
-        malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, AvvistSøknadVedtakPdfInnhold::fritekst),
+        malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, SøknadsbehandlingAvvistPdfInnhold::fritekst),
         malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, RevurderingForhåndsvarselPdfInnhold::fritekst),
         malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingInnvilgelsePdfInnhold::fritekst),
         malEksempel("Opphørsvedtak", opphørsvedtakPdf, { it.personalia }, RevurderingOpphørPdfInnhold::fritekst),

@@ -6,14 +6,17 @@ package no.nav.su.se.bakover.domain.brev.command
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvvistPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 
-// Brukes hovedsakling for avvisning etter søknad for tidlig. Skjer bare når bruker har en løpende ytelse som nærmer seg slutt.
-data class AvvistSøknadDokumentCommand(
+/**
+ * Brukes hovedsakling for avvisning etter søknad for tidlig. Skjer bare når bruker har en løpende ytelse som nærmer seg slutt.
+ * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [SøknadsbehandlingAvvistPdfInnhold]
+ */
+data class SøknadsbehandlingAvvistBrevCommand(
     override val sakstype: Sakstype,
     override val fødselsnummer: Fnr,
     override val saksnummer: Saksnummer,
@@ -21,7 +24,7 @@ data class AvvistSøknadDokumentCommand(
     val fritekst: String,
 ) : BrevCommand.MedSaksbehandler {
     override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
-        val innhold = AvvistSøknadVedtakPdfInnhold(
+        val innhold = SøknadsbehandlingAvvistPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,

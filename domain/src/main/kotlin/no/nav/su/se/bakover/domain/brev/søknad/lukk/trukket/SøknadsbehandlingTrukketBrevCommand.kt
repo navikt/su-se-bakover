@@ -6,7 +6,7 @@ package no.nav.su.se.bakover.domain.brev.command
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingTrukketPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -16,8 +16,10 @@ import java.time.LocalDate
 /**
  * @param søknadMottatt Datoen Nav mottok søknaden, se [no.nav.su.se.bakover.domain.søknad.Søknad.mottaksdato].
  * For papirsøknad er dette datoen saksbehandler registrerte som mottatt, ikke når søknaden ble registrert i systemet.
+ *
+ * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [SøknadsbehandlingTrukketPdfInnhold]
  */
-data class TrukketSøknadDokumentCommand(
+data class SøknadsbehandlingTrukketBrevCommand(
     override val fødselsnummer: Fnr,
     override val saksnummer: Saksnummer,
     override val sakstype: Sakstype,
@@ -26,7 +28,7 @@ data class TrukketSøknadDokumentCommand(
     override val saksbehandler: NavIdentBruker.Saksbehandler,
 ) : BrevCommand.MedSaksbehandler {
     override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
-        val innhold = TrukketSøknadPdfInnhold(
+        val innhold = SøknadsbehandlingTrukketPdfInnhold(
             personalia = personalia,
             søknadMottatt = søknadMottatt,
             trukketDato = trukketDato,

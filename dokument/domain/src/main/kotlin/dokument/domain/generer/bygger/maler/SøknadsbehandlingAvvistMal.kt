@@ -9,7 +9,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 // Avvisning etter søknad for tidlig. Skjer hovedsaklig når bruker har en løpende ytelse som nærmer seg slutt.
 // Men mal og innhold er kun fritekst så kan benyttes til generelle avvisninger.
-data class AvvistSøknadVedtakPdfInnhold(
+data class SøknadsbehandlingAvvistPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
@@ -24,9 +24,9 @@ data class AvvistSøknadVedtakPdfInnhold(
     }
 }
 
-val avvistSøknadVedtak = { pdfInnhold: AvvistSøknadVedtakPdfInnhold ->
-    // Dette er i praksis et vedtaksbrev men siden det hovedsaklig bruker til avvisning pga for tidlig søknad og
-    // ikke avlsag etter vurdering av vilkår er det ingen attestant.
+val avvistSøknadVedtak = { pdfInnhold: SøknadsbehandlingAvvistPdfInnhold ->
+    // Dette er i praksis et vedtaksbrev men siden det hovedsaklig brukes til avvisning pga for tidlig søknad og
+    // ikke avlsag etter vurdering av vilkår så er det ingen attestant.
     // Passer derfor bedre med informasjonsbrev
     informasjonsbrev(
         tittel = "Vi har avslått søknaden din om supplerende stønad",

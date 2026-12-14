@@ -9,7 +9,7 @@ import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
-data class TrukketSøknadPdfInnhold(
+data class SøknadsbehandlingTrukketPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     val søknadMottatt: LocalDate,
@@ -25,7 +25,7 @@ data class TrukketSøknadPdfInnhold(
     }
 }
 
-val søknadTrukket = { pdfInnhold: TrukketSøknadPdfInnhold ->
+val søknadTrukket = { pdfInnhold: SøknadsbehandlingTrukketPdfInnhold ->
     informasjonsbrev(
         tittel = "Søknaden din om supplerende stønad er trukket",
         personalia = pdfInnhold.personalia,

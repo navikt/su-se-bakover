@@ -2,14 +2,14 @@ package no.nav.su.se.bakover.domain.brev.søknad.lukk.avvist
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
-import no.nav.su.se.bakover.domain.brev.command.AvvistSøknadDokumentCommand
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvvistPdfInnhold
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevCommand
 
-fun AvvistSøknadDokumentCommand.tilAvvistSøknadPdfInnhold(
+fun SøknadsbehandlingAvvistBrevCommand.tilAvvistSøknadPdfInnhold(
     personalia: PersonaliaPdfInnhold,
     saksbehandlerNavn: String,
 ): PdfInnhold {
-    return AvvistSøknadVedtakPdfInnhold(
+    return SøknadsbehandlingAvvistPdfInnhold(
         sakstype = sakstype,
         personalia = personalia,
         saksbehandlerNavn = saksbehandlerNavn,

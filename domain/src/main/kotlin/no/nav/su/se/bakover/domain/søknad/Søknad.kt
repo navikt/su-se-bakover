@@ -18,8 +18,8 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker.Saksbehandler
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.AvvistSøknadDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.ForNav
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadInnhold
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadsinnholdAlder
@@ -258,7 +258,7 @@ sealed interface Søknad {
                         sak: SakInfo,
                     ): Either<KanIkkeLageBrevRequestForDenneTilstanden, BrevCommand> {
                         return when (brevvalg) {
-                            is Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.MedFritekst -> AvvistSøknadDokumentCommand(
+                            is Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.MedFritekst -> SøknadsbehandlingAvvistBrevCommand(
                                 fødselsnummer = fnr,
                                 saksnummer = sak.saksnummer,
                                 sakstype = sak.type,
@@ -316,7 +316,7 @@ sealed interface Søknad {
                     override fun lagGenererDokumentKommando(
                         sak: SakInfo,
                     ): Either<KanIkkeLageBrevRequestForDenneTilstanden, BrevCommand> =
-                        TrukketSøknadDokumentCommand(
+                        SøknadsbehandlingTrukketBrevCommand(
                             søknadMottatt = mottaksdato,
                             trukketDato = trukketDato,
                             saksbehandler = lukketAv,

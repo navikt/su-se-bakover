@@ -6,7 +6,6 @@ import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.AvvistSøknadDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.InnkallingTilKontrollsamtaleDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
@@ -14,8 +13,9 @@ import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDoku
 import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
-import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
 import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
@@ -61,14 +61,14 @@ fun PdfA.tilDokument(
 
         is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring,
         is RevurderingAvsluttBrevCommand,
-        is TrukketSøknadDokumentCommand,
+        is SøknadsbehandlingTrukketBrevCommand,
         -> informasjonAnnet(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = when (command) {
                 is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
                 is RevurderingAvsluttBrevCommand -> Brevtype.REVURDERING_AVSLUTTET
-                is TrukketSøknadDokumentCommand -> Brevtype.SØKNAD_TRUKKET
+                is SøknadsbehandlingTrukketBrevCommand -> Brevtype.SØKNAD_TRUKKET
                 else -> Brevtype.ANNET
             },
         )
@@ -95,7 +95,7 @@ fun PdfA.tilDokument(
             }
         }
 
-        is AvvistSøknadDokumentCommand -> vedtak(
+        is SøknadsbehandlingAvvistBrevCommand -> vedtak(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = Brevtype.FRITEKST_VEDTAK,
