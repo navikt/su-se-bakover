@@ -1,10 +1,10 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
-import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
+import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
 import io.github.classgraph.ClassGraph
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.property.checkAll
@@ -68,8 +68,8 @@ internal class MalEgenskapTest {
         val mal = innhold::class
         return when (innhold) {
             is SøknadPdfInnhold -> Dekning(mal, sakstype = innhold.sakstype)
-            is ForhåndsvarselTilbakekrevingPdfInnhold -> Dekning(mal, dødsbo = innhold.dødsbo)
-            is VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
+            is TilbakekrevingForhåndsvarselPdfInnhold -> Dekning(mal, dødsbo = innhold.dødsbo)
+            is TilbakekrevingVedtakPdfInnhold ->
                 Dekning(mal, dødsbo = innhold.dødsbo, skalTilbakekreve = innhold.skalTilbakekreve)
 
             is KlagePdfInnhold.Oppretthold -> Dekning(mal, dødsbo = innhold.dødsbo)
@@ -87,13 +87,13 @@ internal class MalEgenskapTest {
             SøknadPdfInnhold::class to Sakstype.entries.map {
                 Dekning(SøknadPdfInnhold::class, sakstype = it)
             },
-            ForhåndsvarselTilbakekrevingPdfInnhold::class to listOf(false, true).map {
-                Dekning(ForhåndsvarselTilbakekrevingPdfInnhold::class, dødsbo = it)
+            TilbakekrevingForhåndsvarselPdfInnhold::class to listOf(false, true).map {
+                Dekning(TilbakekrevingForhåndsvarselPdfInnhold::class, dødsbo = it)
             },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class to listOf(
-                Dekning(VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class, dødsbo = false, skalTilbakekreve = true),
-                Dekning(VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class, dødsbo = false, skalTilbakekreve = false),
-                Dekning(VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::class, dødsbo = true, skalTilbakekreve = true),
+            TilbakekrevingVedtakPdfInnhold::class to listOf(
+                Dekning(TilbakekrevingVedtakPdfInnhold::class, dødsbo = false, skalTilbakekreve = true),
+                Dekning(TilbakekrevingVedtakPdfInnhold::class, dødsbo = false, skalTilbakekreve = false),
+                Dekning(TilbakekrevingVedtakPdfInnhold::class, dødsbo = true, skalTilbakekreve = true),
             ),
             KlagePdfInnhold.Oppretthold::class to listOf(false, true).map {
                 Dekning(KlagePdfInnhold.Oppretthold::class, dødsbo = it)

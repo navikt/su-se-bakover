@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory
 import tilbakekreving.domain.IverksattHendelse
 import tilbakekreving.domain.IverksattTilbakekrevingsbehandling
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
-import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.vedtaksbrev.TilbakekrevingVedtakBrevCommand
 import tilbakekreving.infrastructure.repo.IverksattTilbakekrevingsbehandlingHendelsestype
 import java.time.Clock
 import java.util.UUID
@@ -163,7 +163,7 @@ class GenererVedtaksbrevTilbakekrevingKonsument(
             return KunneIkkeLageDokument.FeilVedGenereringAvPdf.left()
         }
 
-        val command = VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
+        val command = TilbakekrevingVedtakBrevCommand(
             fødselsnummer = sakInfo.fnr,
             saksnummer = sakInfo.saksnummer,
             sakstype = sakInfo.type,

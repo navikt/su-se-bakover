@@ -25,7 +25,7 @@ import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
-data class ForhåndsvarselTilbakekrevingPdfInnhold(
+data class TilbakekrevingForhåndsvarselPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     val fritekst: String?,
@@ -52,14 +52,14 @@ data class BeregningFeilutbetaltBeløp(
     val bruttoSkalTilbakekreve: Int,
 )
 
-val forhåndsvarselTilbakekreving = { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
+val forhåndsvarselTilbakekreving = { pdfInnhold: TilbakekrevingForhåndsvarselPdfInnhold ->
     when (pdfInnhold.dødsbo) {
         false -> forhåndsvarselBruker(pdfInnhold)
         true -> forhåndsvarselDødsbo(pdfInnhold)
     }
 }
 
-private val forhåndsvarselBruker = { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
+private val forhåndsvarselBruker = { pdfInnhold: TilbakekrevingForhåndsvarselPdfInnhold ->
     informasjonsbrev(
         tittel = "Varsel om at Nav vurderer å kreve tilbake feilutbetalt supplerende stønad",
         personalia = pdfInnhold.personalia,
@@ -117,7 +117,7 @@ private fun Innhold.slikKanDuUttaleDeg(sakstype: Sakstype) {
 }
 
 private val forhåndsvarselDødsbo =
-    { pdfInnhold: ForhåndsvarselTilbakekrevingPdfInnhold ->
+    { pdfInnhold: TilbakekrevingForhåndsvarselPdfInnhold ->
         informasjonsbrev(
             tittel = "Vi vurderer om boet må betale tilbake supplerende stønad",
             personalia = pdfInnhold.personalia,

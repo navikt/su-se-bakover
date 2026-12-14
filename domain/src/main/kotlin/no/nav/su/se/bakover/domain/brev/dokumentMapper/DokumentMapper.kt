@@ -18,8 +18,8 @@ import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
-import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
-import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
+import tilbakekreving.domain.vedtaksbrev.TilbakekrevingVedtakBrevCommand
 import java.util.UUID
 
 fun PdfA.tilDokument(
@@ -31,7 +31,7 @@ fun PdfA.tilDokument(
         is RevurderingIverksettBrevCommand,
         is HistoriskInfotrygdRevurderingDokumentCommand,
         is SøknadsbehandlingBrevCommand,
-        is VedtaksbrevTilbakekrevingsbehandlingDokumentCommand,
+        is TilbakekrevingVedtakBrevCommand,
         is KlageDokumentCommand.Avvist,
         is VedtaksbrevVedReguleringCommand,
         -> vedtak(
@@ -41,7 +41,7 @@ fun PdfA.tilDokument(
         )
 
         is RevurderingForhåndsvarselBrevCommand,
-        is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
+        is TilbakekrevingForhåndsvarselBrevCommand,
         is InnkallingTilKontrollsamtaleDokumentCommand,
         is PåminnelseNyStønadsperiodeDokumentCommand,
         -> informasjonViktig(
@@ -49,7 +49,7 @@ fun PdfA.tilDokument(
             pdfTittel = pdfTittel,
             brevtype = when (command) {
                 is RevurderingForhåndsvarselBrevCommand,
-                is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
+                is TilbakekrevingForhåndsvarselBrevCommand,
                 -> Brevtype.FORHANDSVARSEL
 
                 is InnkallingTilKontrollsamtaleDokumentCommand -> Brevtype.INNKALLING_KONTROLLSAMTALE

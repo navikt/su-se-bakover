@@ -2,13 +2,13 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
-import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
+import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.time.LocalDate
 
-val forhåndsvarselTilbakekrevingPdf = ForhåndsvarselTilbakekrevingPdfInnhold(
+val forhåndsvarselTilbakekrevingPdf = TilbakekrevingForhåndsvarselPdfInnhold(
     personalia = PersonaliaPdfInnhold(
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",

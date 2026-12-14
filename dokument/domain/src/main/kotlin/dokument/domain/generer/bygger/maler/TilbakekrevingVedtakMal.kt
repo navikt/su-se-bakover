@@ -26,7 +26,7 @@ import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
-data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+data class TilbakekrevingVedtakPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
@@ -67,14 +67,14 @@ data class EnkeltMånedsoversikt(
     val nettoSkalTilbakekreve: Int,
 )
 
-val vedtaksbrevTilbakekrevingsbehandling = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
+val vedtaksbrevTilbakekrevingsbehandling = { pdfInnhold: TilbakekrevingVedtakPdfInnhold ->
     when (pdfInnhold.dødsbo) {
         false -> vedtaksbrevBruker(pdfInnhold)
         true -> vedtaksbrevDødsbo(pdfInnhold)
     }
 }
 
-private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
+private val vedtaksbrevBruker = { pdfInnhold: TilbakekrevingVedtakPdfInnhold ->
     vedtaksbrev(
         tittel = if (pdfInnhold.skalTilbakekreve) {
             "Du må betale tilbake supplerende stønad"
@@ -142,7 +142,7 @@ private val vedtaksbrevBruker = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandli
     }
 }
 
-private val vedtaksbrevDødsbo = { pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold ->
+private val vedtaksbrevDødsbo = { pdfInnhold: TilbakekrevingVedtakPdfInnhold ->
     vedtaksbrev(
         tittel = "Boet må betale tilbake supplerende stønad",
         personalia = pdfInnhold.personalia,
@@ -295,7 +295,7 @@ private fun informasjonOmKlageOgAnke(): Attachment {
 }
 
 private fun vedleggOversiktOverFeilutbetalingen(
-    pdfInnhold: VedtaksbrevTilbakekrevingsbehandlingPdfInnhold,
+    pdfInnhold: TilbakekrevingVedtakPdfInnhold,
 ): Attachment {
     val månedsoversikt = pdfInnhold.månedsoversiktMedSum
     return attachment {

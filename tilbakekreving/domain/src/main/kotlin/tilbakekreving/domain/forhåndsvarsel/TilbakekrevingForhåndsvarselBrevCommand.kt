@@ -4,8 +4,8 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
-import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
+import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -17,7 +17,10 @@ import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
 import java.util.UUID
 import javax.jms.IllegalStateException
 
-data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
+/**
+ * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [TilbakekrevingForhåndsvarselPdfInnhold]
+ */
+data class TilbakekrevingForhåndsvarselBrevCommand(
     override val fødselsnummer: Fnr,
     override val saksnummer: Saksnummer,
     override val correlationId: CorrelationId?,
@@ -39,7 +42,7 @@ data class ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
             kravgrunnlag?.periode
                 ?: throw IllegalStateException("Kan ikke forhåndsvarsle tilbakekreving dødsbo uten kravgrunnlag.")
         }
-        val innhold = ForhåndsvarselTilbakekrevingPdfInnhold(
+        val innhold = TilbakekrevingForhåndsvarselPdfInnhold(
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
             fritekst = fritekst,

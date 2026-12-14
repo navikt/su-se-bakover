@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.service.brev.maltest
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
@@ -13,8 +12,9 @@ import dokument.domain.generer.bygger.maler.RevurderingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingOpphørPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadsbehandlingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
-import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.januar
@@ -62,35 +62,35 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
             "Forhåndsvarsel tilbakekreving",
             forhåndsvarselTilbakekrevingPdf,
             { it.personalia },
-            ForhåndsvarselTilbakekrevingPdfInnhold::fritekst,
+            TilbakekrevingForhåndsvarselPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Forhåndsvarsel tilbakekreving, dødsbo",
             forhåndsvarselTilbakekrevingDødsboPdf,
             { it.personalia },
-            ForhåndsvarselTilbakekrevingPdfInnhold::fritekst,
+            TilbakekrevingForhåndsvarselPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, skal betale",
             vedtaksbrevTilbakekreving(skalTilbakekreve = true, dødsbo = false),
             { it.personalia },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, skal ikke betale",
             vedtaksbrevTilbakekreving(skalTilbakekreve = false, dødsbo = false),
             { it.personalia },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, dødsbo",
             vedtaksbrevTilbakekreving(skalTilbakekreve = true, dødsbo = true),
             { it.personalia },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel("Klage oversendt", klageOversendt(dødsbo = false), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
@@ -140,7 +140,7 @@ internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlagePdfInn
 private fun vedtaksbrevTilbakekreving(
     skalTilbakekreve: Boolean,
     dødsbo: Boolean,
-): VedtaksbrevTilbakekrevingsbehandlingPdfInnhold {
+): TilbakekrevingVedtakPdfInnhold {
     val vurderingerMedKrav = vurderingerMedKrav(
         perioderVurderinger = nonEmptyListOf(
             Vurderinger.Periodevurdering(
@@ -149,7 +149,7 @@ private fun vedtaksbrevTilbakekreving(
             ),
         ),
     )
-    return VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+    return TilbakekrevingVedtakPdfInnhold(
         sakstype = Sakstype.UFØRE,
         personalia = testpersonalia,
         saksbehandlerNavn = SAKSBEHANDLER,

@@ -5,7 +5,7 @@ import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
 import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
-import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
+import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.Vurdering
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
@@ -19,9 +19,9 @@ import tilbakekreving.domain.vurdering.VurderingerMedKrav
 import java.util.UUID
 
 /**
- * @property attestant er null når saksbehandler skal forhåndsvise brevet.
+ * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [TilbakekrevingVedtakPdfInnhold]
  */
-data class VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
+data class TilbakekrevingVedtakBrevCommand(
     override val fødselsnummer: Fnr,
     override val saksnummer: Saksnummer,
     override val correlationId: CorrelationId?,
@@ -43,7 +43,7 @@ data class VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
         saksbehandler: String,
         attestant: String,
     ): DokumentTittelOgPdfBestilling {
-        val innhold = VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+        val innhold = TilbakekrevingVedtakPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,

@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory
 import tilbakekreving.domain.ForhåndsvarsletTilbakekrevingsbehandlingHendelse
 import tilbakekreving.domain.KanForhåndsvarsle
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
-import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
 import tilbakekreving.infrastructure.repo.ForhåndsvarsletTilbakekrevingsbehandlingHendelsestype
 import java.time.Clock
 import java.util.UUID
@@ -160,7 +160,7 @@ class GenererDokumentForForhåndsvarselTilbakekrevingKonsument(
             return KunneIkkeLageDokument.FeilVedGenereringAvPdf.left()
         }
 
-        val command = ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
+        val command = TilbakekrevingForhåndsvarselBrevCommand(
             sakId = sakInfo.sakId,
             fødselsnummer = sakInfo.fnr,
             sakstype = sakInfo.type,
