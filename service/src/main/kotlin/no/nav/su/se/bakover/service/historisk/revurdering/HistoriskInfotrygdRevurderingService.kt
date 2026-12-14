@@ -231,6 +231,8 @@ class HistoriskInfotrygdRevurderingService(
                     satsFactory = satsFactory,
                 ).mapLeft { feil ->
                     val begrunnelse = when (feil) {
+                        is KunneIkkeBeregneHistoriskInfotrygdRevurdering.UgyldigValutakurs ->
+                            "Ugyldig valutakurs for ${feil.måned}. Kontroller at kursen er et tall større enn null."
                         KunneIkkeBeregneHistoriskInfotrygdRevurdering.BlandetYtelseOgOpphør ->
                             "Beregningen gir ytelse i noen måneder og opphør i andre. " +
                                 "Fradrag kan gi opphør selv om «Ytelse» er valgt, " +
