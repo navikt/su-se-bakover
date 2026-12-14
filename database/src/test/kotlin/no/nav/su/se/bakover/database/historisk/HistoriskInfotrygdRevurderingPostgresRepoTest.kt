@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.database.historisk
 
-import behandling.revurdering.domain.Opphørsgrunn
 import dokument.domain.Brevtype
 import dokument.domain.Dokument
 import io.kotest.assertions.arrow.core.shouldBeLeft
@@ -48,6 +47,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.postgresql.util.PSQLException
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype

@@ -22,11 +22,13 @@ val kontrollnotatPdf = KontrollnotatPdfInnhold(
     originalPass = true,
     gyldigPass = false,
     harVærtUtenlands = true,
+
     utenlandsoppholdDatoer = listOf(
         DatoIntervall(LocalDate.of(2020, 1, 1), LocalDate.of(2020, 1, 31)),
         DatoIntervall(LocalDate.of(2020, 3, 1), LocalDate.of(2020, 3, 5)),
     ),
     harPlanerOmUtenlandsreise = true,
+
     planlagteUtenlandsreiseDatoer = listOf(DatoIntervall(LocalDate.of(2021, 7, 1), LocalDate.of(2021, 7, 31))),
     reiseDokumentasjon = true,
     økonomiskSituasjon = false,

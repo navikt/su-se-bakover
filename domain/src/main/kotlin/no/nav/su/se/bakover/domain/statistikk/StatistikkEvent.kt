@@ -33,6 +33,7 @@ import no.nav.su.se.bakover.domain.vedtak.VedtakInnvilgetSøknadsbehandling
 import no.nav.su.se.bakover.domain.vedtak.VedtakStansAvYtelse
 import tilbakekreving.domain.OpprettetTilbakekrevingsbehandling
 import tilbakekreving.domain.Tilbakekrevingsbehandling
+import tilbakekreving.domain.UnderBehandling
 import vedtak.domain.VedtakSomKanRevurderes
 import java.util.UUID
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling as DomeneSøknadsbehandling
@@ -216,6 +217,16 @@ sealed interface StatistikkEvent {
             data class Opprettet(
                 override val tilbakekrevingsbehandling: OpprettetTilbakekrevingsbehandling,
                 val relatertId: UUID?,
+                val sakstype: Sakstype,
+            ) : Tilbakekreving
+
+            data class TilAttestering(
+                override val tilbakekrevingsbehandling: UnderBehandling.MedKravgrunnlag.Utfylt,
+                val sakstype: Sakstype,
+            ) : Tilbakekreving
+
+            data class Underkjent(
+                override val tilbakekrevingsbehandling: UnderBehandling.MedKravgrunnlag.Utfylt,
                 val sakstype: Sakstype,
             ) : Tilbakekreving
         }

@@ -3,10 +3,10 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.maler.OpphørsgrunnBrev
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
@@ -19,7 +19,7 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
         etternavn = "Jenkins",
         saksnummer = 2021L,
     ),
-    opphørsgrunner = listOf(OpphørsgrunnBrev.FOR_HØY_INNTEKT),
+    opphørsgrunner = listOf(Opphørsgrunn.FOR_HØY_INNTEKT),
     avslagsparagrafer = listOf(5, 6, 7),
     harEktefelle = true,
     beregningsperioder = listOf(

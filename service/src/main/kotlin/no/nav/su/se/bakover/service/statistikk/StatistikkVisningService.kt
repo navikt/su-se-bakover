@@ -5,7 +5,6 @@ import BehandlingStatus
 import Behandlingstype
 import behandling.klage.domain.Hjemmel
 import behandling.klage.domain.VurderingerTilKlage
-import behandling.revurdering.domain.Opphørsgrunn
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.serialize
@@ -26,6 +25,7 @@ import org.slf4j.LoggerFactory
 import statistikk.domain.StønadsklassifiseringDto
 import statistikk.domain.StønadstatistikkDto
 import vilkår.common.domain.Avslagsgrunn
+import vilkår.common.domain.Opphørsgrunn
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant

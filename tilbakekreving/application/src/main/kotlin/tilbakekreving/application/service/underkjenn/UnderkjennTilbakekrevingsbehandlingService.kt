@@ -6,10 +6,9 @@ import arrow.core.left
 import arrow.core.right
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import org.slf4j.LoggerFactory
-import tilbakekreving.application.service.statistikk.GenerellSakStatistikk
-import tilbakekreving.application.service.statistikk.toTilbakeStatistikkUnderkjent
 import tilbakekreving.domain.TilbakekrevingsbehandlingRepo
 import tilbakekreving.domain.TilbakekrevingsbehandlingTilAttestering
 import tilbakekreving.domain.UnderBehandling
@@ -25,7 +24,7 @@ class UnderkjennTilbakekrevingsbehandlingService(
     private val sakService: SakService,
     private val clock: Clock,
     private val tilbakekrevingsbehandlingRepo: TilbakekrevingsbehandlingRepo,
-    private val sakStatistikkRepo: SakStatistikkRepo,
+    private val sakStatistikkService: SakStatistikkService,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -49,6 +48,8 @@ class UnderkjennTilbakekrevingsbehandlingService(
                 ?: throw IllegalStateException("Kunne ikke underkjenne tilbakekrevingsbehandling ${command.behandlingsId}, behandlingen er ikke i tilstanden til attestering. Command: $command")
         }
 
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+
         return behandling.underkjenn(
             nesteVersjon = sak.versjon.inc(),
             clock = clock,
@@ -58,15 +59,12 @@ class UnderkjennTilbakekrevingsbehandlingService(
         ).let { (hendelse, underkjentBehandling) ->
             sessionFactory.withTransactionContext { tx ->
                 tilbakekrevingsbehandlingRepo.lagre(hendelse, command.toDefaultHendelsesMetadata(), tx)
-                val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(hendelse.id, tx)
-                sakStatistikkRepo.lagreSakStatistikk(
-                    underkjentBehandling.toTilbakeStatistikkUnderkjent(
-                        GenerellSakStatistikk.create(
-                            clock = clock,
-                            sak = sak,
-                            relatertId = førsteLinje?.relatertBehandlingId,
-                        ),
+                sakStatistikkService.lagre(
+                    StatistikkEvent.Behandling.Tilbakekreving.Underkjent(
+                        tilbakekrevingsbehandling = underkjentBehandling,
+                        sakstype = sak.type,
                     ),
+                    kode6Vurdering,
                     tx,
                 )
                 underkjentBehandling.right()
