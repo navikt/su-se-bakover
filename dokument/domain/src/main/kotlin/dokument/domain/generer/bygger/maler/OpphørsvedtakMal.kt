@@ -18,20 +18,20 @@ import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Opphørsgrunn
 
 data class OpphørsvedtakPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
     val opphørsgrunner: List<Opphørsgrunn>,
     val avslagsparagrafer: List<Int>,
     val harEktefelle: Boolean,
     val beregningsperioder: List<BeregningsperiodeBrev>,
-    val saksbehandlerNavn: String,
-    val attestantNavn: String,
     val fritekst: String?,
     val forventetInntektStørreEnn0: Boolean,
     val halvGrunnbeløp: Int,
     val opphørsperiode: Periode,
     val satsoversikt: SatsoversiktBrev,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = opphørsvedtak(this)

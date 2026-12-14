@@ -17,12 +17,12 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
     "sakstype",
 )
 data class FritekstPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
     override val tittel: String,
     val fritekst: String,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandler {
     override fun lagPdfBestilling() = fritekstDokument(this)
 }
 
