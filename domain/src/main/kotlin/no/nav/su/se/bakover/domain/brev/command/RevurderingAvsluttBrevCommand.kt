@@ -3,24 +3,24 @@ package no.nav.su.se.bakover.domain.brev.command
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingAvsluttPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 
 /**
- * Viktig informasjonsbrev for å innhente informasjon fra bruker før vi tar en beslutning (revurdering).
+ * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [RevurderingAvsluttPdfInnhold]
  */
-data class ForhåndsvarselDokumentCommand(
+data class RevurderingAvsluttBrevCommand(
     override val fødselsnummer: Fnr,
     override val saksnummer: Saksnummer,
     override val sakstype: Sakstype,
     override val saksbehandler: NavIdentBruker.Saksbehandler,
-    val fritekst: String,
+    val fritekst: String?,
 ) : BrevCommand.MedSaksbehandler {
     override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
-        val innhold = ForhåndsvarselPdfInnhold(
+        val innhold = RevurderingAvsluttPdfInnhold(
             sakstype = sakstype,
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,

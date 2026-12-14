@@ -11,7 +11,7 @@ import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
-data class ForhåndsvarselPdfInnhold(
+data class RevurderingForhåndsvarselPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
@@ -19,14 +19,14 @@ data class ForhåndsvarselPdfInnhold(
 ) : PdfInnhold.Brev.MedSaksbehandler {
     override val tittel = TITTEL
 
-    override fun lagPdfBestilling() = forhåndsvarsel(this)
+    override fun lagPdfBestilling() = forhåndsvarselVedRevurdering(this)
 
     companion object {
         const val TITTEL = "Varsel om at vi vil ta opp din supplerende stønad til ny vurdering"
     }
 }
 
-val forhåndsvarsel = { pdfInnhold: ForhåndsvarselPdfInnhold ->
+val forhåndsvarselVedRevurdering = { pdfInnhold: RevurderingForhåndsvarselPdfInnhold ->
     informasjonsbrev(
         tittel = pdfInnhold.tittel,
         personalia = pdfInnhold.personalia,

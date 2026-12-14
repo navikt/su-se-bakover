@@ -19,7 +19,7 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdIngenYtelseÅrsak
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdTidslinjeRepo
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdYtelseForMåned
@@ -502,7 +502,7 @@ class HistoriskInfotrygdRevurderingService(
             return KunneIkkeLageHistoriskInfotrygdForhåndsvarsel.ManglerFritekst.left()
         }
         return brevService.lagDokumentPdf(
-            ForhåndsvarselDokumentCommand(
+            RevurderingForhåndsvarselBrevCommand(
                 fødselsnummer = sakInfo.fnr,
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,
@@ -544,7 +544,7 @@ class HistoriskInfotrygdRevurderingService(
             KunneIkkeSendeHistoriskInfotrygdForhåndsvarsel.UgyldigTilstand(it.toString())
         }.fold(ifLeft = { return it.left() }, ifRight = { it })
         val dokumentUtenMetadata = brevService.lagDokumentPdf(
-            ForhåndsvarselDokumentCommand(
+            RevurderingForhåndsvarselBrevCommand(
                 fødselsnummer = sakInfo.fnr,
                 saksnummer = sakInfo.saksnummer,
                 sakstype = sakInfo.type,

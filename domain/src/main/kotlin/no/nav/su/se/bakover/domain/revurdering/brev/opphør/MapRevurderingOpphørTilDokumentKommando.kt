@@ -3,7 +3,7 @@ package no.nav.su.se.bakover.domain.revurdering.brev.opphør
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import no.nav.su.se.bakover.domain.vilkår.hentUføregrunnlag
 import satser.domain.SatsFactory
@@ -21,12 +21,12 @@ internal fun lagRevurderingOpphørtDokumentKommando(
     satsFactory: SatsFactory,
     clock: Clock,
     fritekst: String,
-): IverksettRevurderingDokumentCommand.Opphør {
+): RevurderingIverksettBrevCommand.Opphør {
     require(revurdering.erOpphørt) {
         "Kan ikke lage opphørsbrev for en revurdering som ikke er opphørt. RevurderingId: ${revurdering.id}"
     }
 
-    return IverksettRevurderingDokumentCommand.Opphør(
+    return RevurderingIverksettBrevCommand.Opphør(
         fødselsnummer = revurdering.fnr,
         saksnummer = revurdering.saksnummer,
         sakstype = revurdering.sakstype,

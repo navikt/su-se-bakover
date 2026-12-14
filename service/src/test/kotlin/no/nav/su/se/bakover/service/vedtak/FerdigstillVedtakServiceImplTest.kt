@@ -16,7 +16,7 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.desember
 import no.nav.su.se.bakover.common.tid.periode.februar
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
@@ -321,7 +321,7 @@ internal class FerdigstillVedtakServiceImplTest {
             )
 
             verify(brevService).lagDokumentPdf(
-                argThat { it should beInstanceOf<IverksettRevurderingDokumentCommand>() },
+                argThat { it should beInstanceOf<RevurderingIverksettBrevCommand>() },
                 anyOrNull(),
             )
 

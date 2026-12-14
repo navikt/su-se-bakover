@@ -2,7 +2,7 @@ package no.nav.su.se.bakover.domain.revurdering.brev.endringInntekt
 
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import satser.domain.SatsFactory
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.harEPS
@@ -18,8 +18,8 @@ internal fun lagRevurderingInntektDokumentKommando(
     beregning: Beregning,
     satsFactory: SatsFactory,
     fritekst: String,
-): IverksettRevurderingDokumentCommand.Inntekt {
-    return IverksettRevurderingDokumentCommand.Inntekt(
+): RevurderingIverksettBrevCommand.Innvilgelse {
+    return RevurderingIverksettBrevCommand.Innvilgelse(
         fødselsnummer = revurdering.fnr,
         saksnummer = revurdering.saksnummer,
         sakstype = revurdering.sakstype,

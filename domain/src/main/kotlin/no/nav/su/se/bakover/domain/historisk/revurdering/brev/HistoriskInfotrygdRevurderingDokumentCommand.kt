@@ -4,8 +4,8 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -44,7 +44,7 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val innhold = RevurderingAvInntektPdfInnhold(
+            val innhold = RevurderingInnvilgelsePdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
@@ -90,7 +90,7 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             } else {
                 emptyList()
             }
-            val innhold = OpphørsvedtakPdfInnhold(
+            val innhold = RevurderingOpphørPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense(),

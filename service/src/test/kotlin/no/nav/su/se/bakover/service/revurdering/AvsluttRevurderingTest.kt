@@ -10,7 +10,7 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionFactory
-import no.nav.su.se.bakover.domain.brev.command.AvsluttRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
@@ -171,7 +171,7 @@ internal class AvsluttRevurderingTest {
         verify(revurderingRepoMock).hent(argThat { it shouldBe simulert.id })
         verify(brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe AvsluttRevurderingDokumentCommand(
+                it shouldBe RevurderingAvsluttBrevCommand(
                     sakstype = Sakstype.UFØRE,
                     fødselsnummer = simulert.fnr,
                     saksnummer = Saksnummer(12345676),

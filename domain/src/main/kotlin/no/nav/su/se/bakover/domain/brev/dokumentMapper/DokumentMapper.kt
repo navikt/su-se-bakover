@@ -6,14 +6,14 @@ import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.AvsluttRevurderingDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.AvvistSøknadDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.InnkallingTilKontrollsamtaleDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
@@ -28,7 +28,7 @@ fun PdfA.tilDokument(
     pdfTittel: String,
 ): Dokument.UtenMetadata {
     return when (command) {
-        is IverksettRevurderingDokumentCommand,
+        is RevurderingIverksettBrevCommand,
         is HistoriskInfotrygdRevurderingDokumentCommand,
         is SøknadsbehandlingBrevCommand,
         is VedtaksbrevTilbakekrevingsbehandlingDokumentCommand,
@@ -40,7 +40,7 @@ fun PdfA.tilDokument(
             brevtype = Brevtype.VEDTAK,
         )
 
-        is ForhåndsvarselDokumentCommand,
+        is RevurderingForhåndsvarselBrevCommand,
         is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
         is InnkallingTilKontrollsamtaleDokumentCommand,
         is PåminnelseNyStønadsperiodeDokumentCommand,
@@ -48,7 +48,7 @@ fun PdfA.tilDokument(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = when (command) {
-                is ForhåndsvarselDokumentCommand,
+                is RevurderingForhåndsvarselBrevCommand,
                 is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
                 -> Brevtype.FORHANDSVARSEL
 
@@ -60,14 +60,14 @@ fun PdfA.tilDokument(
         )
 
         is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring,
-        is AvsluttRevurderingDokumentCommand,
+        is RevurderingAvsluttBrevCommand,
         is TrukketSøknadDokumentCommand,
         -> informasjonAnnet(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = when (command) {
                 is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
-                is AvsluttRevurderingDokumentCommand -> Brevtype.REVURDERING_AVSLUTTET
+                is RevurderingAvsluttBrevCommand -> Brevtype.REVURDERING_AVSLUTTET
                 is TrukketSøknadDokumentCommand -> Brevtype.SØKNAD_TRUKKET
                 else -> Brevtype.ANNET
             },

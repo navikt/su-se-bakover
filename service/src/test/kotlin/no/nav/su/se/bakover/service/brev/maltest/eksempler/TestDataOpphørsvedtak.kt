@@ -3,7 +3,7 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Opphørsgrunn
@@ -11,7 +11,7 @@ import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
-val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
+val opphørsvedtakPdf = RevurderingOpphørPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
         fødselsnummer = "12345678901",

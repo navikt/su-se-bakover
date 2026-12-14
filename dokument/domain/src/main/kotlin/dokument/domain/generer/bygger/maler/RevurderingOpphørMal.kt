@@ -17,7 +17,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Opphørsgrunn
 
-data class OpphørsvedtakPdfInnhold(
+data class RevurderingOpphørPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
@@ -41,7 +41,7 @@ data class OpphørsvedtakPdfInnhold(
     }
 }
 
-val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
+val opphørsvedtak = { pdfInnhold: RevurderingOpphørPdfInnhold ->
     vedtaksbrev(
         tittel = pdfInnhold.tittel,
         personalia = pdfInnhold.personalia,
@@ -78,7 +78,7 @@ val opphørsvedtak = { pdfInnhold: OpphørsvedtakPdfInnhold ->
     }
 }
 
-fun Innhold.opphørsgrunner(data: OpphørsvedtakPdfInnhold) {
+fun Innhold.opphørsgrunner(data: RevurderingOpphørPdfInnhold) {
     val harEktefelle = data.harEktefelle
     val halvG = data.halvGrunnbeløp.toString()
     val punkter = data.opphørsgrunner.mapNotNull { grunn ->

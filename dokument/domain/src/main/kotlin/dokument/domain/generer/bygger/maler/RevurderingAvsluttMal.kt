@@ -9,10 +9,10 @@ import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 /**
- * Brev for når en revurdering er forhåndsvarslet
- * hvis revurderingen ikke er forhåndsvarslet, er det ikke noe brev.
+ * Dersom man avslutter en forhåndsvarslet revurdering,
+ * så sender vi et brev som informerer om at de kan se bort fra forhåndsvarselet.
  */
-data class AvsluttRevurderingPdfInnhold(
+data class RevurderingAvsluttPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
@@ -27,7 +27,7 @@ data class AvsluttRevurderingPdfInnhold(
     }
 }
 
-val avsluttRevurdering = { pdfInnhold: AvsluttRevurderingPdfInnhold ->
+val avsluttRevurdering = { pdfInnhold: RevurderingAvsluttPdfInnhold ->
     informasjonsbrev(
         tittel = "Varsel om at ny vurdering av din supplerende stønad er blitt avsluttet",
         personalia = pdfInnhold.personalia,

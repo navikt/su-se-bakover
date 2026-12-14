@@ -2,15 +2,15 @@ package no.nav.su.se.bakover.service.brev.maltest
 
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvsluttRevurderingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
-import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingAvsluttPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingOpphørPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadsbehandlingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
@@ -54,10 +54,10 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
         malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, SøknadsbehandlingAvslagPdfInnhold::fritekst),
         malEksempel("Trukket søknad", søknadTrukketPdf, { it.personalia }),
         malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, AvvistSøknadVedtakPdfInnhold::fritekst),
-        malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, ForhåndsvarselPdfInnhold::fritekst),
-        malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingAvInntektPdfInnhold::fritekst),
-        malEksempel("Opphørsvedtak", opphørsvedtakPdf, { it.personalia }, OpphørsvedtakPdfInnhold::fritekst),
-        malEksempel("Avsluttet revurdering", avsluttRevurderingPdf, { it.personalia }, AvsluttRevurderingPdfInnhold::fritekst),
+        malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, RevurderingForhåndsvarselPdfInnhold::fritekst),
+        malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingInnvilgelsePdfInnhold::fritekst),
+        malEksempel("Opphørsvedtak", opphørsvedtakPdf, { it.personalia }, RevurderingOpphørPdfInnhold::fritekst),
+        malEksempel("Avsluttet revurdering", avsluttRevurderingPdf, { it.personalia }, RevurderingAvsluttPdfInnhold::fritekst),
         malEksempel(
             "Forhåndsvarsel tilbakekreving",
             forhåndsvarselTilbakekrevingPdf,

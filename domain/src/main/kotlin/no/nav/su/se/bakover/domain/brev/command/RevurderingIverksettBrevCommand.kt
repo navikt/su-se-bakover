@@ -4,8 +4,8 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -18,7 +18,7 @@ import vilkår.common.domain.Opphørsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.common.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 
-sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
+sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerOgAttestant {
 
     val beregning: Beregning
     val fritekst: String?
@@ -26,10 +26,9 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
     val forventetInntektStørreEnn0: Boolean
 
     /**
-     * Når vi revurderer en sak, så sender vi et enkeltvedtak.
-     * Merk at saksbehandler kan overstyre dette valget, slik at vi ikke sender brev til bruker.
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [RevurderingInnvilgelsePdfInnhold]
      */
-    data class Inntekt(
+    data class Innvilgelse(
         override val fødselsnummer: Fnr,
         override val saksnummer: Saksnummer,
         override val sakstype: Sakstype,
@@ -41,14 +40,14 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
         override val forventetInntektStørreEnn0: Boolean,
         // TODO jah: Satsoversikt er en Dto og bør ikke ligge i domenet. Vi bør heller ha en egen klasse for å representere dette i domenet.
         val satsoversikt: Satsoversikt,
-    ) : IverksettRevurderingDokumentCommand {
+    ) : RevurderingIverksettBrevCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
             val beregningsperioder = beregning.tilBeregningsperioderForBrev()
-            val innhold = RevurderingAvInntektPdfInnhold(
+            val innhold = RevurderingInnvilgelsePdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
@@ -66,6 +65,9 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
         }
     }
 
+    /**
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [RevurderingOpphørPdfInnhold]
+     */
     data class Opphør(
         override val fødselsnummer: Fnr,
         override val saksnummer: Saksnummer,
@@ -80,7 +82,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
         val opphørsperiode: Periode,
         val satsoversikt: Satsoversikt,
         val halvtGrunnbeløp: Int,
-    ) : IverksettRevurderingDokumentCommand {
+    ) : RevurderingIverksettBrevCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
@@ -94,7 +96,7 @@ sealed interface IverksettRevurderingDokumentCommand : BrevCommand.MedSaksbehand
             } else {
                 emptyList()
             }
-            val innhold = OpphørsvedtakPdfInnhold(
+            val innhold = RevurderingOpphørPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 // Hvis både FOR_HØY_INNTEKT og SU_UNDER_MINSTEGRENSE, ønsker vi kun FOR_HØY_INNTEKT
