@@ -3,7 +3,8 @@ package no.nav.su.se.bakover.service.brev.maltest
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
-import dokument.domain.generer.bygger.maler.KlagePdfInnhold
+import dokument.domain.generer.bygger.maler.KlageAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.KlageOpprettholdPdfInnhold
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvsluttPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingForhåndsvarselPdfInnhold
@@ -93,10 +94,10 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
             TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
-        malEksempel("Klage oversendt", klageOversendt(dødsbo = false), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
-        malEksempel("Klage oversendt, dødsbo", klageOversendt(dødsbo = true), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
-        malEksempel("Klage avvist", klageAvvist(dødsbo = false), { it.personalia }, KlagePdfInnhold.Avvist::fritekst),
-        malEksempel("Klage avvist, dødsbo", klageAvvist(dødsbo = true), { it.personalia }, KlagePdfInnhold.Avvist::fritekst),
+        malEksempel("Klage oversendt", klageOversendt(dødsbo = false), { it.personalia }, KlageOpprettholdPdfInnhold::fritekst),
+        malEksempel("Klage oversendt, dødsbo", klageOversendt(dødsbo = true), { it.personalia }, KlageOpprettholdPdfInnhold::fritekst),
+        malEksempel("Klage avvist", klageAvvist(dødsbo = false), { it.personalia }, KlageAvvistPdfInnhold::fritekst),
+        malEksempel("Klage avvist, dødsbo", klageAvvist(dødsbo = true), { it.personalia }, KlageAvvistPdfInnhold::fritekst),
         malEksempel("Innkalling til kontrollsamtale", innkallingKontrollsamtalePdf, { it.personalia }),
         malEksempel("Påminnelse om ny stønadsperiode", påminnelseOmNyStønadsperiodePdf, { it.personalia }),
         malEksempel("Fritekstdokument", fritekstDokumentPdf, { it.personalia }, FritekstPdfInnhold::fritekst),
@@ -115,7 +116,7 @@ internal val testpersonalia = PersonaliaPdfInnhold(
     saksnummer = 2021L,
 )
 
-internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold = KlagePdfInnhold.Oppretthold(
+internal fun klageOversendt(dødsbo: Boolean): KlageOpprettholdPdfInnhold = KlageOpprettholdPdfInnhold(
     sakstype = Sakstype.ALDER,
     saksnummer = testpersonalia.saksnummer,
     personalia = testpersonalia,
@@ -127,7 +128,7 @@ internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold = Kla
     dødsbo = dødsbo,
 )
 
-internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlagePdfInnhold.Avvist(
+internal fun klageAvvist(dødsbo: Boolean): KlageAvvistPdfInnhold = KlageAvvistPdfInnhold(
     sakstype = Sakstype.ALDER,
     saksnummer = testpersonalia.saksnummer,
     personalia = testpersonalia,

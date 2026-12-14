@@ -7,7 +7,7 @@ import behandling.klage.domain.KlageId
 import dokument.domain.KunneIkkeLageDokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.klage.KanGenerereBrevutkast
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLageBrevKommandoForKlage
@@ -22,7 +22,7 @@ fun genererBrevutkastForKlage(
     ident: NavIdentBruker,
     hentKlage: (KlageId) -> Klage?,
     hentVedtaksbrevDato: (klageId: KlageId) -> LocalDate?,
-    genererPdf: (KlageDokumentCommand) -> Either<KunneIkkeLageDokument, PdfA>,
+    genererPdf: (KlageBrevCommand) -> Either<KunneIkkeLageDokument, PdfA>,
     dødsbo: Boolean,
 ): Either<KunneIkkeLageBrevutkast, PdfA> {
     val klage: KanGenerereBrevutkast = when (val k = hentKlage(klageId)) {
@@ -39,10 +39,10 @@ fun genererBrevutkastForKlage(
         hentVedtaksbrevDato = hentVedtaksbrevDato,
     ).map { command ->
         when (command) {
-            is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring ->
+            is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring ->
                 command.copy(dødsbo = dødsbo)
 
-            is KlageDokumentCommand.Avvist ->
+            is KlageBrevCommand.Avvist ->
                 command.copy(dødsbo = dødsbo)
         }
     }.mapLeft {

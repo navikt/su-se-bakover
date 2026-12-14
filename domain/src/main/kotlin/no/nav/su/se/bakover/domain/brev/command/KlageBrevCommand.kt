@@ -3,17 +3,18 @@ package no.nav.su.se.bakover.domain.brev.command
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.KlagePdfInnhold
+import dokument.domain.generer.bygger.maler.KlageAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.KlageOpprettholdPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import java.time.LocalDate
 
-sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
+sealed interface KlageBrevCommand : BrevCommand.MedSaksbehandlerOgAttestant {
 
     /**
-     * Førsteinstansen opprettholder et enkeltvedtak. Da sendes det en innstilling til klageinstansen. Det samme brevet sendes som informasjon til bruker (siden de ikke kan agere på dette er det ikke annotert som viktig).
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [KlageOpprettholdPdfInnhold]
      */
     data class OpprettholdEllerDelvisOmgjøring(
         override val fødselsnummer: Fnr,
@@ -25,13 +26,13 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
         val klageDato: LocalDate,
         val vedtaksbrevDato: LocalDate?,
         val dødsbo: Boolean,
-    ) : KlageDokumentCommand {
+    ) : KlageBrevCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val innhold = KlagePdfInnhold.Oppretthold(
+            val innhold = KlageOpprettholdPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
@@ -50,7 +51,7 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
     }
 
     /**
-     * Når vi avviser en klage sendes det et enkeltvedtak til bruker.
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [KlageAvvistPdfInnhold]
      */
     data class Avvist(
         override val fødselsnummer: Fnr,
@@ -60,13 +61,13 @@ sealed interface KlageDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant 
         override val attestant: NavIdentBruker.Attestant?,
         val fritekst: String,
         val dødsbo: Boolean,
-    ) : KlageDokumentCommand {
+    ) : KlageBrevCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val innhold = KlagePdfInnhold.Avvist(
+            val innhold = KlageAvvistPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,

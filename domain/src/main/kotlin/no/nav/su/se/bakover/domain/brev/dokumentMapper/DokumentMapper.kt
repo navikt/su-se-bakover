@@ -7,7 +7,7 @@ import dokument.domain.Dokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.KontrollsamtaleInnkallingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
@@ -32,7 +32,7 @@ fun PdfA.tilDokument(
         is HistoriskInfotrygdRevurderingDokumentCommand,
         is SøknadsbehandlingBrevCommand,
         is TilbakekrevingVedtakBrevCommand,
-        is KlageDokumentCommand.Avvist,
+        is KlageBrevCommand.Avvist,
         is VedtaksbrevVedReguleringCommand,
         -> vedtak(
             id = id,
@@ -59,14 +59,14 @@ fun PdfA.tilDokument(
             },
         )
 
-        is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring,
+        is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring,
         is RevurderingAvsluttBrevCommand,
         is SøknadsbehandlingTrukketBrevCommand,
         -> informasjonAnnet(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = when (command) {
-                is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
+                is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
                 is RevurderingAvsluttBrevCommand -> Brevtype.REVURDERING_AVSLUTTET
                 is SøknadsbehandlingTrukketBrevCommand -> Brevtype.SØKNAD_TRUKKET
                 else -> Brevtype.ANNET

@@ -1,7 +1,8 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.maler.KlagePdfInnhold
+import dokument.domain.generer.bygger.maler.KlageAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.KlageOpprettholdPdfInnhold
 import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
 import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
 import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
@@ -72,8 +73,8 @@ internal class MalEgenskapTest {
             is TilbakekrevingVedtakPdfInnhold ->
                 Dekning(mal, dødsbo = innhold.dødsbo, skalTilbakekreve = innhold.skalTilbakekreve)
 
-            is KlagePdfInnhold.Oppretthold -> Dekning(mal, dødsbo = innhold.dødsbo)
-            is KlagePdfInnhold.Avvist -> Dekning(mal, dødsbo = innhold.dødsbo)
+            is KlageOpprettholdPdfInnhold -> Dekning(mal, dødsbo = innhold.dødsbo)
+            is KlageAvvistPdfInnhold -> Dekning(mal, dødsbo = innhold.dødsbo)
             else -> Dekning(mal)
         }
     }
@@ -95,11 +96,11 @@ internal class MalEgenskapTest {
                 Dekning(TilbakekrevingVedtakPdfInnhold::class, dødsbo = false, skalTilbakekreve = false),
                 Dekning(TilbakekrevingVedtakPdfInnhold::class, dødsbo = true, skalTilbakekreve = true),
             ),
-            KlagePdfInnhold.Oppretthold::class to listOf(false, true).map {
-                Dekning(KlagePdfInnhold.Oppretthold::class, dødsbo = it)
+            KlageOpprettholdPdfInnhold::class to listOf(false, true).map {
+                Dekning(KlageOpprettholdPdfInnhold::class, dødsbo = it)
             },
-            KlagePdfInnhold.Avvist::class to listOf(false, true).map {
-                Dekning(KlagePdfInnhold.Avvist::class, dødsbo = it)
+            KlageAvvistPdfInnhold::class to listOf(false, true).map {
+                Dekning(KlageAvvistPdfInnhold::class, dødsbo = it)
             },
         )
         return alleMaler().flatMap { varianter[it] ?: listOf(Dekning(it)) }.toSet()

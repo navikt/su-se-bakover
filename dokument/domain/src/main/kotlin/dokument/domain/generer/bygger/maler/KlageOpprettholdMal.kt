@@ -5,7 +5,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.dagOgMåned
-import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.postadresse
 import dokument.domain.generer.bygger.rettTilInnsyn
@@ -14,47 +13,27 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
-sealed interface KlagePdfInnhold : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
-    data class Oppretthold(
-        override val personalia: PersonaliaPdfInnhold,
-        override val saksbehandlerNavn: String,
-        override val attestantNavn: String,
-        val sakstype: Sakstype,
-        val saksnummer: Long,
-        val fritekst: String,
-        val klageDato: LocalDate,
-        val vedtakDato: LocalDate?,
-        val dødsbo: Boolean,
-    ) : KlagePdfInnhold {
-        override val tittel = TITTEL
+data class KlageOpprettholdPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
+    val sakstype: Sakstype,
+    val saksnummer: Long,
+    val fritekst: String,
+    val klageDato: LocalDate,
+    val vedtakDato: LocalDate?,
+    val dødsbo: Boolean,
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
+    override val tittel = TITTEL
 
-        override fun lagPdfBestilling(): PdfBestilling.Brev = sendtTilKlageinstans(this)
+    override fun lagPdfBestilling(): PdfBestilling.Brev = sendtTilKlageinstans(this)
 
-        companion object {
-            const val TITTEL = "Oversendelsesbrev til klager"
-        }
-    }
-
-    data class Avvist(
-        override val personalia: PersonaliaPdfInnhold,
-        override val saksbehandlerNavn: String,
-        override val attestantNavn: String,
-        val sakstype: Sakstype,
-        val saksnummer: Long,
-        val fritekst: String,
-        val dødsbo: Boolean,
-    ) : KlagePdfInnhold {
-        override val tittel = TITTEL
-
-        override fun lagPdfBestilling() = avvistKlage(this)
-
-        companion object {
-            const val TITTEL = "Avvist klage"
-        }
+    companion object {
+        const val TITTEL = "Oversendelsesbrev til klager"
     }
 }
 
-val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
+val sendtTilKlageinstans = { pdfInnhold: KlageOpprettholdPdfInnhold ->
     val vedtakDato = pdfInnhold.vedtakDato?.dagOgMåned() ?: ""
     // Dette brevet er ikke formelt et vedtak siden behandlingen videreføres hos klageinstans.
     // Til tross for det så har behandlingen i su-app en attestant og for å få attestant
@@ -118,22 +97,5 @@ val sendtTilKlageinstans = { pdfInnhold: KlagePdfInnhold.Oppretthold ->
             )
         }
         postadresse()
-    }
-}
-val avvistKlage = { pdfInnhold: KlagePdfInnhold.Avvist ->
-    val tittel = if (pdfInnhold.dødsbo) {
-        "Nav har avvist dødsboets klage"
-    } else {
-        "Nav har avvist klagen din"
-    }
-    vedtaksbrev(
-        tittel = tittel,
-        personalia = pdfInnhold.personalia,
-        saksbehandler = pdfInnhold.saksbehandlerNavn,
-        attestant = pdfInnhold.attestantNavn,
-        dødsbo = pdfInnhold.dødsbo,
-    ) {
-        fritekst(pdfInnhold.fritekst)
-        fellesKlageinfo(pdfInnhold.sakstype, dødsbo = pdfInnhold.dødsbo)
     }
 }

@@ -9,7 +9,7 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.test.attestant
 import no.nav.su.se.bakover.test.fnr
 import no.nav.su.se.bakover.test.saksbehandler
@@ -69,7 +69,7 @@ class DokumentMapperKtTest {
         val dokument = PdfA("".toByteArray()).tilDokument(
             id = UUID.randomUUID(),
             pdfTittel = "tittel",
-            command = KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+            command = KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
                 sakstype = Sakstype.UFØRE,
@@ -91,7 +91,7 @@ class DokumentMapperKtTest {
         val dokument = PdfA("".toByteArray()).tilDokument(
             id = UUID.randomUUID(),
             pdfTittel = "tittel",
-            command = KlageDokumentCommand.Avvist(
+            command = KlageBrevCommand.Avvist(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
                 sakstype = Sakstype.UFØRE,
