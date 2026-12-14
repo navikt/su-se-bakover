@@ -91,7 +91,7 @@ class IverksettTilbakekrevingService(
             }
         }
 
-        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak, behandling.kravgrunnlag)
 
         val iverksettelse = behandling.iverksett(
             nesteVersjon = sak.versjon.inc(),

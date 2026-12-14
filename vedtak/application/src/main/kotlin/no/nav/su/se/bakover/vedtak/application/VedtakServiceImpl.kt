@@ -22,7 +22,7 @@ import no.nav.su.se.bakover.domain.regulering.ReguleringId
 import no.nav.su.se.bakover.domain.revurdering.RevurderingId
 import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakService
-import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.SakStatistikkLagrer
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.søknadsbehandling.Søknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
@@ -37,7 +37,6 @@ import no.nav.su.se.bakover.domain.vedtak.VedtaksammendragForSak
 import no.nav.su.se.bakover.domain.vedtak.innvilgetForMåned
 import no.nav.su.se.bakover.domain.vedtak.innvilgetFraOgMedMåned
 import org.slf4j.LoggerFactory
-import toBehandlingsstatistikkOverordnet
 import vedtak.domain.KunneIkkeStarteNySøknadsbehandling
 import vedtak.domain.Vedtak
 import vedtak.domain.VedtakSomKanRevurderes
@@ -53,7 +52,7 @@ class VedtakServiceImpl(
     private val klageRepo: KlageRepo,
     private val clock: Clock,
     private val sessionFactory: SessionFactory,
-    private val sakStatistikkRepo: SakStatistikkRepo,
+    private val sakStatistikkLagrer: SakStatistikkLagrer,
 ) : VedtakService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -221,6 +220,10 @@ class VedtakServiceImpl(
             omgjøringsårsak = omgjøringsårsak,
             omgjøringsgrunn = omgjøringsgrunn,
         ).map { søknadsbehandling ->
+            val kode6Vurdering =
+                sakStatistikkLagrer.vurderKode6ForStønadsbehandling(
+                    søknadsbehandling,
+                )
             sessionFactory.withTransactionContext { tx ->
                 søknadsbehandlingService.lagre(søknadsbehandling, tx)
                 when (relatertId) {
@@ -233,8 +236,11 @@ class VedtakServiceImpl(
                     saksbehandler,
                     relatertId = vedtak.behandling.id.value,
                 )
-                val førsteLinje = sakStatistikkRepo.hentInitiellBehandlingsstatistikk(søknadsbehandling.id, tx)
-                sakStatistikkRepo.lagreSakStatistikk(sakStatistikkEvent.toBehandlingsstatistikkOverordnet(clock, førsteLinje), tx)
+                sakStatistikkLagrer.lagre(
+                    sakStatistikkEvent,
+                    kode6Vurdering,
+                    tx,
+                )
             }
             søknadsbehandling
         }.mapLeft {

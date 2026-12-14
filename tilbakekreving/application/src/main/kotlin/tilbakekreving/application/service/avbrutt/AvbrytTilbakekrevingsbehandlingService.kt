@@ -47,7 +47,7 @@ class AvbrytTilbakekrevingsbehandlingService(
                 ?: throw IllegalStateException("Kunne ikke avbryte tilbakekrevingsbehandling ${command.behandlingsId}, behandlingen er ikke i tilstanden KanEndres. Command: $command")
         }
 
-        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak, behandling.kravgrunnlag)
 
         return behandling.avbryt(
             nesteVersjon = sak.versjon.inc(),

@@ -18,6 +18,8 @@ import no.nav.su.se.bakover.common.tid.periode.februar
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.common.tid.periode.mars
 import no.nav.su.se.bakover.domain.Sak
+import no.nav.su.se.bakover.domain.revurdering.Omgjøringsgrunn
+import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakRepo
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
@@ -30,16 +32,25 @@ import no.nav.su.se.bakover.test.bosituasjonEpsUnder67
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
+import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.iverksattAvvistKlage
 import no.nav.su.se.bakover.test.kravgrunnlag.grunnlagsperiode
 import no.nav.su.se.bakover.test.kravgrunnlag.kravgrunnlag
+import no.nav.su.se.bakover.test.nySakUføre
 import no.nav.su.se.bakover.test.nySøknadsbehandlingUtenStønadsperiode
+import no.nav.su.se.bakover.test.oppgave.oppgaveId
 import no.nav.su.se.bakover.test.opprettetKlage
 import no.nav.su.se.bakover.test.oversendtKlage
 import no.nav.su.se.bakover.test.person
 import no.nav.su.se.bakover.test.personMedAdresse
+import no.nav.su.se.bakover.test.stønadsperiode2021
+import no.nav.su.se.bakover.test.søknad.boforhold
+import no.nav.su.se.bakover.test.søknad.søknadinnholdUføre
+import no.nav.su.se.bakover.test.vedtakSøknadsbehandlingIverksattAvslagUtenBeregning
 import no.nav.su.se.bakover.test.vedtakSøknadsbehandlingIverksattInnvilget
 import no.nav.su.se.bakover.test.vilkår.formuevilkårMedEps0Innvilget
+import no.nav.su.se.bakover.test.vilkår.institusjonsoppholdvilkårAvslag
+import no.nav.su.se.bakover.test.vilkår.utilstrekkeligDokumentert
 import no.nav.su.se.bakover.test.vurderingerMedKrav
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -69,6 +80,7 @@ import tilbakekreving.domain.tilAttestering
 import tilbakekreving.domain.vedtak.VedtakTilbakekrevingsbehandling
 import tilbakekreving.domain.vurdering.VurderingerMedKrav
 import toBehandlingsstatistikkOverordnet
+import vilkår.common.domain.Avslagsgrunn
 import java.math.BigInteger
 import java.time.Clock
 import java.time.Duration
@@ -508,12 +520,120 @@ internal class SakStatistikkServiceTest {
                 person().copy(adressebeskyttelse = Adressebeskyttelse.STRENGT_FORTROLIG.name).right(),
 
             )
-        val vurdering = service.vurderKode6ForTilbakekreving(sakMedStønadsvedtak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sakMedStønadsvedtak, null)
         vurdering.harKode6 shouldBe true
         verify(personOppslag).person(sakMedStønadsvedtak.fnr, sakMedStønadsvedtak.type)
         verify(personOppslag).person(epsIJanuar, sakMedStønadsvedtak.type)
         verify(personOppslag).person(epsIFebruar, sakMedStønadsvedtak.type)
         verify(personOppslag).person(epsIMars, sakMedStønadsvedtak.type)
+        verifyNoMoreInteractions(personOppslag)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `tilbakekreving vurderer historisk EPS med kode 6 fra overstyrt vedtak`(nyttVedtakErstatterEps: Boolean) {
+        val januar = januar(2021)
+        val historiskEpsMedKode6 = Fnr.generer()
+        val nyEps = Fnr.generer()
+        val historiskBosituasjon = bosituasjonEpsUnder67(periode = januar, fnr = historiskEpsMedKode6)
+
+        val (førsteSak, overstyrtVedtak) = vedtakSøknadsbehandlingIverksattInnvilget(
+            clock = Clock.offset(fixedClock, Duration.ofDays(-2)),
+            stønadsperiode = Stønadsperiode.create(januar),
+            customGrunnlag = listOf(historiskBosituasjon),
+            customVilkår = listOf(
+                formuevilkårMedEps0Innvilget(periode = januar, bosituasjon = nonEmptyListOf(historiskBosituasjon)),
+            ),
+        )
+        val nyttVedtak = if (nyttVedtakErstatterEps) {
+            val nyBosituasjon = bosituasjonEpsUnder67(periode = januar, fnr = nyEps)
+            vedtakSøknadsbehandlingIverksattInnvilget(
+                clock = Clock.offset(fixedClock, Duration.ofDays(-1)),
+                stønadsperiode = Stønadsperiode.create(januar),
+                customGrunnlag = listOf(nyBosituasjon),
+                customVilkår = listOf(
+                    formuevilkårMedEps0Innvilget(periode = januar, bosituasjon = nonEmptyListOf(nyBosituasjon)),
+                ),
+            )
+        } else {
+            vedtakSøknadsbehandlingIverksattInnvilget(
+                clock = Clock.offset(fixedClock, Duration.ofDays(-1)),
+                stønadsperiode = Stønadsperiode.create(januar),
+            )
+        }.second
+
+        val sak = førsteSak.copy(
+            vedtakListe = listOf(overstyrtVedtak, nyttVedtak),
+            behandlinger = førsteSak.behandlinger.copy(
+                søknadsbehandlinger = listOf(overstyrtVedtak.behandling, nyttVedtak.behandling),
+            ),
+        )
+        val kravgrunnlag = kravgrunnlag(
+            saksnummer = sak.saksnummer,
+            grunnlagsperioder = nonEmptyListOf(grunnlagsperiode(periode = januar)),
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(historiskEpsMedKode6, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = Adressebeskyttelse.STRENGT_FORTROLIG.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
+
+        vurdering.harKode6 shouldBe true
+        verify(personOppslag).person(historiskEpsMedKode6, sak.type)
+    }
+
+    @Test
+    fun `tilbakekreving vurderer ikke EPS utenfor kravperioden`() {
+        val januar = januar(2021)
+        val mars = mars(2021)
+        val epsMedKode6UtenforKravperioden = Fnr.generer()
+        val epsIKravperioden = Fnr.generer()
+        val bosituasjonUtenforKravperioden = bosituasjonEpsUnder67(
+            periode = januar,
+            fnr = epsMedKode6UtenforKravperioden,
+        )
+        val bosituasjonIKravperioden = bosituasjonEpsUnder67(periode = mars, fnr = epsIKravperioden)
+
+        val (førsteSak, vedtakUtenforKravperioden) = vedtakSøknadsbehandlingIverksattInnvilget(
+            clock = Clock.offset(fixedClock, Duration.ofDays(-2)),
+            stønadsperiode = Stønadsperiode.create(januar),
+            customGrunnlag = listOf(bosituasjonUtenforKravperioden),
+            customVilkår = listOf(
+                formuevilkårMedEps0Innvilget(
+                    periode = januar,
+                    bosituasjon = nonEmptyListOf(bosituasjonUtenforKravperioden),
+                ),
+            ),
+        )
+        val vedtakIKravperioden = vedtakSøknadsbehandlingIverksattInnvilget(
+            clock = Clock.offset(fixedClock, Duration.ofDays(-1)),
+            stønadsperiode = Stønadsperiode.create(mars),
+            customGrunnlag = listOf(bosituasjonIKravperioden),
+            customVilkår = listOf(
+                formuevilkårMedEps0Innvilget(periode = mars, bosituasjon = nonEmptyListOf(bosituasjonIKravperioden)),
+            ),
+        ).second
+        val sak = førsteSak.copy(
+            vedtakListe = listOf(vedtakUtenforKravperioden, vedtakIKravperioden),
+            behandlinger = førsteSak.behandlinger.copy(
+                søknadsbehandlinger = listOf(vedtakUtenforKravperioden.behandling, vedtakIKravperioden.behandling),
+            ),
+        )
+        val kravgrunnlag = kravgrunnlag(
+            saksnummer = sak.saksnummer,
+            grunnlagsperioder = nonEmptyListOf(grunnlagsperiode(periode = mars)),
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(epsMedKode6UtenforKravperioden, sak.type))
+            .thenReturn(person().copy(adressebeskyttelse = Adressebeskyttelse.STRENGT_FORTROLIG.name).right())
+
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
+
+        vurdering.harKode6 shouldBe false
+        verify(personOppslag).person(sak.fnr, sak.type)
+        verify(personOppslag).person(epsIKravperioden, sak.type)
         verifyNoMoreInteractions(personOppslag)
     }
 
@@ -547,7 +667,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, tilbakekreving.kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -582,7 +702,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -596,6 +716,211 @@ internal class SakStatistikkServiceTest {
         rad.ansvarligEnhet shouldBe vikafossen
         rad.funksjonellPeriodeFom shouldBe kravgrunnlag.periode?.fraOgMed
         rad.funksjonellPeriodeTom shouldBe kravgrunnlag.periode?.tilOgMed
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 søker maskerer statistikk ved opprettelse av omgjøring av avslag`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (_, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning(clock = fixedClock)
+        val omgjøring = vedtak.behandling.opprettNySøknadsbehandling(
+            nyOppgaveId = oppgaveId,
+            saksbehandler = fiktivSaksbehandler,
+            clock = fixedClock,
+            omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK,
+            omgjøringsgrunn = Omgjøringsgrunn.NYE_OPPLYSNINGER,
+        ).getOrFail()
+        val hendelse = StatistikkEvent.Behandling.Søknad.OpprettetOmgjøring(
+            søknadsbehandling = omgjøring,
+            saksbehandler = fiktivSaksbehandler,
+            relatertId = vedtak.behandling.id.value,
+        )
+
+        ordinærePersoner()
+        whenever(personOppslag.person(omgjøring.fnr, omgjøring.sakstype))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForStønadsbehandling(omgjøring)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingId shouldBe omgjøring.id.value
+        rad.relatertBehandlingId shouldBe vedtak.behandling.id.value
+        rad.behandlingStatus shouldBe BehandlingStatus.Registrert.toString()
+        rad.behandlingAarsak shouldBe "OMGJORING_ETTER_AVVIST"
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe null
+        rad.ansvarligEnhet shouldBe vikafossen
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 EPS i grunnlagsdata maskerer statistikk ved opprettelse av omgjøring av avslag`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val periode = stønadsperiode2021.periode
+        val eps = Fnr.generer()
+        val bosituasjon = bosituasjonEpsUnder67(periode = periode, fnr = eps)
+        val (_, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning(
+            clock = fixedClock,
+            sakOgSøknad = nySakUføre(
+                clock = fixedClock,
+                søknadsInnhold = søknadinnholdUføre(
+                    boforhold = boforhold(
+                        delerBolig = false,
+                        delerBoligMed = null,
+                        ektefellePartnerSamboer = null,
+                    ),
+                ),
+            ),
+            customGrunnlag = listOf(bosituasjon),
+            customVilkår = listOf(
+                institusjonsoppholdvilkårAvslag(periode = periode),
+                formuevilkårMedEps0Innvilget(
+                    periode = periode,
+                    bosituasjon = nonEmptyListOf(bosituasjon),
+                ),
+            ),
+        )
+        val omgjøring = vedtak.behandling.opprettNySøknadsbehandling(
+            nyOppgaveId = oppgaveId,
+            saksbehandler = fiktivSaksbehandler,
+            clock = fixedClock,
+            omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK,
+            omgjøringsgrunn = Omgjøringsgrunn.NYE_OPPLYSNINGER,
+        ).getOrFail()
+        val hendelse = StatistikkEvent.Behandling.Søknad.OpprettetOmgjøring(
+            søknadsbehandling = omgjøring,
+            saksbehandler = fiktivSaksbehandler,
+            relatertId = vedtak.behandling.id.value,
+        )
+        omgjøring.søknad.søknadInnhold.boforhold.ektefellePartnerSamboer shouldBe null
+        omgjøring.grunnlagsdata.bosituasjon.mapNotNull { it.eps } shouldBe listOf(eps)
+
+        ordinærePersoner()
+        whenever(personOppslag.person(eps, omgjøring.sakstype))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForStønadsbehandling(omgjøring)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingId shouldBe omgjøring.id.value
+        rad.relatertBehandlingId shouldBe vedtak.behandling.id.value
+        rad.behandlingStatus shouldBe BehandlingStatus.Registrert.toString()
+        rad.behandlingAarsak shouldBe "OMGJORING_ETTER_AVVIST"
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe null
+        rad.ansvarligEnhet shouldBe vikafossen
+        verify(personOppslag).person(omgjøring.fnr, omgjøring.sakstype)
+        verify(personOppslag).person(eps, omgjøring.sakstype)
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["STRENGT_FORTROLIG", "STRENGT_FORTROLIG_UTLAND"],
+    )
+    fun `kode 6 hos EPS fra søknadsbehandling maskerer statistikk ved avslag på grunn av manglende dokumentasjon`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val periode = stønadsperiode2021.periode
+        val eps = Fnr.generer()
+        val bosituasjon = bosituasjonEpsUnder67(periode = periode, fnr = eps)
+        val (_, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning(
+            clock = fixedClock,
+            sakOgSøknad = nySakUføre(
+                clock = fixedClock,
+                søknadsInnhold = søknadinnholdUføre(
+                    boforhold = boforhold(
+                        delerBolig = false,
+                        delerBoligMed = null,
+                        ektefellePartnerSamboer = null,
+                    ),
+                ),
+            ),
+            customGrunnlag = listOf(bosituasjon),
+            customVilkår = listOf(
+                utilstrekkeligDokumentert(periode = periode),
+                formuevilkårMedEps0Innvilget(
+                    periode = periode,
+                    bosituasjon = nonEmptyListOf(bosituasjon),
+                ),
+            ),
+            saksbehandler = fiktivSaksbehandler,
+        )
+        val behandling = vedtak.behandling
+        val søknadInnhold = behandling.søknad.søknadInnhold
+        val epsFraBehandling = behandling.grunnlagsdata.bosituasjon.mapNotNull { it.eps }
+        behandling.avslagsgrunner shouldBe listOf(Avslagsgrunn.MANGLENDE_DOKUMENTASJON)
+        søknadInnhold.boforhold.ektefellePartnerSamboer shouldBe null
+        epsFraBehandling shouldBe listOf(eps)
+
+        ordinærePersoner()
+        whenever(personOppslag.person(eps, behandling.sakstype))
+            .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
+
+        val vurdering = service.vurderKode6ForSøknad(søknadInnhold, epsFraBehandling = epsFraBehandling)
+        vurdering.harKode6 shouldBe true
+
+        service.lagre(StatistikkEvent.Behandling.Søknad.Iverksatt.Avslag(vedtak), vurdering, null)
+        val rad = lagretRad()
+        rad.behandlingId shouldBe behandling.id.value
+        rad.behandlingStatus shouldBe BehandlingStatus.Iverksatt.toString()
+        rad.behandlingResultat shouldBe BehandlingResultat.Avslag.toString()
+        rad.opprettetAv shouldBe identForKode6
+        rad.saksbehandler shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligBeslutter shouldBe identForKode6
+        rad.ansvarligEnhet shouldBe vikafossen
+        verify(personOppslag).person(søknadInnhold.personopplysninger.fnr, behandling.sakstype)
+        verify(personOppslag).person(eps, behandling.sakstype)
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Adressebeskyttelse::class,
+        names = ["FORTROLIG", "UGRADERT"],
+    )
+    fun `uten kode 6 maskeres ikke statistikk ved opprettelse av omgjøring av avslag`(
+        gradering: Adressebeskyttelse,
+    ) {
+        val (_, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning(clock = fixedClock)
+        val omgjøring = vedtak.behandling.opprettNySøknadsbehandling(
+            nyOppgaveId = oppgaveId,
+            saksbehandler = fiktivSaksbehandler,
+            clock = fixedClock,
+            omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK,
+            omgjøringsgrunn = Omgjøringsgrunn.NYE_OPPLYSNINGER,
+        ).getOrFail()
+        val hendelse = StatistikkEvent.Behandling.Søknad.OpprettetOmgjøring(
+            søknadsbehandling = omgjøring,
+            saksbehandler = fiktivSaksbehandler,
+            relatertId = vedtak.behandling.id.value,
+        )
+
+        whenever(personOppslag.person(any(), any()))
+            .thenReturn(personMedAdresse().copy(adressebeskyttelse = gradering.name).right())
+
+        val ordinærStatistikk = hendelse.toBehandlingsstatistikkOverordnet(fixedClock)
+        val vurdering = service.vurderKode6ForStønadsbehandling(omgjøring)
+        vurdering.harKode6 shouldBe false
+
+        service.lagre(hendelse, vurdering, null)
+        val rad = lagretRad()
+        rad shouldBe ordinærStatistikk
+        rad.opprettetAv shouldBe fiktivSaksbehandler.navIdent
+        rad.ansvarligEnhet shouldBe "4815"
     }
 
     @ParameterizedTest
@@ -623,7 +948,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -671,7 +996,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -714,7 +1039,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -754,7 +1079,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(sak.fnr, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -813,14 +1138,7 @@ internal class SakStatistikkServiceTest {
         whenever(personOppslag.person(eps, sak.type))
             .thenReturn(person().copy(adressebeskyttelse = gradering.name).right())
 
-        println("EPS person$eps")
-        println(
-            sak.vedtakstidslinje()
-                ?.flatMap { it.grunnlagsdata.bosituasjon }
-                ?.mapNotNull { it.eps },
-        )
-
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, tilbakekreving.kravgrunnlag)
         vurdering.harKode6 shouldBe true
 
         service.lagre(hendelse, vurdering, null)
@@ -860,7 +1178,7 @@ internal class SakStatistikkServiceTest {
             .thenReturn(personMedAdresse().copy(adressebeskyttelse = gradering.name).right())
 
         val ordinærStatistikk = hendelse.toBehandlingsstatistikkOverordnet(fixedClock)
-        val vurdering = service.vurderKode6ForTilbakekreving(sak)
+        val vurdering = service.vurderKode6ForTilbakekreving(sak, tilbakekreving.kravgrunnlag)
         vurdering.harKode6 shouldBe false
 
         service.lagre(hendelse, vurdering, sessionContext = null)

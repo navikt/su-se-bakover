@@ -79,7 +79,7 @@ class AnnullerKravgrunnlagService(
         } ?: (null to null)
 
         val kode6Vurdering = avbruttBehandling?.let {
-            sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+            sakStatistikkService.vurderKode6ForTilbakekreving(sak, kravgrunnlag)
         }
 
         return tilbakekrevingsklient.annullerKravgrunnlag(command.annullertAv, kravgrunnlag).mapLeft {
