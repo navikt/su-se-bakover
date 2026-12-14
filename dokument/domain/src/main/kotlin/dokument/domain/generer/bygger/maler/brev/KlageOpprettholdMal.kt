@@ -1,4 +1,4 @@
-package dokument.domain.generer.bygger.maler
+package dokument.domain.generer.bygger.maler.brev
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold

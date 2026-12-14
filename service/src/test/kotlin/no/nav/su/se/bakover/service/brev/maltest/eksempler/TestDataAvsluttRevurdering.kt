@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.RevurderingAvsluttPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingAvsluttPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 val avsluttRevurderingPdf = RevurderingAvsluttPdfInnhold(

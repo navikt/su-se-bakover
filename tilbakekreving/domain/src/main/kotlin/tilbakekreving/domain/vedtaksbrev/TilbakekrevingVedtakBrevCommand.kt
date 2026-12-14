@@ -3,10 +3,10 @@ package tilbakekreving.domain.vedtaksbrev
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
-import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
-import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.Vurdering
+import dokument.domain.generer.bygger.maler.brev.EnkeltMånedsoversikt
+import dokument.domain.generer.bygger.maler.brev.MånedsoversiktMedSum
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingVedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.Vurdering
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.Saksnummer

@@ -4,7 +4,7 @@ import dokument.domain.BrevCommand
 import dokument.domain.Distribusjonstype
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.FritekstPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker

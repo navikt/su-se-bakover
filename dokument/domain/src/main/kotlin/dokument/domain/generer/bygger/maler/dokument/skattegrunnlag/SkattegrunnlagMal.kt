@@ -1,4 +1,4 @@
-package dokument.domain.generer.bygger.maler.skattegrunnlag
+package dokument.domain.generer.bygger.maler.dokument.skattegrunnlag
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
@@ -6,7 +6,7 @@ import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.dato
 import dokument.domain.generer.bygger.datoOgTidspunkt
 import dokument.domain.generer.bygger.fritekst
-import dokument.domain.generer.bygger.maler.seksjon
+import dokument.domain.generer.bygger.maler.dokument.seksjon
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
 import no.nav.brev.brevbaker.markup.dsl.header

@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.domain.søknad
 
-import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.SøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo

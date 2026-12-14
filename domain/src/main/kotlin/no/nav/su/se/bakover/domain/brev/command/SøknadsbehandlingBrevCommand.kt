@@ -4,10 +4,10 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.FormueForBrev
-import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
-import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
-import dokument.domain.generer.bygger.maler.SøknadsbehandlingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.brev.FormueForBrev
+import dokument.domain.generer.bygger.maler.brev.FormueVerdierForBrev
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvslagPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingInnvilgelsePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker

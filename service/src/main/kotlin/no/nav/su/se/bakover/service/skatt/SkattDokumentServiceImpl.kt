@@ -6,7 +6,7 @@ import arrow.core.left
 import arrow.core.right
 import dokument.domain.Dokument
 import dokument.domain.PensjonPdfByggerKlient
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdf
 import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdfInnholdFraFrioppslag
 import no.nav.su.se.bakover.client.pdf.ÅrsgrunnlagForPdf

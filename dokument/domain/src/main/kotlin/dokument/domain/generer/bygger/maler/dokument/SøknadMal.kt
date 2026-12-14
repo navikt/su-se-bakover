@@ -1,4 +1,4 @@
-package dokument.domain.generer.bygger.maler
+package dokument.domain.generer.bygger.maler.dokument
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.bygger.Innhold
@@ -6,10 +6,10 @@ import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.dato
 import dokument.domain.generer.bygger.datoOgTidspunkt
 import dokument.domain.generer.bygger.kroner
-import dokument.domain.generer.bygger.maler.Formuetekster.Companion.epsFormue
-import dokument.domain.generer.bygger.maler.Formuetekster.Companion.søkersFormue
-import dokument.domain.generer.bygger.maler.Inntektstekster.Companion.epsInntekt
-import dokument.domain.generer.bygger.maler.Inntektstekster.Companion.søkersInntekt
+import dokument.domain.generer.bygger.maler.dokument.Formuetekster.Companion.epsFormue
+import dokument.domain.generer.bygger.maler.dokument.Formuetekster.Companion.søkersFormue
+import dokument.domain.generer.bygger.maler.dokument.Inntektstekster.Companion.epsInntekt
+import dokument.domain.generer.bygger.maler.dokument.Inntektstekster.Companion.søkersInntekt
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
 import no.nav.brev.brevbaker.markup.dsl.header

@@ -5,9 +5,9 @@ import arrow.core.NonEmptyList
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
-import dokument.domain.generer.bygger.maler.skattegrunnlag.BehandlingstypeForSkattemelding
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattPdfDataJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.BehandlingstypeForSkattemelding
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattPdfDataJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo

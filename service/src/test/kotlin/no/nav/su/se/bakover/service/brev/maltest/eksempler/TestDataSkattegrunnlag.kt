@@ -1,12 +1,12 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
-import dokument.domain.generer.bygger.maler.skattegrunnlag.BehandlingstypeForSkattemelding
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattPdfDataJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SpesifiseringPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.ÅrsgrunnlagStadie
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.BehandlingstypeForSkattemelding
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SamletÅrsgrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattPdfDataJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SpesifiseringPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.ÅrsgrunnlagStadie
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.person.Fnr
 import person.domain.Person

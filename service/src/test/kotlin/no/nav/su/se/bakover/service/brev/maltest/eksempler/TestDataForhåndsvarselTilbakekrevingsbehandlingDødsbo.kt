@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
-import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.BeregningFeilutbetaltBeløp
+import dokument.domain.generer.bygger.maler.brev.KravgrunnlagBrev
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingForhåndsvarselPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import no.nav.su.se.bakover.common.tid.periode.Periode

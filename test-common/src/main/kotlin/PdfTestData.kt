@@ -2,7 +2,7 @@ package no.nav.su.se.bakover.test
 
 import arrow.core.nonEmptyListOf
 import arrow.core.right
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdf
 import no.nav.su.se.bakover.client.pdf.lagSkattegrunnlagsPdfInnholdFraFrioppslag
 import no.nav.su.se.bakover.client.pdf.ÅrsgrunnlagForPdf

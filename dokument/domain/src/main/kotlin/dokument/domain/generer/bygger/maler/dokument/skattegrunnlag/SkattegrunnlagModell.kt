@@ -1,4 +1,4 @@
-package dokument.domain.generer.bygger.maler.skattegrunnlag
+package dokument.domain.generer.bygger.maler.dokument.skattegrunnlag
 
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo

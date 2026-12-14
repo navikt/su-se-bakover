@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.domain.brev
 
-import dokument.domain.generer.bygger.maler.FormueForBrev
-import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
+import dokument.domain.generer.bygger.maler.brev.FormueForBrev
+import dokument.domain.generer.bygger.maler.brev.FormueVerdierForBrev
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.tid.periode.år
 import no.nav.su.se.bakover.domain.brev.command.tilFormueForBrev

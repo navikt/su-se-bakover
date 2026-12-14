@@ -3,8 +3,8 @@ package no.nav.su.se.bakover.domain.brev.command
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.KlageAvvistPdfInnhold
-import dokument.domain.generer.bygger.maler.KlageOpprettholdPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.KlageAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.KlageOpprettholdPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker

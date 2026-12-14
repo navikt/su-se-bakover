@@ -5,9 +5,9 @@ import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.maler.FormueForBrev
-import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
-import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.FormueForBrev
+import dokument.domain.generer.bygger.maler.brev.FormueVerdierForBrev
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvslagPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Avslagsgrunn

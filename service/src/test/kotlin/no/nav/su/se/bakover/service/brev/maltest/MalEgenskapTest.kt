@@ -1,11 +1,11 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
 import dokument.domain.generer.PdfInnhold
-import dokument.domain.generer.bygger.maler.KlageAvvistPdfInnhold
-import dokument.domain.generer.bygger.maler.KlageOpprettholdPdfInnhold
-import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
-import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
-import dokument.domain.generer.bygger.maler.TilbakekrevingVedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.KlageAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.KlageOpprettholdPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingVedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.SøknadPdfInnhold
 import io.github.classgraph.ClassGraph
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.property.checkAll

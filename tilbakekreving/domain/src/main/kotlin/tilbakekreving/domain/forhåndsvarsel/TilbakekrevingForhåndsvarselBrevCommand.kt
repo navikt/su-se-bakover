@@ -3,9 +3,9 @@ package tilbakekreving.domain.forhåndsvarsel
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
-import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
-import dokument.domain.generer.bygger.maler.TilbakekrevingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.BeregningFeilutbetaltBeløp
+import dokument.domain.generer.bygger.maler.brev.KravgrunnlagBrev
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingForhåndsvarselPdfInnhold
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.Saksnummer
