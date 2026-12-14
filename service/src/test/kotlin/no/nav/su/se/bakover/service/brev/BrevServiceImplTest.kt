@@ -24,7 +24,7 @@ import no.nav.su.se.bakover.common.person.AktørId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.person.Ident
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.FritekstBrevCommand
 import no.nav.su.se.bakover.test.argThat
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.generer
@@ -101,7 +101,7 @@ internal class BrevServiceImplTest {
         serviceOgMocks.verifyNoMoreInteraction()
     }
 
-    private fun fritekstDokumentCommand() = FritekstDokumentCommand(
+    private fun fritekstDokumentCommand() = FritekstBrevCommand(
         fødselsnummer = Fnr.generer(),
         sakstype = Sakstype.UFØRE,
         saksnummer = saksnummer,

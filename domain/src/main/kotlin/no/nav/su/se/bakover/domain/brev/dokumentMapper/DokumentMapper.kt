@@ -6,7 +6,7 @@ import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.FritekstBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.KontrollsamtaleInnkallingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
@@ -73,7 +73,7 @@ fun PdfA.tilDokument(
             },
         )
 
-        is FritekstDokumentCommand -> {
+        is FritekstBrevCommand -> {
             when (command.distribusjonstype) {
                 Distribusjonstype.VEDTAK -> vedtak(
                     id = id,

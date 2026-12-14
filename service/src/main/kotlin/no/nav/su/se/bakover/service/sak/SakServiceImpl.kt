@@ -29,7 +29,7 @@ import no.nav.su.se.bakover.domain.BegrensetSakinfo
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.antivirus.VirusScanRequest
 import no.nav.su.se.bakover.domain.antivirus.VirusScanService
-import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.FritekstBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
 import no.nav.su.se.bakover.domain.revurdering.RevurderingId
@@ -170,7 +170,7 @@ class SakServiceImpl(
         val sak = sakRepo.hentSak(request.sakId)
             ?: throw IllegalStateException("Fant ikke sak ved opprettFritekstDokument. sakid ${request.sakId}")
 
-        val command = FritekstDokumentCommand(
+        val command = FritekstBrevCommand(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
             sakstype = sak.type,

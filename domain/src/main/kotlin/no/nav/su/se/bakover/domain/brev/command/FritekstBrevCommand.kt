@@ -13,7 +13,7 @@ import no.nav.su.se.bakover.common.person.Fnr
 /**
  * Et generelt fritekstbrev som knyttes til selve saken og ikke en spesifikk behandling (innholdet er saksbehandlergenerert og kan være knyttet til hva som helst).
  */
-data class FritekstDokumentCommand(
+data class FritekstBrevCommand(
     override val fødselsnummer: Fnr,
     override val saksnummer: Saksnummer,
     override val sakstype: Sakstype,
