@@ -12,12 +12,12 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
 data class PåminnelseNyStønadsperiodePdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
     val utløpsdato: LocalDate,
     // Er en bruker med uføre som fyller 67 år i stønadsperiode sin siste måned
     val uføreSomFyller67: Boolean,
-) : PdfInnhold {
+) : PdfInnhold.Brev {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = påminnelseOmNyStønadsperiode(this)

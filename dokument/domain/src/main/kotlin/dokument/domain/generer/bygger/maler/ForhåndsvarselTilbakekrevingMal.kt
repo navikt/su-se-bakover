@@ -26,13 +26,13 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
 data class ForhåndsvarselTilbakekrevingPdfInnhold(
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
     val fritekst: String?,
     val kravgrunnlag: KravgrunnlagBrev?,
     val dødsbo: Boolean,
     val sakstype: Sakstype,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandler {
     override val tittel = if (dødsbo) "$TITTEL til dødsbo" else TITTEL
     override fun lagPdfBestilling() = forhåndsvarselTilbakekreving(this)
 

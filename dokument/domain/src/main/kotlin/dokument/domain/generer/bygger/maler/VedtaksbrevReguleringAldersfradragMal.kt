@@ -10,15 +10,15 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
 data class VedtakVedReguleringPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
     val sakstype: Sakstype,
     val fraOgMed: LocalDate,
     val alderEndretFraOgMed: LocalDate,
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
     val beregningsperioder: List<BeregningsperiodeBrev>,
     val satsoversikt: SatsoversiktBrev,
-    val attestantNavn: String,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = vedtaksbrevReguleringAldersfradrag(this)

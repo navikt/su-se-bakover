@@ -24,21 +24,21 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import vilkår.common.domain.Avslagsgrunn
 
 data class AvslagSøknadsbehandlingPdfInnhold(
-    val personalia: PersonaliaPdfInnhold,
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
     val avslagsgrunner: List<Avslagsgrunn>,
     val avslagsparagrafer: List<Int>,
     val harFlereAvslagsgrunner: Boolean,
     val harEktefelle: Boolean,
     val halvGrunnbeløp: Int,
     val beregningsperioder: List<BeregningsperiodeBrev>,
-    val saksbehandlerNavn: String,
-    val attestantNavn: String,
     val fritekst: String,
     val forventetInntektStørreEnn0: Boolean?,
     val formueVerdier: FormueForBrev?,
     val satsoversikt: SatsoversiktBrev?,
     val sakstype: Sakstype,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
 
     override val tittel = TITTEL
 

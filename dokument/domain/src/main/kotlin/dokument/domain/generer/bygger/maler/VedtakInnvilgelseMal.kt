@@ -20,17 +20,17 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 
 data class InnvilgetSøknadsbehandlingPdfInnhold(
-    val personalia: PersonaliaPdfInnhold,
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
     val periode: Periode,
     val forventetInntektStørreEnn0: Boolean,
     val harEktefelle: Boolean,
     val beregningsperioder: List<BeregningsperiodeBrev>,
-    val saksbehandlerNavn: String,
-    val attestantNavn: String,
     val fritekst: String,
     val satsoversikt: SatsoversiktBrev,
     val sakstype: Sakstype,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = vedtakInnvilgelse(this)

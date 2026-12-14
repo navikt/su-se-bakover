@@ -14,13 +14,13 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
-sealed interface KlagePdfInnhold : PdfInnhold {
+sealed interface KlagePdfInnhold : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     data class Oppretthold(
+        override val personalia: PersonaliaPdfInnhold,
+        override val saksbehandlerNavn: String,
+        override val attestantNavn: String,
         val sakstype: Sakstype,
         val saksnummer: Long,
-        val personalia: PersonaliaPdfInnhold,
-        val saksbehandlerNavn: String,
-        val attestantNavn: String,
         val fritekst: String,
         val klageDato: LocalDate,
         val vedtakDato: LocalDate?,
@@ -36,11 +36,11 @@ sealed interface KlagePdfInnhold : PdfInnhold {
     }
 
     data class Avvist(
+        override val personalia: PersonaliaPdfInnhold,
+        override val saksbehandlerNavn: String,
+        override val attestantNavn: String,
         val sakstype: Sakstype,
         val saksnummer: Long,
-        val personalia: PersonaliaPdfInnhold,
-        val saksbehandlerNavn: String,
-        val attestantNavn: String,
         val fritekst: String,
         val dødsbo: Boolean,
     ) : KlagePdfInnhold {

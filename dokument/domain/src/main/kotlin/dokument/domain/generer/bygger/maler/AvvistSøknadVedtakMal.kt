@@ -10,11 +10,11 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 // Avvisning etter søknad for tidlig. Skjer hovedsaklig når bruker har en løpende ytelse som nærmer seg slutt.
 // Men mal og innhold er kun fritekst så kan benyttes til generelle avvisninger.
 data class AvvistSøknadVedtakPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
     val fritekst: String?,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandler {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = avvistSøknadVedtak(this)

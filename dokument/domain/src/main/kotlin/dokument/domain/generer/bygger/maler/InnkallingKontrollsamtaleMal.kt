@@ -10,9 +10,9 @@ import no.nav.brev.brevbaker.markup.outline.Text
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class InnkallingTilKontrollsamtalePdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
-) : PdfInnhold {
+) : PdfInnhold.Brev {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = innkallingKontrollsamtale(this)

@@ -12,11 +12,11 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class ForhåndsvarselPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
     val fritekst: String,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandler {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = forhåndsvarsel(this)
