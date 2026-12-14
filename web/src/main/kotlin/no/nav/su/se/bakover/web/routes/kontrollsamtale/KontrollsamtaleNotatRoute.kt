@@ -1,6 +1,8 @@
 package no.nav.su.se.bakover.web.routes.kontrollsamtale
 
+import arrow.core.Either
 import arrow.core.merge
+import arrow.core.raise.context.bind
 import arrow.core.raise.either
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
@@ -22,6 +24,7 @@ import no.nav.su.se.bakover.common.infrastructure.web.withSakId
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleNotat
 import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleReiseDato
+import no.nav.su.se.bakover.domain.kontrollnotat.KontrollsamtaleReiseDatoFeilRekkefølge
 import no.nav.su.se.bakover.kontrollsamtale.domain.kontrollnotat.KontrollsamtaleNotatService
 import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import org.slf4j.LoggerFactory
@@ -33,12 +36,7 @@ internal data class ReiseDatoBody(
     val utreiseDato: LocalDate,
     val innreiseDato: LocalDate,
 ) {
-    fun toDomain(): KontrollsamtaleReiseDato {
-        return KontrollsamtaleReiseDato(
-            utreiseDato = utreiseDato,
-            innreiseDato = innreiseDato,
-        )
-    }
+    fun toDomain() = KontrollsamtaleReiseDato.create(utreiseDato, innreiseDato)
 }
 
 internal data class KontrollNotatDto(
@@ -61,8 +59,8 @@ internal data class KontrollNotatDto(
         kontrollnotatId: UUID,
         sakId: UUID,
         opprettet: Tidspunkt,
-    ): KontrollsamtaleNotat {
-        return KontrollsamtaleNotat(
+    ): Either<KontrollsamtaleReiseDatoFeilRekkefølge, KontrollsamtaleNotat> = either {
+        KontrollsamtaleNotat(
             id = kontrollnotatId,
             sakId = sakId,
             personligOppmøte = personligOppmøte,
@@ -70,9 +68,9 @@ internal data class KontrollNotatDto(
             originalPass = originalPass,
             gyldigPass = gyldigPass,
             harVærtUtenlands = harVærtUtenlands,
-            utenlandsoppholdDatoer = utenlandsoppholdDatoer.map { it.toDomain() },
+            utenlandsoppholdDatoer = utenlandsoppholdDatoer.map { it.toDomain().bind() },
             harPlanerOmUtenlandsreise = harPlanerOmUtenlandsreise,
-            planlagteUtenlandsreiseDatoer = planlagteUtenlandsreiseDatoer.map { it.toDomain() },
+            planlagteUtenlandsreiseDatoer = planlagteUtenlandsreiseDatoer.map { it.toDomain().bind() },
             reiseDokumentasjon = reiseDokumentasjon,
             økonomiskSituasjon = økonomiskSituasjon,
             andreForhold = andreForhold,
@@ -107,7 +105,12 @@ fun Route.kontrollsamtaleNotatRoute(
                                 kontrollnotatId = kontrollnotatId,
                                 sakId = sakId,
                                 opprettet = Tidspunkt.now(clock),
-                            ),
+                            ).mapLeft {
+                                BadRequest.errorJson(
+                                    message = "Reisedato har feil rekkefølge",
+                                    code = "reisedato_feil_rekkefølge",
+                                )
+                            }.bind(),
                             sakId = sakId,
                         )
                             .mapLeft { kunneIkkeLagreKontrollnotat ->
@@ -117,6 +120,7 @@ fun Route.kontrollsamtaleNotatRoute(
                                             message = "kontrollnotatId er allerede brukt på en annen sak",
                                             code = "kontrollnotat_id_allerede_brukt",
                                         )
+
                                     is KontrollsamtaleNotatService.KunneIkkeOppretteJournalpost ->
                                         InternalServerError.errorJson(
                                             message = kunneIkkeLagreKontrollnotat.grunn,
@@ -145,10 +149,13 @@ fun Route.kontrollsamtaleNotatRoute(
                                     code = "kunne_ikke_lage_pdf",
 
                                 )
+
                             KontrollsamtaleNotatService.KunneIkkeLageKontrollnotatPdf.FantIkkePerson ->
                                 Feilresponser.fantIkkePerson
+
                             KontrollsamtaleNotatService.KunneIkkeLageKontrollnotatPdf.FantIkkeKontrollnotat ->
                                 Feilresponser.fantIkkeKontrollnotat
+
                             KontrollsamtaleNotatService.KunneIkkeLageKontrollnotatPdf.KunneIkkeGenerereForside ->
                                 InternalServerError.errorJson(
                                     message = "Kunne ikke generere forside",
