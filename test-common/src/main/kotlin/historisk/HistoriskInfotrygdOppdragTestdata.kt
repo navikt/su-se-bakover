@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.test.historisk
 
-import behandling.revurdering.domain.Opphørsgrunn
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
@@ -23,6 +22,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsrespons
 import no.nav.su.se.bakover.test.getOrFail
+import vilkår.common.domain.Opphørsgrunn
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID

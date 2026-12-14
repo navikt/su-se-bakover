@@ -5,7 +5,6 @@ import arrow.core.left
 import arrow.core.merge
 import arrow.core.raise.either
 import arrow.core.right
-import behandling.revurdering.domain.Opphørsgrunn
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import io.ktor.http.ContentType
@@ -30,6 +29,8 @@ import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
+import no.nav.su.se.bakover.common.tid.periode.Måned
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregningsgrunnlagForMåned
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdForhåndsvarsel
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdFradragsgrunnlag
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManueltOpphør
@@ -61,6 +62,7 @@ import no.nav.su.se.bakover.web.routes.person.tilResultat
 import org.slf4j.LoggerFactory
 import person.domain.PersonService
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
@@ -999,7 +1001,7 @@ private fun HistoriskInfotrygdMånedsgrunnlagForMåned.Ytelse.ytelseskildeRespon
 private fun BeregnHistoriskInfotrygdRevurderingRequest.toCommand(): Either<String, BeregnHistoriskInfotrygdRevurderingCommand> {
     val grunnlag = måneder.map { månedsgrunnlag ->
         val måned = try {
-            no.nav.su.se.bakover.common.tid.periode.Måned.fra(YearMonth.parse(månedsgrunnlag.måned))
+            Måned.fra(YearMonth.parse(månedsgrunnlag.måned))
         } catch (_: DateTimeParseException) {
             return "Ugyldig måned: ${månedsgrunnlag.måned}".left()
         }
@@ -1021,20 +1023,21 @@ private fun BeregnHistoriskInfotrygdRevurderingRequest.toCommand(): Either<Strin
                     ifRight = { it },
                 )
             }
-            try {
-                FradragForMåned(
-                    fradragstype = fradragstype,
-                    månedsbeløp = request.månedsbeløp,
-                    måned = måned,
-                    utenlandskInntekt = utenlandskInntekt,
-                    tilhører = request.tilhører,
-                )
-            } catch (_: IllegalArgumentException) {
-                return "Fradrag kan ikke ha negativt månedsbeløp".left()
+            // Beregningen fastsetter kronebeløpet selv når fradraget har utenlandsk inntekt.
+            val månedsbeløp = if (utenlandskInntekt == null) request.månedsbeløp else 0.0
+            if (!månedsbeløp.isFinite() || månedsbeløp < 0.0) {
+                return "Månedsbeløpet må være et tall på null eller mer".left()
             }
+            FradragForMåned(
+                fradragstype = fradragstype,
+                månedsbeløp = månedsbeløp,
+                måned = måned,
+                utenlandskInntekt = utenlandskInntekt,
+                tilhører = request.tilhører,
+            )
         }
         try {
-            no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregningsgrunnlagForMåned(
+            HistoriskInfotrygdBeregningsgrunnlagForMåned(
                 måned = måned,
                 bosituasjon = månedsgrunnlag.bosituasjon,
                 fradrag = fradrag,
@@ -1059,6 +1062,7 @@ private fun Fradragstype.erSystemtype(): Boolean = when (this) {
     Fradragstype.BeregnetFradragEPS,
     Fradragstype.UnderMinstenivå,
     -> true
+
     else -> false
 }
 
