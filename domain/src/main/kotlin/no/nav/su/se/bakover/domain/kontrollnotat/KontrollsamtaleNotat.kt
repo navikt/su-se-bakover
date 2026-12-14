@@ -1,14 +1,12 @@
 package no.nav.su.se.bakover.domain.kontrollnotat
 
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import java.time.LocalDate
 import java.util.UUID
-
-data class KontrollsamtaleReiseDato(
-    val utreiseDato: LocalDate,
-    val innreiseDato: LocalDate,
-)
 
 data class KontrollsamtaleNotat(
     val id: UUID,
@@ -30,3 +28,22 @@ data class KontrollsamtaleNotat(
     val journalpostId: JournalpostId? = null,
 
 )
+
+data class KontrollsamtaleReiseDato(
+    val utreiseDato: LocalDate,
+    val innreiseDato: LocalDate,
+) {
+    companion object {
+        fun create(
+            utreiseDato: LocalDate,
+            innreiseDato: LocalDate,
+        ): Either<KontrollsamtaleReiseDatoFeilRekkefølge, KontrollsamtaleReiseDato> {
+            if (utreiseDato >= innreiseDato) {
+                return KontrollsamtaleReiseDatoFeilRekkefølge.left()
+            }
+            return KontrollsamtaleReiseDato(utreiseDato, innreiseDato).right()
+        }
+    }
+}
+
+object KontrollsamtaleReiseDatoFeilRekkefølge

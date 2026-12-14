@@ -57,7 +57,7 @@ internal class KontrollsamtaleNotatRouteTest {
         skatteOpplysninger = false,
         fritekst = null,
     )
-    private val notat = dto.toDomain(notatId, sakId, fixedTidspunkt)
+    private val notat = dto.toDomain(notatId, sakId, fixedTidspunkt).getOrNull()!!
 
     @Test
     fun `begge POST-kall bruker samme kontrollnotat-ID fra frontend`() {
@@ -234,6 +234,38 @@ internal class KontrollsamtaleNotatRouteTest {
                 withClue(body) {
                     status shouldBe HttpStatusCode.BadRequest
                     bodyAsText() shouldContain "ugyldig_body"
+                }
+            }
+            verifyNoInteractions(service)
+        }
+    }
+
+    @Test
+    fun `svarer ugyldig body hvis reisedatoer er i feil rekkefølge`() {
+        listOf(
+            dto.copy(
+                utenlandsoppholdDatoer = listOf(
+                    ReiseDatoBody(
+                        LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 1, 10),
+                    ),
+                ),
+            ),
+            dto.copy(
+                planlagteUtenlandsreiseDatoer = listOf(
+                    ReiseDatoBody(
+                        LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 1, 10),
+                    ),
+                ),
+            ),
+        ).forEach {
+            val body = serialize(it)
+            val service = mock<KontrollsamtaleNotatService>()
+            postNotat(body, service) {
+                withClue(body) {
+                    status shouldBe HttpStatusCode.BadRequest
+                    bodyAsText() shouldContain "reisedato_feil_rekkefølge"
                 }
             }
             verifyNoInteractions(service)

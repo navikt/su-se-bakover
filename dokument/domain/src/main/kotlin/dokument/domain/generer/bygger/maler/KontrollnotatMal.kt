@@ -5,6 +5,7 @@ import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.dokument
 import dokument.domain.generer.bygger.TekstInnhold
 import dokument.domain.generer.bygger.datoOgTidspunkt
+import dokument.domain.generer.bygger.fraOgTilDato
 import dokument.domain.generer.bygger.fritekstUtenAvsnitt
 import no.nav.brev.brevbaker.markup.dsl.cell
 import no.nav.brev.brevbaker.markup.dsl.column
@@ -15,6 +16,7 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 import person.domain.Person
 import java.time.LocalDateTime
 import kotlin.collections.forEachIndexed
@@ -29,9 +31,9 @@ data class KontrollnotatPdfInnhold(
     val originalPass: Boolean,
     val gyldigPass: Boolean,
     val harVærtUtenlands: Boolean,
-    val utenlandsoppholdDatoer: List<String>,
+    val utenlandsoppholdDatoer: List<DatoIntervall>,
     val harPlanerOmUtenlandsreise: Boolean,
-    val planlagteUtenlandsreiseDatoer: List<String>,
+    val planlagteUtenlandsreiseDatoer: List<DatoIntervall>,
     val reiseDokumentasjon: Boolean,
     val økonomiskSituasjon: Boolean,
     val andreForhold: Boolean,
@@ -212,13 +214,13 @@ private fun Innhold.kontrollseksjon(tittel: String, rader: List<SpørsmålRad>) 
 
 private fun svar(tekst: String): TekstInnhold.() -> Unit = { text(tekst) }
 
-private fun periodeListe(datoer: List<String>, hvisIngenTekst: String): TekstInnhold.() -> Unit = {
+private fun periodeListe(datoer: List<DatoIntervall>, hvisIngenTekst: String): TekstInnhold.() -> Unit = {
     if (datoer.isEmpty()) {
         text(hvisIngenTekst)
     } else {
         datoer.forEachIndexed { indeks, periode ->
             if (indeks > 0) newLine()
-            text(periode)
+            text(periode.fraOgTilDato())
         }
     }
 }

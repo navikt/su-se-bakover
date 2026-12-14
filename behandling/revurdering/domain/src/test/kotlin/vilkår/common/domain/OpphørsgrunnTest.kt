@@ -1,7 +1,5 @@
 package vilkår.common.domain
 
-import behandling.revurdering.domain.Opphørsgrunn
-import behandling.revurdering.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
