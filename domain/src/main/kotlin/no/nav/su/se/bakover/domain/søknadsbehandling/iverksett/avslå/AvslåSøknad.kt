@@ -13,7 +13,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.sak.oppdaterSøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.KanOppdaterePeriodeBosituasjonVilkår
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingTilAttestering
@@ -38,7 +38,7 @@ fun Sak.avslåSøknad(
     clock: Clock,
     satsFactory: SatsFactory,
     formuegrenserFactory: FormuegrenserFactory,
-    genererPdf: (IverksettSøknadsbehandlingDokumentCommand.Avslag) -> Either<KunneIkkeLageDokument, Dokument.UtenMetadata>,
+    genererPdf: (SøknadsbehandlingBrevCommand.Avslag) -> Either<KunneIkkeLageDokument, Dokument.UtenMetadata>,
     simulerUtbetaling: (utbetalingForSimulering: Utbetaling.UtbetalingForSimulering) -> Either<SimuleringFeilet, Utbetaling.SimulertUtbetaling>,
     lukkOppgave: (oppgaveId: OppgaveId) -> Either<KunneIkkeLukkeOppgave, OppgaveHttpKallResponse>,
 ): Either<KunneIkkeAvslåSøknad, IverksattAvslåttSøknadsbehandlingResponse> {
@@ -73,7 +73,7 @@ fun Sak.avslåSøknad(
                     saksbehandlerOgAttestantKanIkkeVæreDenSamme = false,
                 ),
                 søknadsbehandling = sakOgBehandling.second,
-                genererPdf = { genererPdf(it as IverksettSøknadsbehandlingDokumentCommand.Avslag) },
+                genererPdf = { genererPdf(it as SøknadsbehandlingBrevCommand.Avslag) },
                 simulerUtbetaling = simulerUtbetaling,
                 clock = clock,
                 satsFactory = satsFactory,

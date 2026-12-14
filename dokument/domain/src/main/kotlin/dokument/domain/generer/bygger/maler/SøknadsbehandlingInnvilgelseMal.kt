@@ -19,7 +19,7 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 
-data class InnvilgetSøknadsbehandlingPdfInnhold(
+data class SøknadsbehandlingInnvilgelsePdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
@@ -40,7 +40,7 @@ data class InnvilgetSøknadsbehandlingPdfInnhold(
     }
 }
 
-val vedtakInnvilgelse = { pdfInnhold: InnvilgetSøknadsbehandlingPdfInnhold ->
+val vedtakInnvilgelse = { pdfInnhold: SøknadsbehandlingInnvilgelsePdfInnhold ->
     vedtaksbrev(
         tittel = "Du får supplerende stønad",
         pdfInnhold.personalia,

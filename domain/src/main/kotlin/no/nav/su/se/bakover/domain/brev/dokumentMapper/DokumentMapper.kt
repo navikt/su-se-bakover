@@ -12,9 +12,9 @@ import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.InnkallingTilKontrollsamtaleDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
@@ -30,7 +30,7 @@ fun PdfA.tilDokument(
     return when (command) {
         is IverksettRevurderingDokumentCommand,
         is HistoriskInfotrygdRevurderingDokumentCommand,
-        is IverksettSøknadsbehandlingDokumentCommand,
+        is SøknadsbehandlingBrevCommand,
         is VedtaksbrevTilbakekrevingsbehandlingDokumentCommand,
         is KlageDokumentCommand.Avvist,
         is VedtaksbrevVedReguleringCommand,

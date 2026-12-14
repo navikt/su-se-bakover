@@ -4,10 +4,10 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
-import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingInnvilgelsePdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -19,9 +19,9 @@ import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
 import vilkår.formue.domain.Formueverdier
 
-sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
+sealed interface SøknadsbehandlingBrevCommand : BrevCommand.MedSaksbehandlerOgAttestant {
     /**
-     * Når vi innvilger en søknad, så sender vi et enkeltvedtak.
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [SøknadsbehandlingInnvilgelsePdfInnhold]
      */
     data class Innvilgelse(
         override val fødselsnummer: Fnr,
@@ -34,14 +34,14 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
         val forventetInntektStørreEnn0: Boolean,
         val satsoversikt: Satsoversikt,
         val fritekst: String,
-    ) : IverksettSøknadsbehandlingDokumentCommand {
+    ) : SøknadsbehandlingBrevCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
             val beregningsperioder = beregning.tilBeregningsperioderForBrev()
-            val innhold = InnvilgetSøknadsbehandlingPdfInnhold(
+            val innhold = SøknadsbehandlingInnvilgelsePdfInnhold(
                 personalia = personalia,
                 periode = beregning.periode,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
@@ -61,7 +61,7 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
     }
 
     /**
-     * Når vi avslår en søknad, så sender vi et enkeltvedtak.
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [SøknadsbehandlingAvslagPdfInnhold]
      */
     data class Avslag(
         override val fødselsnummer: Fnr,
@@ -74,14 +74,14 @@ sealed interface IverksettSøknadsbehandlingDokumentCommand : BrevCommand.MedSak
         val forventetInntektStørreEnn0: Boolean?,
         val satsoversikt: Satsoversikt?,
         val fritekst: String,
-    ) : IverksettSøknadsbehandlingDokumentCommand {
+    ) : SøknadsbehandlingBrevCommand {
         override fun lagInnholdOgPdfBestilling(
             personalia: PersonaliaPdfInnhold,
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
             val avslagsgrunner = avslag.avslagsgrunner
-            val innhold = AvslagSøknadsbehandlingPdfInnhold(
+            val innhold = SøknadsbehandlingAvslagPdfInnhold(
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,

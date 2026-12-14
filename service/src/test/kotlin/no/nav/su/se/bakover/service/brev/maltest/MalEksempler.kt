@@ -2,17 +2,17 @@ package no.nav.su.se.bakover.service.brev.maltest
 
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvsluttRevurderingPdfInnhold
 import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
 import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
 import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
-import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.KlagePdfInnhold
 import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
 import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
 import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
 import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
@@ -50,8 +50,8 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
         malEksempel("Søknad, uføre", soknadUførePdf, saksinfo = { null }, ekstraVarianter = søknadsvarianter(soknadUførePdf)),
         malEksempel("Søknad, alder", soknadAlderPdf, saksinfo = { null }, ekstraVarianter = søknadsvarianter(soknadAlderPdf)),
         malEksempel("Kontrollnotat", kontrollnotatPdf, saksinfo = { null }, KontrollnotatPdfInnhold::fritekst),
-        malEksempel("Innvilget søknad", vedtakInnvilgelsePdf, { it.personalia }, InnvilgetSøknadsbehandlingPdfInnhold::fritekst),
-        malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, AvslagSøknadsbehandlingPdfInnhold::fritekst),
+        malEksempel("Innvilget søknad", vedtakInnvilgelsePdf, { it.personalia }, SøknadsbehandlingInnvilgelsePdfInnhold::fritekst),
+        malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, SøknadsbehandlingAvslagPdfInnhold::fritekst),
         malEksempel("Trukket søknad", søknadTrukketPdf, { it.personalia }),
         malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, AvvistSøknadVedtakPdfInnhold::fritekst),
         malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, ForhåndsvarselPdfInnhold::fritekst),

@@ -23,7 +23,7 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import vilkår.common.domain.Avslagsgrunn
 
-data class AvslagSøknadsbehandlingPdfInnhold(
+data class SøknadsbehandlingAvslagPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
@@ -65,7 +65,7 @@ data class FormueVerdierForBrev(
     val pengerSøkerSkyldes: Int,
 )
 
-val vedtakAvslag = { pdfInnhold: AvslagSøknadsbehandlingPdfInnhold ->
+val vedtakAvslag = { pdfInnhold: SøknadsbehandlingAvslagPdfInnhold ->
     vedtaksbrev(
         tittel = "Vi har avslått søknaden din om supplerende stønad",
         personalia = pdfInnhold.personalia,
@@ -174,7 +174,7 @@ private fun List<Avslagsgrunn>.tilPunktliste(
     }
 }
 
-private fun Innhold.formueTabell(pdfInnhold: AvslagSøknadsbehandlingPdfInnhold) {
+private fun Innhold.formueTabell(pdfInnhold: SøknadsbehandlingAvslagPdfInnhold) {
     val formueVerdier = pdfInnhold.formueVerdier ?: return
     val søker = formuerader(formueVerdier.søkersFormue, medKrForKjøretøyOgBolig = true)
     val eps = formueVerdier.epsFormue?.let { formuerader(it, medKrForKjøretøyOgBolig = false) }

@@ -25,7 +25,7 @@ import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
@@ -485,7 +485,7 @@ internal class SøknadsbehandlingServiceIverksettTest {
 
             verify(serviceAndMocks.sakService).hentSakForSøknadsbehandling(avslagTilAttestering.id)
             verify(serviceAndMocks.brevService).lagDokumentPdf(
-                argThat { it shouldBe beOfType<IverksettSøknadsbehandlingDokumentCommand.Avslag>() },
+                argThat { it shouldBe beOfType<SøknadsbehandlingBrevCommand.Avslag>() },
                 anyOrNull(),
             )
             verify(serviceAndMocks.søknadsbehandlingRepo).lagre(eq(expectedAvslag), anyOrNull())
@@ -672,7 +672,7 @@ internal class SøknadsbehandlingServiceIverksettTest {
 
             verify(serviceAndMocks.sakService).hentSakForSøknadsbehandling(innvilgetTilAttestering.id)
             verify(serviceAndMocks.brevService).lagDokumentPdf(
-                argThat { it shouldBe beOfType<IverksettSøknadsbehandlingDokumentCommand.Innvilgelse>() },
+                argThat { it shouldBe beOfType<SøknadsbehandlingBrevCommand.Innvilgelse>() },
                 anyOrNull(),
             )
             verify(serviceAndMocks.utbetalingService).simulerUtbetaling(

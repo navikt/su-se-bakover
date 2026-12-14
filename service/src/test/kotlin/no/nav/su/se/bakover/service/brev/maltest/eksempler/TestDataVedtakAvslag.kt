@@ -5,9 +5,9 @@ import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
 import dokument.domain.generer.bygger.maler.FormueForBrev
 import dokument.domain.generer.bygger.maler.FormueVerdierForBrev
+import dokument.domain.generer.bygger.maler.SøknadsbehandlingAvslagPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Avslagsgrunn
@@ -15,7 +15,7 @@ import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
-val vedtakAvslagPdf = AvslagSøknadsbehandlingPdfInnhold(
+val vedtakAvslagPdf = SøknadsbehandlingAvslagPdfInnhold(
     personalia = PersonaliaPdfInnhold(
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",
