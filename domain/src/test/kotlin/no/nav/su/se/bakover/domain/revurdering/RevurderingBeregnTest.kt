@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.domain.revurdering
 
-import behandling.revurdering.domain.Opphørsgrunn
 import beregning.domain.Beregning
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.beOfType
@@ -21,6 +20,7 @@ import no.nav.su.se.bakover.test.opprettetRevurdering
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import no.nav.su.se.bakover.test.vilkårsvurderinger.avslåttUførevilkårUtenGrunnlag
 import org.junit.jupiter.api.Test
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import økonomi.domain.utbetaling.TidslinjeForUtbetalinger
 import økonomi.domain.utbetaling.Utbetalinger

@@ -5,7 +5,6 @@ import arrow.core.left
 import arrow.core.merge
 import arrow.core.raise.either
 import arrow.core.right
-import behandling.revurdering.domain.Opphørsgrunn
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import io.ktor.http.ContentType
@@ -61,6 +60,7 @@ import no.nav.su.se.bakover.web.routes.person.tilResultat
 import org.slf4j.LoggerFactory
 import person.domain.PersonService
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
