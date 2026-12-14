@@ -11,16 +11,16 @@ import dokument.domain.generer.bygger.fritekst
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
 data class RevurderingAvInntektPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
-    val attestantNavn: String,
     val beregningsperioder: List<BeregningsperiodeBrev>,
     val fritekst: String?,
     val harEktefelle: Boolean,
     val forventetInntektStørreEnn0: Boolean,
     val satsoversikt: SatsoversiktBrev,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = revurderingAvInntekt(this)

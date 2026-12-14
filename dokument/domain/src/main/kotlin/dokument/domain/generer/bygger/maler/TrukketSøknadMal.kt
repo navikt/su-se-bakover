@@ -10,12 +10,12 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
 data class TrukketSøknadPdfInnhold(
-    val personalia: PersonaliaPdfInnhold,
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
     val søknadMottatt: LocalDate,
     val trukketDato: LocalDate,
-    val saksbehandlerNavn: String,
     val sakstype: Sakstype,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandler {
     override val tittel = TITTEL
 
     override fun lagPdfBestilling() = søknadTrukket(this)

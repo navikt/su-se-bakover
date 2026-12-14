@@ -27,10 +27,10 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall
 
 data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
     val sakstype: Sakstype,
-    val personalia: PersonaliaPdfInnhold,
-    val saksbehandlerNavn: String,
-    val attestantNavn: String,
     val fritekst: String?,
     val månedsoversiktMedSum: MånedsoversiktMedSum,
     val skalTilbakekreve: Boolean,
@@ -39,7 +39,7 @@ data class VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
      * Summen av brutto beløp som skal ikke tilbakekreves. Dette vises dersom `skalTilbakekreve` er false.
      */
     val bruttoSkalIkkeTilbakekreveSummert: Int,
-) : PdfInnhold {
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = if (dødsbo) "$TITTEL til dødsbo" else TITTEL
 
     override fun lagPdfBestilling() = vedtaksbrevTilbakekrevingsbehandling(this)
