@@ -8,7 +8,6 @@ import arrow.core.right
 import behandling.domain.BehandlingMedAttestering
 import behandling.domain.BehandlingMedOppgave
 import behandling.revurdering.domain.GrunnlagsdataOgVilkårsvurderingerRevurdering
-import behandling.revurdering.domain.Opphørsgrunn
 import behandling.revurdering.domain.VilkårsvurderingerRevurdering
 import behandling.revurdering.domain.bosituasjon.KunneIkkeLeggeTilBosituasjonForRevurdering
 import behandling.revurdering.domain.formue.KunneIkkeLeggeTilFormue
@@ -42,6 +41,7 @@ import no.nav.su.se.bakover.domain.vilkår.InstitusjonsoppholdVilkår
 import satser.domain.SatsFactory
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.minsteAntallSammenhengendePerioder
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.common.domain.inneholderAlle
 import vilkår.familiegjenforening.domain.FamiliegjenforeningVilkår
 import vilkår.familiegjenforening.domain.UgyldigFamiliegjenforeningVilkår

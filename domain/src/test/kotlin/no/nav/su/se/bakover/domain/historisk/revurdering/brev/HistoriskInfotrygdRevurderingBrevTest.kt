@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.domain.historisk.revurdering.brev
 
-import behandling.revurdering.domain.Opphørsgrunn
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
@@ -24,6 +23,7 @@ import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.sakinfo
 import org.junit.jupiter.api.Test
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype

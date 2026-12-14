@@ -3,6 +3,7 @@ dependencies {
     implementation(project(":hendelse:domain"))
     implementation(project(":person:domain"))
     implementation(project(":satser"))
+    implementation(project(":vilkår:common"))
     implementation(project(":vilkår:inntekt:domain"))
     implementation(project(":søknad:domain"))
     implementation(rootProject.libs.brevbaker.markup.model)

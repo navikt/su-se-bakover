@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.database.historisk
 
-import behandling.revurdering.domain.Opphørsgrunn
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
@@ -16,6 +15,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import vilkår.common.domain.Opphørsgrunn
 import java.math.BigDecimal
 
 internal class HistoriskInfotrygdBeregningDbJsonTest {

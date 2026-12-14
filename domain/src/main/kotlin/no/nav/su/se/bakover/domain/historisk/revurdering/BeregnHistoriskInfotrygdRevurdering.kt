@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.domain.historisk.revurdering
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
-import behandling.revurdering.domain.Opphørsgrunn
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifisering
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
 import no.nav.su.se.bakover.common.domain.regelspesifisering.RegelspesifisertBeregning
@@ -13,6 +12,7 @@ import satser.domain.SatsFactory
 import satser.domain.historisk.HistoriskInfotrygdBeregnetMånedssats
 import satser.domain.historisk.HistoriskInfotrygdSats
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
+import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import java.math.BigDecimal
 import java.time.LocalDate
