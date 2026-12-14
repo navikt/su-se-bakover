@@ -7,8 +7,8 @@ import dokument.domain.Dokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.InnkallingTilKontrollsamtaleDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KontrollsamtaleInnkallingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
@@ -42,7 +42,7 @@ fun PdfA.tilDokument(
 
         is RevurderingForhåndsvarselBrevCommand,
         is TilbakekrevingForhåndsvarselBrevCommand,
-        is InnkallingTilKontrollsamtaleDokumentCommand,
+        is KontrollsamtaleInnkallingBrevCommand,
         is PåminnelseNyStønadsperiodeDokumentCommand,
         -> informasjonViktig(
             id = id,
@@ -52,7 +52,7 @@ fun PdfA.tilDokument(
                 is TilbakekrevingForhåndsvarselBrevCommand,
                 -> Brevtype.FORHANDSVARSEL
 
-                is InnkallingTilKontrollsamtaleDokumentCommand -> Brevtype.INNKALLING_KONTROLLSAMTALE
+                is KontrollsamtaleInnkallingBrevCommand -> Brevtype.INNKALLING_KONTROLLSAMTALE
                 is PåminnelseNyStønadsperiodeDokumentCommand -> Brevtype.PÅMINNELSE_NY_STØNADSPERIODE
 
                 else -> Brevtype.ANNET

@@ -9,7 +9,7 @@ import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.outline.Text
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
-data class InnkallingTilKontrollsamtalePdfInnhold(
+data class KontrollsamtaleInnkallingPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     val sakstype: Sakstype,
 ) : PdfInnhold.Brev {
@@ -22,7 +22,7 @@ data class InnkallingTilKontrollsamtalePdfInnhold(
     }
 }
 
-val innkallingKontrollsamtale = { pdfInnhold: InnkallingTilKontrollsamtalePdfInnhold ->
+val innkallingKontrollsamtale = { pdfInnhold: KontrollsamtaleInnkallingPdfInnhold ->
     informasjonsbrev(
         tittel = "Du må bestille time for kontrollsamtale hos Nav",
         personalia = pdfInnhold.personalia,
