@@ -17,7 +17,7 @@ data class RevurderingAvsluttBrevCommand(
     override val saksnummer: Saksnummer,
     override val sakstype: Sakstype,
     override val saksbehandler: NavIdentBruker.Saksbehandler,
-    val fritekst: String?,
+    val fritekst: String,
 ) : BrevCommand.MedSaksbehandler {
     override fun lagInnholdOgPdfBestilling(personalia: PersonaliaPdfInnhold, saksbehandler: String): DokumentTittelOgPdfBestilling {
         val innhold = RevurderingAvsluttPdfInnhold(

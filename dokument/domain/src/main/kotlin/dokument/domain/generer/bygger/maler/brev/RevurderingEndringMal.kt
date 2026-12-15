@@ -10,7 +10,7 @@ import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
-data class RevurderingInnvilgelsePdfInnhold(
+data class RevurderingEndringPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
@@ -23,14 +23,14 @@ data class RevurderingInnvilgelsePdfInnhold(
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
-    override fun lagPdfBestilling() = revurderingInnvilgelse(this)
+    override fun lagPdfBestilling() = vedtakRevurdering(this)
 
     companion object {
         const val TITTEL = "Vi har vurdert den supplerende stønaden din på nytt"
     }
 }
 
-val revurderingInnvilgelse = { pdfInnhold: RevurderingInnvilgelsePdfInnhold ->
+val vedtakRevurdering = { pdfInnhold: RevurderingEndringPdfInnhold ->
     vedtaksbrev(
         tittel = pdfInnhold.tittel,
         personalia = pdfInnhold.personalia,

@@ -4,7 +4,7 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.brev.RevurderingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -26,9 +26,9 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
     val forventetInntektStørreEnn0: Boolean
 
     /**
-     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [RevurderingInnvilgelsePdfInnhold]
+     * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [RevurderingEndringPdfInnhold]
      */
-    data class Innvilgelse(
+    data class Endring(
         override val fødselsnummer: Fnr,
         override val saksnummer: Saksnummer,
         override val sakstype: Sakstype,
@@ -47,7 +47,7 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
             val beregningsperioder = beregning.tilBeregningsperioderForBrev()
-            val innhold = RevurderingInnvilgelsePdfInnhold(
+            val innhold = RevurderingEndringPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,

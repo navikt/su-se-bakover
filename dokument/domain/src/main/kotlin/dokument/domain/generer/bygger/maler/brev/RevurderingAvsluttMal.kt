@@ -16,7 +16,7 @@ data class RevurderingAvsluttPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     val sakstype: Sakstype,
-    val fritekst: String?,
+    val fritekst: String,
 ) : PdfInnhold.Brev.MedSaksbehandler {
     override val tittel = TITTEL
 
@@ -37,7 +37,7 @@ val avsluttRevurdering = { pdfInnhold: RevurderingAvsluttPdfInnhold ->
             "Vi har ikke funnet grunnlag for å revurdere din supplerende stønad, din supplerende stønad vil derfor ikke " +
                 "bli endret.",
         )
-        pdfInnhold.fritekst?.takeIf { it.isNotBlank() }?.let { fritekst(it) }
+        pdfInnhold.fritekst.takeIf { it.isNotBlank() }?.let { fritekst(it) }
         harDuSpørsmål(pdfInnhold.sakstype)
     }
 }

@@ -1,6 +1,3 @@
-@file:Suppress("PackageDirectoryMismatch")
-// Må ligge i samme pakke som BrevCommand (siden det er et sealed interface), men trenger ikke ligge i samme mappe.
-
 package no.nav.su.se.bakover.domain.brev.command
 
 import dokument.domain.BrevCommand
@@ -17,7 +14,7 @@ import java.time.LocalDate
  * @param søknadMottatt Datoen Nav mottok søknaden, se [no.nav.su.se.bakover.domain.søknad.Søknad.mottaksdato].
  * For papirsøknad er dette datoen saksbehandler registrerte som mottatt, ikke når søknaden ble registrert i systemet.
  *
- * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [SøknadsbehandlingTrukketPdfInnhold]
+ * Produserer [dokument.domain.generer.bygger.PdfBestilling] med [dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingTrukketPdfInnhold]
  */
 data class SøknadsbehandlingTrukketBrevCommand(
     override val fødselsnummer: Fnr,

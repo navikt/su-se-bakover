@@ -4,7 +4,7 @@ import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.maler.brev.RevurderingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -44,7 +44,7 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val innhold = RevurderingInnvilgelsePdfInnhold(
+            val innhold = RevurderingEndringPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,

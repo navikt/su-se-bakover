@@ -63,7 +63,7 @@ internal class LagBrevutkastForRevurderingTest {
                 *it.all(),
             ) {
                 verify(it.revurderingRepo).hent(argThat { it shouldBe revurderingId })
-                verify(it.brevService).lagDokumentPdf(argThat { it shouldBe beOfType<RevurderingIverksettBrevCommand.Innvilgelse>() }, anyOrNull())
+                verify(it.brevService).lagDokumentPdf(argThat { it shouldBe beOfType<RevurderingIverksettBrevCommand.Endring>() }, anyOrNull())
                 it.verifyNoMoreInteractions()
             }
         }

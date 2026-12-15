@@ -18,8 +18,8 @@ internal fun lagRevurderingInntektDokumentKommando(
     beregning: Beregning,
     satsFactory: SatsFactory,
     fritekst: String,
-): RevurderingIverksettBrevCommand.Innvilgelse {
-    return RevurderingIverksettBrevCommand.Innvilgelse(
+): RevurderingIverksettBrevCommand.Endring {
+    return RevurderingIverksettBrevCommand.Endring(
         fødselsnummer = revurdering.fnr,
         saksnummer = revurdering.saksnummer,
         sakstype = revurdering.sakstype,

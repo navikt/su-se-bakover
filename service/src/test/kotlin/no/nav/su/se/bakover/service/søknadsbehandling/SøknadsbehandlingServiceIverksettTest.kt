@@ -607,7 +607,7 @@ internal class SøknadsbehandlingServiceIverksettTest {
     }
 
     @Nested
-    inner class Innvilgelse {
+    inner class Endring {
 
         @Test
         fun `svarer med feil dersom vi ikke kunne utbetale`() {

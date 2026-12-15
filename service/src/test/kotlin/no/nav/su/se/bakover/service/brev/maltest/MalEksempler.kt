@@ -6,8 +6,8 @@ import dokument.domain.generer.bygger.maler.brev.FritekstPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.KlageAvvistPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.KlageOpprettholdPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingAvsluttPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingForhåndsvarselPdfInnhold
-import dokument.domain.generer.bygger.maler.brev.RevurderingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvslagPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvvistPdfInnhold
@@ -56,7 +56,7 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
         malEksempel("Trukket søknad", søknadTrukketPdf, { it.personalia }),
         malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, SøknadsbehandlingAvvistPdfInnhold::fritekst),
         malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, RevurderingForhåndsvarselPdfInnhold::fritekst),
-        malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingInnvilgelsePdfInnhold::fritekst),
+        malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingEndringPdfInnhold::fritekst),
         malEksempel("Opphørsvedtak", opphørsvedtakPdf, { it.personalia }, RevurderingOpphørPdfInnhold::fritekst),
         malEksempel("Avsluttet revurdering", avsluttRevurderingPdf, { it.personalia }, RevurderingAvsluttPdfInnhold::fritekst),
         malEksempel(
