@@ -8,6 +8,11 @@ import arrow.core.nonEmptyListOf
 import arrow.core.right
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.PeriodisertInformasjon
+import satser.domain.Satsgrunn
+import satser.domain.Satsoversikt
+import satser.domain.slåSammenLikePerioder
+import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
+import vilkår.bosituasjon.domain.grunnlag.fullstendigOrThrow
 import vilkår.inntekt.domain.grunnlag.Fradrag
 import java.util.UUID
 
@@ -79,4 +84,41 @@ fun Beregning.finnFørsteMånedMedMerknadForAvslag(): Either<IngenMerknaderForAv
         .getOrElse { return IngenMerknaderForAvslag.left() }
         .minByOrNull { (månedsberegning, _) -> månedsberegning.periode.fraOgMed }!!
         .right()
+}
+
+fun Beregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): Satsoversikt {
+    val beregningerPerMåned =
+        SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder(getMånedsberegninger()).beregningsperioder.flatMap { beregningsperiode ->
+            beregningsperiode.periode.måneder().map { it to beregningsperiode }
+        }
+    val bosituasjonerPerMåned = bosituasjoner.map { it.fullstendigOrThrow() }.flatMap { bosituasjon ->
+        bosituasjon.periode.måneder().map { måned -> måned to bosituasjon }
+    }.toMap()
+    return beregningerPerMåned.map { (måned, beregningsperiode) ->
+        val satskategori = beregningsperiode.getSats()
+        val sats = beregningsperiode.getSatsbeløp()
+        val satsgrunn = bosituasjonerPerMåned[måned]!!.toSatsgrunn() // TODO kan dette garanteres????
+        Satsoversikt.Satsperiode(
+            periode = måned,
+            kategori = satskategori,
+            satsBeløp = sats.toInt(), // TODO avrund..
+            satsGrunn = satsgrunn.toString(),
+        )
+    }.let {
+        Satsoversikt(
+            it.slåSammenLikePerioder()
+                .sortedBy { it.periode.fraOgMed },
+        )
+    }
+}
+
+fun Bosituasjon.toSatsgrunn() = when (this) {
+    is Bosituasjon.Fullstendig.DelerBoligMedVoksneBarnEllerAnnenVoksen -> Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN
+    is Bosituasjon.Fullstendig.EktefellePartnerSamboer.SektiSyvEllerEldre -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE
+    is Bosituasjon.Fullstendig.EktefellePartnerSamboer.Under67.IkkeUførFlyktning -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67
+    is Bosituasjon.Fullstendig.EktefellePartnerSamboer.Under67.UførFlyktning -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING
+    is Bosituasjon.Fullstendig.Enslig -> Satsgrunn.ENSLIG
+    is Bosituasjon.Ufullstendig.HarEps,
+    is Bosituasjon.Ufullstendig.HarIkkeEps,
+    -> fullstendigOrThrow()
 }

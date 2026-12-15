@@ -5,7 +5,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
@@ -15,6 +14,7 @@ import dokument.domain.generer.bygger.punktliste
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import satser.domain.Satsoversikt
 import vilkår.common.domain.Opphørsgrunn
 
 data class RevurderingOpphørPdfInnhold(
@@ -30,7 +30,7 @@ data class RevurderingOpphørPdfInnhold(
     val forventetInntektStørreEnn0: Boolean,
     val halvGrunnbeløp: Int,
     val opphørsperiode: Periode,
-    val satsoversikt: SatsoversiktBrev,
+    val satsoversikt: Satsoversikt,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 

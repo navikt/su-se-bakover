@@ -5,7 +5,6 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
@@ -21,6 +20,7 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import satser.domain.Satsoversikt
 import vilkår.common.domain.Avslagsgrunn
 
 data class SøknadsbehandlingAvslagPdfInnhold(
@@ -36,7 +36,7 @@ data class SøknadsbehandlingAvslagPdfInnhold(
     val fritekst: String,
     val forventetInntektStørreEnn0: Boolean?,
     val formueVerdier: FormueForBrev?,
-    val satsoversikt: SatsoversiktBrev?,
+    val satsoversikt: Satsoversikt?,
     val sakstype: Sakstype,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
 

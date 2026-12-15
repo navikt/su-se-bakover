@@ -9,9 +9,8 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
-import no.nav.su.se.bakover.domain.brev.toBrev
+import satser.domain.Satsoversikt
 import java.time.LocalDate
 
 data class VedtaksbrevVedReguleringCommand(
@@ -36,7 +35,7 @@ data class VedtaksbrevVedReguleringCommand(
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
             beregningsperioder = beregning.tilBeregningsperioderForBrev(),
-            satsoversikt = satsoversikt.toBrev(),
+            satsoversikt = satsoversikt,
             attestantNavn = attestant,
         )
         return DokumentTittelOgPdfBestilling(

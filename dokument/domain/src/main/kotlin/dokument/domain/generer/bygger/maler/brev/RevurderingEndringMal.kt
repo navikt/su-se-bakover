@@ -4,11 +4,11 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import satser.domain.Satsoversikt
 
 data class RevurderingEndringPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
@@ -19,7 +19,7 @@ data class RevurderingEndringPdfInnhold(
     val fritekst: String?,
     val harEktefelle: Boolean,
     val forventetInntektStørreEnn0: Boolean,
-    val satsoversikt: SatsoversiktBrev,
+    val satsoversikt: Satsoversikt,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 

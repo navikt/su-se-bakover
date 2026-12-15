@@ -7,7 +7,7 @@ import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
+import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
@@ -28,6 +28,8 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import satser.domain.Satskategori
+import satser.domain.Satsoversikt
 import java.time.LocalDate
 
 internal class SøknadsbehandlingServiceBrevTest {
@@ -210,9 +212,8 @@ internal class SøknadsbehandlingServiceBrevTest {
                         satsoversikt = Satsoversikt(
                             listOf(
                                 Satsoversikt.Satsperiode(
-                                    fraOgMed = LocalDate.of(2021, 1, 1),
-                                    tilOgMed = LocalDate.of(2021, 12, 31),
-                                    sats = "høy",
+                                    periode = Periode.create(LocalDate.of(2021, 1, 1), LocalDate.of(2021, 12, 31)),
+                                    kategori = Satskategori.HØY,
                                     satsBeløp = 20946,
                                     satsGrunn = "ENSLIG",
                                 ),

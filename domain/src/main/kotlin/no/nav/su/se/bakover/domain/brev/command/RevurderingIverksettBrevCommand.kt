@@ -11,9 +11,8 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
-import no.nav.su.se.bakover.domain.brev.toBrev
+import satser.domain.Satsoversikt
 import vilkår.common.domain.Opphørsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.common.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
@@ -38,7 +37,6 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
         override val fritekst: String?,
         override val harEktefelle: Boolean,
         override val forventetInntektStørreEnn0: Boolean,
-        // TODO jah: Satsoversikt er en Dto og bør ikke ligge i domenet. Vi bør heller ha en egen klasse for å representere dette i domenet.
         val satsoversikt: Satsoversikt,
     ) : RevurderingIverksettBrevCommand {
         override fun lagInnholdOgPdfBestilling(
@@ -56,7 +54,7 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
-                satsoversikt = satsoversikt.toBrev(),
+                satsoversikt = satsoversikt,
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,
@@ -110,7 +108,7 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 halvGrunnbeløp = halvtGrunnbeløp,
                 opphørsperiode = opphørsperiode,
-                satsoversikt = satsoversikt.toBrev(),
+                satsoversikt = satsoversikt,
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,

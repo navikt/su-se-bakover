@@ -6,22 +6,23 @@ import arrow.core.right
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.Satsoversikt.Companion.slåSammenLikePerioder
 import no.nav.su.se.bakover.domain.brev.beregning.toMånedsfradragPerType
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnFradragEtterEpsRegler
+import satser.domain.Satskategori
+import satser.domain.Satsoversikt
 import satser.domain.historisk.HistoriskInfotrygdSats
+import satser.domain.slåSammenLikePerioder
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 fun HistoriskInfotrygdRevurdering.lagVedtaksbrevkommando(
     sakInfo: SakInfo,
-): Either<KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando, HistoriskInfotrygdRevurderingDokumentCommand> {
+): Either<KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando, HistoriskInfotrygdRevurderingBrevCommand> {
     val beregning = beregning
         ?: return KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando.ManglerBeregning.left()
     val fritekst = vedtaksbrevFritekst?.takeIf { it.isNotBlank() }
@@ -34,7 +35,7 @@ fun HistoriskInfotrygdRevurdering.lagVedtaksbrevkommando(
     val attestant = attesteringer.filterIsInstance<HistoriskInfotrygdAttestering.Godkjent>().lastOrNull()?.attestant
 
     return if (beregning.erOpphør) {
-        HistoriskInfotrygdRevurderingDokumentCommand.Opphør(
+        HistoriskInfotrygdRevurderingBrevCommand.Opphør(
             fødselsnummer = sakInfo.fnr,
             saksnummer = sakInfo.saksnummer,
             saksbehandler = saksbehandler,
@@ -53,7 +54,7 @@ fun HistoriskInfotrygdRevurdering.lagVedtaksbrevkommando(
             },
         )
     } else {
-        HistoriskInfotrygdRevurderingDokumentCommand.Inntekt(
+        HistoriskInfotrygdRevurderingBrevCommand.Inntekt(
             fødselsnummer = sakInfo.fnr,
             saksnummer = sakInfo.saksnummer,
             saksbehandler = saksbehandler,
@@ -89,7 +90,7 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.tilBeregningsperiode(): B
             ),
         ),
         periode = måned.tilPeriode(),
-        sats = bosituasjon.brevtekst(),
+        satskategori = bosituasjon.tilSatskategori(),
     )
 }
 
@@ -97,9 +98,8 @@ private fun List<HistoriskInfotrygdRevurdertMånedsresultat>.tilSatsoversikt(): 
     Satsoversikt(
         map {
             Satsoversikt.Satsperiode(
-                fraOgMed = it.måned.fraOgMed,
-                tilOgMed = it.måned.tilOgMed,
-                sats = it.bosituasjon.brevtekst(),
+                periode = it.måned,
+                kategori = it.bosituasjon.tilSatskategori(),
                 satsBeløp = it.sats.avrundetTilInt(),
                 satsGrunn = it.bosituasjon.historiskSatskategori()?.let { kategori ->
                     "Historisk Infotrygd-sats ${kategori.name}"
@@ -115,13 +115,13 @@ private fun HistoriskInfotrygdRevurderingsbosituasjon.harEktefelle(): Boolean =
         this == HistoriskInfotrygdRevurderingsbosituasjon.EPS_OVER_67 ||
         this == HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67_UFØR_FLYKTNING
 
-private fun HistoriskInfotrygdRevurderingsbosituasjon.brevtekst(): String = when (this) {
-    HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG -> "enslig"
-    HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67 -> "ektefelle under 67 år"
-    HistoriskInfotrygdRevurderingsbosituasjon.EPS_OVER_67 -> "ektefelle over 67 år"
-    HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG_MED_BOFELLESSKAP -> "enslig med bofellesskap"
-    HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67_UFØR_FLYKTNING ->
-        "ektefelle under 67 år som er ufør flyktning"
+private fun HistoriskInfotrygdRevurderingsbosituasjon.tilSatskategori(): Satskategori = when (this) {
+    HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG -> Satskategori.HØY
+    HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67,
+    HistoriskInfotrygdRevurderingsbosituasjon.EPS_OVER_67,
+    HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG_MED_BOFELLESSKAP,
+    HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67_UFØR_FLYKTNING,
+    -> Satskategori.ORDINÆR
 }
 
 sealed interface KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando {

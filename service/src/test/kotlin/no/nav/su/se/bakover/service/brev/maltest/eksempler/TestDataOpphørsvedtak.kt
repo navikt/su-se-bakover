@@ -4,10 +4,11 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import satser.domain.Satskategori
+import satser.domain.Satsoversikt
 import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
@@ -62,7 +63,7 @@ val opphørsvedtakPdf = RevurderingOpphørPdfInnhold(
                     harFradragMedSumSomErLavereEnnFribeløp = false,
                 ),
             ),
-            sats = "høy",
+            satskategori = Satskategori.HØY,
         ),
     ),
 
@@ -75,23 +76,23 @@ val opphørsvedtakPdf = RevurderingOpphørPdfInnhold(
         fraOgMed = LocalDate.of(2022, 12, 1),
         tilOgMed = LocalDate.of(2022, 12, 31),
     ),
-    satsoversikt = SatsoversiktBrev(
+    satsoversikt = Satsoversikt(
         perioder = listOf(
-            SatsoversiktBrev.Satsperiode(
+            Satsoversikt.Satsperiode(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 1, 1),
                     tilOgMed = LocalDate.of(2020, 4, 30),
                 ),
-                sats = "høy",
+                kategori = Satskategori.HØY,
                 satsBeløp = 20637,
                 satsGrunn = "ENSLIG",
             ),
-            SatsoversiktBrev.Satsperiode(
+            Satsoversikt.Satsperiode(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),
                     tilOgMed = LocalDate.of(2020, 12, 31),
                 ),
-                sats = "ordinær",
+                kategori = Satskategori.ORDINÆR,
                 satsBeløp = 19250,
                 satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",
             ),

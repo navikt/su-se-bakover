@@ -12,6 +12,8 @@ import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
+import satser.domain.Satskategori
+import satser.domain.Satsoversikt
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
@@ -28,7 +30,7 @@ data class BeregningsperiodeBrev(
     val epsFribeløp: Int,
     val fradrag: FradragForBrev,
     val periode: Periode,
-    val sats: String,
+    val satskategori: Satskategori,
 )
 
 data class FradragForBrev(
@@ -47,20 +49,9 @@ data class MånedsfradragForBrev(
     val utenlandskInntekt: UtenlandskInntekt?,
 )
 
-data class SatsoversiktBrev(
-    val perioder: List<Satsperiode>,
-) {
-    data class Satsperiode(
-        val periode: Periode,
-        val sats: String,
-        val satsBeløp: Int,
-        val satsGrunn: String,
-    )
-}
-
 fun Innhold.beregning(
     sakstype: Sakstype,
-    satsoversikt: SatsoversiktBrev?,
+    satsoversikt: Satsoversikt?,
     forventetInntektStørreEnn0: Boolean,
     beregningsperioder: List<BeregningsperiodeBrev>,
     stønadErRedusert: Boolean = beregningsperioder.harFradrag(),
@@ -107,7 +98,7 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
             column("", ColumnAlignment.RIGHT)
         }
         row {
-            cell("Supplerende stønad, ${beregningsperiode.sats} sats")
+            cell("Supplerende stønad, ${beregningsperiode.satskategori.tekst()} sats")
             cell("${beregningsperiode.satsbeløpPerMåned.kroner()} kr")
         }
         fradrag(brukerFradrag)
@@ -127,7 +118,7 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
     }
 }
 
-private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
+private fun Innhold.satsoversikt(satsoversikt: Satsoversikt) {
     paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
     val satsperioder = satsoversikt.perioder
     if (satsperioder.isEmpty()) {
@@ -146,7 +137,7 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
             row {
                 cell(satsperiode.periode.fraOgTilDato())
                 cell(if (!satsgrunn.isNullOrEmpty()) satsgrunn else "")
-                cell(satsperiode.sats.storForbokstav())
+                cell(satsperiode.kategori.tekst(storBokstav = true))
                 cell("${satsperiode.satsBeløp.kroner()} kr")
             }
         }
@@ -228,3 +219,11 @@ private fun MånedsfradragForBrev.fradragstypeTekst() =
             fradragsnavn
         }
     }
+
+private fun Satskategori.tekst(storBokstav: Boolean = false): String {
+    val teskt = when (this) {
+        Satskategori.ORDINÆR -> "ordinær"
+        Satskategori.HØY -> "høy"
+    }
+    return if (storBokstav) teskt.storForbokstav() else teskt
+}

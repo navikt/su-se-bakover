@@ -23,7 +23,7 @@ internal fun FaktiskBeregning.tilBeregningsperioderForBrev(): List<Beregningsper
                 bruker = beregningsperiode.fradrag().brukerFradragForBrev(),
                 eps = finnFradragForEps(beregningsperiode),
             ),
-            sats = beregningsperiode.getSats().toString().lowercase(),
+            satskategori = beregningsperiode.getSats(),
         )
     }
 

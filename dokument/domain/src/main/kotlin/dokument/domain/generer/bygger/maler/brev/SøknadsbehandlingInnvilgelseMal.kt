@@ -4,7 +4,6 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fraOgMedTilOgMed
@@ -18,6 +17,7 @@ import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import satser.domain.Satsoversikt
 
 data class SøknadsbehandlingInnvilgelsePdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
@@ -28,7 +28,7 @@ data class SøknadsbehandlingInnvilgelsePdfInnhold(
     val harEktefelle: Boolean,
     val beregningsperioder: List<BeregningsperiodeBrev>,
     val fritekst: String,
-    val satsoversikt: SatsoversiktBrev,
+    val satsoversikt: Satsoversikt,
     val sakstype: Sakstype,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL

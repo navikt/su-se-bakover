@@ -12,9 +12,8 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
-import no.nav.su.se.bakover.domain.brev.toBrev
+import satser.domain.Satsoversikt
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
 import vilkår.formue.domain.Formueverdier
@@ -50,7 +49,7 @@ sealed interface SøknadsbehandlingBrevCommand : BrevCommand.MedSaksbehandlerOgA
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
                 fritekst = fritekst,
-                satsoversikt = satsoversikt.toBrev(),
+                satsoversikt = satsoversikt,
                 sakstype = sakstype,
             )
             return DokumentTittelOgPdfBestilling(
@@ -96,7 +95,7 @@ sealed interface SøknadsbehandlingBrevCommand : BrevCommand.MedSaksbehandlerOgA
                 fritekst = fritekst,
                 forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 formueVerdier = avslag.formuegrunnlag?.tilFormueForBrev(),
-                satsoversikt = satsoversikt?.toBrev(),
+                satsoversikt = satsoversikt,
                 sakstype = sakstype,
             )
             return DokumentTittelOgPdfBestilling(

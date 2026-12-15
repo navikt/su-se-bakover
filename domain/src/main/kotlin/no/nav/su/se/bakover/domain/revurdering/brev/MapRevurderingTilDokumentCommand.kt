@@ -52,8 +52,6 @@ fun Revurdering.lagDokumentKommando(
 private fun Revurdering.lagKommando(satsFactory: SatsFactory, fritekst: String): RevurderingIverksettBrevCommand {
     return lagRevurderingInntektDokumentKommando(
         revurdering = this,
-        // TODO jah: Dette kan løses med et ekstra interface på revurderingstypene. Da kan vi fjerne null sjekken.
-        beregning = this.beregning!!,
         satsFactory = satsFactory,
         fritekst = fritekst,
     )
@@ -66,8 +64,6 @@ private fun Revurdering.opphør(
 ): RevurderingIverksettBrevCommand {
     return lagRevurderingOpphørtDokumentKommando(
         revurdering = this,
-        // TODO jah: Dette kan løses med et ekstra interface på revurderingstypene. Da kan vi fjerne null sjekken.
-        beregning = this.beregning!!,
         satsFactory = satsFactory,
         clock = clock,
         fritekst = fritekst,
