@@ -2,10 +2,10 @@ package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
 import dokument.domain.generer.bygger.PdfBestilling
 import dokument.domain.generer.bygger.fraOgTilDato
-import dokument.domain.generer.bygger.maler.EnkeltMånedsoversikt
-import dokument.domain.generer.bygger.maler.MånedsoversiktMedSum
-import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.Vurdering
+import dokument.domain.generer.bygger.maler.brev.EnkeltMånedsoversikt
+import dokument.domain.generer.bygger.maler.brev.MånedsoversiktMedSum
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingVedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.Vurdering
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -66,7 +66,7 @@ internal class VedtaksbrevTilbakekrevingMalTest {
     private val oversiktsvedlegg = "Vedlegg: Oversikt over feilutbetalingen"
     private val brukersInnsyn = "Du har rett til innsyn"
 
-    private fun innhold(skalTilbakekreve: Boolean, dødsbo: Boolean) = VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+    private fun innhold(skalTilbakekreve: Boolean, dødsbo: Boolean) = TilbakekrevingVedtakPdfInnhold(
         sakstype = Sakstype.UFØRE,
         personalia = testpersonalia,
         saksbehandlerNavn = SAKSBEHANDLER,

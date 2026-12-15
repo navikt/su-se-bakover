@@ -6,7 +6,7 @@ import dokument.domain.Dokument
 import dokument.domain.KunneIkkeLageDokument
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.beOfType
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstFeil
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
@@ -63,7 +63,7 @@ internal class LagBrevutkastForRevurderingTest {
                 *it.all(),
             ) {
                 verify(it.revurderingRepo).hent(argThat { it shouldBe revurderingId })
-                verify(it.brevService).lagDokumentPdf(argThat { it shouldBe beOfType<IverksettRevurderingDokumentCommand.Inntekt>() }, anyOrNull())
+                verify(it.brevService).lagDokumentPdf(argThat { it shouldBe beOfType<RevurderingIverksettBrevCommand.Endring>() }, anyOrNull())
                 it.verifyNoMoreInteractions()
             }
         }

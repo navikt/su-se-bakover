@@ -5,7 +5,7 @@ import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.inntekt.domain.grunnlag.Fradragstype
@@ -16,7 +16,7 @@ private const val HOY_SATS = "høy"
 private const val HOY_SATSBELOP = 20637
 private const val ARBEIDSINNTEKT = 1500
 
-val revurderingAvInntektPdf = RevurderingAvInntektPdfInnhold(
+val revurderingAvInntektPdf = RevurderingEndringPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
         fødselsnummer = "12345678901",

@@ -8,9 +8,9 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.hentTilbakekrevingsbehandling
 import org.slf4j.LoggerFactory
-import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
 import tilbakekreving.domain.forhåndsvarsel.ForhåndsvisForhåndsvarselTilbakekrevingsbehandlingCommand
 import tilbakekreving.domain.forhåndsvarsel.KunneIkkeForhåndsviseForhåndsvarsel
+import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
 import tilgangstyring.application.TilgangstyringService
 
 class ForhåndsvisForhåndsvarselTilbakekrevingsbehandlingService(
@@ -38,7 +38,7 @@ class ForhåndsvisForhåndsvarselTilbakekrevingsbehandlingService(
             ?: return KunneIkkeForhåndsviseForhåndsvarsel.FantIkkeBehandling.left()
 
         return brevService.lagDokumentMedForsideSomVedlegg(
-            ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand(
+            TilbakekrevingForhåndsvarselBrevCommand(
                 saksnummer = sak.saksnummer,
                 sakstype = sak.type,
                 fritekst = command.fritekst,

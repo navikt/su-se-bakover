@@ -8,7 +8,7 @@ import arrow.core.left
 import arrow.core.right
 import behandling.klage.domain.KlageId
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import java.time.LocalDate
 
 sealed interface KanGenerereBrevutkast : Klage {
@@ -22,14 +22,14 @@ sealed interface KanGenerereBrevutkast : Klage {
     fun lagBrevRequest(
         utførtAv: NavIdentBruker,
         hentVedtaksbrevDato: (klageId: KlageId) -> LocalDate?,
-    ): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand>
+    ): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand>
 }
 
 // TODO jah: Mulig vi skal bruke et slags avvist konsept ala: AvvistVariant.genererAvvistVedtaksbrev()
 internal fun KanGenerereBrevutkast.lagAvvistVedtaksbrevKommando(
     attestant: NavIdentBruker.Attestant?,
-): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand> {
-    return KlageDokumentCommand.Avvist(
+): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand> {
+    return KlageBrevCommand.Avvist(
         fødselsnummer = this.fnr,
         saksnummer = this.saksnummer,
         sakstype = this.sakstype,
@@ -44,7 +44,7 @@ internal fun KanGenerereBrevutkast.genererOversendelsesBrev(
     attestant: NavIdentBruker.Attestant?,
     hentVedtaksbrevDato: (klageId: KlageId) -> LocalDate?,
     dødsbo: Boolean = false,
-): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand> {
+): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand> {
     val vedtaksbrevDato = if (this.infotrygdSakId != null) {
         null
     } else {
@@ -61,7 +61,7 @@ internal fun KanGenerereBrevutkast.genererOversendelsesBrev(
         is VurdertKlage.UtfyltTilOversending -> this.fritekstTilVedtaksbrev
     }
 
-    return KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+    return KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
         fødselsnummer = this.fnr,
         saksnummer = this.saksnummer,
         sakstype = this.sakstype,

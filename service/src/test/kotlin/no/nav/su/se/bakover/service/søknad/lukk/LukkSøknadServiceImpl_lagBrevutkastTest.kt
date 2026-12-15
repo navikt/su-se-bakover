@@ -14,7 +14,7 @@ import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
 import no.nav.su.se.bakover.domain.sak.SakService
@@ -249,7 +249,7 @@ internal class LukkSøknadServiceImpl_lagBrevutkastTest {
         ) {
             verify(brevService).lagDokumentPdf(
                 argThat {
-                    it shouldBe TrukketSøknadDokumentCommand(
+                    it shouldBe SøknadsbehandlingTrukketBrevCommand(
                         fødselsnummer = sak!!.fnr,
                         sakstype = sak.type,
                         saksnummer = sak.saksnummer,

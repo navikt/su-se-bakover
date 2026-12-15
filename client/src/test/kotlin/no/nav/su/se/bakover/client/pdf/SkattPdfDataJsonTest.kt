@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.client.pdf
 
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SpesifiseringPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.ÅrsgrunnlagStadie
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SamletÅrsgrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SpesifiseringPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.ÅrsgrunnlagStadie
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.extensions.trimWhitespace

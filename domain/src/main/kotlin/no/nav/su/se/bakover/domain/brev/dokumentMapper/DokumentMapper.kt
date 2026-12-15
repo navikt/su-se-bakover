@@ -6,20 +6,20 @@ import dokument.domain.Distribusjonstype
 import dokument.domain.Dokument
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.AvsluttRevurderingDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.AvvistSøknadDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.InnkallingTilKontrollsamtaleDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.FritekstBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.KontrollsamtaleInnkallingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
-import tilbakekreving.domain.forhåndsvarsel.ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand
-import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
+import tilbakekreving.domain.vedtaksbrev.TilbakekrevingVedtakBrevCommand
 import java.util.UUID
 
 fun PdfA.tilDokument(
@@ -28,11 +28,11 @@ fun PdfA.tilDokument(
     pdfTittel: String,
 ): Dokument.UtenMetadata {
     return when (command) {
-        is IverksettRevurderingDokumentCommand,
+        is RevurderingIverksettBrevCommand,
         is HistoriskInfotrygdRevurderingDokumentCommand,
-        is IverksettSøknadsbehandlingDokumentCommand,
-        is VedtaksbrevTilbakekrevingsbehandlingDokumentCommand,
-        is KlageDokumentCommand.Avvist,
+        is SøknadsbehandlingBrevCommand,
+        is TilbakekrevingVedtakBrevCommand,
+        is KlageBrevCommand.Avvist,
         is VedtaksbrevVedReguleringCommand,
         -> vedtak(
             id = id,
@@ -40,40 +40,40 @@ fun PdfA.tilDokument(
             brevtype = Brevtype.VEDTAK,
         )
 
-        is ForhåndsvarselDokumentCommand,
-        is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
-        is InnkallingTilKontrollsamtaleDokumentCommand,
+        is RevurderingForhåndsvarselBrevCommand,
+        is TilbakekrevingForhåndsvarselBrevCommand,
+        is KontrollsamtaleInnkallingBrevCommand,
         is PåminnelseNyStønadsperiodeDokumentCommand,
         -> informasjonViktig(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = when (command) {
-                is ForhåndsvarselDokumentCommand,
-                is ForhåndsvarsleTilbakekrevingsbehandlingDokumentCommand,
+                is RevurderingForhåndsvarselBrevCommand,
+                is TilbakekrevingForhåndsvarselBrevCommand,
                 -> Brevtype.FORHANDSVARSEL
 
-                is InnkallingTilKontrollsamtaleDokumentCommand -> Brevtype.INNKALLING_KONTROLLSAMTALE
+                is KontrollsamtaleInnkallingBrevCommand -> Brevtype.INNKALLING_KONTROLLSAMTALE
                 is PåminnelseNyStønadsperiodeDokumentCommand -> Brevtype.PÅMINNELSE_NY_STØNADSPERIODE
 
                 else -> Brevtype.ANNET
             },
         )
 
-        is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring,
-        is AvsluttRevurderingDokumentCommand,
-        is TrukketSøknadDokumentCommand,
+        is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring,
+        is RevurderingAvsluttBrevCommand,
+        is SøknadsbehandlingTrukketBrevCommand,
         -> informasjonAnnet(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = when (command) {
-                is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
-                is AvsluttRevurderingDokumentCommand -> Brevtype.REVURDERING_AVSLUTTET
-                is TrukketSøknadDokumentCommand -> Brevtype.SØKNAD_TRUKKET
+                is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring -> Brevtype.OVERSENDELSE_KA
+                is RevurderingAvsluttBrevCommand -> Brevtype.REVURDERING_AVSLUTTET
+                is SøknadsbehandlingTrukketBrevCommand -> Brevtype.SØKNAD_TRUKKET
                 else -> Brevtype.ANNET
             },
         )
 
-        is FritekstDokumentCommand -> {
+        is FritekstBrevCommand -> {
             when (command.distribusjonstype) {
                 Distribusjonstype.VEDTAK -> vedtak(
                     id = id,
@@ -95,7 +95,7 @@ fun PdfA.tilDokument(
             }
         }
 
-        is AvvistSøknadDokumentCommand -> vedtak(
+        is SøknadsbehandlingAvvistBrevCommand -> vedtak(
             id = id,
             pdfTittel = pdfTittel,
             brevtype = Brevtype.FRITEKST_VEDTAK,

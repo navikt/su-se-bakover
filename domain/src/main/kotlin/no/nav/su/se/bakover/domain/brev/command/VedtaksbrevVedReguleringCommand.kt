@@ -4,7 +4,7 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.VedtakVedReguleringPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -44,21 +44,4 @@ data class VedtaksbrevVedReguleringCommand(
             pdfBestilling = innhold.lagPdfBestilling(),
         )
     }
-}
-
-fun VedtaksbrevVedReguleringCommand.fromBrevCommand(
-    personalia: PersonaliaPdfInnhold,
-    saksbehandlerNavn: String,
-    attestantNavn: String,
-): VedtakVedReguleringPdfInnhold {
-    return VedtakVedReguleringPdfInnhold(
-        sakstype = sakstype,
-        fraOgMed = fraOgMed,
-        alderEndretFraOgMed = fraOgMed.minusMonths(1),
-        personalia = personalia,
-        saksbehandlerNavn = saksbehandlerNavn,
-        beregningsperioder = beregning.tilBeregningsperioderForBrev(),
-        satsoversikt = satsoversikt.toBrev(),
-        attestantNavn = attestantNavn,
-    )
 }

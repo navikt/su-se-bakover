@@ -2,8 +2,10 @@ package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.FradragForBrev
+import dokument.domain.generer.bygger.MånedsfradragForBrev
 import dokument.domain.generer.bygger.SatsoversiktBrev
-import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import vilkår.common.domain.Opphørsgrunn
@@ -11,7 +13,7 @@ import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
 
-val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
+val opphørsvedtakPdf = RevurderingOpphørPdfInnhold(
     sakstype = Sakstype.UFØRE,
     personalia = PersonaliaPdfInnhold(
         fødselsnummer = "12345678901",
@@ -31,27 +33,27 @@ val opphørsvedtakPdf = OpphørsvedtakPdfInnhold(
             ytelsePerMåned = 12000,
             satsbeløpPerMåned = 20637,
             epsFribeløp = 12000,
-            fradrag = dokument.domain.generer.bygger.FradragForBrev(
+            fradrag = FradragForBrev(
                 bruker = listOf(
-                    dokument.domain.generer.bygger.MånedsfradragForBrev(
+                    MånedsfradragForBrev(
                         utenlandskInntekt = null,
                         type = Fradragstype.OffentligPensjon,
                         beløp = 3000,
                     ),
-                    dokument.domain.generer.bygger.MånedsfradragForBrev(
+                    MånedsfradragForBrev(
                         utenlandskInntekt = null,
                         type = Fradragstype.Arbeidsinntekt,
                         beløp = 1500,
                     ),
-                    dokument.domain.generer.bygger.MånedsfradragForBrev(
+                    MånedsfradragForBrev(
                         utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta = 100, valuta = "SEK", kurs = 10.0),
                         type = Fradragstype.Arbeidsinntekt,
                         beløp = 1000,
                     ),
                 ),
-                eps = dokument.domain.generer.bygger.FradragForBrev.Eps(
+                eps = FradragForBrev.Eps(
                     fradrag = listOf(
-                        dokument.domain.generer.bygger.MånedsfradragForBrev(
+                        MånedsfradragForBrev(
                             utenlandskInntekt = null,
                             type = Fradragstype.Arbeidsinntekt,
                             beløp = 1500,

@@ -2,8 +2,8 @@ package no.nav.su.se.bakover.domain.revurdering.brev
 
 import dokument.domain.BrevCommand
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.command.AvsluttRevurderingDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.AvsluttetRevurdering
 import no.nav.su.se.bakover.domain.revurdering.BeregnetRevurdering
 import no.nav.su.se.bakover.domain.revurdering.IverksattRevurdering
@@ -38,7 +38,7 @@ fun Revurdering.lagDokumentKommando(
                 "AvsluttetRevurdering.avsluttetAv må være NavIdentBruker.Saksbehandler, men var " +
                     (this.avsluttetAv?.let { it::class.simpleName } ?: "null"),
             )
-            AvsluttRevurderingDokumentCommand(
+            RevurderingAvsluttBrevCommand(
                 fødselsnummer = this.fnr,
                 saksnummer = this.saksnummer,
                 sakstype = this.sakstype,
@@ -49,7 +49,7 @@ fun Revurdering.lagDokumentKommando(
     }
 }
 
-private fun Revurdering.lagKommando(satsFactory: SatsFactory, fritekst: String): IverksettRevurderingDokumentCommand {
+private fun Revurdering.lagKommando(satsFactory: SatsFactory, fritekst: String): RevurderingIverksettBrevCommand {
     return lagRevurderingInntektDokumentKommando(
         revurdering = this,
         // TODO jah: Dette kan løses med et ekstra interface på revurderingstypene. Da kan vi fjerne null sjekken.
@@ -63,7 +63,7 @@ private fun Revurdering.opphør(
     satsFactory: SatsFactory,
     clock: Clock,
     fritekst: String,
-): IverksettRevurderingDokumentCommand {
+): RevurderingIverksettBrevCommand {
     return lagRevurderingOpphørtDokumentKommando(
         revurdering = this,
         // TODO jah: Dette kan løses med et ekstra interface på revurderingstypene. Da kan vi fjerne null sjekken.

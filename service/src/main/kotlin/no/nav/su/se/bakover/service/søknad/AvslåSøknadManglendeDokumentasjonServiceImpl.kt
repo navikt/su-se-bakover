@@ -10,7 +10,7 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.oppgave.ALLEREDE_FERDIGSTILT
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
@@ -72,7 +72,7 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
         val søknad = sak.søknader.single { it.id == command.søknadId }
         // TODO jah: Her gjenbruker vi ikke logikken for forhåndsvisning og faktisk brev. Det føles tungvindt å gå veien om Sak.avslåSøknadPgaManglendeDokumentasjon(...) for å generere brev.
         //  På sikt bør vi flytte avslag pga. manglende dokumentasjon i den vanlige søknadsbehandlingsflyten.
-        val dok = IverksettSøknadsbehandlingDokumentCommand.Avslag(
+        val dok = SøknadsbehandlingBrevCommand.Avslag(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
             avslag = Avslag(

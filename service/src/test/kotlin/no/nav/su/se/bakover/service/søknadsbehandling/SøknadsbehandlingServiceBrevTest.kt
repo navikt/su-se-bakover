@@ -8,7 +8,7 @@ import dokument.domain.brev.BrevService
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
@@ -198,7 +198,7 @@ internal class SøknadsbehandlingServiceBrevTest {
             ) shouldBe Pair(generertDokument, tilAttesteringInnvilget.fnr).right()
             verify(it.brevService).lagDokumentPdf(
                 argThat {
-                    it shouldBe IverksettSøknadsbehandlingDokumentCommand.Innvilgelse(
+                    it shouldBe SøknadsbehandlingBrevCommand.Innvilgelse(
                         fødselsnummer = tilAttesteringInnvilget.fnr,
                         saksnummer = tilAttesteringInnvilget.saksnummer,
                         beregning = tilAttesteringInnvilget.beregning,
