@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.domain.revurdering.brev.opphør
 
-import beregning.domain.lagSatsoversikt
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import no.nav.su.se.bakover.domain.vilkår.hentUføregrunnlag

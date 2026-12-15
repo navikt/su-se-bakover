@@ -5,9 +5,9 @@ package no.nav.su.se.bakover.domain.søknadsbehandling
 
 import behandling.søknadsbehandling.domain.avslag.Avslag
 import behandling.søknadsbehandling.domain.avslag.ErAvslag
-import beregning.domain.lagSatsoversikt
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
+import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import satser.domain.SatsFactory

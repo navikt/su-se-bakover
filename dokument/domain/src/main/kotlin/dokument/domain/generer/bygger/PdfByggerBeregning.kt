@@ -51,13 +51,13 @@ data class MånedsfradragForBrev(
 
 fun Innhold.beregning(
     sakstype: Sakstype,
-    satsoversikt: Satsoversikt?,
+    satsoversikt: Satsoversikt,
     forventetInntektStørreEnn0: Boolean,
     beregningsperioder: List<BeregningsperiodeBrev>,
     stønadErRedusert: Boolean = beregningsperioder.harFradrag(),
 ) {
     title2("Slik beregner vi din supplerende stønad:")
-    satsoversikt?.let { satsoversikt(it) }
+    satsoversikt(satsoversikt)
     if (stønadErRedusert) paragraph("Vi har redusert stønaden din med inntekt og andre fradrag.")
     if (sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0) {
         paragraph(

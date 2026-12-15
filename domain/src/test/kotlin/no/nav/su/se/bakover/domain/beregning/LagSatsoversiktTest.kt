@@ -5,7 +5,6 @@ import beregning.domain.Beregning
 import beregning.domain.BeregningFactory
 import beregning.domain.Beregningsgrunnlag
 import beregning.domain.Beregningsperiode
-import beregning.domain.lagSatsoversikt
 import beregning.domain.utledBeregningsstrategi
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -17,6 +16,7 @@ import no.nav.su.se.bakover.common.domain.tid.juni
 import no.nav.su.se.bakover.common.domain.tid.mai
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.common.tid.periode.år
+import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.test.beregning
 import no.nav.su.se.bakover.test.bosituasjongrunnlagEnslig
 import no.nav.su.se.bakover.test.bosituasjongrunnlagEpsUførFlyktning
