@@ -8,7 +8,7 @@ import behandling.søknadsbehandling.domain.avslag.ErAvslag
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import satser.domain.SatsFactory
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.harEPS
@@ -58,7 +58,7 @@ sealed interface KanGenerereAvslagsbrev :
         saksbehandler: NavIdentBruker.Saksbehandler,
         attestant: NavIdentBruker.Attestant?,
         fritekst: String,
-    ): IverksettSøknadsbehandlingDokumentCommand.Avslag {
+    ): SøknadsbehandlingBrevCommand.Avslag {
         val bosituasjon = grunnlagsdata.bosituasjon
         val harEktefelle = grunnlagsdata.bosituasjon.ifNotEmpty { harEPS() } ?: false
         val formuegrunnlag = if (avslagsgrunner.contains(Avslagsgrunn.FORMUE)) {
@@ -66,7 +66,7 @@ sealed interface KanGenerereAvslagsbrev :
         } else {
             null
         }
-        return IverksettSøknadsbehandlingDokumentCommand.Avslag(
+        return SøknadsbehandlingBrevCommand.Avslag(
             avslag = Avslag(
                 avslagsgrunner = avslagsgrunner,
                 harEktefelle = harEktefelle,

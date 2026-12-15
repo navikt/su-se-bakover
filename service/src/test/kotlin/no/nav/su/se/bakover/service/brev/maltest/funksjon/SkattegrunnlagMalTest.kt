@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.ÅrsgrunnlagStadie
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SamletÅrsgrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.ÅrsgrunnlagStadie
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain

@@ -16,8 +16,8 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.desember
 import no.nav.su.se.bakover.common.tid.periode.februar
-import no.nav.su.se.bakover.domain.brev.command.IverksettRevurderingDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
@@ -195,7 +195,7 @@ internal class FerdigstillVedtakServiceImplTest {
             ) {
                 verify(vedtakService).hentForUtbetaling(argThat { it shouldBe vedtak.utbetalingId }, eq(null))
                 verify(brevService).lagDokumentPdf(
-                    argThat { it shouldBe beOfType<IverksettSøknadsbehandlingDokumentCommand.Innvilgelse>() },
+                    argThat { it shouldBe beOfType<SøknadsbehandlingBrevCommand.Innvilgelse>() },
                     anyOrNull(),
                 )
             }
@@ -241,7 +241,7 @@ internal class FerdigstillVedtakServiceImplTest {
                 eq(TestSessionFactory.transactionContext),
             )
             verify(brevService).lagDokumentPdf(
-                argThat { it shouldBe beOfType<IverksettSøknadsbehandlingDokumentCommand.Innvilgelse>() },
+                argThat { it shouldBe beOfType<SøknadsbehandlingBrevCommand.Innvilgelse>() },
                 anyOrNull(),
             )
             verify(brevService).lagreDokument(
@@ -321,7 +321,7 @@ internal class FerdigstillVedtakServiceImplTest {
             )
 
             verify(brevService).lagDokumentPdf(
-                argThat { it should beInstanceOf<IverksettRevurderingDokumentCommand>() },
+                argThat { it should beInstanceOf<RevurderingIverksettBrevCommand>() },
                 anyOrNull(),
             )
 

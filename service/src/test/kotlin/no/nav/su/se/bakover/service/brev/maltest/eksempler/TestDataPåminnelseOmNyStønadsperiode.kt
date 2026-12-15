@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
+import dokument.domain.generer.bygger.maler.brev.PåminnelseNyStønadsperiodePdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 

@@ -28,6 +28,7 @@ import no.nav.su.se.bakover.domain.regulering.ReguleringService
 import no.nav.su.se.bakover.domain.regulering.ReguleringStatusUteståendeService
 import no.nav.su.se.bakover.domain.sak.SakFactory
 import no.nav.su.se.bakover.domain.sak.SakService
+import no.nav.su.se.bakover.domain.statistikk.SakStatistikkLagrer
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.kontrollsamtale.application.KontrollsamtaleDriftOversiktServiceImpl
 import no.nav.su.se.bakover.kontrollsamtale.application.kontrollnotat.KontrollsamtaleNotatServiceImpl
@@ -149,7 +150,7 @@ data object ServiceBuilder {
             kjerneTjenester = kjerneTjenester,
             søknadsbehandlingService = søknadsbehandlingService,
             clock = clock,
-            sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkLagrer = sakStatistikkService,
         )
         val postgresSessionFactory = databaseRepos.requirePostgresSessionFactory()
         val historiskInfotrygdRevurderingRepo = HistoriskInfotrygdRevurderingPostgresRepo(
@@ -617,7 +618,7 @@ data object ServiceBuilder {
         kjerneTjenester: KjerneTjenester,
         søknadsbehandlingService: SøknadsbehandlingServiceImpl,
         clock: Clock,
-        sakStatistikkRepo: SakStatistikkRepo,
+        sakStatistikkLagrer: SakStatistikkLagrer,
     ): VedtakServiceImpl {
         return VedtakServiceImpl(
             vedtakRepo = databaseRepos.vedtakRepo,
@@ -627,7 +628,7 @@ data object ServiceBuilder {
             klageRepo = databaseRepos.klageRepo,
             clock = clock,
             sessionFactory = databaseRepos.sessionFactory,
-            sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkLagrer = sakStatistikkLagrer,
         )
     }
 

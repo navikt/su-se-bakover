@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest
 
-import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.SøknadPdfInnhold
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.arbitrary
 import no.nav.su.se.bakover.common.person.Fnr

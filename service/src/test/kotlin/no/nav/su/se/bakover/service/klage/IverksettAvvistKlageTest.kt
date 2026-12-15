@@ -14,7 +14,7 @@ import no.nav.su.se.bakover.common.domain.attestering.Attesteringshistorikk
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.klage.IverksattAvvistKlage
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeIverksetteAvvistKlage
@@ -304,7 +304,7 @@ internal class IverksettAvvistKlageTest {
         verify(mocks.klageRepoMock).hentKlage(argThat { it shouldBe klage.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.Avvist(
+                it shouldBe KlageBrevCommand.Avvist(
                     fødselsnummer = klage.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -476,7 +476,7 @@ internal class IverksettAvvistKlageTest {
         verify(mocks.klageRepoMock).hentKlage(argThat { it shouldBe klage.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.Avvist(
+                it shouldBe KlageBrevCommand.Avvist(
                     fødselsnummer = klage.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),

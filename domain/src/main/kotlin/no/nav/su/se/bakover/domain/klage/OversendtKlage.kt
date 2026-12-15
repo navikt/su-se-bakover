@@ -9,7 +9,7 @@ import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.mottaker.FeilkoderMottaker
 import java.time.LocalDate
 import java.util.UUID
@@ -52,7 +52,7 @@ data class OversendtKlage(
     fun genererOversendelsesbrev(
         hentVedtaksbrevDato: (klageId: KlageId) -> LocalDate?,
         dødsbo: Boolean,
-    ): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand> {
+    ): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand> {
         val fritekstTilOversendelsesbrev = this.vurderinger.fritekstTilOversendelsesbrev
         val vedtaksbrevDato = if (this.infotrygdSakId != null) {
             null
@@ -60,7 +60,7 @@ data class OversendtKlage(
             hentVedtaksbrevDato(this.id)
                 ?: return KunneIkkeLageBrevKommandoForKlage.FeilVedHentingAvVedtaksbrevDato.left()
         }
-        return KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+        return KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
             fødselsnummer = this.fnr,
             saksnummer = this.saksnummer,
             sakstype = this.sakstype,

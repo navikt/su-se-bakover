@@ -12,7 +12,7 @@ import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import java.time.LocalDate
 import kotlin.reflect.KClass
 
@@ -55,7 +55,7 @@ sealed interface KlageTilAttestering :
         override fun lagBrevRequest(
             utførtAv: NavIdentBruker,
             hentVedtaksbrevDato: (klageId: KlageId) -> LocalDate?,
-        ): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand> {
+        ): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand> {
             utførtAv as NavIdentBruker.Attestant
             return lagAvvistVedtaksbrevKommando(attestant = utførtAv)
         }
@@ -125,7 +125,7 @@ sealed interface KlageTilAttestering :
         override fun lagBrevRequest(
             utførtAv: NavIdentBruker,
             hentVedtaksbrevDato: (klageId: KlageId) -> LocalDate?,
-        ): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand> {
+        ): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand> {
             utførtAv as NavIdentBruker.Attestant
             return genererOversendelsesBrev(
                 attestant = utførtAv,
