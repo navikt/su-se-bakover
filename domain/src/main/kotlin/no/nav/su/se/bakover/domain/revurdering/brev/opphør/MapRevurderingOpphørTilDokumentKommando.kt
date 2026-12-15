@@ -41,7 +41,6 @@ internal fun lagRevurderingOpphørtDokumentKommando(
         },
         opphørsgrunner = revurdering.utledOpphørsgrunner(clock),
         opphørsperiode = revurdering.periode,
-        // satsoversikt = LagSatsoversikt.lagSatsoversikt(revurdering.grunnlagsdata.bosituasjon, satsFactory, revurdering.sakstype),
         satsoversikt = beregning.lagSatsoversikt(revurdering.grunnlagsdata.bosituasjon),
         halvtGrunnbeløp = satsFactory.grunnbeløp(revurdering.periode.fraOgMed)
             .halvtGrunnbeløpPerÅrAvrundet(),

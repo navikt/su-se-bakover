@@ -28,7 +28,7 @@ fun List<Satsoversikt.Satsperiode>.slåSammenLikePerioder(): List<Satsoversikt.S
     }
 }
 
-fun Satsoversikt.Satsperiode.slåSammen(other: Satsoversikt.Satsperiode): Satsoversikt.Satsperiode {
+private fun Satsoversikt.Satsperiode.slåSammen(other: Satsoversikt.Satsperiode): Satsoversikt.Satsperiode {
     if (!tilstøterOgErLik(other)) throw IllegalArgumentException()
     val nyPeriode = periode.slåSammen(other.periode).getOrElse { throw IllegalArgumentException() }
     return Satsoversikt.Satsperiode(
@@ -39,7 +39,7 @@ fun Satsoversikt.Satsperiode.slåSammen(other: Satsoversikt.Satsperiode): Satsov
     )
 }
 
-fun Satsoversikt.Satsperiode.tilstøterOgErLik(other: Satsoversikt.Satsperiode): Boolean {
+private fun Satsoversikt.Satsperiode.tilstøterOgErLik(other: Satsoversikt.Satsperiode): Boolean {
     return periode.tilstøter(other.periode) &&
         kategori == other.kategori &&
         satsBeløp == other.satsBeløp &&

@@ -25,13 +25,13 @@ fun Revurdering.lagDokumentKommando(
     return when (this) {
         is OpprettetRevurdering -> throw IllegalArgumentException("Kan ikke lage brevutkast for opprettet revurdering ${this.id}")
         is BeregnetRevurdering -> throw IllegalArgumentException("Kan ikke lage brevutkast for beregnet revurdering ${this.id}")
-        is SimulertRevurdering.Innvilget -> lagKommando(satsFactory, fritekst)
+        is SimulertRevurdering.Innvilget -> lagKommando(fritekst)
         is SimulertRevurdering.Opphørt -> opphør(satsFactory, clock, fritekst)
-        is RevurderingTilAttestering.Innvilget -> lagKommando(satsFactory, fritekst)
+        is RevurderingTilAttestering.Innvilget -> lagKommando(fritekst)
         is RevurderingTilAttestering.Opphørt -> opphør(satsFactory, clock, fritekst)
-        is IverksattRevurdering.Innvilget -> lagKommando(satsFactory, fritekst)
+        is IverksattRevurdering.Innvilget -> lagKommando(fritekst)
         is IverksattRevurdering.Opphørt -> opphør(satsFactory, clock, fritekst)
-        is UnderkjentRevurdering.Innvilget -> lagKommando(satsFactory, fritekst)
+        is UnderkjentRevurdering.Innvilget -> lagKommando(fritekst)
         is UnderkjentRevurdering.Opphørt -> opphør(satsFactory, clock, fritekst)
         is AvsluttetRevurdering -> {
             val avsluttetSaksbehandler = this.avsluttetAv as? NavIdentBruker.Saksbehandler ?: error(
@@ -49,10 +49,9 @@ fun Revurdering.lagDokumentKommando(
     }
 }
 
-private fun Revurdering.lagKommando(satsFactory: SatsFactory, fritekst: String): RevurderingIverksettBrevCommand {
+private fun Revurdering.lagKommando(fritekst: String): RevurderingIverksettBrevCommand {
     return lagRevurderingInntektDokumentKommando(
         revurdering = this,
-        satsFactory = satsFactory,
         fritekst = fritekst,
     )
 }

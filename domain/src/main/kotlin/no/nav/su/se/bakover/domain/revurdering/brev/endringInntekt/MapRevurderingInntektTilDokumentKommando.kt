@@ -3,7 +3,6 @@ package no.nav.su.se.bakover.domain.revurdering.brev.endringInntekt
 import beregning.domain.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
-import satser.domain.SatsFactory
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.harEPS
 import vilkår.vurderinger.domain.harForventetInntektStørreEnn0
 
@@ -14,7 +13,6 @@ import vilkår.vurderinger.domain.harForventetInntektStørreEnn0
  */
 internal fun lagRevurderingInntektDokumentKommando(
     revurdering: Revurdering,
-    satsFactory: SatsFactory,
     fritekst: String,
 ): RevurderingIverksettBrevCommand.Endring {
     // TODO jah: Dette kan løses med et ekstra interface på revurderingstypene. Da kan vi fjerne null sjekken.
@@ -38,7 +36,6 @@ internal fun lagRevurderingInntektDokumentKommando(
                     it.grunnlag.harForventetInntektStørreEnn0()
                 },
             ),
-        // satsoversikt = LagSatsoversikt.lagSatsoversikt(revurdering.grunnlagsdata.bosituasjon, satsFactory, revurdering.sakstype),
         satsoversikt = beregning.lagSatsoversikt(revurdering.grunnlagsdata.bosituasjon),
     )
 }

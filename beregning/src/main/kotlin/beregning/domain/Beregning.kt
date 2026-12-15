@@ -87,22 +87,20 @@ fun Beregning.finnFørsteMånedMedMerknadForAvslag(): Either<IngenMerknaderForAv
 }
 
 fun Beregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): Satsoversikt {
-    val beregningerPerMåned =
-        SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder(getMånedsberegninger()).beregningsperioder.flatMap { beregningsperiode ->
-            beregningsperiode.periode.måneder().map { it to beregningsperiode }
-        }
     val bosituasjonerPerMåned = bosituasjoner.map { it.fullstendigOrThrow() }.flatMap { bosituasjon ->
         bosituasjon.periode.måneder().map { måned -> måned to bosituasjon }
     }.toMap()
-    return beregningerPerMåned.map { (måned, beregningsperiode) ->
-        val satskategori = beregningsperiode.getSats()
-        val sats = beregningsperiode.getSatsbeløp()
-        val satsgrunn = bosituasjonerPerMåned[måned]!!.toSatsgrunn() // TODO kan dette garanteres????
+    return getMånedsberegninger().map { månedsberegning ->
+        val måned = månedsberegning.måned
+        val bosituasjon = requireNotNull(bosituasjonerPerMåned[måned]) {
+            "Mangler bosituasjon for måned $måned i beregning ${getId()}"
+        }
+        val fullSupplerendeStønad = månedsberegning.fullSupplerendeStønadForMåned
         Satsoversikt.Satsperiode(
             periode = måned,
-            kategori = satskategori,
-            satsBeløp = sats.toInt(), // TODO avrund..
-            satsGrunn = satsgrunn.toString(),
+            kategori = fullSupplerendeStønad.satskategori,
+            satsBeløp = fullSupplerendeStønad.satsForMånedAvrundet,
+            satsGrunn = bosituasjon.toSatsgrunn().toString(),
         )
     }.let {
         Satsoversikt(
@@ -120,5 +118,5 @@ fun Bosituasjon.toSatsgrunn() = when (this) {
     is Bosituasjon.Fullstendig.Enslig -> Satsgrunn.ENSLIG
     is Bosituasjon.Ufullstendig.HarEps,
     is Bosituasjon.Ufullstendig.HarIkkeEps,
-    -> fullstendigOrThrow()
+    -> throw IllegalStateException("Må ha Grunnlag.Bosituasjon type Fullstendig for å utlede satsgrunn, men var ${this::class.qualifiedName}")
 }

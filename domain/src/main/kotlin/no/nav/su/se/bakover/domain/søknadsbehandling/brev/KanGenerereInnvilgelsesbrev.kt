@@ -19,7 +19,6 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
         utførtAv: NavIdentBruker.Saksbehandler,
         fritekst: String,
     ) = lagDokumentCommand(
-        satsFactory = satsFactory,
         fritekst = fritekst,
         saksbehandler = utførtAv,
         // I noen tilfeller kan den være underkjent og da viser vi attestant fra attesteringen, selvom den kan endres senere.
@@ -31,7 +30,6 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
         utførtAv: NavIdentBruker.Attestant,
         fritekst: String,
     ) = lagDokumentCommand(
-        satsFactory = satsFactory,
         fritekst = fritekst,
         saksbehandler = saksbehandler ?: throw IllegalStateException("Behandling må ha saksbehandler på dette stadiet"),
         attestant = utførtAv,
@@ -41,14 +39,12 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
         satsFactory: SatsFactory,
         fritekst: String,
     ) = lagDokumentCommand(
-        satsFactory = satsFactory,
         saksbehandler = saksbehandler ?: throw IllegalStateException("Behandling må ha saksbehandler på dette stadiet"),
         attestant = attesteringer.hentSisteIverksatteAttesteringOrNull()!!.attestant,
         fritekst = fritekst,
     )
 
     private fun lagDokumentCommand(
-        satsFactory: SatsFactory,
         saksbehandler: NavIdentBruker.Saksbehandler,
         attestant: NavIdentBruker.Attestant?,
         fritekst: String,
