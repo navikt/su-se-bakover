@@ -52,7 +52,13 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
             throw IllegalArgumentException("Fant ikke søknad ${command.søknadId}")
         }
         val søknad = sak.søknader.single { it.id == command.søknadId }
-        val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknad(søknad.søknadInnhold)
+        val behandling = sak.hentÅpenSøknadsbehandlingForSøknad(
+            command.søknadId,
+        ).getOrNull()
+        val eps = behandling?.grunnlagsdata?.bosituasjon
+            ?.mapNotNull { it.eps }
+            .orEmpty()
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknad(søknad.søknadInnhold, epsFraBehandling = eps)
         return lagAvslag(command, sak).map {
             iverksettSøknadsbehandlingService.iverksett(it, kode6Vurdering)
             it.sak

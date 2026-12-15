@@ -69,7 +69,7 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
         )
         val vurdering = Kode6Vurdering(true)
         whenever(
-            mocks.sakStatistikkService.vurderKode6ForTilbakekreving(any()),
+            mocks.sakStatistikkService.vurderKode6ForTilbakekreving(any(), anyOrNull()),
         ).thenReturn(vurdering)
 
         mocks.service().opprett(
@@ -112,6 +112,7 @@ class OpprettTilbakekrevingsbehandlingServiceTest {
         )
         verify(mocks.sakStatistikkService).vurderKode6ForTilbakekreving(
             eq(sakMedKravgrunnlag),
+            eq(sakMedKravgrunnlag.uteståendeKravgrunnlag),
         )
         verify(mocks.sakStatistikkService).lagre(
             hendelse = any(),

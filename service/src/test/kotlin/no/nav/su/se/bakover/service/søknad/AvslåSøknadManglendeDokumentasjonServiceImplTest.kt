@@ -16,6 +16,7 @@ import no.nav.su.se.bakover.common.domain.attestering.Attesteringshistorikk
 import no.nav.su.se.bakover.common.domain.tid.endOfMonth
 import no.nav.su.se.bakover.common.domain.tid.startOfMonth
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
+import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
@@ -38,9 +39,11 @@ import no.nav.su.se.bakover.domain.vedtak.VedtakAvslagVilkår
 import no.nav.su.se.bakover.oppgave.domain.KunneIkkeLukkeOppgave
 import no.nav.su.se.bakover.service.statistikk.SakStatistikkService
 import no.nav.su.se.bakover.test.argThat
+import no.nav.su.se.bakover.test.bosituasjonEpsUnder67
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.formuegrenserFactoryTestPåDato
+import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.nySøknadsbehandlingUtenStønadsperiode
 import no.nav.su.se.bakover.test.nySøknadsbehandlingshendelse
@@ -55,6 +58,7 @@ import no.nav.su.se.bakover.test.søknad.nySakMedjournalførtSøknadOgOppgave
 import no.nav.su.se.bakover.test.søknad.søknadId
 import no.nav.su.se.bakover.test.søknadsbehandlingIverksattInnvilget
 import no.nav.su.se.bakover.test.søknadsbehandlingVilkårsvurdertInnvilget
+import no.nav.su.se.bakover.test.vilkår.formuevilkårMedEps0Innvilget
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
@@ -404,6 +408,65 @@ internal class AvslåSøknadManglendeDokumentasjonServiceImplTest {
     }
 
     @Test
+    fun `avslag ved manglende dokumentasjon inkluderer eps fra behandlingens bosituasjon i kode 6 vurderingen`() {
+        val eps = Fnr.generer()
+        val bosituasjon = bosituasjonEpsUnder67(fnr = eps)
+        val (sak, behandling) = søknadsbehandlingVilkårsvurdertInnvilget(
+            customGrunnlag = listOf(bosituasjon),
+            customVilkår = listOf(formuevilkårMedEps0Innvilget(bosituasjon = nonEmptyListOf(bosituasjon))),
+        )
+        val kode6VurderingMedEps = Kode6Vurdering(true)
+
+        AvslåSøknadServiceAndMocks(
+            sakService = mock {
+                on { hentSakForSøknad(any()) } doReturn sak.right()
+            },
+            utbetalingService = mock {
+                doAnswer { invocation ->
+                    simulerUtbetaling(
+                        utbetalingerPåSak = sak.utbetalinger,
+                        invocation.getArgument(0) as Utbetaling.UtbetalingForSimulering,
+                        fixedClock,
+                    )
+                }.whenever(it).simulerUtbetaling(any())
+            },
+            brevService = mock {
+                on { lagDokumentPdf(any(), anyOrNull()) } doReturn Dokument.UtenMetadata.Vedtak(
+                    opprettet = fixedTidspunkt,
+                    tittel = "testTittel",
+                    generertDokument = PdfA("testData".toByteArray()),
+                ).right()
+            },
+            oppgaveService = mock {
+                on { lukkOppgave(any(), any()) } doReturn nyOppgaveHttpKallResponse().right()
+            },
+            sakStatistikkService = mock {
+                on { vurderKode6ForSøknad(any<SøknadInnhold>(), any()) } doReturn kode6VurderingMedEps
+            },
+        ).let { serviceAndMocks ->
+            serviceAndMocks.service.avslå(
+                AvslagSøknadCmd(
+                    behandling.søknad.id,
+                    saksbehandler = NavIdentBruker.Saksbehandler("saksbehandlerSomAvslo"),
+                    fritekst = "fritekst",
+                    brevvalgSøknadsbehandling = BrevvalgBehandling.Valgt.SendBrev.opprett(
+                        bestemtAv = BrevvalgBehandling.BestemtAv.Systembruker,
+                    ),
+                ),
+            ).getOrFail()
+
+            verify(serviceAndMocks.sakStatistikkService).vurderKode6ForSøknad(
+                eq(behandling.søknad.søknadInnhold),
+                eq(listOf(eps)),
+            )
+            verify(serviceAndMocks.iverksettSøknadsbehandlingService).iverksett(
+                any<IverksattSøknadsbehandlingResponse<IverksattSøknadsbehandling.Avslag.UtenBeregning>>(),
+                eq(kode6VurderingMedEps),
+            )
+        }
+    }
+
+    @Test
     fun `skal feile dersom bruker mangler adresse i PDL`() {
         val (sak, uavklart) = nySøknadsbehandlingUtenStønadsperiode(sakOgSøknad = nySakMedjournalførtSøknadOgOppgave())
 
@@ -450,7 +513,7 @@ internal class AvslåSøknadManglendeDokumentasjonServiceImplTest {
             on { hentPerson(any(), any()) } doReturn personMedAdresse().right()
         },
         val sakStatistikkService: SakStatistikkService = mock {
-            on { vurderKode6ForSøknad(any<SøknadInnhold>()) } doReturn ordinærKode6Vurdering
+            on { vurderKode6ForSøknad(any<SøknadInnhold>(), any()) } doReturn ordinærKode6Vurdering
         },
     ) {
         val service = AvslåSøknadManglendeDokumentasjonServiceImpl(

@@ -38,7 +38,7 @@ internal data class SøknadServiceOgMocks(
     val sessionFactory: SessionFactory = TestSessionFactory(),
     val sakStatistikkService: SakStatistikkService = mock {
         val kode6Vurdering = Kode6Vurdering(false)
-        on { vurderKode6ForSøknad(any<SøknadInnhold>()) } doReturn kode6Vurdering
+        on { vurderKode6ForSøknad(any<SøknadInnhold>(), any()) } doReturn kode6Vurdering
         on { vurderKode6ForSøknadMedSystembruker(any<Sak>(), any<SøknadInnhold>()) } doReturn kode6Vurdering
     },
     val forstesideGeneratorService: ForstesideGeneratorService = mock(),
