@@ -1,18 +1,20 @@
 package no.nav.su.se.bakover.domain.brev.beregning
 
+import arrow.core.getOrElse
 import beregning.domain.EkvivalenteMånedsberegninger
 import beregning.domain.SlåSammenEkvivalenteMånedsberegningerTilBeregningsperioder
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
+import dokument.domain.generer.bygger.Satsoversikt
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
-import satser.domain.Satsoversikt
-import satser.domain.slåSammenLikePerioder
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import vilkår.bosituasjon.domain.grunnlag.fullstendigOrThrow
 import vilkår.inntekt.domain.grunnlag.Fradrag
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
+import kotlin.collections.sortedBy
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
 
@@ -107,11 +109,11 @@ fun FaktiskBeregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): Satsover
             "Mangler bosituasjon for måned $måned i beregning ${getId()}"
         }
         val fullSupplerendeStønad = månedsberegning.fullSupplerendeStønadForMåned
-        Satsoversikt.Satsperiode(
+        SatsperiodeBrev(
             periode = måned,
             kategori = fullSupplerendeStønad.satskategori,
             satsBeløp = fullSupplerendeStønad.satsForMånedAvrundet,
-            satsGrunn = bosituasjon.toSatsgrunn().toString(),
+            satsGrunn = bosituasjon.toSatsgrunn(),
         )
     }.let {
         Satsoversikt(
@@ -130,4 +132,36 @@ fun Bosituasjon.toSatsgrunn() = when (this) {
     is Bosituasjon.Ufullstendig.HarEps,
     is Bosituasjon.Ufullstendig.HarIkkeEps,
     -> throw IllegalStateException("Må ha Grunnlag.Bosituasjon type Fullstendig for å utlede satsgrunn, men var ${this::class.qualifiedName}")
+}
+
+fun List<SatsperiodeBrev>.slåSammenLikePerioder(): List<SatsperiodeBrev> {
+    return fold(mutableListOf()) { acc, satsperiode ->
+        if (acc.isEmpty()) {
+            acc.add(satsperiode)
+        } else if (acc.last().tilstøterOgErLik(satsperiode)) {
+            val last = acc.removeLast()
+            acc.add(last.slåSammen(satsperiode))
+        } else {
+            acc.add(satsperiode)
+        }
+        acc
+    }
+}
+
+private fun SatsperiodeBrev.slåSammen(other: SatsperiodeBrev): SatsperiodeBrev {
+    if (!tilstøterOgErLik(other)) throw IllegalArgumentException()
+    val nyPeriode = periode.slåSammen(other.periode).getOrElse { throw IllegalArgumentException() }
+    return SatsperiodeBrev(
+        periode = nyPeriode,
+        kategori = kategori,
+        satsBeløp = satsBeløp,
+        satsGrunn = satsGrunn,
+    )
+}
+
+private fun SatsperiodeBrev.tilstøterOgErLik(other: SatsperiodeBrev): Boolean {
+    return periode.tilstøter(other.periode) &&
+        kategori == other.kategori &&
+        satsBeløp == other.satsBeløp &&
+        satsGrunn == other.satsGrunn
 }

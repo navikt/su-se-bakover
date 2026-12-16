@@ -4,6 +4,7 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.Satsoversikt
 import dokument.domain.generer.bygger.maler.brev.FormueForBrev
 import dokument.domain.generer.bygger.maler.brev.FormueVerdierForBrev
 import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvslagPdfInnhold
@@ -13,7 +14,6 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
-import satser.domain.Satsoversikt
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.formue.domain.Formuegrunnlag
 import vilkår.formue.domain.Formueverdier

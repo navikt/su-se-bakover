@@ -5,17 +5,20 @@ import arrow.core.left
 import arrow.core.right
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
+import dokument.domain.generer.bygger.Satsoversikt
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
+import no.nav.su.se.bakover.domain.brev.beregning.slåSammenLikePerioder
 import no.nav.su.se.bakover.domain.brev.beregning.toMånedsfradragPerType
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnFradragEtterEpsRegler
+import satser.domain.Satsgrunn
 import satser.domain.Satskategori
-import satser.domain.Satsoversikt
 import satser.domain.historisk.HistoriskInfotrygdSats
-import satser.domain.slåSammenLikePerioder
+import vilkår.common.domain.slåSammenLikePerioder
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -97,13 +100,12 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.tilBeregningsperiode(): B
 private fun List<HistoriskInfotrygdRevurdertMånedsresultat>.tilSatsoversikt(): Satsoversikt =
     Satsoversikt(
         map {
-            Satsoversikt.Satsperiode(
+            SatsperiodeBrev(
                 periode = it.måned,
                 kategori = it.bosituasjon.tilSatskategori(),
                 satsBeløp = it.sats.avrundetTilInt(),
-                satsGrunn = it.bosituasjon.historiskSatskategori()?.let { kategori ->
-                    "Historisk Infotrygd-sats ${kategori.name}"
-                } ?: "Ordinær alderssats",
+                satsGrunn = it.bosituasjon.satsgrunn(),
+                historiskSatkategori = it.bosituasjon.historiskSatskategori(),
             )
         }.slåSammenLikePerioder(),
     )
@@ -122,6 +124,14 @@ private fun HistoriskInfotrygdRevurderingsbosituasjon.tilSatskategori(): Satskat
     HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG_MED_BOFELLESSKAP,
     HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67_UFØR_FLYKTNING,
     -> Satskategori.ORDINÆR
+}
+
+private fun HistoriskInfotrygdRevurderingsbosituasjon.satsgrunn(): Satsgrunn = when (this) {
+    HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG -> Satsgrunn.ENSLIG
+    HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67 -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67
+    HistoriskInfotrygdRevurderingsbosituasjon.EPS_OVER_67 -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE
+    HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG_MED_BOFELLESSKAP -> Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN
+    HistoriskInfotrygdRevurderingsbosituasjon.EPS_UNDER_67_UFØR_FLYKTNING -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING
 }
 
 sealed interface KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando {

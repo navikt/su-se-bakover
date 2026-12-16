@@ -6,6 +6,8 @@ import beregning.domain.BeregningFactory
 import beregning.domain.Beregningsgrunnlag
 import beregning.domain.Beregningsperiode
 import beregning.domain.utledBeregningsstrategi
+import dokument.domain.generer.bygger.Satsoversikt
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -24,8 +26,8 @@ import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.grunnlag.uføregrunnlagForventetInntekt0
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import org.junit.jupiter.api.Test
+import satser.domain.Satsgrunn
 import satser.domain.Satskategori
-import satser.domain.Satsoversikt
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import java.time.LocalDate
 
@@ -41,18 +43,18 @@ internal class LagSatsoversiktTest {
             satsFactory = satsFactory,
         ).lagSatsoversikt(listOf(bosituasjon)) shouldBe Satsoversikt(
             perioder = listOf(
-                Satsoversikt.Satsperiode(
+                SatsperiodeBrev(
                     periode = Periode.create(LocalDate.of(2021, 1, 1), LocalDate.of(2021, 4, 30)),
                     kategori = Satskategori.HØY,
                     // 20945.8733 skal avrundes opp, ikke trunkeres
                     satsBeløp = 20946,
-                    satsGrunn = "ENSLIG",
+                    satsGrunn = Satsgrunn.ENSLIG,
                 ),
-                Satsoversikt.Satsperiode(
+                SatsperiodeBrev(
                     periode = Periode.create(LocalDate.of(2021, 5, 1), LocalDate.of(2021, 12, 31)),
                     kategori = Satskategori.HØY,
                     satsBeløp = 21989,
-                    satsGrunn = "ENSLIG",
+                    satsGrunn = Satsgrunn.ENSLIG,
                 ),
             ),
         )
@@ -65,24 +67,24 @@ internal class LagSatsoversiktTest {
 
         beregningMedBosituasjoner(enslig, eps).lagSatsoversikt(listOf(enslig, eps)) shouldBe Satsoversikt(
             perioder = listOf(
-                Satsoversikt.Satsperiode(
+                SatsperiodeBrev(
                     periode = Periode.create(LocalDate.of(2021, 4, 1), LocalDate.of(2021, 4, 30)),
                     kategori = Satskategori.HØY,
                     satsBeløp = 20946,
-                    satsGrunn = "ENSLIG",
+                    satsGrunn = Satsgrunn.ENSLIG,
                 ),
-                Satsoversikt.Satsperiode(
+                SatsperiodeBrev(
                     periode = Periode.create(LocalDate.of(2021, 5, 1), LocalDate.of(2021, 5, 31)),
                     kategori = Satskategori.HØY,
                     satsBeløp = 21989,
-                    satsGrunn = "ENSLIG",
+                    satsGrunn = Satsgrunn.ENSLIG,
                 ),
-                Satsoversikt.Satsperiode(
+                SatsperiodeBrev(
                     periode = Periode.create(LocalDate.of(2021, 6, 1), LocalDate.of(2021, 12, 31)),
                     kategori = Satskategori.ORDINÆR,
                     // 20215.81 skal avrundes opp, ikke trunkeres
                     satsBeløp = 20216,
-                    satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING",
+                    satsGrunn = Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING,
                 ),
             ),
         )
@@ -99,11 +101,11 @@ internal class LagSatsoversiktTest {
             satsFactory = satsFactory,
         ).lagSatsoversikt(listOf(bosituasjon)) shouldBe Satsoversikt(
             perioder = listOf(
-                Satsoversikt.Satsperiode(
+                SatsperiodeBrev(
                     periode = beregningsperiode,
                     kategori = Satskategori.HØY,
                     satsBeløp = 21989,
-                    satsGrunn = "ENSLIG",
+                    satsGrunn = Satsgrunn.ENSLIG,
                 ),
             ),
         )

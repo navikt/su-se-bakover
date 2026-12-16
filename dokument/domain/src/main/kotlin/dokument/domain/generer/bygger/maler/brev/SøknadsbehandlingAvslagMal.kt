@@ -5,6 +5,7 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
+import dokument.domain.generer.bygger.Satsoversikt
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
@@ -20,7 +21,6 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import satser.domain.Satsoversikt
 import vilkår.common.domain.Avslagsgrunn
 
 data class SøknadsbehandlingAvslagPdfInnhold(
@@ -33,10 +33,10 @@ data class SøknadsbehandlingAvslagPdfInnhold(
     val harEktefelle: Boolean,
     val halvGrunnbeløp: Int,
     val beregningsperioder: List<BeregningsperiodeBrev>,
+    val satsoversikt: Satsoversikt?,
     val fritekst: String,
     val forventetInntektStørreEnn0: Boolean?,
     val formueVerdier: FormueForBrev?,
-    val satsoversikt: Satsoversikt?,
     val sakstype: Sakstype,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
 
@@ -89,7 +89,7 @@ val vedtakAvslag = { pdfInnhold: SøknadsbehandlingAvslagPdfInnhold ->
         if (pdfInnhold.beregningsperioder.isNotEmpty()) {
             beregning(
                 sakstype = pdfInnhold.sakstype,
-                satsoversikt = pdfInnhold.satsoversikt,
+                satsoversikt = pdfInnhold.satsoversikt, // TODO ikke null når beregningsperiode not empty, endre til liste slik som beregningsperioder..
                 forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0 == true,
                 beregningsperioder = pdfInnhold.beregningsperioder,
                 stønadErRedusert = false,

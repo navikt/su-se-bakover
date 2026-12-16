@@ -13,9 +13,11 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
 import satser.domain.Satskategori
-import satser.domain.Satsoversikt
+import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
+
+// TODO lag klasse som samler liste med beregning og sats..
 
 /**
  * En beregningsperiode slik den vises i brev. De eksisterende beregningsklassene er domenetunge og lite praktiske
@@ -30,7 +32,7 @@ data class BeregningsperiodeBrev(
     val epsFribeløp: Int,
     val fradrag: FradragForBrev,
     val periode: Periode,
-    val satskategori: Satskategori,
+    val satskategori: Satskategori, // TODO egen kategori for brev..? og eller ha med HistoriskInfotrygdSatskategori?
 )
 
 data class FradragForBrev(
@@ -49,15 +51,27 @@ data class MånedsfradragForBrev(
     val utenlandskInntekt: UtenlandskInntekt?,
 )
 
+data class Satsoversikt(
+    val perioder: List<SatsperiodeBrev>,
+)
+
+data class SatsperiodeBrev(
+    val periode: Periode,
+    val kategori: Satskategori,
+    val satsBeløp: Int,
+    val satsGrunn: Satsgrunn,
+    val historiskSatkategori: HistoriskInfotrygdSatskategori? = null,
+)
+
 fun Innhold.beregning(
     sakstype: Sakstype,
-    satsoversikt: Satsoversikt,
+    satsoversikt: Satsoversikt?, // TODO gjør om til list
     forventetInntektStørreEnn0: Boolean,
     beregningsperioder: List<BeregningsperiodeBrev>,
     stønadErRedusert: Boolean = beregningsperioder.harFradrag(),
 ) {
     title2("Slik beregner vi din supplerende stønad:")
-    satsoversikt(satsoversikt)
+    satsoversikt?.let { satsoversikt(it) }
     if (stønadErRedusert) paragraph("Vi har redusert stønaden din med inntekt og andre fradrag.")
     if (sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0) {
         paragraph(
@@ -122,7 +136,6 @@ private fun Innhold.satsoversikt(satsoversikt: Satsoversikt) {
     paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
     val satsperioder = satsoversikt.perioder
     if (satsperioder.isEmpty()) {
-        paragraph("Periode Vurdering Sats Beløp")
         return
     }
     table {
@@ -133,11 +146,15 @@ private fun Innhold.satsoversikt(satsoversikt: Satsoversikt) {
             column("Beløp", span = 2)
         }
         satsperioder.forEach { satsperiode ->
-            val satsgrunn = satsGrunner[satsperiode.satsGrunn]
+            val kategori = if (satsperiode.historiskSatkategori != null) {
+                satsperiode.historiskSatkategori.tekst()
+            } else {
+                satsperiode.kategori.tekst(storBokstav = true)
+            }
             row {
                 cell(satsperiode.periode.fraOgTilDato())
-                cell(if (!satsgrunn.isNullOrEmpty()) satsgrunn else "")
-                cell(satsperiode.kategori.tekst(storBokstav = true))
+                cell(satsperiode.satsGrunn.tekst())
+                cell(kategori)
                 cell("${satsperiode.satsBeløp.kroner()} kr")
             }
         }
@@ -170,13 +187,13 @@ private fun Tabell.utenlandskInntekt(fradrag: MånedsfradragForBrev) {
     }
 }
 
-private val satsGrunner = mapOf(
-    Satsgrunn.ENSLIG.name to "Deler ikke bolig med voksne barn eller andre voksne",
-    Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN.name to "Deler bolig med voksne barn eller andre voksne",
-    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67.name to "Ektefelle eller samboer er under 67 år og ikke ufør flyktning",
-    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE.name to "Ektefelle eller samboer er 67 år eller eldre",
-    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING.name to "Ektefelle eller samboer under 67 år og ufør flyktning",
-)
+private fun Satsgrunn.tekst() = when (this) {
+    Satsgrunn.ENSLIG -> "Deler ikke bolig med voksne barn eller andre voksne"
+    Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN -> "Deler bolig med voksne barn eller andre voksne"
+    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67 -> "Ektefelle eller samboer er under 67 år og ikke ufør flyktning"
+    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE -> "Ektefelle eller samboer er 67 år eller eldre"
+    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING -> "Ektefelle eller samboer under 67 år og ufør flyktning"
+}
 
 private fun MånedsfradragForBrev.fradragstypeTekst() =
     when (this.type) {
@@ -227,3 +244,5 @@ private fun Satskategori.tekst(storBokstav: Boolean = false): String {
     }
     return if (storBokstav) teskt.storForbokstav() else teskt
 }
+
+private fun HistoriskInfotrygdSatskategori.tekst() = "Historisk Infotrygd-sats $name"

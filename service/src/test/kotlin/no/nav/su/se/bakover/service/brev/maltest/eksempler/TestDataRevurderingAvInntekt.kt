@@ -4,11 +4,13 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
+import dokument.domain.generer.bygger.Satsoversikt
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import satser.domain.Satsgrunn
 import satser.domain.Satskategori
-import satser.domain.Satsoversikt
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
@@ -65,23 +67,23 @@ val revurderingAvInntektPdf = RevurderingEndringPdfInnhold(
     forventetInntektStørreEnn0 = false,
     satsoversikt = Satsoversikt(
         perioder = listOf(
-            Satsoversikt.Satsperiode(
+            SatsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 1, 1),
                     tilOgMed = LocalDate.of(2020, 4, 30),
                 ),
                 kategori = Satskategori.HØY,
                 satsBeløp = HOY_SATSBELOP,
-                satsGrunn = "ENSLIG",
+                satsGrunn = Satsgrunn.ENSLIG,
             ),
-            Satsoversikt.Satsperiode(
+            SatsperiodeBrev(
                 periode = Periode.create(
                     fraOgMed = LocalDate.of(2020, 5, 1),
                     tilOgMed = LocalDate.of(2020, 12, 31),
                 ),
                 kategori = Satskategori.ORDINÆR,
                 satsBeløp = 19250,
-                satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",
+                satsGrunn = Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67,
             ),
         ),
     ),

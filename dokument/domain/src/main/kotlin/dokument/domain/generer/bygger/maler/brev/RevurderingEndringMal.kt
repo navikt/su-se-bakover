@@ -4,11 +4,11 @@ import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
+import dokument.domain.generer.bygger.Satsoversikt
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fritekst
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import satser.domain.Satsoversikt
 
 data class RevurderingEndringPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
