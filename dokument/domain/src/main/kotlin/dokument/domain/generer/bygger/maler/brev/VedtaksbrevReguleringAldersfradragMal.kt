@@ -17,7 +17,6 @@ data class VedtakVedReguleringPdfInnhold(
     override val attestantNavn: String,
     val sakstype: Sakstype,
     val fraOgMed: LocalDate,
-    // val alderEndretFraOgMed: LocalDate,
     val beregningsperioder: List<BeregningsperiodeBrev>,
     val satsoversikt: SatsoversiktBrev,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {

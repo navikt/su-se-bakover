@@ -33,7 +33,6 @@ data class VedtaksbrevVedReguleringCommand(
         val innhold = VedtakVedReguleringPdfInnhold(
             sakstype = sakstype,
             fraOgMed = fraOgMed,
-            alderEndretFraOgMed = fraOgMed.minusMonths(1),
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
             beregning = BeregningBrev(
