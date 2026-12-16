@@ -122,9 +122,14 @@ private val vedtaksbrevBruker = { pdfInnhold: TilbakekrevingVedtakPdfInnhold ->
                     "Skatteetaten vil vurdere om det er grunnlag for å endre skatteoppgjør.",
             )
             title3("Hvordan betale tilbake pengene du skylder")
-            paragraph("Du vil få faktura fra Skatteetaten på det beløpet du skal betale tilbake. ")
-            paragraph("På fakturaen vil det stå informasjon om nøyaktig beløp, kontonummer og forfallsdato. ")
-            paragraph("Du finner mer informasjon på www.skatteetaten.no/betale. ")
+            paragraph(
+                "Du vil få faktura fra Skatteetaten på det beløpet du skal betale tilbake. " +
+                    "På fakturaen vil det stå informasjon om nøyaktig beløp, kontonummer og forfallsdato. " +
+                    "Du kan ta kontakt med Skatteetaten gjennom kontaktinformasjonen som står på fakturaen " +
+                    "dersom du ikke kan betale hele fakturaen med en gang. " +
+                    "Skatteetaten kan hjelpe deg med en nedbetalingsplan.",
+            )
+            paragraph("Du finner mer informasjon på www.skatteetaten.no/betale.")
         } else {
             paragraph("Vi har kommet frem til at du ikke skal betale tilbake for mye utbetalt supplerende stønad på ${pdfInnhold.bruttoSkalIkkeTilbakekreveSummert.kroner(utenDesimaler = true)} kroner, fordi vilkårene for tilbakekreving ikke er oppfylt. ")
             title3("Hvordan har vi kommet fram til at du ikke må betale tilbake?")
