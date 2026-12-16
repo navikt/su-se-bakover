@@ -1,6 +1,9 @@
 name: Deploy branch to GCP med database i Q1 [manual deploy]
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
 
 permissions: {}
