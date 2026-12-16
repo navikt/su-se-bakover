@@ -3,8 +3,9 @@ package no.nav.su.se.bakover.domain.historisk.revurdering.brev
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
-import dokument.domain.generer.bygger.Satsoversikt
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -25,7 +26,7 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
     val beregningsperioder: List<BeregningsperiodeBrev>
     val fritekst: String
     val harEktefelle: Boolean
-    val satsoversikt: Satsoversikt
+    val satsperioder: List<SatsperiodeBrev>
 
     data class Inntekt(
         override val fødselsnummer: Fnr,
@@ -35,7 +36,7 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
         override val beregningsperioder: List<BeregningsperiodeBrev>,
         override val fritekst: String,
         override val harEktefelle: Boolean,
-        override val satsoversikt: Satsoversikt,
+        override val satsperioder: List<SatsperiodeBrev>,
     ) : HistoriskInfotrygdRevurderingBrevCommand {
         override val sakstype: Sakstype = Sakstype.ALDER
 
@@ -44,16 +45,18 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
+            // TODO lag satsperioder her ikke i Map til Command
             val innhold = RevurderingEndringPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
-                beregningsperioder = beregningsperioder,
+                beregning = BeregningBrev(
+                    beregningsperioder = beregningsperioder,
+                    satsperioder = satsperioder,
+                ),
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
-                forventetInntektStørreEnn0 = false,
-                satsoversikt = satsoversikt,
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,
@@ -70,7 +73,7 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
         override val beregningsperioder: List<BeregningsperiodeBrev>,
         override val fritekst: String,
         override val harEktefelle: Boolean,
-        override val satsoversikt: Satsoversikt,
+        override val satsperioder: List<SatsperiodeBrev>,
         val opphørsgrunner: List<Opphørsgrunn>,
         val opphørsperiode: Periode,
         val halvtGrunnbeløp: Int,
@@ -82,13 +85,16 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val brevperioder = if (
+            val beregningIBrev = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
             ) {
-                beregningsperioder
+                BeregningBrev(
+                    beregningsperioder = beregningsperioder,
+                    satsperioder = satsperioder,
+                )
             } else {
-                emptyList()
+                null
             }
             val innhold = RevurderingOpphørPdfInnhold(
                 sakstype = sakstype,
@@ -96,14 +102,12 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
                 opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense(),
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
-                beregningsperioder = brevperioder,
+                beregning = beregningIBrev,
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
                 fritekst = fritekst,
-                forventetInntektStørreEnn0 = false,
                 halvGrunnbeløp = halvtGrunnbeløp,
                 opphørsperiode = opphørsperiode,
-                satsoversikt = satsoversikt,
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,

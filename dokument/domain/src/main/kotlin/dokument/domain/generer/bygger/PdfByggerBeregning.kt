@@ -9,7 +9,6 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
-import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
 import satser.domain.Satskategori
@@ -17,7 +16,12 @@ import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 
-// TODO lag klasse som samler liste med beregning og sats..
+data class BeregningBrev(
+    val beregningsperioder: List<BeregningsperiodeBrev>,
+    val satsperioder: List<SatsperiodeBrev>,
+    val forventetInntektStørreEnn0: Boolean = false, // Kun Uføre
+    val erAvslag: Boolean = false,
+)
 
 /**
  * En beregningsperiode slik den vises i brev. De eksisterende beregningsklassene er domenetunge og lite praktiske
@@ -51,10 +55,6 @@ data class MånedsfradragForBrev(
     val utenlandskInntekt: UtenlandskInntekt?,
 )
 
-data class Satsoversikt(
-    val perioder: List<SatsperiodeBrev>,
-)
-
 data class SatsperiodeBrev(
     val periode: Periode,
     val kategori: Satskategori,
@@ -63,23 +63,17 @@ data class SatsperiodeBrev(
     val historiskSatkategori: HistoriskInfotrygdSatskategori? = null,
 )
 
-fun Innhold.beregning(
-    sakstype: Sakstype,
-    satsoversikt: Satsoversikt?, // TODO gjør om til list
-    forventetInntektStørreEnn0: Boolean,
-    beregningsperioder: List<BeregningsperiodeBrev>,
-    stønadErRedusert: Boolean = beregningsperioder.harFradrag(),
-) {
+fun Innhold.beregning(beregning: BeregningBrev) {
     title2("Slik beregner vi din supplerende stønad:")
-    satsoversikt?.let { satsoversikt(it) }
-    if (stønadErRedusert) paragraph("Vi har redusert stønaden din med inntekt og andre fradrag.")
-    if (sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0) {
+    satsoversikt(beregning.satsperioder)
+    if (!beregning.erAvslag && beregning.harFradrag()) paragraph("Vi har redusert stønaden din med inntekt og andre fradrag.")
+    if (beregning.forventetInntektStørreEnn0) {
         paragraph(
             "Vi bruker alltid det høyeste beløpet av arbeidsinntekten din og din forventede inntekt etter uførhet når vi " +
                 "beregner stønaden din. Du ser i beregningen hvilket beløp vi bruker.",
         )
     }
-    beregningsperioder.forEach { periode ->
+    beregning.beregningsperioder.forEach { periode ->
         beregningsperiode(periode)
         if (periode.fradrag.eps.harFradragMedSumSomErLavereEnnFribeløp) {
             paragraph(
@@ -91,8 +85,8 @@ fun Innhold.beregning(
     paragraph("Stønaden reguleres automatisk i samsvar med grunnbeløpet fra 1. mai hvert år. Økningen etterbetales vanligvis i juni.")
 }
 
-private fun List<BeregningsperiodeBrev>.harFradrag(): Boolean {
-    return this.any {
+private fun BeregningBrev.harFradrag(): Boolean {
+    return this.beregningsperioder.any {
         // TODO jah: Rest av Avkorting. Brukes kun fra brev.
         // Det skal egentlig ikke finnes nye avkortingsfradrag i nye behandlinger.
         // Undersøk om vi kan fjerne denne filtreringen.
@@ -132,12 +126,11 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
     }
 }
 
-private fun Innhold.satsoversikt(satsoversikt: Satsoversikt) {
-    paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
-    val satsperioder = satsoversikt.perioder
+private fun Innhold.satsoversikt(satsperioder: List<SatsperiodeBrev>) {
     if (satsperioder.isEmpty()) {
         return
     }
+    paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
     table {
         header {
             column("Periode", span = 3)

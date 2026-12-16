@@ -1,7 +1,6 @@
 package no.nav.su.se.bakover.domain.revurdering.brev.opphør
 
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import no.nav.su.se.bakover.domain.vilkår.hentUføregrunnlag
@@ -31,6 +30,7 @@ internal fun lagRevurderingOpphørtDokumentKommando(
         sakstype = revurdering.sakstype,
         harEktefelle = revurdering.grunnlagsdata.bosituasjon.harEPS(),
         beregning = beregning,
+        bosituasjon = revurdering.grunnlagsdata.bosituasjon,
         fritekst = fritekst,
         saksbehandler = revurdering.saksbehandler,
         attestant = revurdering.prøvHentSisteAttestant(),
@@ -41,7 +41,6 @@ internal fun lagRevurderingOpphørtDokumentKommando(
         },
         opphørsgrunner = revurdering.utledOpphørsgrunner(clock),
         opphørsperiode = revurdering.periode,
-        satsoversikt = beregning.lagSatsoversikt(revurdering.grunnlagsdata.bosituasjon),
         halvtGrunnbeløp = satsFactory.grunnbeløp(revurdering.periode.fraOgMed)
             .halvtGrunnbeløpPerÅrAvrundet(),
     )

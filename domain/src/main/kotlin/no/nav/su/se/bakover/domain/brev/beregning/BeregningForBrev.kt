@@ -6,7 +6,6 @@ import beregning.domain.SlåSammenEkvivalenteMånedsberegningerTilBeregningsperi
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
-import dokument.domain.generer.bygger.Satsoversikt
 import dokument.domain.generer.bygger.SatsperiodeBrev
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
@@ -51,6 +50,7 @@ private fun FaktiskBeregning.finnFradragForEps(beregningsperiode: EkvivalenteMå
             // fradragene for EPS er brukt i beregningen, så summen kan ikke være under fribeløpet
             harFradragMedSumSomErLavereEnnFribeløp = false,
         )
+
         false -> FradragForBrev.Eps(
             // ingen fradrag for EPS er brukt i beregningen, så ingen fradrag for EPS vises
             fradrag = emptyList(),
@@ -99,7 +99,7 @@ internal fun List<Fradrag>.toMånedsfradragPerType(): List<MånedsfradragForBrev
             )
         }
 
-fun FaktiskBeregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): Satsoversikt {
+fun FaktiskBeregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): List<SatsperiodeBrev> {
     val bosituasjonerPerMåned = bosituasjoner.map { it.fullstendigOrThrow() }.flatMap { bosituasjon ->
         bosituasjon.periode.måneder().map { måned -> måned to bosituasjon }
     }.toMap()
@@ -115,15 +115,10 @@ fun FaktiskBeregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): Satsover
             satsBeløp = fullSupplerendeStønad.satsForMånedAvrundet,
             satsGrunn = bosituasjon.toSatsgrunn(),
         )
-    }.let {
-        Satsoversikt(
-            it.slåSammenLikePerioder()
-                .sortedBy { it.periode.fraOgMed },
-        )
-    }
+    }.slåSammenLikePerioder().sortedBy { it.periode.fraOgMed }
 }
 
-fun Bosituasjon.toSatsgrunn() = when (this) {
+private fun Bosituasjon.toSatsgrunn() = when (this) {
     is Bosituasjon.Fullstendig.DelerBoligMedVoksneBarnEllerAnnenVoksen -> Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN
     is Bosituasjon.Fullstendig.EktefellePartnerSamboer.SektiSyvEllerEldre -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE
     is Bosituasjon.Fullstendig.EktefellePartnerSamboer.Under67.IkkeUførFlyktning -> Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67

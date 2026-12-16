@@ -5,7 +5,6 @@ import arrow.core.left
 import arrow.core.right
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
-import dokument.domain.generer.bygger.Satsoversikt
 import dokument.domain.generer.bygger.SatsperiodeBrev
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.domain.brev.beregning.slåSammenLikePerioder
@@ -33,7 +32,7 @@ fun HistoriskInfotrygdRevurdering.lagVedtaksbrevkommando(
 
     val resultater = beregning.månedsresultater.values.toList()
     val beregningsperioder = resultater.map { it.tilBeregningsperiode() }
-    val satsoversikt = resultater.tilSatsoversikt()
+    val satsperioder = resultater.tilSatsperioder()
     val harEktefelle = resultater.any { it.bosituasjon.harEktefelle() }
     val attestant = attesteringer.filterIsInstance<HistoriskInfotrygdAttestering.Godkjent>().lastOrNull()?.attestant
 
@@ -46,7 +45,7 @@ fun HistoriskInfotrygdRevurdering.lagVedtaksbrevkommando(
             beregningsperioder = beregningsperioder,
             fritekst = fritekst,
             harEktefelle = harEktefelle,
-            satsoversikt = satsoversikt,
+            satsperioder = satsperioder,
             opphørsgrunner = resultater
                 .filterIsInstance<HistoriskInfotrygdRevurdertMånedsresultat.Opphør>()
                 .map { it.opphørsgrunn }
@@ -65,7 +64,7 @@ fun HistoriskInfotrygdRevurdering.lagVedtaksbrevkommando(
             beregningsperioder = beregningsperioder,
             fritekst = fritekst,
             harEktefelle = harEktefelle,
-            satsoversikt = satsoversikt,
+            satsperioder = satsperioder,
         )
     }.right()
 }
@@ -97,18 +96,16 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.tilBeregningsperiode(): B
     )
 }
 
-private fun List<HistoriskInfotrygdRevurdertMånedsresultat>.tilSatsoversikt(): Satsoversikt =
-    Satsoversikt(
-        map {
-            SatsperiodeBrev(
-                periode = it.måned,
-                kategori = it.bosituasjon.tilSatskategori(),
-                satsBeløp = it.sats.avrundetTilInt(),
-                satsGrunn = it.bosituasjon.satsgrunn(),
-                historiskSatkategori = it.bosituasjon.historiskSatskategori(),
-            )
-        }.slåSammenLikePerioder(),
-    )
+private fun List<HistoriskInfotrygdRevurdertMånedsresultat>.tilSatsperioder(): List<SatsperiodeBrev> =
+    map {
+        SatsperiodeBrev(
+            periode = it.måned,
+            kategori = it.bosituasjon.tilSatskategori(),
+            satsBeløp = it.sats.avrundetTilInt(),
+            satsGrunn = it.bosituasjon.satsgrunn(),
+            historiskSatkategori = it.bosituasjon.historiskSatskategori(),
+        )
+    }.slåSammenLikePerioder()
 
 private fun BigDecimal.avrundetTilInt(): Int = setScale(0, RoundingMode.HALF_UP).intValueExact()
 

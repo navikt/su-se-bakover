@@ -5,7 +5,6 @@ package no.nav.su.se.bakover.domain.søknadsbehandling
 
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import satser.domain.SatsFactory
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.harEPS
@@ -59,7 +58,7 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
             saksbehandler = saksbehandler,
             attestant = attestant,
             saksnummer = saksnummer,
-            satsoversikt = beregning.lagSatsoversikt(bosituasjon),
+            bosituasjon = bosituasjon,
             sakstype = sakstype,
             fødselsnummer = fnr,
             fritekst = fritekst,

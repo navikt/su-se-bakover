@@ -2,10 +2,9 @@ package dokument.domain.generer.bygger.maler.brev
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.Satsoversikt
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
@@ -32,10 +31,9 @@ data class SøknadsbehandlingAvslagPdfInnhold(
     val harFlereAvslagsgrunner: Boolean,
     val harEktefelle: Boolean,
     val halvGrunnbeløp: Int,
-    val beregningsperioder: List<BeregningsperiodeBrev>,
-    val satsoversikt: Satsoversikt?,
+    /** Finnes bare når søknadsbehandlingen er beregnet. */
+    val beregning: BeregningBrev?,
     val fritekst: String,
-    val forventetInntektStørreEnn0: Boolean?,
     val formueVerdier: FormueForBrev?,
     val sakstype: Sakstype,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
@@ -86,15 +84,7 @@ val vedtakAvslag = { pdfInnhold: SøknadsbehandlingAvslagPdfInnhold ->
         )
         if (pdfInnhold.fritekst.isNotEmpty()) fritekst(pdfInnhold.fritekst)
         if (pdfInnhold.avslagsgrunner.contains(Avslagsgrunn.FORMUE)) formueTabell(pdfInnhold)
-        if (pdfInnhold.beregningsperioder.isNotEmpty()) {
-            beregning(
-                sakstype = pdfInnhold.sakstype,
-                satsoversikt = pdfInnhold.satsoversikt, // TODO ikke null når beregningsperiode not empty, endre til liste slik som beregningsperioder..
-                forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0 == true,
-                beregningsperioder = pdfInnhold.beregningsperioder,
-                stønadErRedusert = false,
-            )
-        }
+        pdfInnhold.beregning?.let { beregning(it) }
         fellesKlageinfo(pdfInnhold.sakstype)
     }
 }

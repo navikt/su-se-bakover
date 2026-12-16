@@ -5,11 +5,8 @@ import arrow.core.right
 import dokument.domain.Dokument
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
-import dokument.domain.generer.bygger.Satsoversikt
-import dokument.domain.generer.bygger.SatsperiodeBrev
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
@@ -30,9 +27,6 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
-import satser.domain.Satsgrunn
-import satser.domain.Satskategori
-import java.time.LocalDate
 
 internal class SøknadsbehandlingServiceBrevTest {
     private val tilAttesteringInnvilget = søknadsbehandlingTilAttesteringInnvilget().second
@@ -211,16 +205,7 @@ internal class SøknadsbehandlingServiceBrevTest {
                         saksbehandler = tilAttesteringInnvilget.saksbehandler,
                         attestant = attestant,
                         fritekst = "",
-                        satsoversikt = Satsoversikt(
-                            listOf(
-                                SatsperiodeBrev(
-                                    periode = Periode.create(LocalDate.of(2021, 1, 1), LocalDate.of(2021, 12, 31)),
-                                    kategori = Satskategori.HØY,
-                                    satsBeløp = 20946,
-                                    satsGrunn = Satsgrunn.ENSLIG,
-                                ),
-                            ),
-                        ),
+                        bosituasjon = tilAttesteringInnvilget.grunnlagsdata.bosituasjon,
                         sakstype = Sakstype.UFØRE,
                     )
                 },

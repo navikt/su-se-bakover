@@ -2,9 +2,8 @@ package dokument.domain.generer.bygger.maler.brev
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.Satsoversikt
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
@@ -16,8 +15,7 @@ data class VedtakVedReguleringPdfInnhold(
     val sakstype: Sakstype,
     val fraOgMed: LocalDate,
     val alderEndretFraOgMed: LocalDate,
-    val beregningsperioder: List<BeregningsperiodeBrev>,
-    val satsoversikt: Satsoversikt,
+    val beregning: BeregningBrev,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 

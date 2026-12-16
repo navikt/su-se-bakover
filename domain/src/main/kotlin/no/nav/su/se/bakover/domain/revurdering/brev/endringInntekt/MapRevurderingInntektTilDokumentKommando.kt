@@ -1,6 +1,5 @@
 package no.nav.su.se.bakover.domain.revurdering.brev.endringInntekt
 
-import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.harEPS
@@ -36,6 +35,6 @@ internal fun lagRevurderingInntektDokumentKommando(
                     it.grunnlag.harForventetInntektStørreEnn0()
                 },
             ),
-        satsoversikt = beregning.lagSatsoversikt(revurdering.grunnlagsdata.bosituasjon),
+        bosituasjon = revurdering.grunnlagsdata.bosituasjon,
     )
 }
