@@ -13,7 +13,6 @@ import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import vilkår.bosituasjon.domain.grunnlag.fullstendigOrThrow
 import vilkår.inntekt.domain.grunnlag.Fradrag
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
-import kotlin.collections.sortedBy
 import kotlin.math.roundToInt
 import beregning.domain.Beregning as FaktiskBeregning
 
@@ -103,7 +102,7 @@ fun FaktiskBeregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): List<Sat
     val bosituasjonerPerMåned = bosituasjoner.map { it.fullstendigOrThrow() }.flatMap { bosituasjon ->
         bosituasjon.periode.måneder().map { måned -> måned to bosituasjon }
     }.toMap()
-    return getMånedsberegninger().map { månedsberegning ->
+    return getMånedsberegninger().sortedBy { it.periode.fraOgMed }.map { månedsberegning ->
         val måned = månedsberegning.måned
         val bosituasjon = requireNotNull(bosituasjonerPerMåned[måned]) {
             "Mangler bosituasjon for måned $måned i beregning ${getId()}"
@@ -115,7 +114,7 @@ fun FaktiskBeregning.lagSatsoversikt(bosituasjoner: List<Bosituasjon>): List<Sat
             satsBeløp = fullSupplerendeStønad.satsForMånedAvrundet,
             satsGrunn = bosituasjon.toSatsgrunn(),
         )
-    }.slåSammenLikePerioder().sortedBy { it.periode.fraOgMed }
+    }.slåSammenLikePerioder()
 }
 
 private fun Bosituasjon.toSatsgrunn() = when (this) {
