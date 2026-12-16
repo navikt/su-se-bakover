@@ -5,8 +5,8 @@ import subprocess
 import sys
 
 BOARD_ID = "67f50ecb3df09c4f0be008a3"
-BRANCH_CARD = re.compile(r"^(?:trello[-_])?#?([1-9]\d*)(?:[-_]|$)", re.IGNORECASE)
-COMMIT_CARD = re.compile(r"(?:\btrello[ \t:_-]*#?|^#?)([1-9]\d*)(?=[\s:,-]|$)", re.IGNORECASE)
+# Tillat understrek som skilletegn, men ikke treff inni ord som «test774».
+TRELLO_CARD = re.compile(r"(?:\b|_)[tT]([1-9][0-9]*)(?=\b|_)")
 
 
 def gh(*args: str) -> str:
@@ -26,13 +26,13 @@ def get_items(endpoint: str) -> list[dict]:
 
 
 def find_card_number(branch: str, pr_number: str) -> str | None:
-    match = BRANCH_CARD.match(branch.split("/")[-1])
+    match = TRELLO_CARD.search(branch)
     if match:
         return match.group(1)
 
-    # Nyeste treff først. Ignorer GitHub-referanser som «Fiks beregning (#1234)».
+    # Nyeste treff først.
     for commit in reversed(get_items(f"pulls/{pr_number}/commits")):
-        match = COMMIT_CARD.search(commit["commit"]["message"])
+        match = TRELLO_CARD.search(commit["commit"]["message"])
         if match:
             return match.group(1)
     return None
