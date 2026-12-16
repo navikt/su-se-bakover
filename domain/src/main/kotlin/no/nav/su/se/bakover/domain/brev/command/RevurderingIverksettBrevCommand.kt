@@ -54,7 +54,7 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
                 beregning = BeregningBrev(
                     beregningsperioder = beregning.tilBeregningsperioderForBrev(),
                     satsperioder = beregning.lagSatsoversikt(bosituasjon),
-                    forventetInntektStørreEnn0 = sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0,
+                    forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 ),
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
@@ -96,7 +96,7 @@ sealed interface RevurderingIverksettBrevCommand : BrevCommand.MedSaksbehandlerO
                 BeregningBrev(
                     beregningsperioder = beregning.tilBeregningsperioderForBrev(),
                     satsperioder = beregning.lagSatsoversikt(bosituasjon),
-                    forventetInntektStørreEnn0 = sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0,
+                    forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 )
             } else {
                 null

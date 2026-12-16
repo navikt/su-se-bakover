@@ -48,7 +48,7 @@ sealed interface SøknadsbehandlingBrevCommand : BrevCommand.MedSaksbehandlerOgA
                 beregning = BeregningBrev(
                     beregningsperioder = beregning.tilBeregningsperioderForBrev(),
                     satsperioder = beregning.lagSatsoversikt(bosituasjon),
-                    forventetInntektStørreEnn0 = sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0,
+                    forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
                 ),
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
@@ -96,7 +96,7 @@ sealed interface SøknadsbehandlingBrevCommand : BrevCommand.MedSaksbehandlerOgA
                     BeregningBrev(
                         beregningsperioder = beregning.tilBeregningsperioderForBrev(),
                         satsperioder = beregning.lagSatsoversikt(bosituasjon),
-                        forventetInntektStørreEnn0 = sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0 == true,
+                        forventetInntektStørreEnn0 = forventetInntektStørreEnn0 == true,
                         erAvslag = true,
                     )
                 },

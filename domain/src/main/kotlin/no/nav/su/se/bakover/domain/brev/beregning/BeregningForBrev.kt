@@ -146,17 +146,13 @@ fun List<SatsperiodeBrev>.slåSammenLikePerioder(): List<SatsperiodeBrev> {
 private fun SatsperiodeBrev.slåSammen(other: SatsperiodeBrev): SatsperiodeBrev {
     if (!tilstøterOgErLik(other)) throw IllegalArgumentException()
     val nyPeriode = periode.slåSammen(other.periode).getOrElse { throw IllegalArgumentException() }
-    return SatsperiodeBrev(
-        periode = nyPeriode,
-        kategori = kategori,
-        satsBeløp = satsBeløp,
-        satsGrunn = satsGrunn,
-    )
+    return copy(periode = nyPeriode)
 }
 
 private fun SatsperiodeBrev.tilstøterOgErLik(other: SatsperiodeBrev): Boolean {
     return periode.tilstøter(other.periode) &&
         kategori == other.kategori &&
         satsBeløp == other.satsBeløp &&
-        satsGrunn == other.satsGrunn
+        satsGrunn == other.satsGrunn &&
+        historiskSatkategori == other.historiskSatkategori
 }
