@@ -45,7 +45,6 @@ sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksb
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            // TODO lag satsperioder her ikke i Map til Command
             val innhold = RevurderingEndringPdfInnhold(
                 sakstype = sakstype,
                 personalia = personalia,

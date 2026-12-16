@@ -36,7 +36,8 @@ data class BeregningsperiodeBrev(
     val epsFribeløp: Int,
     val fradrag: FradragForBrev,
     val periode: Periode,
-    val satskategori: Satskategori, // TODO egen kategori for brev..? og eller ha med HistoriskInfotrygdSatskategori?
+    val satskategori: Satskategori,
+    val historiskSatkategori: HistoriskInfotrygdSatskategori? = null,
 )
 
 data class FradragForBrev(
@@ -106,7 +107,12 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
             column("", ColumnAlignment.RIGHT)
         }
         row {
-            cell("Supplerende stønad, ${beregningsperiode.satskategori.tekst()} sats")
+            val kategori = if (beregningsperiode.historiskSatkategori != null) {
+                beregningsperiode.historiskSatkategori.tekst()
+            } else {
+                beregningsperiode.satskategori.tekst()
+            }
+            cell("Supplerende stønad, $kategori sats")
             cell("${beregningsperiode.satsbeløpPerMåned.kroner()} kr")
         }
         fradrag(brukerFradrag)
@@ -140,7 +146,7 @@ private fun Innhold.satsoversikt(satsperioder: List<SatsperiodeBrev>) {
         }
         satsperioder.forEach { satsperiode ->
             val kategori = if (satsperiode.historiskSatkategori != null) {
-                satsperiode.historiskSatkategori.tekst()
+                satsperiode.historiskSatkategori.tekst(storBokstav = true)
             } else {
                 satsperiode.kategori.tekst(storBokstav = true)
             }
@@ -231,11 +237,14 @@ private fun MånedsfradragForBrev.fradragstypeTekst() =
     }
 
 private fun Satskategori.tekst(storBokstav: Boolean = false): String {
-    val teskt = when (this) {
+    val tekst = when (this) {
         Satskategori.ORDINÆR -> "ordinær"
         Satskategori.HØY -> "høy"
     }
-    return if (storBokstav) teskt.storForbokstav() else teskt
+    return if (storBokstav) tekst.storForbokstav() else tekst
 }
 
-private fun HistoriskInfotrygdSatskategori.tekst() = "Historisk Infotrygd-sats $name"
+private fun HistoriskInfotrygdSatskategori.tekst(storBokstav: Boolean = false): String {
+    val tekst = "historisk Infotrygd $name"
+    return if (storBokstav) tekst.storForbokstav() else tekst
+}

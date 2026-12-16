@@ -17,7 +17,6 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.beregnFradragEtterEpsRe
 import satser.domain.Satsgrunn
 import satser.domain.Satskategori
 import satser.domain.historisk.HistoriskInfotrygdSats
-import vilkår.common.domain.slåSammenLikePerioder
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -93,6 +92,7 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.tilBeregningsperiode(): B
         ),
         periode = måned.tilPeriode(),
         satskategori = bosituasjon.tilSatskategori(),
+        historiskSatkategori = bosituasjon.historiskSatskategori(),
     )
 }
 
