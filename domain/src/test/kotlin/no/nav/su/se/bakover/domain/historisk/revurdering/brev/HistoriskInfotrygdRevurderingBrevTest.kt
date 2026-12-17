@@ -22,6 +22,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskeVedtakSomRevu
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.sakinfo
 import org.junit.jupiter.api.Test
+import satser.domain.Satskategori
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
 import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
@@ -127,7 +128,7 @@ internal class HistoriskInfotrygdRevurderingBrevTest {
         val brev = revurdering(resultat, måned2021).lagVedtaksbrevkommando(sak).shouldBeRight()
         val periode = brev.beregningsperioder.single()
 
-        periode.sats shouldBe "ektefelle under 67 år som er ufør flyktning"
+        periode.satskategori shouldBe Satskategori.ORDINÆR
         periode.satsbeløpPerMåned shouldBe ordinærAlderssats.setScale(0, RoundingMode.HALF_UP).toInt()
         periode.epsFribeløp shouldBe ordinærUføresats.setScale(0, RoundingMode.HALF_UP).toInt()
         val forventetYtelse = (ordinærAlderssats - BigDecimal(105)).setScale(0, RoundingMode.HALF_UP).toInt()

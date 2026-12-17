@@ -2,9 +2,8 @@ package dokument.domain.generer.bygger.maler.brev
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
 import dokument.domain.generer.bygger.fraOgMedTilOgMed
@@ -24,11 +23,9 @@ data class SøknadsbehandlingInnvilgelsePdfInnhold(
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
     val periode: Periode,
-    val forventetInntektStørreEnn0: Boolean,
     val harEktefelle: Boolean,
-    val beregningsperioder: List<BeregningsperiodeBrev>,
+    val beregning: BeregningBrev,
     val fritekst: String,
-    val satsoversikt: SatsoversiktBrev,
     val sakstype: Sakstype,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
@@ -54,12 +51,7 @@ val vedtakInnvilgelse = { pdfInnhold: SøknadsbehandlingInnvilgelsePdfInnhold ->
         )
         paragraph("Vedtaket er gjort etter lov om supplerende stønad til personer med kort botid i Norge, §§ 3, 5, 6 og 7.")
         if (pdfInnhold.fritekst.isNotEmpty()) fritekst(pdfInnhold.fritekst)
-        beregning(
-            sakstype = pdfInnhold.sakstype,
-            satsoversikt = pdfInnhold.satsoversikt,
-            forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0,
-            beregningsperioder = pdfInnhold.beregningsperioder,
-        )
+        beregning(pdfInnhold.beregning)
         title2("Viktig informasjon")
         paragraph(
             "Du kan ikke oppholde deg utenfor Norge i mer enn 90 dager til sammen i denne stønadsperioden. " +

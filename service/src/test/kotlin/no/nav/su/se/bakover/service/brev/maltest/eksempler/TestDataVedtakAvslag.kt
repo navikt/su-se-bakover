@@ -1,19 +1,85 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
 import dokument.domain.generer.bygger.FradragForBrev
 import dokument.domain.generer.bygger.MånedsfradragForBrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import dokument.domain.generer.bygger.maler.brev.FormueForBrev
 import dokument.domain.generer.bygger.maler.brev.FormueVerdierForBrev
 import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvslagPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import satser.domain.Satsgrunn
+import satser.domain.Satskategori
 import vilkår.common.domain.Avslagsgrunn
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
 import java.time.LocalDate
+
+private val beregningsperioder = listOf(
+    BeregningsperiodeBrev(
+        periode = Periode.create(
+            fraOgMed = LocalDate.of(2021, 1, 1),
+            tilOgMed = LocalDate.of(2021, 12, 31),
+        ),
+        ytelsePerMåned = 12000,
+        satsbeløpPerMåned = 20637,
+        epsFribeløp = 12000,
+        fradrag = FradragForBrev(
+            bruker = listOf(
+                MånedsfradragForBrev(
+                    type = Fradragstype.OffentligPensjon,
+                    beløp = 3000,
+                    utenlandskInntekt = null,
+                ),
+                MånedsfradragForBrev(
+                    type = Fradragstype.Arbeidsinntekt,
+                    beløp = 1500,
+                    utenlandskInntekt = null,
+                ),
+                MånedsfradragForBrev(
+                    type = Fradragstype.Arbeidsinntekt,
+                    beløp = 1000,
+                    utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta = 100, valuta = "SEK", kurs = 10.0),
+                ),
+            ),
+            eps = FradragForBrev.Eps(
+                fradrag = listOf(
+                    MånedsfradragForBrev(
+                        type = Fradragstype.Arbeidsinntekt,
+                        beløp = 1500,
+                        utenlandskInntekt = null,
+                    ),
+                ),
+                harFradragMedSumSomErLavereEnnFribeløp = false,
+            ),
+        ),
+        satskategori = Satskategori.HØY,
+    ),
+)
+
+private val satsperioder = listOf(
+    SatsperiodeBrev(
+        periode = Periode.create(
+            fraOgMed = LocalDate.of(2020, 1, 1),
+            tilOgMed = LocalDate.of(2020, 4, 30),
+        ),
+        kategori = Satskategori.HØY,
+        satsBeløp = 20637,
+        satsGrunn = Satsgrunn.ENSLIG,
+    ),
+    SatsperiodeBrev(
+        periode = Periode.create(
+            fraOgMed = LocalDate.of(2020, 5, 1),
+            tilOgMed = LocalDate.of(2020, 12, 31),
+        ),
+        kategori = Satskategori.ORDINÆR,
+        satsBeløp = 19250,
+        satsGrunn = Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67,
+    ),
+)
 
 val vedtakAvslagPdf = SøknadsbehandlingAvslagPdfInnhold(
     personalia = PersonaliaPdfInnhold(
@@ -27,51 +93,14 @@ val vedtakAvslagPdf = SøknadsbehandlingAvslagPdfInnhold(
     harFlereAvslagsgrunner = false,
     harEktefelle = true,
     halvGrunnbeløp = 10,
-    beregningsperioder = listOf(
-        BeregningsperiodeBrev(
-            periode = Periode.create(
-                fraOgMed = LocalDate.of(2021, 1, 1),
-                tilOgMed = LocalDate.of(2021, 12, 31),
-            ),
-            ytelsePerMåned = 12000,
-            satsbeløpPerMåned = 20637,
-            epsFribeløp = 12000,
-            fradrag = FradragForBrev(
-                bruker = listOf(
-                    MånedsfradragForBrev(
-                        type = Fradragstype.OffentligPensjon,
-                        beløp = 3000,
-                        utenlandskInntekt = null,
-                    ),
-                    MånedsfradragForBrev(
-                        type = Fradragstype.Arbeidsinntekt,
-                        beløp = 1500,
-                        utenlandskInntekt = null,
-                    ),
-                    MånedsfradragForBrev(
-                        type = Fradragstype.Arbeidsinntekt,
-                        beløp = 1000,
-                        utenlandskInntekt = UtenlandskInntekt.create(beløpIUtenlandskValuta = 100, valuta = "SEK", kurs = 10.0),
-                    ),
-                ),
-                eps = FradragForBrev.Eps(
-                    fradrag = listOf(
-                        MånedsfradragForBrev(
-                            type = Fradragstype.Arbeidsinntekt,
-                            beløp = 1500,
-                            utenlandskInntekt = null,
-                        ),
-                    ),
-                    harFradragMedSumSomErLavereEnnFribeløp = false,
-                ),
-            ),
-            sats = "høy",
-        ),
+    beregning = BeregningBrev(
+        beregningsperioder = beregningsperioder,
+        satsperioder = satsperioder,
+        erAvslag = true,
     ),
     saksbehandlerNavn = "Sak Saksbehandlersen",
     attestantNavn = "Attestant Attestantsen",
     fritekst = "Dette er noe fritekst som saksbehandler har lagt inn.",
-    forventetInntektStørreEnn0 = null,
     formueVerdier = FormueForBrev(
         søkersFormue = FormueVerdierForBrev(
             verdiSekundærBoliger = 10,
@@ -92,28 +121,6 @@ val vedtakAvslagPdf = SøknadsbehandlingAvslagPdfInnhold(
             pengerSøkerSkyldes = 10,
         ),
         totalt = 120,
-    ),
-    satsoversikt = SatsoversiktBrev(
-        perioder = listOf(
-            SatsoversiktBrev.Satsperiode(
-                periode = Periode.create(
-                    fraOgMed = LocalDate.of(2020, 1, 1),
-                    tilOgMed = LocalDate.of(2020, 4, 30),
-                ),
-                sats = "høy",
-                satsBeløp = 20637,
-                satsGrunn = "ENSLIG",
-            ),
-            SatsoversiktBrev.Satsperiode(
-                periode = Periode.create(
-                    fraOgMed = LocalDate.of(2020, 5, 1),
-                    tilOgMed = LocalDate.of(2020, 12, 31),
-                ),
-                sats = "ordinær",
-                satsBeløp = 19250,
-                satsGrunn = "DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67",
-            ),
-        ),
     ),
     sakstype = Sakstype.UFØRE,
 )

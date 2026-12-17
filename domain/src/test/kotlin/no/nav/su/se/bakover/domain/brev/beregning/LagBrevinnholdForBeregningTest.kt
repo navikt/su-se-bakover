@@ -16,6 +16,7 @@ import no.nav.su.se.bakover.common.tid.periode.desember
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.satsFactoryTestPåDato
 import org.junit.jupiter.api.Test
+import satser.domain.Satskategori
 import vilkår.inntekt.domain.grunnlag.FradragFactory
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
@@ -63,7 +64,7 @@ internal class LagBrevinnholdForBeregningTest {
                     ),
                     eps = FradragForBrev.Eps(emptyList(), false),
                 ),
-                sats = "høy",
+                satskategori = Satskategori.HØY,
             ),
         )
     }
@@ -121,7 +122,7 @@ internal class LagBrevinnholdForBeregningTest {
                     ),
                     eps = FradragForBrev.Eps(emptyList(), false),
                 ),
-                sats = "høy",
+                satskategori = Satskategori.HØY,
             ),
             BeregningsperiodeBrev(
                 periode = Periode.create(
@@ -146,7 +147,7 @@ internal class LagBrevinnholdForBeregningTest {
                     ),
                     eps = FradragForBrev.Eps(emptyList(), false),
                 ),
-                sats = "høy",
+                satskategori = Satskategori.HØY,
             ),
             BeregningsperiodeBrev(
                 periode = Periode.create(
@@ -166,7 +167,7 @@ internal class LagBrevinnholdForBeregningTest {
                     ),
                     eps = FradragForBrev.Eps(emptyList(), false),
                 ),
-                sats = "høy",
+                satskategori = Satskategori.HØY,
             ),
         )
     }
@@ -234,7 +235,7 @@ internal class LagBrevinnholdForBeregningTest {
                         false,
                     ),
                 ),
-                sats = "ordinær",
+                satskategori = Satskategori.ORDINÆR,
             ),
             BeregningsperiodeBrev(
                 periode = Periode.create(
@@ -268,7 +269,7 @@ internal class LagBrevinnholdForBeregningTest {
                         false,
                     ),
                 ),
-                sats = "ordinær",
+                satskategori = Satskategori.ORDINÆR,
             ),
             BeregningsperiodeBrev(
                 periode = Periode.create(
@@ -297,7 +298,7 @@ internal class LagBrevinnholdForBeregningTest {
                         false,
                     ),
                 ),
-                sats = "ordinær",
+                satskategori = Satskategori.ORDINÆR,
             ),
         )
     }
@@ -352,7 +353,7 @@ internal class LagBrevinnholdForBeregningTest {
                         true,
                     ),
                 ),
-                sats = "ordinær",
+                satskategori = Satskategori.ORDINÆR,
             ),
         )
     }
@@ -436,7 +437,7 @@ internal class LagBrevinnholdForBeregningTest {
                         false,
                     ),
                 ),
-                sats = "ordinær",
+                satskategori = Satskategori.ORDINÆR,
             ),
         )
     }

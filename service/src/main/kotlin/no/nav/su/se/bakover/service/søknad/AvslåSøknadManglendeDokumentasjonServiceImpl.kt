@@ -87,7 +87,7 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
             attestant = null,
             fritekst = command.fritekst,
             forventetInntektStørreEnn0 = false,
-            satsoversikt = null,
+            bosituasjon = emptyList(),
             sakstype = sak.type,
         )
         return brevService.lagDokumentPdf(dok).map { Pair(sak.fnr, it.generertDokument) }

@@ -7,7 +7,6 @@ import behandling.søknadsbehandling.domain.avslag.Avslag
 import behandling.søknadsbehandling.domain.avslag.ErAvslag
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import satser.domain.SatsFactory
@@ -82,7 +81,7 @@ sealed interface KanGenerereAvslagsbrev :
                 .getOrNull()?.grunnlag?.harForventetInntektStørreEnn0(),
             saksnummer = saksnummer,
             fødselsnummer = fnr,
-            satsoversikt = Satsoversikt.fra(bosituasjon, satsFactory, sakstype),
+            bosituasjon = bosituasjon,
             sakstype = sakstype,
             fritekst = fritekst,
         )

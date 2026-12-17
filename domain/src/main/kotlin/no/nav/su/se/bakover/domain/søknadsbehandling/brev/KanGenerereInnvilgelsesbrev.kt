@@ -5,7 +5,6 @@ package no.nav.su.se.bakover.domain.søknadsbehandling
 
 import beregning.domain.Beregning
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import satser.domain.SatsFactory
 import vilkår.bosituasjon.domain.grunnlag.Bosituasjon.Companion.harEPS
@@ -19,7 +18,6 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
         utførtAv: NavIdentBruker.Saksbehandler,
         fritekst: String,
     ) = lagDokumentCommand(
-        satsFactory = satsFactory,
         fritekst = fritekst,
         saksbehandler = utførtAv,
         // I noen tilfeller kan den være underkjent og da viser vi attestant fra attesteringen, selvom den kan endres senere.
@@ -31,7 +29,6 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
         utførtAv: NavIdentBruker.Attestant,
         fritekst: String,
     ) = lagDokumentCommand(
-        satsFactory = satsFactory,
         fritekst = fritekst,
         saksbehandler = saksbehandler ?: throw IllegalStateException("Behandling må ha saksbehandler på dette stadiet"),
         attestant = utførtAv,
@@ -41,14 +38,12 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
         satsFactory: SatsFactory,
         fritekst: String,
     ) = lagDokumentCommand(
-        satsFactory = satsFactory,
         saksbehandler = saksbehandler ?: throw IllegalStateException("Behandling må ha saksbehandler på dette stadiet"),
         attestant = attesteringer.hentSisteIverksatteAttesteringOrNull()!!.attestant,
         fritekst = fritekst,
     )
 
     private fun lagDokumentCommand(
-        satsFactory: SatsFactory,
         saksbehandler: NavIdentBruker.Saksbehandler,
         attestant: NavIdentBruker.Attestant?,
         fritekst: String,
@@ -63,7 +58,7 @@ sealed interface KanGenerereInnvilgelsesbrev : KanGenerereBrev {
             saksbehandler = saksbehandler,
             attestant = attestant,
             saksnummer = saksnummer,
-            satsoversikt = Satsoversikt.fra(bosituasjon, satsFactory, sakstype),
+            bosituasjon = bosituasjon,
             sakstype = sakstype,
             fødselsnummer = fnr,
             fritekst = fritekst,

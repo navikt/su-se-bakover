@@ -2,10 +2,9 @@ package dokument.domain.generer.bygger.maler.brev
 
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.Innhold
 import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
-import dokument.domain.generer.bygger.SatsoversiktBrev
 import dokument.domain.generer.bygger.avslagsparagrafer
 import dokument.domain.generer.bygger.beregning
 import dokument.domain.generer.bygger.fellesKlageinfo
@@ -25,12 +24,11 @@ data class RevurderingOpphørPdfInnhold(
     val opphørsgrunner: List<Opphørsgrunn>,
     val avslagsparagrafer: List<Int>,
     val harEktefelle: Boolean,
-    val beregningsperioder: List<BeregningsperiodeBrev>,
+    /** Vises bare når opphøret skyldes beregningen. */
+    val beregning: BeregningBrev?,
     val fritekst: String?,
-    val forventetInntektStørreEnn0: Boolean,
     val halvGrunnbeløp: Int,
     val opphørsperiode: Periode,
-    val satsoversikt: SatsoversiktBrev,
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
@@ -66,14 +64,7 @@ val opphørsvedtak = { pdfInnhold: RevurderingOpphørPdfInnhold ->
             fritekst(tekst)
         }
 
-        if (pdfInnhold.beregningsperioder.isNotEmpty()) {
-            beregning(
-                sakstype = pdfInnhold.sakstype,
-                satsoversikt = pdfInnhold.satsoversikt,
-                forventetInntektStørreEnn0 = pdfInnhold.forventetInntektStørreEnn0,
-                beregningsperioder = pdfInnhold.beregningsperioder,
-            )
-        }
+        pdfInnhold.beregning?.let { beregning(it) }
         fellesKlageinfo(pdfInnhold.sakstype)
     }
 }

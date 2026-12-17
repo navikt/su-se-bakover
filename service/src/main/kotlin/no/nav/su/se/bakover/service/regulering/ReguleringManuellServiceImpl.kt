@@ -15,7 +15,6 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
@@ -472,7 +471,6 @@ class ReguleringManuellServiceImpl(
 
         val beregning = regulering.beregning
             ?: return KunneIkkeRegulereManuelt.KunneIkkeGenerereVedtaksbrev("Mangler beregning").left()
-        val satsoversikt = Satsoversikt.fra(regulering.grunnlagsdata.bosituasjon, satsFactory, sak.type)
         val dokumentCommand = VedtaksbrevVedReguleringCommand(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
@@ -480,7 +478,7 @@ class ReguleringManuellServiceImpl(
             fraOgMed = regulering.periode.fraOgMed,
             saksbehandler = regulering.saksbehandler,
             beregning = beregning,
-            satsoversikt = satsoversikt,
+            bosituasjon = regulering.grunnlagsdata.bosituasjon,
             attestant = attestant,
         )
         return brevService.lagDokumentPdf(dokumentCommand).fold(

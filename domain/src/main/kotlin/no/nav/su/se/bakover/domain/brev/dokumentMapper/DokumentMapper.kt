@@ -17,7 +17,7 @@ import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevComm
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
-import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingDokumentCommand
+import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingBrevCommand
 import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
 import tilbakekreving.domain.vedtaksbrev.TilbakekrevingVedtakBrevCommand
 import java.util.UUID
@@ -29,7 +29,7 @@ fun PdfA.tilDokument(
 ): Dokument.UtenMetadata {
     return when (command) {
         is RevurderingIverksettBrevCommand,
-        is HistoriskInfotrygdRevurderingDokumentCommand,
+        is HistoriskInfotrygdRevurderingBrevCommand,
         is SøknadsbehandlingBrevCommand,
         is TilbakekrevingVedtakBrevCommand,
         is KlageBrevCommand.Avvist,
