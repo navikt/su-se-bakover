@@ -26,6 +26,7 @@ fun applicationConfig() = ApplicationConfig(
             drift = "testAzureGroupDrift",
             statistikk = "testAzureGroupStatistikk",
         ),
+        gruppeStrengtFortroligAdresse = "testAzureGroupStrengtFortroligAdresse",
     ),
     oppdrag = ApplicationConfig.OppdragConfig(
         mqQueueManager = "testMqQueueManager",

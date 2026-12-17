@@ -16,6 +16,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 class ApplicationConfigTest {
 
     private val statistikkgruppe = "statistikk"
+    private val gruppeStrengtFortroligAdresse = "strengt-fortrolig-adresse"
 
     private val sslConfig = mapOf(
         "ssl.endpoint.identification.algorithm" to "",
@@ -59,6 +60,7 @@ class ApplicationConfigTest {
                 drift = "drift",
                 statistikk = statistikkgruppe,
             ),
+            gruppeStrengtFortroligAdresse = gruppeStrengtFortroligAdresse,
         ),
         oppdrag = ApplicationConfig.OppdragConfig(
             mqQueueManager = "oppdragMqQueueManager",
@@ -169,6 +171,7 @@ class ApplicationConfigTest {
                 "AZURE_GROUP_VEILEDER" to "veileder",
                 "AZURE_GROUP_DRIFT" to "drift",
                 "AZURE_GROUP_STATISTIKK" to statistikkgruppe,
+                "AZURE_GROUP_STRENGT_FORTROLIG_ADRESSE" to gruppeStrengtFortroligAdresse,
                 "MQ_QUEUE_MANAGER" to "oppdragMqQueueManager",
                 "MQ_PORT" to "77665",
                 "MQ_HOSTNAME" to "mqHostname",
@@ -241,6 +244,7 @@ class ApplicationConfigTest {
                 "AZURE_GROUP_VEILEDER" to "veileder",
                 "AZURE_GROUP_DRIFT" to "drift",
                 "AZURE_GROUP_STATISTIKK" to statistikkgruppe,
+                "AZURE_GROUP_STRENGT_FORTROLIG_ADRESSE" to gruppeStrengtFortroligAdresse,
             ),
         ) {
             val faktisk = ApplicationConfig.createLocalConfig()

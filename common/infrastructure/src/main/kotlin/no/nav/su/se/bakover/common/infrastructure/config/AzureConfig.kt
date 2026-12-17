@@ -7,6 +7,7 @@ data class AzureConfig(
     val wellKnownUrl: String,
     val clientId: String,
     val groups: AzureGroups,
+    val gruppeStrengtFortroligAdresse: String,
 ) {
     companion object {
         fun createFromEnvironmentVariables(
@@ -23,6 +24,7 @@ data class AzureConfig(
                     drift = getEnvironmentVariableOrThrow("AZURE_GROUP_DRIFT"),
                     statistikk = getEnvironmentVariableOrThrow("AZURE_GROUP_STATISTIKK"),
                 ),
+                gruppeStrengtFortroligAdresse = getEnvironmentVariableOrThrow("AZURE_GROUP_STRENGT_FORTROLIG_ADRESSE"),
             )
         }
 
@@ -63,6 +65,10 @@ data class AzureConfig(
                         "AZURE_GROUP_STATISTIKK",
                         "07d31250-3fe5-435d-9382-0930852f35db",
                     ),
+                ),
+                gruppeStrengtFortroligAdresse = getEnvironmentVariableOrDefault(
+                    "AZURE_GROUP_STRENGT_FORTROLIG_ADRESSE",
+                    "strengt-fortrolig-adresse-lokal",
                 ),
             )
         }
