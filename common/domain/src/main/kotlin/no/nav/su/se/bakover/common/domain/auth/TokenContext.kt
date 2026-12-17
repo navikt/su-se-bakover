@@ -22,6 +22,7 @@ import kotlin.coroutines.CoroutineContext
 
 data class TokenContext(
     val token: String,
+    val grupper: List<String> = emptyList(),
 ) : AbstractCoroutineContextElement(Key) {
     override fun toString(): String = "TokenContext"
 
@@ -30,7 +31,7 @@ data class TokenContext(
 
 object Kontekst : ThreadLocal<TokenContext>()
 
-fun authTokenContextPlugin(log: Logger): RouteScopedPlugin<Unit> {
+fun authTokenContextPlugin(log: Logger, hentGrupper: (ApplicationCall) -> List<String>): RouteScopedPlugin<Unit> {
     return createRouteScopedPlugin("AuthTokenContextPlugin") {
         on(TokenHook(ApplicationCallPipeline.Call)) { call, proceed ->
             val authHeader = call.request.header(HttpHeaders.Authorization)
@@ -45,7 +46,7 @@ fun authTokenContextPlugin(log: Logger): RouteScopedPlugin<Unit> {
                 return@on
             }
 
-            val tokenContextElement = Kontekst.asContextElement(TokenContext(token = authHeader))
+            val tokenContextElement = Kontekst.asContextElement(TokenContext(token = authHeader, grupper = hentGrupper(call)))
 
             withContext(tokenContextElement) {
                 proceed()

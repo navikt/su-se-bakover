@@ -14,13 +14,14 @@ import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
-import no.nav.su.se.bakover.oppgave.domain.OppgaveHttpKallResponse
 import no.nav.su.se.bakover.oppgave.domain.Oppgavetype
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.oppgave.nyOppgaveHttpKallResponse
 import no.nav.su.se.bakover.test.wiremock.startedWireMockServerWithCorrelationId
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -39,6 +40,10 @@ internal class OppdaterHttpClientTest {
     private val søknadId = UUID.randomUUID()
     private val oppgaveId = 12345L
     private val versjon = 2
+    private val gruppeStrengtFortroligAdresse = "testgruppe"
+    private val ålesund = "4815"
+    private val vikafossen = "2103"
+    private val tildeltEnhetsnrEtterOppdatering = "5678"
 
     private val patch = patch((urlPathEqualTo("$OPPGAVE_PATH/$oppgaveId")))
         .withHeader("Authorization", WireMock.equalTo("Bearer token"))
@@ -58,8 +63,8 @@ internal class OppdaterHttpClientTest {
         .withHeader("X-Correlation-ID", WireMock.equalTo("correlationId"))
 
     @Test
-    fun `lukker en oppgave med en oppgaveId`() {
-        startedWireMockServerWithCorrelationId {
+    fun `lukker en oppgave på vegne av Vikafossen`() {
+        startedWireMockServerWithCorrelationId(grupper = listOf(gruppeStrengtFortroligAdresse)) {
             val patchResponse = patchResponseForOppdaterOppgave()
 
             stubFor(get.willReturn(aResponse().withBody(getResponseForHentOppgave()).withStatus(200)))
@@ -73,6 +78,7 @@ internal class OppdaterHttpClientTest {
                 ),
                 exchange = oathMock,
                 clock = fixedClock,
+                gruppeStrengtFortroligAdresse = gruppeStrengtFortroligAdresse,
             )
             val actual = client.lukkOppgave(
                 OppgaveId(oppgaveId.toString()),
@@ -80,7 +86,7 @@ internal class OppdaterHttpClientTest {
             ).getOrFail()
 
             val beskrivelse = "Lukket av SU-app (Supplerende Stønad)"
-            val expectedBody = patchRequestedBodyOppdaterOppgave(beskrivelse = beskrivelse)
+            val expectedBody = patchRequestedBodyOppdaterOppgave(beskrivelse = beskrivelse, endretAvEnhetsnr = vikafossen)
 
             val expected = nyOppgaveHttpKallResponse(
                 oppgaveId = OppgaveId(oppgaveId.toString()),
@@ -106,8 +112,8 @@ internal class OppdaterHttpClientTest {
 
     @Test
     fun `lukker en oppgave med en oppgaveId for en systembruker`() {
-        startedWireMockServerWithCorrelationId {
-            val patchResponse = patchResponseForOppdaterOppgave(erObo = true)
+        startedWireMockServerWithCorrelationId(token = null) {
+            val patchResponse = patchResponseForOppdaterOppgave()
             stubFor(get.willReturn(aResponse().withBody(getResponseForHentOppgave()).withStatus(200)))
             stubFor(patch.willReturn(aResponse().withBody(patchResponse).withStatus(200)))
 
@@ -120,6 +126,7 @@ internal class OppdaterHttpClientTest {
                 ),
                 exchange = oathMock,
                 clock = fixedClock,
+                gruppeStrengtFortroligAdresse = gruppeStrengtFortroligAdresse,
             )
             val actual = client.lukkOppgaveMedSystembruker(
                 OppgaveId(oppgaveId.toString()),
@@ -127,7 +134,7 @@ internal class OppdaterHttpClientTest {
             ).getOrFail()
 
             val beskrivelse = "Lukket av SU-app (Supplerende Stønad)"
-            val expectedBody = patchRequestedBodyOppdaterOppgave(erObo = true, beskrivelse = beskrivelse)
+            val expectedBody = patchRequestedBodyOppdaterOppgave(endretAvEnhetsnr = null, beskrivelse = beskrivelse)
 
             val expected = nyOppgaveHttpKallResponse(
                 oppgaveId = OppgaveId(oppgaveId.toString()),
@@ -143,6 +150,7 @@ internal class OppdaterHttpClientTest {
             actual.beskrivelse shouldBe expected.beskrivelse
             actual.response shouldBe expected.response
             actual.tilordnetRessurs shouldBe expected.tilordnetRessurs
+            actual.tildeltEnhetsnr shouldBe tildeltEnhetsnrEtterOppdatering
             JSONAssert.assertEquals(actual.request, expected.request, true)
 
             WireMock.configureFor(port())
@@ -172,6 +180,7 @@ internal class OppdaterHttpClientTest {
                 ),
                 exchange = oathMock,
                 clock = fixedClock,
+                gruppeStrengtFortroligAdresse = gruppeStrengtFortroligAdresse,
             )
             val actual = client.lukkOppgave(
                 OppgaveId(oppgaveId.toString()),
@@ -200,10 +209,13 @@ internal class OppdaterHttpClientTest {
         }
     }
 
-    @Test
-    fun `oppdaterer eksisterende oppgave med ny beskrivelse`() {
-        startedWireMockServerWithCorrelationId {
-            val patchResponse = patchResponseForOppdaterOppgave("en beskrivelse")
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `oppdaterer oppgaven på vegne av riktig enhet uten å endre tildelingen`(harVikafossenGruppe: Boolean) {
+        val grupper = if (harVikafossenGruppe) listOf(gruppeStrengtFortroligAdresse) else emptyList()
+        val beskrivelse = "en beskrivelse"
+        startedWireMockServerWithCorrelationId(grupper = grupper) {
+            val patchResponse = patchResponseForOppdaterOppgave(beskrivelse)
 
             stubFor(
                 get
@@ -225,12 +237,13 @@ internal class OppdaterHttpClientTest {
                 ),
                 exchange = oauthMock,
                 clock = fixedClock,
+                gruppeStrengtFortroligAdresse = gruppeStrengtFortroligAdresse,
             )
 
             val actual = client.oppdaterOppgave(
                 oppgaveId = OppgaveId(oppgaveId.toString()),
                 oppdatertOppgaveInfo = OppdaterOppgaveInfo(
-                    beskrivelse = "en beskrivelse",
+                    beskrivelse = beskrivelse,
                     oppgavetype = Oppgavetype.BEHANDLE_SAK,
                     status = null,
                     tilordnetRessurs = OppdaterOppgaveInfo.TilordnetRessurs.NavIdent("Z123456"),
@@ -238,8 +251,9 @@ internal class OppdaterHttpClientTest {
             ).getOrFail()
 
             val expectedBody = patchRequestedBodyOppdaterOppgave(
-                kommentar = "en beskrivelse",
+                kommentar = beskrivelse,
                 status = "AAPNET",
+                endretAvEnhetsnr = if (harVikafossenGruppe) vikafossen else ålesund,
             )
 
             val expected = nyOppgaveHttpKallResponse(
@@ -247,7 +261,7 @@ internal class OppdaterHttpClientTest {
                 oppgavetype = Oppgavetype.BEHANDLE_SAK,
                 request = expectedBody,
                 response = patchResponse,
-                beskrivelse = "en beskrivelse",
+                beskrivelse = beskrivelse,
                 tilordnetRessurs = "Z123456",
             )
 
@@ -256,6 +270,7 @@ internal class OppdaterHttpClientTest {
             actual.beskrivelse shouldBe expected.beskrivelse
             actual.response shouldBe expected.response
             actual.tilordnetRessurs shouldBe expected.tilordnetRessurs
+            actual.tildeltEnhetsnr shouldBe tildeltEnhetsnrEtterOppdatering
             JSONAssert.assertEquals(actual.request, expected.request, true)
 
             WireMock.configureFor(port())
@@ -280,7 +295,7 @@ internal class OppdaterHttpClientTest {
     private fun patchRequestedBodyOppdaterOppgave(
         beskrivelse: String? = null,
         status: String = "FERDIGSTILT",
-        erObo: Boolean = false,
+        endretAvEnhetsnr: String? = ålesund,
         kommentar: String? = null,
     ): String {
         val request = EndreOppgaveRequest(
@@ -288,7 +303,7 @@ internal class OppdaterHttpClientTest {
             status = status,
             oppgavetype = "BEH_SAK",
             tilordnetRessurs = "Z123456",
-            endretAvEnhetsnr = if (erObo) null else "4815",
+            endretAvEnhetsnr = endretAvEnhetsnr,
             kommentar = kommentar?.let { Kommentar(tekst = it) },
         )
         return serialize(request)
@@ -296,22 +311,12 @@ internal class OppdaterHttpClientTest {
 
     private fun patchResponseForOppdaterOppgave(
         beskrivelse: String = "Lukket av SU-app (Supplerende Stønad) ---\nSøknadId : $søknadId",
-        erObo: Boolean = false,
-    ): String {
-        val response = OppgaveHttpKallResponse(
-            oppgaveId = OppgaveId(oppgaveId.toString()),
-            beskrivelse = beskrivelse,
-            tilordnetRessurs = "Z123456",
-            tildeltEnhetsnr = if (erObo) null else "4815",
-            oppgavetype = Oppgavetype.BEHANDLE_SAK,
-            request = "",
-            response = "",
-        )
-        return serialize(response)
-    }
+    ): String = serialize(oppgaveResponse(beskrivelse).copy(tildeltEnhetsnr = tildeltEnhetsnrEtterOppdatering))
 
-    private fun getResponseForHentOppgave(beskrivelse: String? = null): String {
-        val response = OppgaveResponse(
+    private fun getResponseForHentOppgave(beskrivelse: String? = null): String = serialize(oppgaveResponse(beskrivelse))
+
+    private fun oppgaveResponse(beskrivelse: String?): OppgaveResponse =
+        OppgaveResponse(
             id = oppgaveId,
             tildeltEnhetsnr = "1234",
             journalpostId = null,
@@ -334,7 +339,4 @@ internal class OppdaterHttpClientTest {
             ferdigstiltTidspunkt = null,
             endretAv = "supstonad",
         )
-
-        return serialize(response)
-    }
 }

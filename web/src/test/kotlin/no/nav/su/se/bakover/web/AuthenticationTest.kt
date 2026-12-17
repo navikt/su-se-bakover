@@ -13,6 +13,7 @@ import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.server.testing.testApplication
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.auth.TokenContext
+import no.nav.su.se.bakover.test.applicationConfig
 import no.nav.su.se.bakover.test.fixedClock
 import no.nav.su.se.bakover.test.jwt.asBearerToken
 import org.junit.jupiter.api.Test
@@ -46,6 +47,25 @@ internal class AuthenticationTest {
                     jwtStub.createJwtToken(
                         roller = emptyList(),
                         extraGroups = listOf(ukjentGruppe),
+                    ).asBearerToken(),
+                )
+            }.status shouldBe Unauthorized
+        }
+    }
+
+    @Test
+    fun `gruppen for strengt fortrolig adresse gir ikke applikasjonstilgang alene`() {
+        val gruppeStrengtFortroligAdresse = applicationConfig().azure.gruppeStrengtFortroligAdresse
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb()
+            }
+            client.get(SECURE_ENDPOINT) {
+                header(
+                    Authorization,
+                    jwtStub.createJwtToken(
+                        roller = emptyList(),
+                        extraGroups = listOf(gruppeStrengtFortroligAdresse),
                     ).asBearerToken(),
                 )
             }.status shouldBe Unauthorized

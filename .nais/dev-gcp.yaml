@@ -50,6 +50,7 @@ spec:
           - id: "062d4814-8538-4f3a-bcb9-32821af7909a" # 0000-GA-SU-UFOR-VEILEDER
           - id: "5ccd88bd-58d6-41a7-9652-5e0597b00f9b" # 0000-GA-SU-UFOR-DRIFT
           - id: "07d31250-3fe5-435d-9382-0930852f35db" # 4800-GA-SU_STATISTIKK
+          - id: "a1b518e2-3947-478d-8929-e5d685c47cac" # 0000-GA-Strengt_Fortrolig_Adresse
   accessPolicy:
     inbound:
       rules:
@@ -179,6 +180,8 @@ spec:
       value: "5ccd88bd-58d6-41a7-9652-5e0597b00f9b"
     - name: AZURE_GROUP_STATISTIKK
       value: "07d31250-3fe5-435d-9382-0930852f35db"
+    - name: AZURE_GROUP_STRENGT_FORTROLIG_ADRESSE
+      value: "a1b518e2-3947-478d-8929-e5d685c47cac"
     - name: DATABASE_NAME
       value: "supstonad-db-15-dev"
     - name: DOKARKIV_URL

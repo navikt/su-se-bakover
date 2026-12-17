@@ -76,6 +76,7 @@ internal class OppgaveHttpClientTest {
             ),
             exchange = azureAdMock,
             clock = fixedClock,
+            gruppeStrengtFortroligAdresse = "testgruppe",
         )
 
         return OppgaveOgAzure(client, azureAdMock)
