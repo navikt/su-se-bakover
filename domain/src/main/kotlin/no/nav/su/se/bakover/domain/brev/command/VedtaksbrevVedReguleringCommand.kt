@@ -23,6 +23,7 @@ data class VedtaksbrevVedReguleringCommand(
     override val saksbehandler: NavIdentBruker.Saksbehandler,
     override val attestant: NavIdentBruker.Attestant?,
     val beregning: Beregning,
+    val forventetInntektStørreEnn0: Boolean,
     val bosituasjon: List<Bosituasjon>,
 ) : BrevCommand.MedSaksbehandlerOgAttestant {
     override fun lagInnholdOgPdfBestilling(
@@ -38,6 +39,7 @@ data class VedtaksbrevVedReguleringCommand(
             beregning = BeregningBrev(
                 beregningsperioder = beregning.tilBeregningsperioderForBrev(),
                 satsperioder = beregning.lagSatsoversikt(bosituasjon),
+                forventetInntektStørreEnn0 = forventetInntektStørreEnn0,
             ),
             attestantNavn = attestant,
         )

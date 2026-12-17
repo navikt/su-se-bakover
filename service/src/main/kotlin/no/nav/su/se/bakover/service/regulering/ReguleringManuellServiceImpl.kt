@@ -47,6 +47,7 @@ import person.domain.PersonService
 import satser.domain.SatsFactory
 import vilkår.inntekt.domain.grunnlag.Fradragsgrunnlag
 import vilkår.uføre.domain.Uføregrunnlag
+import vilkår.vurderinger.domain.harForventetInntektStørreEnn0
 import økonomi.domain.simulering.SimuleringFeilet
 import java.time.Clock
 import java.time.LocalDate
@@ -478,6 +479,11 @@ class ReguleringManuellServiceImpl(
             fraOgMed = regulering.periode.fraOgMed,
             saksbehandler = regulering.saksbehandler,
             beregning = beregning,
+            forventetInntektStørreEnn0 = regulering.vilkårsvurderinger.uføreVilkår()
+                .fold(
+                    ifLeft = { false },
+                    ifRight = { it.grunnlag.harForventetInntektStørreEnn0() },
+                ),
             bosituasjon = regulering.grunnlagsdata.bosituasjon,
             attestant = attestant,
         )
