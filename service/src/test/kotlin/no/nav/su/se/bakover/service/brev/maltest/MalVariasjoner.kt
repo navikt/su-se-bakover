@@ -61,6 +61,10 @@ internal fun tilfeldigeVarianter(eksempel: MalEksempel<*>): Arb<PdfInnhold> {
     return eksempel.ekstraVarianter?.let { Arb.choice(generelle, it) } ?: generelle
 }
 
+/** Tilfeldige varianter med fast seed, for tregere tester. Samme kode gir alltid de samme variantene. */
+internal fun tilfeldigeMedFastSeed(eksempel: MalEksempel<*>, antall: Int): List<Variant> =
+    (1..antall).map { seed -> Variant("tilfeldig $seed") { lagVariant(eksempel, Profil.TILFELDIG, Random(seed)) } }
+
 /** Eksempelet der feltet i [MalEksempel.innsendtTekst] har fått [tekst]. */
 internal fun medInnsendtTekst(eksempel: MalEksempel<*>, tekst: String): PdfInnhold {
     val felt = requireNotNull(eksempel.innsendtTekst) { "$eksempel har ikke innsendt tekst" }.name
