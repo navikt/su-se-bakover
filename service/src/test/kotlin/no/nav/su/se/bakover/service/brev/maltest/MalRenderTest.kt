@@ -19,15 +19,20 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
 
 /**
- * Sender faste varianter av hver mal til pdf-bygger i en testcontainer.
+ * Sender maleksemplene til pdf-bygger i en testcontainer. Hver PDF krever en LaTeX-kompilering, så testen
+ * sender bare det som kan gi et nytt resultat:
  *
- * - E9: pdf-bygger godtar bestillingen og lager en PDF som kan åpnes og har minst én side. Gjelder eksempelet,
- *   tom, full og én tilfeldig variant med fast seed.
+ * - E9 eksempel: pdf-bygger godtar bestillingen og lager en PDF som kan åpnes og har minst én side. Gjelder
+ *   alle eksempler, fordi ulike data gir ulike grener i malen.
+ * - E9 tom og full: samme kontroll for alt-tomt og alt-fullt innhold. Kjøres én gang per mal ([PdfInnhold]-klasse),
+ *   fordi variantene ser like ut for eksempler av samme mal.
  * - E10: innsendt tekst kommer gjennom PDF-renderingen. Malen får fire linjer med hvert sitt sporingsmerke og
  *   vanskelige tegn. Hvert merke skal finnes i rekkefølge, og tegnene på linjen skal stå i rekkefølge rett etter
  *   sitt eget merke. Et tegn som forsvinner, kan dermed ikke skjules av at det samme tegnet står et annet sted
- *   i brevet. Rekkefølge og gjentakelser i resten av teksten sjekkes billigere i markup-treet (E7).
+ *   i brevet. Kjøres én gang per mal. Rekkefølge og gjentakelser i resten av teksten sjekkes billigere i
+ *   markup-treet (E7).
  *
+ * Tilfeldige varianter sjekkes i [MalEgenskapTest] på markup-treet, uten Docker.
  * Variantene er faste, så en feil her kan alltid gjenskapes med samme kode.
  */
 @ExtendWith(PdfByggerExtension::class)
@@ -36,12 +41,15 @@ import org.junit.jupiter.api.parallel.ResourceLock
 internal class MalRenderTest(private val klient: PdfByggerKlientImpl) {
 
     @TestFactory
-    fun `pdf-bygger lager gyldig PDF for alle maler`(): List<DynamicContainer> =
-        malEksempler.map { eksempel ->
-            val e9 = (fasteVarianter(eksempel) + tilfeldigeMedFastSeed(eksempel, antall = 1)).map { variant ->
+    fun `pdf-bygger lager gyldig PDF for alle maler`(): List<DynamicContainer> {
+        val førstePerMal = malEksempler.distinctBy { it.innhold::class }.toSet()
+        return malEksempler.map { eksempel ->
+            val førsteAvMalen = eksempel in førstePerMal
+            val varianter = if (førsteAvMalen) fasteVarianter(eksempel) else fasteVarianter(eksempel).take(1)
+            val e9 = varianter.map { variant ->
                 DynamicTest.dynamicTest("E9 ${variant.navn}") { lagPdfTekst(variant.innhold) }
             }
-            val e10 = eksempel.innsendtTekst?.let {
+            val e10 = eksempel.innsendtTekst?.takeIf { førsteAvMalen }?.let {
                 DynamicTest.dynamicTest("E10 innsendt tekst kommer gjennom renderingen") {
                     val pdfTekst = lagPdfTekst(medInnsendtTekst(eksempel, sporingstekst))
                     sporingslinjerFinnesI(pdfTekst)
@@ -49,6 +57,7 @@ internal class MalRenderTest(private val klient: PdfByggerKlientImpl) {
             }
             DynamicContainer.dynamicContainer(eksempel.navn, e9 + listOfNotNull(e10))
         }
+    }
 
     private fun lagPdfTekst(innhold: PdfInnhold): String {
         val pdf = klient.lagPdf(bestillingFor(innhold)).getOrElse {
