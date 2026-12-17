@@ -9,11 +9,19 @@ import no.nav.brev.brevbaker.markup.dsl.table
 import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.brev.brevbaker.markup.outline.Block.Table.ColumnAlignment
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
-import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import satser.domain.Satsgrunn
+import satser.domain.Satskategori
+import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import vilkår.inntekt.domain.grunnlag.UtenlandskInntekt
+
+data class BeregningBrev(
+    val beregningsperioder: List<BeregningsperiodeBrev>,
+    val satsperioder: List<SatsperiodeBrev>,
+    val forventetInntektStørreEnn0: Boolean = false, // Kun Uføre
+    val erAvslag: Boolean = false,
+)
 
 /**
  * En beregningsperiode slik den vises i brev. De eksisterende beregningsklassene er domenetunge og lite praktiske
@@ -28,7 +36,8 @@ data class BeregningsperiodeBrev(
     val epsFribeløp: Int,
     val fradrag: FradragForBrev,
     val periode: Periode,
-    val sats: String,
+    val satskategori: Satskategori,
+    val historiskSatkategori: HistoriskInfotrygdSatskategori? = null,
 )
 
 data class FradragForBrev(
@@ -47,34 +56,25 @@ data class MånedsfradragForBrev(
     val utenlandskInntekt: UtenlandskInntekt?,
 )
 
-data class SatsoversiktBrev(
-    val perioder: List<Satsperiode>,
-) {
-    data class Satsperiode(
-        val periode: Periode,
-        val sats: String,
-        val satsBeløp: Int,
-        val satsGrunn: String,
-    )
-}
+data class SatsperiodeBrev(
+    val periode: Periode,
+    val kategori: Satskategori,
+    val satsBeløp: Int,
+    val satsGrunn: Satsgrunn,
+    val historiskSatkategori: HistoriskInfotrygdSatskategori? = null,
+)
 
-fun Innhold.beregning(
-    sakstype: Sakstype,
-    satsoversikt: SatsoversiktBrev?,
-    forventetInntektStørreEnn0: Boolean,
-    beregningsperioder: List<BeregningsperiodeBrev>,
-    stønadErRedusert: Boolean = beregningsperioder.harFradrag(),
-) {
+fun Innhold.beregning(beregning: BeregningBrev) {
     title2("Slik beregner vi din supplerende stønad:")
-    satsoversikt?.let { satsoversikt(it) }
-    if (stønadErRedusert) paragraph("Vi har redusert stønaden din med inntekt og andre fradrag.")
-    if (sakstype == Sakstype.UFØRE && forventetInntektStørreEnn0) {
+    satsoversikt(beregning.satsperioder)
+    if (!beregning.erAvslag && beregning.harFradrag()) paragraph("Vi har redusert stønaden din med inntekt og andre fradrag.")
+    if (beregning.forventetInntektStørreEnn0) {
         paragraph(
             "Vi bruker alltid det høyeste beløpet av arbeidsinntekten din og din forventede inntekt etter uførhet når vi " +
                 "beregner stønaden din. Du ser i beregningen hvilket beløp vi bruker.",
         )
     }
-    beregningsperioder.forEach { periode ->
+    beregning.beregningsperioder.forEach { periode ->
         beregningsperiode(periode)
         if (periode.fradrag.eps.harFradragMedSumSomErLavereEnnFribeløp) {
             paragraph(
@@ -86,8 +86,8 @@ fun Innhold.beregning(
     paragraph("Stønaden reguleres automatisk i samsvar med grunnbeløpet fra 1. mai hvert år. Økningen etterbetales vanligvis i juni.")
 }
 
-private fun List<BeregningsperiodeBrev>.harFradrag(): Boolean {
-    return this.any {
+private fun BeregningBrev.harFradrag(): Boolean {
+    return this.beregningsperioder.any {
         // TODO jah: Rest av Avkorting. Brukes kun fra brev.
         // Det skal egentlig ikke finnes nye avkortingsfradrag i nye behandlinger.
         // Undersøk om vi kan fjerne denne filtreringen.
@@ -107,7 +107,12 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
             column("", ColumnAlignment.RIGHT)
         }
         row {
-            cell("Supplerende stønad, ${beregningsperiode.sats} sats")
+            val kategori = if (beregningsperiode.historiskSatkategori != null) {
+                beregningsperiode.historiskSatkategori.tekst()
+            } else {
+                beregningsperiode.satskategori.tekst()
+            }
+            cell("Supplerende stønad, $kategori sats")
             cell("${beregningsperiode.satsbeløpPerMåned.kroner()} kr")
         }
         fradrag(brukerFradrag)
@@ -127,13 +132,11 @@ private fun Innhold.beregningsperiode(beregningsperiode: BeregningsperiodeBrev) 
     }
 }
 
-private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
-    paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
-    val satsperioder = satsoversikt.perioder
+private fun Innhold.satsoversikt(satsperioder: List<SatsperiodeBrev>) {
     if (satsperioder.isEmpty()) {
-        paragraph("Periode Vurdering Sats Beløp")
         return
     }
+    paragraph("Maksimal ytelse per måned (før eventuelle fratrekk) bestemmes av sivilstatus og bosituasjon. Følgende vurderinger er lagt til grunn:")
     table {
         header {
             column("Periode", span = 3)
@@ -142,11 +145,15 @@ private fun Innhold.satsoversikt(satsoversikt: SatsoversiktBrev) {
             column("Beløp", span = 2)
         }
         satsperioder.forEach { satsperiode ->
-            val satsgrunn = satsGrunner[satsperiode.satsGrunn]
+            val kategori = if (satsperiode.historiskSatkategori != null) {
+                satsperiode.historiskSatkategori.tekst(storBokstav = true)
+            } else {
+                satsperiode.kategori.tekst(storBokstav = true)
+            }
             row {
                 cell(satsperiode.periode.fraOgTilDato())
-                cell(if (!satsgrunn.isNullOrEmpty()) satsgrunn else "")
-                cell(satsperiode.sats.storForbokstav())
+                cell(satsperiode.satsGrunn.tekst())
+                cell(kategori)
                 cell("${satsperiode.satsBeløp.kroner()} kr")
             }
         }
@@ -179,13 +186,13 @@ private fun Tabell.utenlandskInntekt(fradrag: MånedsfradragForBrev) {
     }
 }
 
-private val satsGrunner = mapOf(
-    Satsgrunn.ENSLIG.name to "Deler ikke bolig med voksne barn eller andre voksne",
-    Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN.name to "Deler bolig med voksne barn eller andre voksne",
-    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67.name to "Ektefelle eller samboer er under 67 år og ikke ufør flyktning",
-    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE.name to "Ektefelle eller samboer er 67 år eller eldre",
-    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING.name to "Ektefelle eller samboer under 67 år og ufør flyktning",
-)
+private fun Satsgrunn.tekst() = when (this) {
+    Satsgrunn.ENSLIG -> "Deler ikke bolig med voksne barn eller andre voksne"
+    Satsgrunn.DELER_BOLIG_MED_VOKSNE_BARN_ELLER_ANNEN_VOKSEN -> "Deler bolig med voksne barn eller andre voksne"
+    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67 -> "Ektefelle eller samboer er under 67 år og ikke ufør flyktning"
+    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_67_ELLER_ELDRE -> "Ektefelle eller samboer er 67 år eller eldre"
+    Satsgrunn.DELER_BOLIG_MED_EKTEMAKE_SAMBOER_UNDER_67_UFØR_FLYKTNING -> "Ektefelle eller samboer under 67 år og ufør flyktning"
+}
 
 private fun MånedsfradragForBrev.fradragstypeTekst() =
     when (this.type) {
@@ -228,3 +235,16 @@ private fun MånedsfradragForBrev.fradragstypeTekst() =
             fradragsnavn
         }
     }
+
+private fun Satskategori.tekst(storBokstav: Boolean = false): String {
+    val tekst = when (this) {
+        Satskategori.ORDINÆR -> "ordinær"
+        Satskategori.HØY -> "høy"
+    }
+    return if (storBokstav) tekst.storForbokstav() else tekst
+}
+
+private fun HistoriskInfotrygdSatskategori.tekst(storBokstav: Boolean = false): String {
+    val tekst = "historisk Infotrygd $name"
+    return if (storBokstav) tekst.storForbokstav() else tekst
+}

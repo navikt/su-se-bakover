@@ -3,7 +3,9 @@ package no.nav.su.se.bakover.domain.historisk.revurdering.brev
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BeregningBrev
 import dokument.domain.generer.bygger.BeregningsperiodeBrev
+import dokument.domain.generer.bygger.SatsperiodeBrev
 import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -11,21 +13,20 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.toBrev
 import vilkår.common.domain.Opphørsgrunn
 import vilkår.common.domain.getDistinkteParagrafer
 import vilkår.common.domain.slåSammenForHøyInntektOgSuUnderMinstegrense
 
 /**
- * Vedtaksbrev for historisk Infotrygd-revurdering. Holdes adskilt fra IverksettRevurderingDokumentCommand,
+ * Vedtaksbrev for historisk Infotrygd-revurdering.
+ * Holdes adskilt fra [no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand],
  * fordi historiske månedsresultater ikke er en ordinær Beregning og ordinær brevflyt ikke skal endres.
  */
-sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedSaksbehandlerOgAttestant {
+sealed interface HistoriskInfotrygdRevurderingBrevCommand : BrevCommand.MedSaksbehandlerOgAttestant {
     val beregningsperioder: List<BeregningsperiodeBrev>
     val fritekst: String
     val harEktefelle: Boolean
-    val satsoversikt: Satsoversikt
+    val satsperioder: List<SatsperiodeBrev>
 
     data class Inntekt(
         override val fødselsnummer: Fnr,
@@ -35,8 +36,8 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
         override val beregningsperioder: List<BeregningsperiodeBrev>,
         override val fritekst: String,
         override val harEktefelle: Boolean,
-        override val satsoversikt: Satsoversikt,
-    ) : HistoriskInfotrygdRevurderingDokumentCommand {
+        override val satsperioder: List<SatsperiodeBrev>,
+    ) : HistoriskInfotrygdRevurderingBrevCommand {
         override val sakstype: Sakstype = Sakstype.ALDER
 
         override fun lagInnholdOgPdfBestilling(
@@ -49,11 +50,12 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 personalia = personalia,
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
-                beregningsperioder = beregningsperioder,
+                beregning = BeregningBrev(
+                    beregningsperioder = beregningsperioder,
+                    satsperioder = satsperioder,
+                ),
                 fritekst = fritekst,
                 harEktefelle = harEktefelle,
-                forventetInntektStørreEnn0 = false,
-                satsoversikt = satsoversikt.toBrev(),
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,
@@ -70,11 +72,11 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
         override val beregningsperioder: List<BeregningsperiodeBrev>,
         override val fritekst: String,
         override val harEktefelle: Boolean,
-        override val satsoversikt: Satsoversikt,
+        override val satsperioder: List<SatsperiodeBrev>,
         val opphørsgrunner: List<Opphørsgrunn>,
         val opphørsperiode: Periode,
         val halvtGrunnbeløp: Int,
-    ) : HistoriskInfotrygdRevurderingDokumentCommand {
+    ) : HistoriskInfotrygdRevurderingBrevCommand {
         override val sakstype: Sakstype = Sakstype.ALDER
 
         override fun lagInnholdOgPdfBestilling(
@@ -82,13 +84,16 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
             saksbehandler: String,
             attestant: String,
         ): DokumentTittelOgPdfBestilling {
-            val brevperioder = if (
+            val beregningIBrev = if (
                 opphørsgrunner.contains(Opphørsgrunn.FOR_HØY_INNTEKT) ||
                 opphørsgrunner.contains(Opphørsgrunn.SU_UNDER_MINSTEGRENSE)
             ) {
-                beregningsperioder
+                BeregningBrev(
+                    beregningsperioder = beregningsperioder,
+                    satsperioder = satsperioder,
+                )
             } else {
-                emptyList()
+                null
             }
             val innhold = RevurderingOpphørPdfInnhold(
                 sakstype = sakstype,
@@ -96,14 +101,12 @@ sealed interface HistoriskInfotrygdRevurderingDokumentCommand : BrevCommand.MedS
                 opphørsgrunner = opphørsgrunner.slåSammenForHøyInntektOgSuUnderMinstegrense(),
                 avslagsparagrafer = opphørsgrunner.getDistinkteParagrafer(),
                 harEktefelle = harEktefelle,
-                beregningsperioder = brevperioder,
+                beregning = beregningIBrev,
                 saksbehandlerNavn = saksbehandler,
                 attestantNavn = attestant,
                 fritekst = fritekst,
-                forventetInntektStørreEnn0 = false,
                 halvGrunnbeløp = halvtGrunnbeløp,
                 opphørsperiode = opphørsperiode,
-                satsoversikt = satsoversikt.toBrev(),
             )
             return DokumentTittelOgPdfBestilling(
                 tittel = innhold.tittel,

@@ -169,7 +169,6 @@ private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdf
     alderEndretFraOgMed = LocalDate.of(2021, 5, 1),
     personalia = testpersonalia,
     saksbehandlerNavn = SAKSBEHANDLER,
-    beregningsperioder = revurderingAvInntektPdf.beregningsperioder,
-    satsoversikt = revurderingAvInntektPdf.satsoversikt,
+    beregning = revurderingAvInntektPdf.beregning,
     attestantNavn = ATTESTANT,
 )
