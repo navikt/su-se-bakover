@@ -56,7 +56,7 @@ class TilbakekrevingsbehandlingTilAttesteringService(
             return KunneIkkeSendeTilAttestering.KravgrunnlagetHarEndretSeg.left()
         }
 
-        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak, behandling.kravgrunnlag)
 
         return behandling.tilAttestering(
             nesteVersjon = sak.versjon.inc(),

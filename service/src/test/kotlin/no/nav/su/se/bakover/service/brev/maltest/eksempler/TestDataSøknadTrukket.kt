@@ -1,11 +1,11 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.TrukketSøknadPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingTrukketPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
-val søknadTrukketPdf = TrukketSøknadPdfInnhold(
+val søknadTrukketPdf = SøknadsbehandlingTrukketPdfInnhold(
     sakstype = Sakstype.UFØRE,
     saksbehandlerNavn = "",
     personalia = PersonaliaPdfInnhold(

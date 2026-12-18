@@ -17,7 +17,7 @@ import no.nav.su.se.bakover.domain.sak.hentTilbakekrevingsbehandling
 import tilbakekreving.domain.TilbakekrevingsbehandlingTilAttestering
 import tilbakekreving.domain.vedtaksbrev.ForhåndsvisVedtaksbrevCommand
 import tilbakekreving.domain.vedtaksbrev.KunneIkkeForhåndsviseVedtaksbrev
-import tilbakekreving.domain.vedtaksbrev.VedtaksbrevTilbakekrevingsbehandlingDokumentCommand
+import tilbakekreving.domain.vedtaksbrev.TilbakekrevingVedtakBrevCommand
 import tilgangstyring.application.TilgangstyringService
 
 class ForhåndsvisVedtaksbrevTilbakekrevingsbehandlingService(
@@ -60,7 +60,7 @@ class ForhåndsvisVedtaksbrevTilbakekrevingsbehandlingService(
             return KunneIkkeForhåndsviseVedtaksbrev.FeilVedGenereringAvDokument.left()
         }
 
-        val dokumentCommand = VedtaksbrevTilbakekrevingsbehandlingDokumentCommand(
+        val dokumentCommand = TilbakekrevingVedtakBrevCommand(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
             sakstype = sak.type,

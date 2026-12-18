@@ -21,7 +21,7 @@ import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.klage.Klageinstanshendelser
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLageBrevKommandoForKlage
@@ -196,7 +196,7 @@ internal class OversendKlageTest {
 
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
@@ -251,7 +251,7 @@ internal class OversendKlageTest {
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
@@ -307,7 +307,7 @@ internal class OversendKlageTest {
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
@@ -565,7 +565,7 @@ internal class OversendKlageTest {
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
@@ -702,7 +702,7 @@ internal class OversendKlageTest {
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
@@ -869,7 +869,7 @@ internal class OversendKlageTest {
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,
@@ -988,7 +988,7 @@ internal class OversendKlageTest {
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = klage.saksbehandler,

@@ -18,8 +18,8 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.AvvistSøknadDokumentCommand
-import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.FantIkkeSak
@@ -448,7 +448,7 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
             verify(brevService).lagDokumentPdf(
                 argThat {
                     it shouldBe when (lukkSøknadCommand) {
-                        is LukkSøknadCommand.MedBrev.AvvistSøknad -> AvvistSøknadDokumentCommand(
+                        is LukkSøknadCommand.MedBrev.AvvistSøknad -> SøknadsbehandlingAvvistBrevCommand(
                             saksnummer = sak!!.saksnummer,
                             sakstype = sak.type,
                             fritekst = (lukkSøknadCommand.brevvalg as Brevvalg.SaksbehandlersValg.SkalSendeBrev.Vedtaksbrev.MedFritekst).fritekst,
@@ -456,7 +456,7 @@ internal class LukkSøknadServiceImpl_lukkSøknadOgSøknadsbehandlingTest {
                             saksbehandler = saksbehandler,
                         )
 
-                        is LukkSøknadCommand.MedBrev.TrekkSøknad -> TrukketSøknadDokumentCommand(
+                        is LukkSøknadCommand.MedBrev.TrekkSøknad -> SøknadsbehandlingTrukketBrevCommand(
                             trukketDato = 1.januar(2021),
                             saksnummer = sak!!.saksnummer,
                             sakstype = sak.type,

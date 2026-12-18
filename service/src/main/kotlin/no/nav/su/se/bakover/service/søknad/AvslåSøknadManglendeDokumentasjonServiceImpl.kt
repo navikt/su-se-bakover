@@ -10,7 +10,7 @@ import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.tid.zoneIdOslo
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.oppgave.ALLEREDE_FERDIGSTILT
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
@@ -52,7 +52,13 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
             throw IllegalArgumentException("Fant ikke søknad ${command.søknadId}")
         }
         val søknad = sak.søknader.single { it.id == command.søknadId }
-        val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknad(søknad.søknadInnhold)
+        val behandling = sak.hentÅpenSøknadsbehandlingForSøknad(
+            command.søknadId,
+        ).getOrNull()
+        val eps = behandling?.grunnlagsdata?.bosituasjon
+            ?.mapNotNull { it.eps }
+            .orEmpty()
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForSøknad(søknad.søknadInnhold, epsFraBehandling = eps)
         return lagAvslag(command, sak).map {
             iverksettSøknadsbehandlingService.iverksett(it, kode6Vurdering)
             it.sak
@@ -66,7 +72,7 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
         val søknad = sak.søknader.single { it.id == command.søknadId }
         // TODO jah: Her gjenbruker vi ikke logikken for forhåndsvisning og faktisk brev. Det føles tungvindt å gå veien om Sak.avslåSøknadPgaManglendeDokumentasjon(...) for å generere brev.
         //  På sikt bør vi flytte avslag pga. manglende dokumentasjon i den vanlige søknadsbehandlingsflyten.
-        val dok = IverksettSøknadsbehandlingDokumentCommand.Avslag(
+        val dok = SøknadsbehandlingBrevCommand.Avslag(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
             avslag = Avslag(
@@ -81,7 +87,7 @@ class AvslåSøknadManglendeDokumentasjonServiceImpl(
             attestant = null,
             fritekst = command.fritekst,
             forventetInntektStørreEnn0 = false,
-            satsoversikt = null,
+            bosituasjon = emptyList(),
             sakstype = sak.type,
         )
         return brevService.lagDokumentPdf(dok).map { Pair(sak.fnr, it.generertDokument) }

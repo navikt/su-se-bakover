@@ -11,7 +11,7 @@ import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.domain.tid.januar
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.klage.KunneIkkeLageBrevKommandoForKlage
 import no.nav.su.se.bakover.domain.klage.brev.KunneIkkeLageBrevutkast
@@ -178,7 +178,7 @@ internal class HentBrevutkastTest {
         verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     fødselsnummer = sak.fnr,
                     sakstype = Sakstype.UFØRE,
                     saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -224,7 +224,7 @@ internal class HentBrevutkastTest {
         verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     sakstype = Sakstype.UFØRE,
                     fritekst = fritekst,
                     klageDato = 15.januar(2021),
@@ -268,7 +268,7 @@ internal class HentBrevutkastTest {
         verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
-                it shouldBe KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                it shouldBe KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                     sakstype = Sakstype.UFØRE,
                     fødselsnummer = sak.fnr,
                     saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -347,7 +347,7 @@ internal class HentBrevutkastTest {
         assertAndVerifyBrevutkast(
             sak = sak,
             klage = klage,
-            KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+            KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                 fødselsnummer = sak.fnr,
                 sakstype = Sakstype.UFØRE,
                 saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -368,7 +368,7 @@ internal class HentBrevutkastTest {
         assertAndVerifyBrevutkast(
             sak = sak,
             klage = klage,
-            brevRequest = KlageDokumentCommand.Avvist(
+            brevRequest = KlageBrevCommand.Avvist(
                 fødselsnummer = sak.fnr,
                 sakstype = Sakstype.UFØRE,
                 saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -391,7 +391,7 @@ internal class HentBrevutkastTest {
             sak = sak,
             klage = klage,
 
-            brevRequest = KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+            brevRequest = KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                 fødselsnummer = sak.fnr,
                 sakstype = Sakstype.UFØRE,
                 saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -417,7 +417,7 @@ internal class HentBrevutkastTest {
         assertAndVerifyBrevutkast(
             sak = sak,
             klage = klage,
-            brevRequest = KlageDokumentCommand.Avvist(
+            brevRequest = KlageBrevCommand.Avvist(
                 fødselsnummer = sak.fnr,
                 sakstype = Sakstype.UFØRE,
                 saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -444,7 +444,7 @@ internal class HentBrevutkastTest {
     private fun assertAndVerifyBrevutkast(
         sak: Sak,
         klage: Klage,
-        brevRequest: KlageDokumentCommand,
+        brevRequest: KlageBrevCommand,
         utførtAv: NavIdentBruker = saksbehandler,
         expectedIdentClientCalls: Int = 1,
     ) {
@@ -470,13 +470,13 @@ internal class HentBrevutkastTest {
         mocks.service.brevutkast(sakId = sak.id, klageId = klage.id, ident = utførtAv) shouldBe pdfAsBytes.right()
 
         verify(mocks.sakServiceMock).hentSak(argThat<UUID> { it shouldBe sak.id })
-        if (brevRequest is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring) {
+        if (brevRequest is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring) {
             verify(mocks.klageRepoMock).hentVedtaksbrevDatoSomDetKlagesPå(argThat { it shouldBe klage.id })
         }
         verify(mocks.brevServiceMock).lagDokumentPdf(
             argThat {
                 it shouldBe when (brevRequest) {
-                    is KlageDokumentCommand.Avvist -> KlageDokumentCommand.Avvist(
+                    is KlageBrevCommand.Avvist -> KlageBrevCommand.Avvist(
                         fødselsnummer = sak.fnr,
                         sakstype = Sakstype.UFØRE,
                         saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),
@@ -486,7 +486,7 @@ internal class HentBrevutkastTest {
                         dødsbo = false,
                     )
 
-                    is KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring -> KlageDokumentCommand.OpprettholdEllerDelvisOmgjøring(
+                    is KlageBrevCommand.OpprettholdEllerDelvisOmgjøring -> KlageBrevCommand.OpprettholdEllerDelvisOmgjøring(
                         fødselsnummer = sak.fnr,
                         sakstype = Sakstype.UFØRE,
                         saksbehandler = NavIdentBruker.Saksbehandler("saksbehandler"),

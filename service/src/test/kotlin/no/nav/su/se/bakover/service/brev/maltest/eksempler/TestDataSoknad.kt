@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
-import dokument.domain.generer.bygger.maler.SøknadPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.SøknadPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.Boforhold

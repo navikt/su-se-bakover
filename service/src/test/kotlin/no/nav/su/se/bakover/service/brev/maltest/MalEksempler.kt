@@ -2,20 +2,21 @@ package no.nav.su.se.bakover.service.brev.maltest
 
 import arrow.core.nonEmptyListOf
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.AvslagSøknadsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.AvsluttRevurderingPdfInnhold
-import dokument.domain.generer.bygger.maler.AvvistSøknadVedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.ForhåndsvarselPdfInnhold
-import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
-import dokument.domain.generer.bygger.maler.FritekstPdfInnhold
-import dokument.domain.generer.bygger.maler.InnvilgetSøknadsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.KlagePdfInnhold
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
-import dokument.domain.generer.bygger.maler.OpphørsvedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.RevurderingAvInntektPdfInnhold
-import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
-import dokument.domain.generer.bygger.maler.VedtaksbrevTilbakekrevingsbehandlingPdfInnhold
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagsPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.FritekstPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.KlageAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.KlageOpprettholdPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingAvsluttPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.RevurderingOpphørPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvslagPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvvistPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingInnvilgelsePdfInnhold
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingForhåndsvarselPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingVedtakPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.VedtakVedReguleringPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.KontrollnotatPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.service.brev.maltest.eksempler.avsluttRevurderingPdf
@@ -50,53 +51,53 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
         malEksempel("Søknad, uføre", soknadUførePdf, saksinfo = { null }, ekstraVarianter = søknadsvarianter(soknadUførePdf)),
         malEksempel("Søknad, alder", soknadAlderPdf, saksinfo = { null }, ekstraVarianter = søknadsvarianter(soknadAlderPdf)),
         malEksempel("Kontrollnotat", kontrollnotatPdf, saksinfo = { null }, KontrollnotatPdfInnhold::fritekst),
-        malEksempel("Innvilget søknad", vedtakInnvilgelsePdf, { it.personalia }, InnvilgetSøknadsbehandlingPdfInnhold::fritekst),
-        malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, AvslagSøknadsbehandlingPdfInnhold::fritekst),
+        malEksempel("Innvilget søknad", vedtakInnvilgelsePdf, { it.personalia }, SøknadsbehandlingInnvilgelsePdfInnhold::fritekst),
+        malEksempel("Avslått søknad", vedtakAvslagPdf, { it.personalia }, SøknadsbehandlingAvslagPdfInnhold::fritekst),
         malEksempel("Trukket søknad", søknadTrukketPdf, { it.personalia }),
-        malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, AvvistSøknadVedtakPdfInnhold::fritekst),
-        malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, ForhåndsvarselPdfInnhold::fritekst),
-        malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingAvInntektPdfInnhold::fritekst),
-        malEksempel("Opphørsvedtak", opphørsvedtakPdf, { it.personalia }, OpphørsvedtakPdfInnhold::fritekst),
-        malEksempel("Avsluttet revurdering", avsluttRevurderingPdf, { it.personalia }, AvsluttRevurderingPdfInnhold::fritekst),
+        malEksempel("Avvist søknad", avvistSøknadVedtakPdf, { it.personalia }, SøknadsbehandlingAvvistPdfInnhold::fritekst),
+        malEksempel("Forhåndsvarsel revurdering", forhåndsvarselPdf, { it.personalia }, RevurderingForhåndsvarselPdfInnhold::fritekst),
+        malEksempel("Revurdering av inntekt", revurderingAvInntektPdf, { it.personalia }, RevurderingEndringPdfInnhold::fritekst),
+        malEksempel("Opphørsvedtak", opphørsvedtakPdf, { it.personalia }, RevurderingOpphørPdfInnhold::fritekst),
+        malEksempel("Avsluttet revurdering", avsluttRevurderingPdf, { it.personalia }, RevurderingAvsluttPdfInnhold::fritekst),
         malEksempel(
             "Forhåndsvarsel tilbakekreving",
             forhåndsvarselTilbakekrevingPdf,
             { it.personalia },
-            ForhåndsvarselTilbakekrevingPdfInnhold::fritekst,
+            TilbakekrevingForhåndsvarselPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Forhåndsvarsel tilbakekreving, dødsbo",
             forhåndsvarselTilbakekrevingDødsboPdf,
             { it.personalia },
-            ForhåndsvarselTilbakekrevingPdfInnhold::fritekst,
+            TilbakekrevingForhåndsvarselPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, skal betale",
             vedtaksbrevTilbakekreving(skalTilbakekreve = true, dødsbo = false),
             { it.personalia },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, skal ikke betale",
             vedtaksbrevTilbakekreving(skalTilbakekreve = false, dødsbo = false),
             { it.personalia },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
         malEksempel(
             "Vedtaksbrev tilbakekreving, dødsbo",
             vedtaksbrevTilbakekreving(skalTilbakekreve = true, dødsbo = true),
             { it.personalia },
-            VedtaksbrevTilbakekrevingsbehandlingPdfInnhold::fritekst,
+            TilbakekrevingVedtakPdfInnhold::fritekst,
             innsendtTekstPåkrevd = true,
         ),
-        malEksempel("Klage oversendt", klageOversendt(dødsbo = false), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
-        malEksempel("Klage oversendt, dødsbo", klageOversendt(dødsbo = true), { it.personalia }, KlagePdfInnhold.Oppretthold::fritekst),
-        malEksempel("Klage avvist", klageAvvist(dødsbo = false), { it.personalia }, KlagePdfInnhold.Avvist::fritekst),
-        malEksempel("Klage avvist, dødsbo", klageAvvist(dødsbo = true), { it.personalia }, KlagePdfInnhold.Avvist::fritekst),
+        malEksempel("Klage oversendt", klageOversendt(dødsbo = false), { it.personalia }, KlageOpprettholdPdfInnhold::fritekst),
+        malEksempel("Klage oversendt, dødsbo", klageOversendt(dødsbo = true), { it.personalia }, KlageOpprettholdPdfInnhold::fritekst),
+        malEksempel("Klage avvist", klageAvvist(dødsbo = false), { it.personalia }, KlageAvvistPdfInnhold::fritekst),
+        malEksempel("Klage avvist, dødsbo", klageAvvist(dødsbo = true), { it.personalia }, KlageAvvistPdfInnhold::fritekst),
         malEksempel("Innkalling til kontrollsamtale", innkallingKontrollsamtalePdf, { it.personalia }),
         malEksempel("Påminnelse om ny stønadsperiode", påminnelseOmNyStønadsperiodePdf, { it.personalia }),
         malEksempel("Fritekstdokument", fritekstDokumentPdf, { it.personalia }, FritekstPdfInnhold::fritekst),
@@ -115,7 +116,7 @@ internal val testpersonalia = PersonaliaPdfInnhold(
     saksnummer = 2021L,
 )
 
-internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold = KlagePdfInnhold.Oppretthold(
+internal fun klageOversendt(dødsbo: Boolean): KlageOpprettholdPdfInnhold = KlageOpprettholdPdfInnhold(
     sakstype = Sakstype.ALDER,
     saksnummer = testpersonalia.saksnummer,
     personalia = testpersonalia,
@@ -127,7 +128,7 @@ internal fun klageOversendt(dødsbo: Boolean): KlagePdfInnhold.Oppretthold = Kla
     dødsbo = dødsbo,
 )
 
-internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlagePdfInnhold.Avvist(
+internal fun klageAvvist(dødsbo: Boolean): KlageAvvistPdfInnhold = KlageAvvistPdfInnhold(
     sakstype = Sakstype.ALDER,
     saksnummer = testpersonalia.saksnummer,
     personalia = testpersonalia,
@@ -140,7 +141,7 @@ internal fun klageAvvist(dødsbo: Boolean): KlagePdfInnhold.Avvist = KlagePdfInn
 private fun vedtaksbrevTilbakekreving(
     skalTilbakekreve: Boolean,
     dødsbo: Boolean,
-): VedtaksbrevTilbakekrevingsbehandlingPdfInnhold {
+): TilbakekrevingVedtakPdfInnhold {
     val vurderingerMedKrav = vurderingerMedKrav(
         perioderVurderinger = nonEmptyListOf(
             Vurderinger.Periodevurdering(
@@ -149,7 +150,7 @@ private fun vedtaksbrevTilbakekreving(
             ),
         ),
     )
-    return VedtaksbrevTilbakekrevingsbehandlingPdfInnhold(
+    return TilbakekrevingVedtakPdfInnhold(
         sakstype = Sakstype.UFØRE,
         personalia = testpersonalia,
         saksbehandlerNavn = SAKSBEHANDLER,
@@ -168,7 +169,6 @@ private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdf
     alderEndretFraOgMed = LocalDate.of(2021, 5, 1),
     personalia = testpersonalia,
     saksbehandlerNavn = SAKSBEHANDLER,
-    beregningsperioder = revurderingAvInntektPdf.beregningsperioder,
-    satsoversikt = revurderingAvInntektPdf.satsoversikt,
+    beregning = revurderingAvInntektPdf.beregning,
     attestantNavn = ATTESTANT,
 )

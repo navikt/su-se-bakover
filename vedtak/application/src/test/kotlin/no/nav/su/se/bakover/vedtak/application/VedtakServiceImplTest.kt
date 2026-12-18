@@ -5,6 +5,7 @@ import behandling.klage.domain.VurderingerTilKlage
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
+import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -18,6 +19,10 @@ import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.sak.nySøknadsbehandling
 import no.nav.su.se.bakover.domain.sak.oppdaterKlage
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
+import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
+import no.nav.su.se.bakover.domain.statistikk.SakStatistikkLagrer
+import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
+import no.nav.su.se.bakover.domain.søknadsbehandling.Omgjøringssøknadsbehandling
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
 import no.nav.su.se.bakover.domain.vedtak.VedtakRepo
 import no.nav.su.se.bakover.test.TestSessionFactory
@@ -55,10 +60,15 @@ class VedtakServiceImplTest {
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
             doNothing().whenever(it).lagre(any(), any())
         }
+        val sakStatistikkLagrer = mock<SakStatistikkLagrer> {
+            on { vurderKode6ForStønadsbehandling(any()) } doReturn
+                Kode6Vurdering(harKode6 = false)
+        }
         val service = Services(
             sakService = sakService,
             oppgaveService = oppgaveService,
             søknadsbehandlingService = søknadsbehandlingService,
+            sakStatistikkLagrer = sakStatistikkLagrer,
         )
 
         val actual =
@@ -86,7 +96,21 @@ class VedtakServiceImplTest {
             ),
         )
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
+        verify(sakStatistikkLagrer).vurderKode6ForStønadsbehandling(
+            argShouldBe(actual),
+        )
+        verify(sakStatistikkLagrer).lagre(
+            argShouldBe(
+                StatistikkEvent.Behandling.Søknad.OpprettetOmgjøring(
+                    actual.shouldBeInstanceOf<Omgjøringssøknadsbehandling>(),
+                    saksbehandler,
+                    relatertId = vedtak.behandling.id.value,
+                ),
+            ),
 
+            argShouldBe(Kode6Vurdering(harKode6 = false)),
+            any(),
+        )
         service.verifyNoMoreInteractions()
     }
 
@@ -293,7 +317,7 @@ class VedtakServiceImplTest {
         private val clock: Clock = enUkeEtterFixedClock,
         private val klageRepo: KlageRepo = mock(),
         private val sessionFactory: SessionFactory = TestSessionFactory(),
-        private val sakStatistikkRepo: SakStatistikkRepo = mock(),
+        private val sakStatistikkLagrer: SakStatistikkLagrer = mock(),
     ) {
         fun testableService() = VedtakServiceImpl(
             vedtakRepo = vedtakRepo,
@@ -303,13 +327,14 @@ class VedtakServiceImplTest {
             clock = clock,
             klageRepo = klageRepo,
             sessionFactory = sessionFactory,
-            sakStatistikkRepo = sakStatistikkRepo,
+            sakStatistikkLagrer = sakStatistikkLagrer,
         )
 
         fun verifyNoMoreInteractions() {
             verifyNoMoreInteractions(vedtakRepo)
             verifyNoMoreInteractions(sakService)
             verifyNoMoreInteractions(oppgaveService)
+            verifyNoMoreInteractions(sakStatistikkLagrer)
         }
     }
 }

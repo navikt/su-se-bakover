@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.service.brev.maltest.eksempler
 
-import dokument.domain.generer.bygger.maler.KontrollnotatPdfInnhold
+import dokument.domain.generer.bygger.maler.dokument.KontrollnotatPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.tid.periode.DatoIntervall

@@ -47,6 +47,7 @@ internal class OppgaveHttpClient(
     private val connectionConfig: ApplicationConfig.ClientsConfig.OppgaveConfig,
     private val exchange: AzureAd,
     private val clock: Clock,
+    gruppeStrengtFortroligAdresse: String,
 ) : OppgaveClient {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -62,6 +63,7 @@ internal class OppgaveHttpClient(
         connectionConfig = connectionConfig,
         client = client,
         hentOppgave = this::hentOppgave,
+        gruppeStrengtFortroligAdresse = gruppeStrengtFortroligAdresse,
     )
 
     override fun opprettOppgaveMedSystembruker(

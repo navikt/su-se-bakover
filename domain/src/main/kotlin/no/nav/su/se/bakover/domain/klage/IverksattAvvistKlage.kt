@@ -8,7 +8,7 @@ import no.nav.su.se.bakover.common.domain.attestering.Attesteringshistorikk
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
-import no.nav.su.se.bakover.domain.brev.command.KlageDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.mottaker.FeilkoderMottaker
 import kotlin.reflect.KClass
 
@@ -32,8 +32,8 @@ data class IverksattAvvistKlage(
         return true
     }
 
-    fun lagAvvistVedtaksbrevKommando(dødsbo: Boolean): Either<KunneIkkeLageBrevKommandoForKlage, KlageDokumentCommand> {
-        return KlageDokumentCommand.Avvist(
+    fun lagAvvistVedtaksbrevKommando(dødsbo: Boolean): Either<KunneIkkeLageBrevKommandoForKlage, KlageBrevCommand> {
+        return KlageBrevCommand.Avvist(
             fødselsnummer = this.fnr,
             saksnummer = this.saksnummer,
             sakstype = this.sakstype,

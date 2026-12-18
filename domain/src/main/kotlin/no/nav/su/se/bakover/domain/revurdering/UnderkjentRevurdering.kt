@@ -14,7 +14,7 @@ import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering.KunneIkkeLeggeTilFlyktningVilkår
 import no.nav.su.se.bakover.domain.revurdering.brev.BrevvalgBehandling
 import no.nav.su.se.bakover.domain.revurdering.oppdater.KunneIkkeOppdatereRevurdering
@@ -182,7 +182,7 @@ sealed interface UnderkjentRevurdering :
             utførtAv: NavIdentBruker.Saksbehandler,
             fritekst: String,
         ): Either<Revurdering.UgyldigTilstand, BrevCommand> {
-            return ForhåndsvarselDokumentCommand(
+            return RevurderingForhåndsvarselBrevCommand(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
                 sakstype = sakstype,
@@ -245,7 +245,7 @@ sealed interface UnderkjentRevurdering :
             utførtAv: NavIdentBruker.Saksbehandler,
             fritekst: String,
         ): Either<Revurdering.UgyldigTilstand, BrevCommand> {
-            return ForhåndsvarselDokumentCommand(
+            return RevurderingForhåndsvarselBrevCommand(
                 fødselsnummer = fnr,
                 saksnummer = saksnummer,
                 sakstype = sakstype,

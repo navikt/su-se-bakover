@@ -2,11 +2,11 @@ package no.nav.su.se.bakover.client.pdf
 
 import arrow.core.Either
 import arrow.core.NonEmptyList
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SamletÅrsgrunnlagPdfJson.HarIkkeSkattegrunnlagForÅrOgStadie.HarIkkeSkattegrunnlagFordi
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SkattegrunnlagPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.SpesifiseringPdfJson
-import dokument.domain.generer.bygger.maler.skattegrunnlag.ÅrsgrunnlagStadie
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SamletÅrsgrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SamletÅrsgrunnlagPdfJson.HarIkkeSkattegrunnlagForÅrOgStadie.HarIkkeSkattegrunnlagFordi
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SpesifiseringPdfJson
+import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.ÅrsgrunnlagStadie
 import vilkår.skatt.domain.KunneIkkeHenteSkattemelding
 import vilkår.skatt.domain.SamletSkattegrunnlagForÅrOgStadie
 import vilkår.skatt.domain.Skattegrunnlag
