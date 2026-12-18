@@ -19,6 +19,7 @@ import java.util.UUID
 interface SakRepo {
     fun hentSak(sakId: UUID): Sak?
     fun hentSak(sakId: UUID, sessionContext: SessionContext): Sak?
+    fun låsSak(sakId: UUID, sessionContext: SessionContext)
     fun hentSak(fnr: Fnr, type: Sakstype): Sak?
     fun hentSak(saksnummer: Saksnummer): Sak?
     fun hentSakInfoForIdent(fnr: Fnr, sakstype: Sakstype, sessionContext: SessionContext? = null): SakInfo?

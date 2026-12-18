@@ -94,6 +94,29 @@ internal class SakPostgresRepo(
         }
     }
 
+    override fun låsSak(
+        sakId: UUID,
+        sessionContext: SessionContext,
+    ) {
+        dbMetrics.timeQuery("låsSak") {
+            sessionContext.withSession { session ->
+                val låstSakId = """
+                    SELECT id
+                    FROM sak
+                    WHERE id = :sakId
+                    FOR UPDATE
+                """.trimIndent().hent(
+                    mapOf("sakId" to sakId),
+                    session,
+                ) { it.uuid("id") }
+
+                check(låstSakId == sakId) {
+                    "Fant ikke sak som skulle låses"
+                }
+            }
+        }
+    }
+
     /**
      * En person kan ha en uføre sak og en alderssak. Derfor returnerer denne en liste.
      * TODO jah: Kanskje vi bør legge en unique index på fnr+type i sak tabellen? Det føles veldig rart og få flere saker her.

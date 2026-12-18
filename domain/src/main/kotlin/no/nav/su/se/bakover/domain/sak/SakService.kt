@@ -29,6 +29,7 @@ import java.util.UUID
 interface SakService {
     fun hentSak(sakId: UUID): Either<FantIkkeSak, Sak>
     fun hentSak(sakId: UUID, sessionContext: SessionContext): Either<FantIkkeSak, Sak>
+    fun låsSak(sakId: UUID, sessionContext: SessionContext)
     fun hentSak(fnr: Fnr, type: Sakstype): Either<FantIkkeSak, Sak>
     fun hentSakHvisFinnes(fnr: Fnr, type: Sakstype): Sak?
     fun hentSak(saksnummer: Saksnummer): Either<FantIkkeSak, Sak>

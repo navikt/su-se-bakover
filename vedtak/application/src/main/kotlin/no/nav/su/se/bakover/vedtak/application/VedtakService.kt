@@ -10,6 +10,7 @@ import no.nav.su.se.bakover.common.persistence.SessionContext
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.Måned
+import no.nav.su.se.bakover.domain.klage.relatertId.FantIkkeRelatertKlageId
 import no.nav.su.se.bakover.domain.regulering.ReguleringId
 import no.nav.su.se.bakover.domain.revurdering.Omgjøringsgrunn
 import no.nav.su.se.bakover.domain.revurdering.RevurderingId
@@ -62,6 +63,13 @@ interface VedtakService {
         saksbehandler: NavIdentBruker.Saksbehandler,
         cmd: NySøknadCommandOmgjøring,
     ): Either<KunneIkkeStarteNySøknadsbehandling, Søknadsbehandling>
+
+    fun oppdaterOmgjøringsårsakOgGrunn(
+        sakId: UUID,
+        behandlingId: UUID,
+        saksbehandler: NavIdentBruker.Saksbehandler,
+        cmd: NySøknadCommandOmgjøring,
+    ): Either<KunneIkkeOppdatereOmgjøringsbehandling, Søknadsbehandling>
 }
 data class NySøknadCommandOmgjøring(
     val omgjøringsårsak: String? = null,
@@ -83,4 +91,19 @@ data class NySøknadCommandOmgjøring(
             KunneIkkeStarteNySøknadsbehandling.MåHaGyldingOmgjøringsgrunn.left()
         }
     }
+}
+
+sealed interface KunneIkkeOppdatereOmgjøringsbehandling {
+    data object FantIkkeSak : KunneIkkeOppdatereOmgjøringsbehandling
+    data object FantIkkeBehandling : KunneIkkeOppdatereOmgjøringsbehandling
+    data object BehandlingErIkkeOmgjøring : KunneIkkeOppdatereOmgjøringsbehandling
+    data object BehandlingErIkkeÅpen : KunneIkkeOppdatereOmgjøringsbehandling
+    data object UgyldigOmgjøringsårsak : KunneIkkeOppdatereOmgjøringsbehandling
+    data object MåHaGyldigOmgjøringsgrunn : KunneIkkeOppdatereOmgjøringsbehandling
+    data object FlereKlagerKnyttetTilBehandling : KunneIkkeOppdatereOmgjøringsbehandling
+    data object BehandlingKanIkkeRedigeres : KunneIkkeOppdatereOmgjøringsbehandling
+
+    data class UgyldigKlagekobling(
+        val feil: FantIkkeRelatertKlageId,
+    ) : KunneIkkeOppdatereOmgjøringsbehandling
 }

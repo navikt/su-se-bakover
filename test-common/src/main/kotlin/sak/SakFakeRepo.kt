@@ -35,6 +35,10 @@ class SakFakeRepo : SakRepo {
         return data.get()[sakId]
     }
 
+    override fun låsSak(sakId: UUID, sessionContext: SessionContext) {
+        TODO("Not yet implemented")
+    }
+
     override fun hentSak(
         fnr: Fnr,
         type: Sakstype,
