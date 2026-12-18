@@ -60,7 +60,6 @@ internal class KabalHttpClientTest {
           "forrigeBehandlendeEnhet":"4815",
           "kilde":"SUPSTONAD",
           "ytelse":"SUP_UFF",
-          "kommentar":"${klage.genererKommentar().replace("\n", "\\n")}"
         }
     """.trimIndent()
 
