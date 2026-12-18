@@ -11,16 +11,16 @@ private val ddMMyyy = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private val dagOgMånedFormat = DateTimeFormatter.ofPattern("d. LLLL yyyy", localNo)
 private val datoOgTidspunktFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
-/** Hovedsaklig denne skal brukes i brevtekst. Eksempel: 1. mai 2020 */
+/** Hovedsaklig skal denne brukes i brevtekst. Eksempel: 1. mai 2020 */
 fun LocalDate.dagOgMåned(): String = format(dagOgMånedFormat)
 
-/** Eksempel: 01.05.2020 */
+/** Hovedsakelig skal denne brukes i tabeller. Eksempel: 01.05.2020 */
 fun LocalDate.dato(): String = format(ddMMyyy)
 
 /** Eksempel: 1. mai 2020 til 31. mai 2020. Gjelder også [no.nav.su.se.bakover.common.tid.periode.Periode]. */
 fun DatoIntervall.fraOgMedTilOgMed(): String = "fra ${fraOgMed.dagOgMåned()} til og med ${tilOgMed.dagOgMåned()}"
 
-/** Eksempel: 01.05.2020 - 31.05.2020. Brukes i tabellceller. */
+/** Denne skal brukes i tabellceller. Eksempel: 01.05.2020 - 31.05.2020. */
 fun DatoIntervall.fraOgTilDato(): String = "${fraOgMed.dato()} - ${tilOgMed.dato()}"
 
 /** Eksempel: 01.05.2020 13:45 */
