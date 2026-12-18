@@ -3,8 +3,8 @@ package dokument.domain.generer.bygger.maler.brev
 import dokument.domain.generer.PdfInnhold
 import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.LagPdfBestilling.informasjonsbrev
-import dokument.domain.generer.bygger.fritekst
 import dokument.domain.generer.bygger.harDuSpørsmål
+import dokument.domain.generer.bygger.riktekst
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 
@@ -25,7 +25,7 @@ val fritekstDokument = { pdfInnhold: FritekstPdfInnhold ->
         saksbehandler = pdfInnhold.saksbehandlerNavn,
     ) {
         paragraph("Fødselsnummer: ${pdfInnhold.personalia.fødselsnummer}")
-        fritekst(pdfInnhold.fritekst)
+        riktekst(pdfInnhold.fritekst)
         harDuSpørsmål(pdfInnhold.sakstype)
     }
 }

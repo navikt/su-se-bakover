@@ -5,7 +5,19 @@ import no.nav.brev.brevbaker.markup.dsl.item
 import no.nav.brev.brevbaker.markup.dsl.itemList
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
+import no.nav.brev.brevbaker.markup.dsl.title3
+import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
+import org.commonmark.node.BulletList
+import org.commonmark.node.HardLineBreak
+import org.commonmark.node.Heading
+import org.commonmark.node.Node
+import org.commonmark.node.Paragraph
+import org.commonmark.node.SoftLineBreak
+import org.commonmark.node.StrongEmphasis
+import org.commonmark.node.Text
+import org.commonmark.parser.IncludeSourceSpans
+import org.commonmark.parser.Parser
 
 const val AVSENDERENHET = "Nav Familie- og pensjonsytelser Ålesund"
 
@@ -30,14 +42,14 @@ fun TekstInnhold.fritekstUtenAvsnitt(verdi: String) {
     linjer(verdi.normaliserLinjeskift())
 }
 
-private fun TekstInnhold.linjer(tekst: String) {
+fun TekstInnhold.linjer(tekst: String, font: FontType = FontType.PLAIN) {
     tekst.split("\n").forEachIndexed { indeks, linje ->
         if (indeks > 0) newLine()
-        text(linje)
+        text(linje, font)
     }
 }
 
-private fun String.normaliserLinjeskift() = replace("\r\n", "\n")
+fun String.normaliserLinjeskift() = replace("\r\n", "\n")
 
 fun Innhold.postadresse(forenklet: Boolean = false) {
     paragraph {

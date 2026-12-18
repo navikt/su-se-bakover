@@ -8,6 +8,7 @@ dependencies {
     implementation(project(":søknad:domain"))
     implementation(rootProject.libs.brevbaker.markup.model)
     implementation(rootProject.libs.brevbaker.markup.dsl)
+    implementation(rootProject.libs.commonmark)
     implementation(rootProject.libs.pdfbox)
 
     testImplementation(project(":test-common"))
