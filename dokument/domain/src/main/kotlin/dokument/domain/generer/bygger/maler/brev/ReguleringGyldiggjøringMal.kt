@@ -12,7 +12,7 @@ import no.nav.brev.brevbaker.markup.dsl.title2
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import java.time.LocalDate
 
-data class VedtakVedReguleringPdfInnhold(
+data class ReguleringGyldiggjøringPdfInnhold(
     override val personalia: PersonaliaPdfInnhold,
     override val saksbehandlerNavn: String,
     override val attestantNavn: String,
@@ -22,14 +22,14 @@ data class VedtakVedReguleringPdfInnhold(
 ) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
     override val tittel = TITTEL
 
-    override fun lagPdfBestilling() = vedtaksbrevReguleringAldersfradrag(this)
+    override fun lagPdfBestilling() = reguleringGyldiggjøring(this)
 
     companion object {
         const val TITTEL = "Vedtak for regulering etter endret alderspensjon"
     }
 }
 
-val vedtaksbrevReguleringAldersfradrag = { pdfInnhold: VedtakVedReguleringPdfInnhold ->
+val reguleringGyldiggjøring = { pdfInnhold: ReguleringGyldiggjøringPdfInnhold ->
     vedtaksbrev(
         tittel = "Den supplerende stønaden din er endret",
         personalia = pdfInnhold.personalia,

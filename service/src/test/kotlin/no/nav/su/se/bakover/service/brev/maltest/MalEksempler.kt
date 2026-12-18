@@ -5,6 +5,7 @@ import dokument.domain.generer.PersonaliaPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.FritekstPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.KlageAvvistPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.KlageOpprettholdPdfInnhold
+import dokument.domain.generer.bygger.maler.brev.ReguleringGyldiggjøringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingAvsluttPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingEndringPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.RevurderingForhåndsvarselPdfInnhold
@@ -14,7 +15,6 @@ import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingAvvistPdfInnh
 import dokument.domain.generer.bygger.maler.brev.SøknadsbehandlingInnvilgelsePdfInnhold
 import dokument.domain.generer.bygger.maler.brev.TilbakekrevingForhåndsvarselPdfInnhold
 import dokument.domain.generer.bygger.maler.brev.TilbakekrevingVedtakPdfInnhold
-import dokument.domain.generer.bygger.maler.brev.VedtakVedReguleringPdfInnhold
 import dokument.domain.generer.bygger.maler.dokument.KontrollnotatPdfInnhold
 import dokument.domain.generer.bygger.maler.dokument.skattegrunnlag.SkattegrunnlagsPdfInnhold
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
@@ -102,7 +102,7 @@ internal val malEksempler: List<MalEksempel<*>> by lazy {
         malEksempel("Påminnelse om ny stønadsperiode", påminnelseOmNyStønadsperiodePdf, { it.personalia }),
         malEksempel("Fritekstdokument", fritekstDokumentPdf, { it.personalia }, FritekstPdfInnhold::fritekst),
         malEksempel("Skattegrunnlag", skattegrunnlagPdf, saksinfo = { null }, SkattegrunnlagsPdfInnhold::begrunnelse),
-        malEksempel("Regulering av aldersfradrag", regulering(), { it.personalia }),
+        malEksempel("Regulering gyldiggjøring", reguleringGyldiggjøring(), { it.personalia }),
     )
 }
 
@@ -163,7 +163,7 @@ private fun vedtaksbrevTilbakekreving(
     )
 }
 
-private fun regulering(): VedtakVedReguleringPdfInnhold = VedtakVedReguleringPdfInnhold(
+private fun reguleringGyldiggjøring(): ReguleringGyldiggjøringPdfInnhold = ReguleringGyldiggjøringPdfInnhold(
     sakstype = Sakstype.ALDER,
     fraOgMed = LocalDate.of(2027, 2, 1),
     personalia = testpersonalia,
