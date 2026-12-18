@@ -24,7 +24,7 @@ import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.periode.år
 import no.nav.su.se.bakover.domain.antivirus.VirusScanService
-import no.nav.su.se.bakover.domain.brev.command.FritekstDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.FritekstBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
 import no.nav.su.se.bakover.domain.sak.JournalførOgSendOpplastetPdfSomBrevCommand
@@ -423,7 +423,7 @@ internal class SakServiceImplTest {
         verify(sakRepo).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(brevService).lagDokumentPdf(
             argThat {
-                it shouldBe FritekstDokumentCommand(
+                it shouldBe FritekstBrevCommand(
                     fødselsnummer = sak.fnr,
                     saksnummer = sak.saksnummer,
                     sakstype = Sakstype.UFØRE,

@@ -4,7 +4,7 @@
 package no.nav.su.se.bakover.domain.søknadsbehandling
 
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import satser.domain.SatsFactory
 
 sealed interface KanGenerereBrev : Søknadsbehandling {
@@ -15,7 +15,7 @@ sealed interface KanGenerereBrev : Søknadsbehandling {
         satsFactory: SatsFactory,
         utførtAv: NavIdentBruker.Saksbehandler,
         fritekst: String,
-    ): IverksettSøknadsbehandlingDokumentCommand
+    ): SøknadsbehandlingBrevCommand
 
     /**
      * Utføres av attestant under attestering..
@@ -24,7 +24,7 @@ sealed interface KanGenerereBrev : Søknadsbehandling {
         satsFactory: SatsFactory,
         utførtAv: NavIdentBruker.Attestant,
         fritekst: String,
-    ): IverksettSøknadsbehandlingDokumentCommand
+    ): SøknadsbehandlingBrevCommand
 
     /**
      * Kjøres en gang når søknadsbehandlingen er iverksatt.
@@ -32,5 +32,5 @@ sealed interface KanGenerereBrev : Søknadsbehandling {
     fun lagBrevCommand(
         satsFactory: SatsFactory,
         fritekst: String,
-    ): IverksettSøknadsbehandlingDokumentCommand
+    ): SøknadsbehandlingBrevCommand
 }

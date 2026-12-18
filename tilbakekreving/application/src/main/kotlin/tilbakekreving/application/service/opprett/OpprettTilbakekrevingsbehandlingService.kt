@@ -67,6 +67,7 @@ class OpprettTilbakekrevingsbehandlingService(
                 )
             val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(
                 sak,
+                opprettetBehandling.kravgrunnlag,
             )
             sessionFactory.withTransactionContext { tx ->
                 tilbakekrevingsbehandlingRepo.lagre(hendelse, command.toDefaultHendelsesMetadata(), tx)

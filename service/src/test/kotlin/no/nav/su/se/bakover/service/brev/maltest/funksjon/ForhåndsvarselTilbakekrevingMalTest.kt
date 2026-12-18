@@ -1,9 +1,9 @@
 package no.nav.su.se.bakover.service.brev.maltest.funksjon
 
 import dokument.domain.generer.bygger.fraOgTilDato
-import dokument.domain.generer.bygger.maler.BeregningFeilutbetaltBeløp
-import dokument.domain.generer.bygger.maler.ForhåndsvarselTilbakekrevingPdfInnhold
-import dokument.domain.generer.bygger.maler.KravgrunnlagBrev
+import dokument.domain.generer.bygger.maler.brev.BeregningFeilutbetaltBeløp
+import dokument.domain.generer.bygger.maler.brev.KravgrunnlagBrev
+import dokument.domain.generer.bygger.maler.brev.TilbakekrevingForhåndsvarselPdfInnhold
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -49,7 +49,7 @@ internal class ForhåndsvarselTilbakekrevingMalTest {
     private val sum = "12 345"
     private val beregningsvedlegg = "Vedlegg: Beregning av feilutbetalt beløp"
 
-    private fun innhold(dødsbo: Boolean, kravgrunnlag: KravgrunnlagBrev?) = ForhåndsvarselTilbakekrevingPdfInnhold(
+    private fun innhold(dødsbo: Boolean, kravgrunnlag: KravgrunnlagBrev?) = TilbakekrevingForhåndsvarselPdfInnhold(
         personalia = testpersonalia,
         saksbehandlerNavn = SAKSBEHANDLER,
         fritekst = "Dette har skjedd.",

@@ -25,7 +25,7 @@ import no.nav.su.se.bakover.common.tid.periode.februar
 import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.common.tid.periode.juli
 import no.nav.su.se.bakover.common.tid.periode.juni
-import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskBosituasjon
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdBeløpsperiode
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdTidslinjeRepo
@@ -583,7 +583,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         inOrder(brevService, sessionFactory, mottakerService, revurderingRepo) {
             verify(brevService).lagDokumentPdf(
                 eq(
-                    ForhåndsvarselDokumentCommand(
+                    RevurderingForhåndsvarselBrevCommand(
                         fødselsnummer = fnr,
                         saksnummer = sakInfo.saksnummer,
                         sakstype = Sakstype.ALDER,

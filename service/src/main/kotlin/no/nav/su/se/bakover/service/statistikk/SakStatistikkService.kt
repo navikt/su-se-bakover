@@ -4,11 +4,13 @@ import behandling.domain.Behandling
 import behandling.domain.Stønadsbehandling
 import behandling.klage.domain.KlageId
 import no.nav.su.se.bakover.common.persistence.SessionContext
+import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.klage.Klage
 import no.nav.su.se.bakover.domain.sak.SakRepo
 import no.nav.su.se.bakover.domain.sak.hentVedtakForIdEllerKast
 import no.nav.su.se.bakover.domain.statistikk.Kode6Vurdering
+import no.nav.su.se.bakover.domain.statistikk.SakStatistikkLagrer
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.domain.statistikk.StatistikkEvent
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.SøknadInnhold
@@ -18,7 +20,9 @@ import person.domain.Adressebeskyttelse
 import person.domain.PersonOppslag
 import person.domain.PersonerOgSakstype
 import tilbakekreving.domain.Tilbakekrevingsbehandling
+import tilbakekreving.domain.kravgrunnlag.Kravgrunnlag
 import toBehandlingsstatistikkOverordnet
+import vedtak.domain.VedtakSomKanRevurderes
 import java.time.Clock
 import java.util.UUID
 
@@ -27,7 +31,7 @@ class SakStatistikkService(
     private val clock: Clock,
     private val personOppslag: PersonOppslag,
     private val sakRepo: SakRepo,
-) {
+) : SakStatistikkLagrer {
     private fun vurderKode6ForPersoner(
         personer: PersonerOgSakstype,
         medSystembruker: Boolean = false,
@@ -47,7 +51,7 @@ class SakStatistikkService(
         return Kode6Vurdering(harKode6)
     }
 
-    fun vurderKode6ForStønadsbehandling(behandling: Stønadsbehandling): Kode6Vurdering =
+    override fun vurderKode6ForStønadsbehandling(behandling: Stønadsbehandling): Kode6Vurdering =
         vurderKode6ForStønadsbehandling(behandling, medSystembruker = false)
 
     fun vurderKode6ForStønadsbehandlingMedSystembruker(behandling: Stønadsbehandling): Kode6Vurdering =
@@ -75,13 +79,24 @@ class SakStatistikkService(
 
     fun vurderKode6ForTilbakekreving(
         sak: Sak,
+        kravgrunnlag: Kravgrunnlag?,
     ): Kode6Vurdering {
-        val bosituasjoner = sak.vedtakstidslinje()
-            ?.flatMap { it.grunnlagsdata.bosituasjon }
+        val kravperiode = kravgrunnlag?.periode
+        val vedtak = sak.vedtakListe
+            .filterIsInstance<VedtakSomKanRevurderes>()
+            .filter {
+                kravperiode == null || it.periode.overlapper(kravperiode)
+            }
+
+        if (vedtak.isEmpty()) {
+            throw KunneIkkeVurdereKode6()
+        }
+        val bosituasjoner = vedtak
+            .flatMap { it.behandling.grunnlagsdata.bosituasjon }
 
         val eps = bosituasjoner
-            ?.mapNotNull { it.eps }
-            ?: throw KunneIkkeVurdereKode6()
+            .mapNotNull { it.eps }
+            .distinct()
 
         return vurderKode6ForPersoner(
             PersonerOgSakstype(
@@ -91,12 +106,21 @@ class SakStatistikkService(
         )
     }
 
-    fun vurderKode6ForSøknad(søknad: SøknadInnhold): Kode6Vurdering =
+    fun vurderKode6ForSøknad(
+        søknad: SøknadInnhold,
+        epsFraBehandling: List<Fnr> = emptyList(),
+    ): Kode6Vurdering =
         vurderKode6ForPersoner(
             PersonerOgSakstype(
                 søknad.type(),
-                listOfNotNull(søknad.personopplysninger.fnr, søknad.boforhold.ektefellePartnerSamboer?.fnr),
+                fnr = (
+                    listOfNotNull(
+                        søknad.personopplysninger.fnr,
+                        søknad.boforhold.ektefellePartnerSamboer?.fnr,
+                    ) + epsFraBehandling
+                    ).distinct(),
             ),
+
         )
 
     fun vurderKode6ForSøknadMedSystembruker(sak: Sak, søknad: SøknadInnhold): Kode6Vurdering =
@@ -153,7 +177,7 @@ class SakStatistikkService(
         require(behandling.sakId == sak.id)
         return when (behandling) {
             is Stønadsbehandling -> vurderKode6ForStønadsbehandling(behandling)
-            is Tilbakekrevingsbehandling -> vurderKode6ForTilbakekreving(sak)
+            is Tilbakekrevingsbehandling -> vurderKode6ForTilbakekreving(sak, behandling.kravgrunnlag)
             is Klage -> {
                 check(behandling.id !in besøkteKlager) { "Sirkulær klagereferanse ved kode 6-vurdering" }
                 val vedtakId = behandling.vilkårsvurderinger?.vedtakId
@@ -177,7 +201,7 @@ class SakStatistikkService(
         }
     }
 
-    fun lagre(
+    override fun lagre(
         hendelse: StatistikkEvent.Behandling,
         vurdering: Kode6Vurdering,
         sessionContext: SessionContext?,

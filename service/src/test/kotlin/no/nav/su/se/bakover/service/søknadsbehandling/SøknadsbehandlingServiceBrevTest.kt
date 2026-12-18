@@ -7,8 +7,7 @@ import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
-import no.nav.su.se.bakover.domain.brev.command.IverksettSøknadsbehandlingDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
@@ -28,7 +27,6 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
-import java.time.LocalDate
 
 internal class SøknadsbehandlingServiceBrevTest {
     private val tilAttesteringInnvilget = søknadsbehandlingTilAttesteringInnvilget().second
@@ -198,7 +196,7 @@ internal class SøknadsbehandlingServiceBrevTest {
             ) shouldBe Pair(generertDokument, tilAttesteringInnvilget.fnr).right()
             verify(it.brevService).lagDokumentPdf(
                 argThat {
-                    it shouldBe IverksettSøknadsbehandlingDokumentCommand.Innvilgelse(
+                    it shouldBe SøknadsbehandlingBrevCommand.Innvilgelse(
                         fødselsnummer = tilAttesteringInnvilget.fnr,
                         saksnummer = tilAttesteringInnvilget.saksnummer,
                         beregning = tilAttesteringInnvilget.beregning,
@@ -207,17 +205,7 @@ internal class SøknadsbehandlingServiceBrevTest {
                         saksbehandler = tilAttesteringInnvilget.saksbehandler,
                         attestant = attestant,
                         fritekst = "",
-                        satsoversikt = Satsoversikt(
-                            listOf(
-                                Satsoversikt.Satsperiode(
-                                    fraOgMed = LocalDate.of(2021, 1, 1),
-                                    tilOgMed = LocalDate.of(2021, 12, 31),
-                                    sats = "høy",
-                                    satsBeløp = 20946,
-                                    satsGrunn = "ENSLIG",
-                                ),
-                            ),
-                        ),
+                        bosituasjon = tilAttesteringInnvilget.grunnlagsdata.bosituasjon,
                         sakstype = Sakstype.UFØRE,
                     )
                 },

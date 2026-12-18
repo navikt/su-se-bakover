@@ -1,6 +1,6 @@
 package no.nav.su.se.bakover.web.komponenttest
 
-import dokument.domain.generer.bygger.maler.PåminnelseNyStønadsperiodePdfInnhold
+import dokument.domain.generer.bygger.maler.brev.PåminnelseNyStønadsperiodePdfInnhold
 import io.kotest.inspectors.forNone
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain

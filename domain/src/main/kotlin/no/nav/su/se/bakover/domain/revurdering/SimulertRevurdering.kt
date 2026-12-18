@@ -13,7 +13,7 @@ import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.command.ForhåndsvarselDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
 import no.nav.su.se.bakover.domain.revurdering.Revurdering.KunneIkkeLeggeTilFastOppholdINorgeVilkår
 import no.nav.su.se.bakover.domain.revurdering.Revurdering.KunneIkkeLeggeTilFlyktningVilkår
 import no.nav.su.se.bakover.domain.revurdering.Revurdering.KunneIkkeLeggeTilFradrag
@@ -64,7 +64,7 @@ sealed interface SimulertRevurdering :
         utførtAv: NavIdentBruker.Saksbehandler,
         fritekst: String,
     ): Either<UgyldigTilstand, BrevCommand> {
-        return ForhåndsvarselDokumentCommand(
+        return RevurderingForhåndsvarselBrevCommand(
             fødselsnummer = fnr,
             saksnummer = saksnummer,
             sakstype = sakstype,

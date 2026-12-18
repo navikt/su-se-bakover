@@ -4,14 +4,15 @@ import beregning.domain.Beregning
 import dokument.domain.BrevCommand
 import dokument.domain.DokumentTittelOgPdfBestilling
 import dokument.domain.generer.PersonaliaPdfInnhold
-import dokument.domain.generer.bygger.maler.VedtakVedReguleringPdfInnhold
+import dokument.domain.generer.bygger.BeregningBrev
+import dokument.domain.generer.bygger.maler.brev.VedtakVedReguleringPdfInnhold
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
-import no.nav.su.se.bakover.domain.brev.Satsoversikt
+import no.nav.su.se.bakover.domain.brev.beregning.lagSatsoversikt
 import no.nav.su.se.bakover.domain.brev.beregning.tilBeregningsperioderForBrev
-import no.nav.su.se.bakover.domain.brev.toBrev
+import vilkår.bosituasjon.domain.grunnlag.Bosituasjon
 import java.time.LocalDate
 
 data class VedtaksbrevVedReguleringCommand(
@@ -22,7 +23,7 @@ data class VedtaksbrevVedReguleringCommand(
     override val saksbehandler: NavIdentBruker.Saksbehandler,
     override val attestant: NavIdentBruker.Attestant?,
     val beregning: Beregning,
-    val satsoversikt: Satsoversikt,
+    val bosituasjon: List<Bosituasjon>,
 ) : BrevCommand.MedSaksbehandlerOgAttestant {
     override fun lagInnholdOgPdfBestilling(
         personalia: PersonaliaPdfInnhold,
@@ -35,8 +36,10 @@ data class VedtaksbrevVedReguleringCommand(
             alderEndretFraOgMed = fraOgMed.minusMonths(1),
             personalia = personalia,
             saksbehandlerNavn = saksbehandler,
-            beregningsperioder = beregning.tilBeregningsperioderForBrev(),
-            satsoversikt = satsoversikt.toBrev(),
+            beregning = BeregningBrev(
+                beregningsperioder = beregning.tilBeregningsperioderForBrev(),
+                satsperioder = beregning.lagSatsoversikt(bosituasjon),
+            ),
             attestantNavn = attestant,
         )
         return DokumentTittelOgPdfBestilling(
@@ -44,21 +47,4 @@ data class VedtaksbrevVedReguleringCommand(
             pdfBestilling = innhold.lagPdfBestilling(),
         )
     }
-}
-
-fun VedtaksbrevVedReguleringCommand.fromBrevCommand(
-    personalia: PersonaliaPdfInnhold,
-    saksbehandlerNavn: String,
-    attestantNavn: String,
-): VedtakVedReguleringPdfInnhold {
-    return VedtakVedReguleringPdfInnhold(
-        sakstype = sakstype,
-        fraOgMed = fraOgMed,
-        alderEndretFraOgMed = fraOgMed.minusMonths(1),
-        personalia = personalia,
-        saksbehandlerNavn = saksbehandlerNavn,
-        beregningsperioder = beregning.tilBeregningsperioderForBrev(),
-        satsoversikt = satsoversikt.toBrev(),
-        attestantNavn = attestantNavn,
-    )
 }

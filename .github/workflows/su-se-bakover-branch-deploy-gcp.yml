@@ -2,6 +2,15 @@ name: Deploy branch to GCP [manual deploy]
 
 on:
   workflow_dispatch:
+    inputs:
+      deployment_target:
+        description: Where to deploy the selected branch
+        type: choice
+        default: both
+        options:
+          - both
+          - q1
+          - dev
 
 permissions: {}
 
@@ -46,7 +55,8 @@ jobs:
         uses: ./.github/actions/push-image
         with:
           image_suffix: 'app'
-  deploy-to-preprod:
+  deploy-to-dev-gcp:
+    if: ${{ inputs.deployment_target == 'both' || inputs.deployment_target == 'dev' }}
     needs: build-test-push-image
     name: Deploy to preprod
     permissions:
@@ -57,3 +67,15 @@ jobs:
       cluster: dev-gcp
       var: image=${{ needs.build-test-push-image.outputs.image }}
       resource: .nais/dev-gcp.yaml
+  deploy-to-dev-gcp-q1:
+    if: ${{ inputs.deployment_target == 'both' || inputs.deployment_target == 'q1' }}
+    needs: build-test-push-image
+    name: Deploy to dev gcp q1
+    permissions:
+      contents: read
+      id-token: write
+    uses: navikt/su-se-bakover/.github/workflows/reusable-deploy.yml@master
+    with:
+      cluster: dev-gcp
+      var: image=${{ needs.build-test-push-image.outputs.image }}
+      resource: .nais/dev-gcp-q1.yaml

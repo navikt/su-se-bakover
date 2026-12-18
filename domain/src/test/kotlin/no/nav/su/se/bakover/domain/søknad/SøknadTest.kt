@@ -1,7 +1,7 @@
 package no.nav.su.se.bakover.domain.søknad
 
 import io.kotest.matchers.shouldBe
-import no.nav.su.se.bakover.domain.brev.command.TrukketSøknadDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.ForNav
 import no.nav.su.se.bakover.test.fixedLocalDate
 import no.nav.su.se.bakover.test.fixedTidspunkt
@@ -80,7 +80,7 @@ internal class SøknadTest {
      */
     private fun trukketSøknadDokumentCommand(
         forNav: ForNav,
-    ): TrukketSøknadDokumentCommand {
+    ): SøknadsbehandlingTrukketBrevCommand {
         val søknad = Søknad.Ny(
             sakId = UUID.randomUUID(),
             id = UUID.randomUUID(),
@@ -93,6 +93,6 @@ internal class SøknadTest {
             .medOppgave(oppgaveIdSøknad)
             .lukk(trekkSøknad(søknadId = søknad.id))
             .lagGenererDokumentKommando(sakInfo())
-            .getOrFailAsType<TrukketSøknadDokumentCommand>()
+            .getOrFailAsType<SøknadsbehandlingTrukketBrevCommand>()
     }
 }

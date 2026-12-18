@@ -79,7 +79,7 @@ fun Route.withUser(
 ): Route {
     val routeWithUser = createChild(SuUserRouteSelector())
     routeWithUser.install(brukerinfoPlugin(log) { BrukerinfoPluginConfig(applicationConfig) })
-    routeWithUser.install(authTokenContextPlugin(log))
+    routeWithUser.install(authTokenContextPlugin(log) { it.suUserContext.grupper })
     routeWithUser.build()
     return routeWithUser
 }

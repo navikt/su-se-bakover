@@ -48,7 +48,7 @@ class UnderkjennTilbakekrevingsbehandlingService(
                 ?: throw IllegalStateException("Kunne ikke underkjenne tilbakekrevingsbehandling ${command.behandlingsId}, behandlingen er ikke i tilstanden til attestering. Command: $command")
         }
 
-        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak)
+        val kode6Vurdering = sakStatistikkService.vurderKode6ForTilbakekreving(sak, behandling.kravgrunnlag)
 
         return behandling.underkjenn(
             nesteVersjon = sak.versjon.inc(),

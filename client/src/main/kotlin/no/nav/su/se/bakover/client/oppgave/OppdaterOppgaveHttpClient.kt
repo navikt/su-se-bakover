@@ -9,6 +9,8 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import no.nav.su.se.bakover.client.PATCH
 import no.nav.su.se.bakover.client.isSuccess
 import no.nav.su.se.bakover.common.CORRELATION_ID_HEADER
+import no.nav.su.se.bakover.common.deserialize
+import no.nav.su.se.bakover.common.domain.auth.Kontekst
 import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
@@ -33,6 +35,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
 private const val ENHET_ÅLESUND = "4815"
+private const val ENHET_VIKAFOSSEN = "2103"
 
 /**
  * abstaherer vekk en del funksjonalitet fra [OppgaveHttpClient]
@@ -44,6 +47,7 @@ internal class OppdaterOppgaveHttpClient(
         oppgaveId: OppgaveId,
         token: String,
     ) -> Either<KunneIkkeSøkeEtterOppgave, OppgaveResponseMedMetadata>,
+    private val gruppeStrengtFortroligAdresse: String,
 ) {
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
 
@@ -110,7 +114,10 @@ internal class OppdaterOppgaveHttpClient(
         return Either.catch {
             val endretAvEnhetsnr = when (token) {
                 is SystembrukerToken -> null
-                is OboToken -> ENHET_ÅLESUND
+                is OboToken -> {
+                    val grupper = checkNotNull(Kontekst.get()) { "Mangler brukerkontekst ved oppdatering av oppgave" }.grupper
+                    if (gruppeStrengtFortroligAdresse in grupper) ENHET_VIKAFOSSEN else ENHET_ÅLESUND
+                }
             }
             val requestOppgave = EndreOppgaveRequest(
                 beskrivelse = if (oppgave.beskrivelse == null) data.beskrivelse else null,
@@ -153,7 +160,7 @@ internal class OppdaterOppgaveHttpClient(
                         response = it.body(),
                         beskrivelse = data.beskrivelse,
                         tilordnetRessurs = tilordnetRessurs,
-                        tildeltEnhetsnr = ENHET_ÅLESUND,
+                        tildeltEnhetsnr = deserialize<OppgaveResponse>(it.body()).tildeltEnhetsnr,
                     ).right()
                 } else {
                     when (it.statusCode()) {

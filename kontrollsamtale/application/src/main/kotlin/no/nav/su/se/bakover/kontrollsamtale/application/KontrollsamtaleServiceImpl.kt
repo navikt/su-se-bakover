@@ -15,7 +15,7 @@ import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.Sak
-import no.nav.su.se.bakover.domain.brev.command.InnkallingTilKontrollsamtaleDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.KontrollsamtaleInnkallingBrevCommand
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
@@ -223,7 +223,7 @@ class KontrollsamtaleServiceImpl(
     }
 
     private fun lagDokument(sak: Sak): Either<KunneIkkeKalleInnTilKontrollsamtale.KunneIkkeGenerereDokument, Dokument.MedMetadata> {
-        val brevCommand = InnkallingTilKontrollsamtaleDokumentCommand(
+        val brevCommand = KontrollsamtaleInnkallingBrevCommand(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
             sakstype = sak.type,

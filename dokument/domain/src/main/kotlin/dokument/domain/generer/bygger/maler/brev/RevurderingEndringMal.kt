@@ -1,0 +1,41 @@
+package dokument.domain.generer.bygger.maler.brev
+
+import dokument.domain.generer.PdfInnhold
+import dokument.domain.generer.PersonaliaPdfInnhold
+import dokument.domain.generer.bygger.BeregningBrev
+import dokument.domain.generer.bygger.LagPdfBestilling.vedtaksbrev
+import dokument.domain.generer.bygger.beregning
+import dokument.domain.generer.bygger.fellesKlageinfo
+import dokument.domain.generer.bygger.fritekst
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
+
+data class RevurderingEndringPdfInnhold(
+    override val personalia: PersonaliaPdfInnhold,
+    override val saksbehandlerNavn: String,
+    override val attestantNavn: String,
+    val sakstype: Sakstype,
+    val beregning: BeregningBrev,
+    val fritekst: String?,
+    val harEktefelle: Boolean,
+) : PdfInnhold.Brev.MedSaksbehandlerOgAttestant {
+    override val tittel = TITTEL
+
+    override fun lagPdfBestilling() = vedtakRevurdering(this)
+
+    companion object {
+        const val TITTEL = "Vi har vurdert den supplerende stønaden din på nytt"
+    }
+}
+
+val vedtakRevurdering = { pdfInnhold: RevurderingEndringPdfInnhold ->
+    vedtaksbrev(
+        tittel = pdfInnhold.tittel,
+        personalia = pdfInnhold.personalia,
+        saksbehandler = pdfInnhold.saksbehandlerNavn,
+        attestant = pdfInnhold.attestantNavn,
+    ) {
+        pdfInnhold.fritekst?.let { fritekst(it) }
+        beregning(pdfInnhold.beregning)
+        fellesKlageinfo(pdfInnhold.sakstype)
+    }
+}
