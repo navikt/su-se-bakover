@@ -79,10 +79,15 @@ testcontainer:
 Testen garanterer ikke at resten av brevteksten er riktig plassert i PDF-en. Rekkefølge og gjentakelser
 sjekkes i markup-treet (E7), der det er billig og presist.
 
-`PdfByggerExtension` henter alltid nyeste `pdf-bygger:main`. Produksjon bruker pdf-bygger som pensjonsbrev
-deployer selv, så testen skal oppdage det om en ny versjon ikke lenger godtar bestillingene våre. Blir
-`MalRenderTest` rød uten endringer hos oss, er det derfor et signal om at produksjon også kan være berørt.
-Testklassene som bruker containeren, deler `@ResourceLock(PDF_BYGGER_RESSURS)`.
+pdf-bygger lager PDF-en med Typst. `MalRenderTest` sender fire bestillinger samtidig, og hver test venter på
+sitt eget svar. Tiden per test i testrapporten er derfor ventetid.
+
+`PdfByggerExtension` følger `pdf-bygger:main`. I CI (`CI=true`) hentes alltid nyeste bilde. Lokalt hentes det
+bare når det mangler eller ble bygget for mer enn et døgn siden. Kjør `docker pull
+ghcr.io/navikt/pensjonsbrev/pdf-bygger:main` for å teste mot nyeste versjon med en gang. Produksjon bruker
+pdf-bygger som pensjonsbrev deployer selv, så testen skal oppdage det om en ny versjon ikke lenger godtar
+bestillingene våre. Blir `MalRenderTest` rød i CI uten endringer hos oss, er det derfor et signal om at
+produksjon også kan være berørt. Testklassene som bruker containeren, deler `@ResourceLock(PDF_BYGGER_RESSURS)`.
 
 ## Ny eller endret mal
 

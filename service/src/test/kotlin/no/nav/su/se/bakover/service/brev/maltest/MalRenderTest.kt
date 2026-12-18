@@ -17,6 +17,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.ResourceLock
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.Executors
 
 /**
  * Sender faste varianter av hver mal til pdf-bygger i en testcontainer.
@@ -29,6 +32,10 @@ import org.junit.jupiter.api.parallel.ResourceLock
  *   i brevet. Rekkefølge og gjentakelser i resten av teksten sjekkes billigere i markup-treet (E7).
  *
  * Variantene er faste, så en feil her kan alltid gjenskapes med samme kode.
+ *
+ * Bestillingene sendes med [SAMTIDIGE_BESTILLINGER] om gangen så snart testfabrikken kjører. Hver test venter på
+ * sitt eget svar, så en feil havner fortsatt i riktig test. Tiden i testrapporten er derfor ventetid, ikke
+ * renderingstid for den enkelte bestillingen.
  */
 @ExtendWith(PdfByggerExtension::class)
 @ResourceLock(PDF_BYGGER_RESSURS)
@@ -36,19 +43,28 @@ import org.junit.jupiter.api.parallel.ResourceLock
 internal class MalRenderTest(private val klient: PdfByggerKlientImpl) {
 
     @TestFactory
-    fun `pdf-bygger lager gyldig PDF for alle maler`(): List<DynamicContainer> =
-        malEksempler.map { eksempel ->
+    fun `pdf-bygger lager gyldig PDF for alle maler`(): List<DynamicContainer> {
+        val utfører = Executors.newFixedThreadPool(SAMTIDIGE_BESTILLINGER)
+        fun bestill(innhold: () -> PdfInnhold): CompletableFuture<String> =
+            CompletableFuture.supplyAsync({ lagPdfTekst(innhold()) }, utfører)
+
+        return malEksempler.map { eksempel ->
             val e9 = (fasteVarianter(eksempel) + tilfeldigeMedFastSeed(eksempel, antall = 1)).map { variant ->
-                DynamicTest.dynamicTest("E9 ${variant.navn}") { lagPdfTekst(variant.innhold) }
+                val pdfTekst = bestill { variant.innhold }
+                DynamicTest.dynamicTest("E9 ${variant.navn}") { pdfTekst.hent() }
             }
             val e10 = eksempel.innsendtTekst?.let {
+                val pdfTekst = bestill { medInnsendtTekst(eksempel, sporingstekst) }
                 DynamicTest.dynamicTest("E10 innsendt tekst kommer gjennom renderingen") {
-                    val pdfTekst = lagPdfTekst(medInnsendtTekst(eksempel, sporingstekst))
-                    sporingslinjerFinnesI(pdfTekst)
+                    sporingslinjerFinnesI(pdfTekst.hent())
                 }
             }
             DynamicContainer.dynamicContainer(eksempel.navn, e9 + listOfNotNull(e10))
+        }.also {
+            // Tar ikke imot flere bestillinger, men fullfører dem som allerede er sendt.
+            utfører.shutdown()
         }
+    }
 
     private fun lagPdfTekst(innhold: PdfInnhold): String {
         val pdf = klient.lagPdf(bestillingFor(innhold)).getOrElse {
@@ -61,6 +77,20 @@ internal class MalRenderTest(private val klient: PdfByggerKlientImpl) {
     }
 }
 
+/**
+ * Antall bestillinger som sendes til pdf-bygger samtidig. pdf-bygger kompilerer med Typst og tåler samtidige
+ * bestillinger. Fire holder containeren opptatt uten at kall står lenge i kø mot klientens tidsavbrudd.
+ */
+private const val SAMTIDIGE_BESTILLINGER = 4
+
+/** Svaret på bestillingen. En feil fra bestillingen kastes videre som den er, uten [CompletionException] rundt. */
+private fun CompletableFuture<String>.hent(): String =
+    try {
+        join()
+    } catch (e: CompletionException) {
+        throw e.cause ?: e
+    }
+
 /** Merke først på linjen, deretter tegnene som skal komme gjennom. Merkene finnes ikke ellers i brevene. */
 private val sporingslinjer = listOf(
     "SPORA æøå ÆØÅ",
@@ -72,7 +102,7 @@ private val sporingslinjer = listOf(
 /** To avsnitt med linjeskift, slik saksbehandler skriver dem. */
 private val sporingstekst = sporingslinjer.take(2).joinToString("\n") + "\n\n" + sporingslinjer.drop(2).joinToString("\n")
 
-/** Tegn som LaTeX eller PDF-uttrekket bytter til en typografisk variant av det samme tegnet. */
+/** Tegn som Typst eller PDF-uttrekket bytter til en typografisk variant av det samme tegnet. */
 private val typografiskeVarianter = mapOf(
     '’' to '\'',
     '‘' to '\'',
