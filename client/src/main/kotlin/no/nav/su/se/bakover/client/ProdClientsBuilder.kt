@@ -138,6 +138,7 @@ data class ProdClientsBuilder(
                 connectionConfig = applicationConfig.clientsConfig.oppgaveConfig,
                 exchange = azureAd,
                 clock = clock,
+                gruppeStrengtFortroligAdresse = azureConfig.gruppeStrengtFortroligAdresse,
             ),
             oppgaveV2Client = OppgaveV2HttpClient(
                 connectionConfig = applicationConfig.clientsConfig.oppgaveConfig,
