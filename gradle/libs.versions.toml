@@ -31,6 +31,7 @@ kittinunf-fuel-gson = { group = "com.github.kittinunf.fuel", name = "fuel-gson",
 
 brevbaker-markup-model = { group = "no.nav.brev.brevbaker", name = "markup-model", version.ref = "brevbakerMarkupVersion" }
 brevbaker-markup-dsl = { group = "no.nav.brev.brevbaker", name = "markup-dsl", version.ref = "brevbakerMarkupVersion" }
+commonmark = { group = "org.commonmark", name = "commonmark", version = "0.33.0" }
 
 wiremock = { group = "org.wiremock", name = "wiremock", version.ref = "wiremock" }
 
