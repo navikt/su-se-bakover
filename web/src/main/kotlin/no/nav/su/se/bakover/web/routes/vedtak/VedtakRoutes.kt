@@ -22,8 +22,10 @@ import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.vedtak.application.KunneIkkeOppdatereOmgjøringsbehandling
 import no.nav.su.se.bakover.vedtak.application.NySøknadCommandOmgjøring
 import no.nav.su.se.bakover.vedtak.application.VedtakService
+import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.sak.SAK_PATH
 import no.nav.su.se.bakover.web.routes.søknadsbehandling.jsonBody
+import org.slf4j.LoggerFactory
 import vedtak.domain.KunneIkkeStarteNySøknadsbehandling
 import vilkår.formue.domain.FormuegrenserFactory
 
@@ -59,11 +61,13 @@ fun Route.vedtakRoutes(
         }
     }
 
+    val log = LoggerFactory.getLogger(this::class.java)
+
     put("$VEDTAK_PATH/{behandlingId}/omgjoring") {
         authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
             call.withSakId { sakId ->
                 call.withBehandlingId { behandlingId ->
-                    call.withBody<Body> { body ->
+                    call.withValidertBody<Body> (log) { body ->
                         vedtakService.oppdaterOmgjøringsårsakOgGrunn(
                             sakId,
                             behandlingId,

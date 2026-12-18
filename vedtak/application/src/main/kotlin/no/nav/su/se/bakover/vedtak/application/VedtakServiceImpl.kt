@@ -311,6 +311,8 @@ class VedtakServiceImpl(
             val oppdatertBehandling = behandling.oppdaterOmgjøringsårsakOgGrunn(
                 omgjøringsårsak = omgjøringsårsak,
                 omgjøringsgrunnlag = omgjøringsgrunn,
+                saksbehandler = saksbehandler,
+                clock = clock,
             ).getOrElse {
                 return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.UgyldigOmgjøringsårsak.left()
             }
