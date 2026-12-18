@@ -26,5 +26,6 @@ interface KlageRepo {
     fun defaultSessionContext(): SessionContext
     fun defaultTransactionContext(): TransactionContext
     fun knyttMotOmgjøring(klageId: KlageId, behandlingId: UUID, sessionContext: SessionContext = defaultSessionContext())
+    fun fjernKoblingMotOmgjøring(klageId: KlageId, behandlingId: UUID, sessionContext: SessionContext = defaultSessionContext())
     fun oppdaterFritekstTilBrev(klage: KlageTilAttestering, fritekst: String, transactionContext: TransactionContext = defaultTransactionContext()): Boolean
 }

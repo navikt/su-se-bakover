@@ -1,20 +1,28 @@
 package no.nav.su.se.bakover.vedtak.application
 
 import arrow.core.right
+import behandling.klage.domain.VurderingerTilKlage
 import io.kotest.assertions.arrow.core.shouldBeLeft
+import io.kotest.matchers.shouldBe
+import no.nav.su.se.bakover.common.domain.oppgave.OppgaveId
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.persistence.SessionFactory
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.klage.KlageRepo
+import no.nav.su.se.bakover.domain.klage.VurdertKlage
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.revurdering.Omgjøringsgrunn
 import no.nav.su.se.bakover.domain.revurdering.årsak.Revurderingsårsak
 import no.nav.su.se.bakover.domain.sak.SakService
+import no.nav.su.se.bakover.domain.sak.nySøknadsbehandling
+import no.nav.su.se.bakover.domain.sak.oppdaterKlage
 import no.nav.su.se.bakover.domain.statistikk.SakStatistikkRepo
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingService
 import no.nav.su.se.bakover.domain.vedtak.VedtakRepo
 import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.argShouldBe
+import no.nav.su.se.bakover.test.bekreftetVurdertKlage
 import no.nav.su.se.bakover.test.enUkeEtterFixedClock
 import no.nav.su.se.bakover.test.getOrFail
 import no.nav.su.se.bakover.test.oppgave.nyOppgaveHttpKallResponse
@@ -28,6 +36,7 @@ import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import java.time.Clock
@@ -88,6 +97,185 @@ class VedtakServiceImplTest {
         val service = Services(sakService = sakService)
         service.testableService().startNySøknadsbehandlingForAvslag(sak.id, vedtak.id, saksbehandler, cmd = NySøknadCommandOmgjøring(null, null)).shouldBeLeft()
         verify(sakService).hentSak(argShouldBe(sak.id))
+        service.verifyNoMoreInteractions()
+    }
+
+    @Test
+    fun `kan oppdatere omgjøringsgrunn uten å opprette ny oppgave`() {
+        val (sakMedAvslag, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning()
+        val omgjøring = vedtak.behandling.opprettNySøknadsbehandling(
+            nyOppgaveId = OppgaveId("omgjøringsoppgave"),
+            saksbehandler = saksbehandler,
+            clock = enUkeEtterFixedClock,
+            omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK,
+            omgjøringsgrunn = Omgjøringsgrunn.NYE_OPPLYSNINGER,
+        ).getOrFail()
+        val sak = sakMedAvslag.nySøknadsbehandling(omgjøring)
+
+        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
+        val oppgaveService = mock<OppgaveService>()
+        val søknadsbehandlingService = mock<SøknadsbehandlingService> {
+            doNothing().whenever(it).lagre(any(), any())
+        }
+        val service = Services(
+            sakService = sakService,
+            oppgaveService = oppgaveService,
+            søknadsbehandlingService = søknadsbehandlingService,
+        )
+
+        val actual = service.testableService().oppdaterOmgjøringsårsakOgGrunn(
+            sakId = sak.id,
+            behandlingId = omgjøring.id.value,
+            saksbehandler = saksbehandler,
+            cmd = NySøknadCommandOmgjøring(
+                Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK.name,
+                Omgjøringsgrunn.FEIL_LOVANVENDELSE.name,
+            ),
+        ).getOrFail()
+
+        actual.omgjøringsgrunn shouldBe Omgjøringsgrunn.FEIL_LOVANVENDELSE
+        actual.omgjøringsårsak shouldBe Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK
+        actual.id shouldBe omgjøring.id
+        actual.oppgaveId shouldBe omgjøring.oppgaveId
+
+        verify(sakService).hentSak(argShouldBe(sak.id))
+        verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
+        verifyNoInteractions(oppgaveService)
+        service.verifyNoMoreInteractions()
+    }
+
+    @Test
+    fun `kan endre omgjøring av eget tiltak til omgjøring etter klage`() {
+        val (sakMedAvslag, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning()
+        val (sakMedKlage, bekreftetKlage) = bekreftetVurdertKlage(
+            sakId = sakMedAvslag.id,
+            sakMedVedtak = sakMedAvslag,
+            vedtakId = vedtak.id,
+            vedtaksvurdering = VurderingerTilKlage.Vedtaksvurdering.createOmgjør(
+                årsak = VurderingerTilKlage.Vedtaksvurdering.Årsak.FEIL_LOVANVENDELSE,
+                begrunnelse = "begrunnelse",
+                erDelvisOmgjøring = false,
+            ),
+        )
+        val ferdigstiltKlage = (bekreftetKlage as VurdertKlage.BekreftetBehandlesIVedtaksinstans)
+            .ferdigstillOmgjøring(saksbehandler, Tidspunkt.now(enUkeEtterFixedClock))
+            .getOrFail()
+        val omgjøring = vedtak.behandling.opprettNySøknadsbehandling(
+            nyOppgaveId = OppgaveId("omgjøringsoppgave"),
+            saksbehandler = saksbehandler,
+            clock = enUkeEtterFixedClock,
+            omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK,
+            omgjøringsgrunn = Omgjøringsgrunn.FEIL_LOVANVENDELSE,
+        ).getOrFail()
+        val sak = sakMedKlage.oppdaterKlage(ferdigstiltKlage).nySøknadsbehandling(omgjøring)
+
+        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
+        val oppgaveService = mock<OppgaveService>()
+        val klageRepo = mock<KlageRepo>()
+        val søknadsbehandlingService = mock<SøknadsbehandlingService> {
+            doNothing().whenever(it).lagre(any(), any())
+        }
+        val service = Services(
+            sakService = sakService,
+            oppgaveService = oppgaveService,
+            søknadsbehandlingService = søknadsbehandlingService,
+            klageRepo = klageRepo,
+        )
+
+        val actual = service.testableService().oppdaterOmgjøringsårsakOgGrunn(
+            sakId = sak.id,
+            behandlingId = omgjøring.id.value,
+            saksbehandler = saksbehandler,
+            cmd = NySøknadCommandOmgjøring(
+                omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_KLAGE.name,
+                omgjøringsgrunn = Omgjøringsgrunn.FEIL_LOVANVENDELSE.name,
+                klageId = ferdigstiltKlage.id.value.toString(),
+            ),
+        ).getOrFail()
+
+        actual.omgjøringsårsak shouldBe Revurderingsårsak.Årsak.OMGJØRING_KLAGE
+        actual.omgjøringsgrunn shouldBe Omgjøringsgrunn.FEIL_LOVANVENDELSE
+        actual.id shouldBe omgjøring.id
+        actual.oppgaveId shouldBe omgjøring.oppgaveId
+
+        verify(sakService).hentSak(argShouldBe(sak.id))
+        verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
+        verify(klageRepo).knyttMotOmgjøring(
+            klageId = argShouldBe(ferdigstiltKlage.id),
+            behandlingId = argShouldBe(omgjøring.id.value),
+            sessionContext = any(),
+        )
+        verifyNoMoreInteractions(klageRepo)
+        verifyNoInteractions(oppgaveService)
+        service.verifyNoMoreInteractions()
+    }
+
+    @Test
+    fun `kan endre omgjøring etter klage til omgjøring av eget tiltak`() {
+        val (sakMedAvslag, vedtak) = vedtakSøknadsbehandlingIverksattAvslagUtenBeregning()
+        val (sakMedKlage, bekreftetKlage) = bekreftetVurdertKlage(
+            sakId = sakMedAvslag.id,
+            sakMedVedtak = sakMedAvslag,
+            vedtakId = vedtak.id,
+            vedtaksvurdering = VurderingerTilKlage.Vedtaksvurdering.createOmgjør(
+                årsak = VurderingerTilKlage.Vedtaksvurdering.Årsak.FEIL_LOVANVENDELSE,
+                begrunnelse = "begrunnelse",
+                erDelvisOmgjøring = false,
+            ),
+        )
+        val omgjøring = vedtak.behandling.opprettNySøknadsbehandling(
+            nyOppgaveId = OppgaveId("omgjøringsoppgave"),
+            saksbehandler = saksbehandler,
+            clock = enUkeEtterFixedClock,
+            omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_KLAGE,
+            omgjøringsgrunn = Omgjøringsgrunn.FEIL_LOVANVENDELSE,
+        ).getOrFail()
+
+        val ferdigstiltKlage = (bekreftetKlage as VurdertKlage.BekreftetBehandlesIVedtaksinstans)
+            .ferdigstillOmgjøring(saksbehandler, Tidspunkt.now(enUkeEtterFixedClock))
+            .getOrFail()
+            .copy(behandlingId = omgjøring.id.value)
+
+        val sak = sakMedKlage.oppdaterKlage(ferdigstiltKlage).nySøknadsbehandling(omgjøring)
+
+        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
+        val oppgaveService = mock<OppgaveService>()
+        val klageRepo = mock<KlageRepo>()
+        val søknadsbehandlingService = mock<SøknadsbehandlingService> {
+            doNothing().whenever(it).lagre(any(), any())
+        }
+        val service = Services(
+            sakService = sakService,
+            oppgaveService = oppgaveService,
+            søknadsbehandlingService = søknadsbehandlingService,
+            klageRepo = klageRepo,
+        )
+
+        val actual = service.testableService().oppdaterOmgjøringsårsakOgGrunn(
+            sakId = sak.id,
+            behandlingId = omgjøring.id.value,
+            saksbehandler = saksbehandler,
+            cmd = NySøknadCommandOmgjøring(
+                omgjøringsårsak = Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK.name,
+                omgjøringsgrunn = Omgjøringsgrunn.FEIL_LOVANVENDELSE.name,
+                klageId = null,
+            ),
+        ).getOrFail()
+
+        actual.omgjøringsårsak shouldBe Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK
+        actual.omgjøringsgrunn shouldBe Omgjøringsgrunn.FEIL_LOVANVENDELSE
+        actual.id shouldBe omgjøring.id
+        actual.oppgaveId shouldBe omgjøring.oppgaveId
+
+        verify(sakService).hentSak(argShouldBe(sak.id))
+        verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
+        verify(klageRepo).fjernKoblingMotOmgjøring(
+            klageId = argShouldBe(ferdigstiltKlage.id),
+            behandlingId = argShouldBe(omgjøring.id.value),
+            sessionContext = any(),
+        )
+        verifyNoMoreInteractions(klageRepo)
+        verifyNoInteractions(oppgaveService)
         service.verifyNoMoreInteractions()
     }
 

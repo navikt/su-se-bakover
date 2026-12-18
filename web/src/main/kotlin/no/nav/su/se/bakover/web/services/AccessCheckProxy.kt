@@ -269,6 +269,7 @@ import no.nav.su.se.bakover.service.søknad.SøknadService
 import no.nav.su.se.bakover.service.søknad.lukk.LukkSøknadService
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServices
 import no.nav.su.se.bakover.vedtak.application.FerdigstillVedtakService
+import no.nav.su.se.bakover.vedtak.application.KunneIkkeOppdatereOmgjøringsbehandling
 import no.nav.su.se.bakover.vedtak.application.NySøknadCommandOmgjøring
 import no.nav.su.se.bakover.vedtak.application.VedtakService
 import no.nav.su.se.bakover.web.services.fradragssjekken.FradragsSjekkFeil
@@ -1272,6 +1273,16 @@ open class AccessCheckProxy(
                 ): Either<KunneIkkeStarteNySøknadsbehandling, Søknadsbehandling> {
                     assertHarTilgangTilVedtak(vedtakId)
                     return services.vedtakService.startNySøknadsbehandlingForAvslag(sakId, vedtakId, saksbehandler, cmd)
+                }
+
+                override fun oppdaterOmgjøringsårsakOgGrunn(
+                    sakId: UUID,
+                    behandlingId: UUID,
+                    saksbehandler: NavIdentBruker.Saksbehandler,
+                    cmd: NySøknadCommandOmgjøring,
+                ): Either<KunneIkkeOppdatereOmgjøringsbehandling, Søknadsbehandling> {
+                    assertHarTilgangTilSak(sakId)
+                    return services.vedtakService.oppdaterOmgjøringsårsakOgGrunn(sakId, behandlingId, saksbehandler, cmd)
                 }
             },
             nøkkeltallService = object : NøkkeltallService {

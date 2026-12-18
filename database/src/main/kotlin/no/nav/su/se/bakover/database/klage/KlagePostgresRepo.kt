@@ -485,6 +485,30 @@ internal class KlagePostgresRepo(
         }
     }
 
+    override fun fjernKoblingMotOmgjøring(
+        klageId: KlageId,
+        behandlingId: UUID,
+        sessionContext: SessionContext,
+    ) {
+        return dbMetrics.timeQuery("fjernKoblingMotOmgjøring") {
+            sessionContext.withSession { session ->
+                """
+                    update klage set
+                    behandlingId=null
+                    where id=:id
+                    and behandlingId=:behandlingId
+                """.trimIndent()
+                    .oppdatering(
+                        mapOf(
+                            "id" to klageId.value,
+                            "behandlingId" to behandlingId,
+                        ),
+                        session,
+                    )
+            }
+        }
+    }
+
     override fun defaultSessionContext(): SessionContext {
         return sessionFactory.newSessionContext()
     }
