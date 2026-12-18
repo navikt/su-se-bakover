@@ -245,9 +245,11 @@ class VedtakServiceImpl(
             KunneIkkeStarteNySøknadsbehandling.FeilVedOpprettelseAvSøknadsbehandling(it)
         }
     }
+
     private fun oppdaterKlageKobling(
         eksisterendeKlageId: KlageId?,
         nyKlageId: KlageId?,
+        forventetBehandlingId: UUID?,
         behandlingId: UUID,
         sessionContext: SessionContext,
     ) {
@@ -266,6 +268,8 @@ class VedtakServiceImpl(
                 klageId = it,
                 behandlingId = behandlingId,
                 sessionContext = sessionContext,
+                forventetBehandlingId = forventetBehandlingId,
+                validerEksisterendeKobling = true,
             )
         }
     }
@@ -276,53 +280,55 @@ class VedtakServiceImpl(
         saksbehandler: NavIdentBruker.Saksbehandler,
         cmd: NySøknadCommandOmgjøring,
     ): Either<KunneIkkeOppdatereOmgjøringsbehandling, Søknadsbehandling> {
-        val sak = sakService.hentSak(sakId).getOrElse {
-            return KunneIkkeOppdatereOmgjøringsbehandling.FantIkkeSak.left()
-        }
+        return sessionFactory.withTransactionContext { tx ->
+            sakService.låsSak(sakId, tx)
 
-        val behandling = sak.søknadsbehandlinger.find {
-            it.id.value == behandlingId
-        } ?: return KunneIkkeOppdatereOmgjøringsbehandling.FantIkkeBehandling.left()
+            val sak = sakService.hentSak(sakId, tx).getOrElse {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.FantIkkeSak.left()
+            }
 
-        if (!behandling.erÅpen()) {
-            return KunneIkkeOppdatereOmgjøringsbehandling.BehandlingErIkkeÅpen.left()
-        }
+            val behandling = sak.søknadsbehandlinger.find {
+                it.id.value == behandlingId
+            } ?: return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.FantIkkeBehandling.left()
 
-        if (behandling.omgjøringsårsak?.erOmgjøring() != true) {
-            return KunneIkkeOppdatereOmgjøringsbehandling.BehandlingErIkkeOmgjøring.left()
-        }
-        if (behandling !is Omgjøringssøknadsbehandling) {
-            return KunneIkkeOppdatereOmgjøringsbehandling.BehandlingKanIkkeRedigeres.left()
-        }
-        val omgjøringsårsak = cmd.omgjøringsårsakHent.getOrElse {
-            return KunneIkkeOppdatereOmgjøringsbehandling.UgyldigOmgjøringsårsak.left()
-        }
+            if (!behandling.erÅpen()) {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.BehandlingErIkkeÅpen.left()
+            }
 
-        val omgjøringsgrunn = cmd.omgjøringsgrunnHent.getOrElse {
-            return KunneIkkeOppdatereOmgjøringsbehandling.MåHaGyldigOmgjøringsgrunn.left()
-        }
-        val oppdatertBehandling = behandling.oppdaterOmgjøringsårsakOgGrunn(
-            omgjøringsårsak = omgjøringsårsak,
-            omgjøringsgrunnlag = omgjøringsgrunn,
-        ).getOrElse {
-            return KunneIkkeOppdatereOmgjøringsbehandling.UgyldigOmgjøringsårsak.left()
-        }
-        val nyKlageId = validerKlageKobling(
-            sak = sak,
-            sakId = sakId,
-            behandlingId = behandlingId,
-            omgjøringsårsak = omgjøringsårsak,
-            cmd = cmd,
-        ).getOrElse {
-            return it.left()
-        }
+            if (behandling.omgjøringsårsak?.erOmgjøring() != true) {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.BehandlingErIkkeOmgjøring.left()
+            }
+            if (behandling !is Omgjøringssøknadsbehandling) {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.BehandlingKanIkkeRedigeres.left()
+            }
+            val omgjøringsårsak = cmd.omgjøringsårsakHent.getOrElse {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.UgyldigOmgjøringsårsak.left()
+            }
 
-        val eksisterendeKlager = sak.finnKlagerForOmgjøring(behandlingId)
-        if (eksisterendeKlager.size > 1) {
-            return KunneIkkeOppdatereOmgjøringsbehandling.FlereKlagerKnyttetTilBehandling.left()
-        }
+            val omgjøringsgrunn = cmd.omgjøringsgrunnHent.getOrElse {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.MåHaGyldigOmgjøringsgrunn.left()
+            }
+            val oppdatertBehandling = behandling.oppdaterOmgjøringsårsakOgGrunn(
+                omgjøringsårsak = omgjøringsårsak,
+                omgjøringsgrunnlag = omgjøringsgrunn,
+            ).getOrElse {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.UgyldigOmgjøringsårsak.left()
+            }
+            val nyKlageId = validerKlageKobling(
+                sak = sak,
+                sakId = sakId,
+                behandlingId = behandlingId,
+                omgjøringsårsak = omgjøringsårsak,
+                cmd = cmd,
+            ).getOrElse {
+                return@withTransactionContext it.left()
+            }
 
-        sessionFactory.withTransactionContext { tx ->
+            val eksisterendeKlager = sak.finnKlagerForOmgjøring(behandlingId)
+            if (eksisterendeKlager.size > 1) {
+                return@withTransactionContext KunneIkkeOppdatereOmgjøringsbehandling.FlereKlagerKnyttetTilBehandling.left()
+            }
+
             søknadsbehandlingService.lagre(
                 oppdatertBehandling,
                 tx,
@@ -330,11 +336,14 @@ class VedtakServiceImpl(
             oppdaterKlageKobling(
                 eksisterendeKlageId = eksisterendeKlager.singleOrNull()?.id,
                 nyKlageId = nyKlageId,
+                forventetBehandlingId = sak.klager
+                    .find { it.id == nyKlageId }
+                    ?.tilknyttetBehandlingId(),
                 behandlingId = behandlingId,
                 sessionContext = tx,
             )
+            oppdatertBehandling.right()
         }
-        return oppdatertBehandling.right()
     }
 
     private fun validerKlageKobling(

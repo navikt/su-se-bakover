@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -112,7 +113,7 @@ class VedtakServiceImplTest {
         ).getOrFail()
         val sak = sakMedAvslag.nySøknadsbehandling(omgjøring)
 
-        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
+        val sakService = mock<SakService> { on { hentSak(any<UUID>(), any()) } doReturn sak.right() }
         val oppgaveService = mock<OppgaveService>()
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
             doNothing().whenever(it).lagre(any(), any())
@@ -138,7 +139,8 @@ class VedtakServiceImplTest {
         actual.id shouldBe omgjøring.id
         actual.oppgaveId shouldBe omgjøring.oppgaveId
 
-        verify(sakService).hentSak(argShouldBe(sak.id))
+        verify(sakService).låsSak(argShouldBe(sak.id), any())
+        verify(sakService).hentSak(argShouldBe(sak.id), any())
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
         verifyNoInteractions(oppgaveService)
         service.verifyNoMoreInteractions()
@@ -169,7 +171,7 @@ class VedtakServiceImplTest {
         ).getOrFail()
         val sak = sakMedKlage.oppdaterKlage(ferdigstiltKlage).nySøknadsbehandling(omgjøring)
 
-        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
+        val sakService = mock<SakService> { on { hentSak(any<UUID>(), any()) } doReturn sak.right() }
         val oppgaveService = mock<OppgaveService>()
         val klageRepo = mock<KlageRepo>()
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
@@ -198,12 +200,15 @@ class VedtakServiceImplTest {
         actual.id shouldBe omgjøring.id
         actual.oppgaveId shouldBe omgjøring.oppgaveId
 
-        verify(sakService).hentSak(argShouldBe(sak.id))
+        verify(sakService).låsSak(argShouldBe(sak.id), any())
+        verify(sakService).hentSak(argShouldBe(sak.id), any())
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
         verify(klageRepo).knyttMotOmgjøring(
             klageId = argShouldBe(ferdigstiltKlage.id),
             behandlingId = argShouldBe(omgjøring.id.value),
             sessionContext = any(),
+            forventetBehandlingId = eq(null),
+            validerEksisterendeKobling = eq(true),
         )
         verifyNoMoreInteractions(klageRepo)
         verifyNoInteractions(oppgaveService)
@@ -238,7 +243,7 @@ class VedtakServiceImplTest {
 
         val sak = sakMedKlage.oppdaterKlage(ferdigstiltKlage).nySøknadsbehandling(omgjøring)
 
-        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
+        val sakService = mock<SakService> { on { hentSak(any<UUID>(), any()) } doReturn sak.right() }
         val oppgaveService = mock<OppgaveService>()
         val klageRepo = mock<KlageRepo>()
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
@@ -267,7 +272,8 @@ class VedtakServiceImplTest {
         actual.id shouldBe omgjøring.id
         actual.oppgaveId shouldBe omgjøring.oppgaveId
 
-        verify(sakService).hentSak(argShouldBe(sak.id))
+        verify(sakService).låsSak(argShouldBe(sak.id), any())
+        verify(sakService).hentSak(argShouldBe(sak.id), any())
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
         verify(klageRepo).fjernKoblingMotOmgjøring(
             klageId = argShouldBe(ferdigstiltKlage.id),

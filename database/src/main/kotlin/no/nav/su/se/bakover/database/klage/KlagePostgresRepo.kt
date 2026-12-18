@@ -466,21 +466,32 @@ internal class KlagePostgresRepo(
         }
     }
 
-    override fun knyttMotOmgjøring(klageId: KlageId, behandlingId: UUID, sessionContext: SessionContext) {
+    override fun knyttMotOmgjøring(klageId: KlageId, behandlingId: UUID, sessionContext: SessionContext, forventetBehandlingId: UUID?, validerEksisterendeKobling: Boolean) {
         return dbMetrics.timeQuery("knyttKlageMotOmgjøring") {
             sessionContext.withSession { session ->
-                """
+                val antallOppdaterteRader = """
                     update klage set
                     behandlingId=:behandlingId
                     where id=:id
+                    and (
+                        not :validerEksisterendeKobling
+                        or behandlingId is not distinct from :forventetBehandlingId
+                    )
                 """.trimIndent()
                     .oppdatering(
                         mapOf(
                             "id" to klageId.value,
                             "behandlingId" to behandlingId,
+                            "forventetBehandlingId" to forventetBehandlingId,
+                            "validerEksisterendeKobling" to validerEksisterendeKobling,
                         ),
                         session,
                     )
+                if (validerEksisterendeKobling) {
+                    check(antallOppdaterteRader == 1) {
+                        "Klagekoblingen har blitt endret"
+                    }
+                }
             }
         }
     }

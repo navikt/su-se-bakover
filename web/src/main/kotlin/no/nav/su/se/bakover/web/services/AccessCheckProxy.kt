@@ -384,6 +384,14 @@ open class AccessCheckProxy(
                     return services.sak.hentSak(sakId, sessionContext)
                 }
 
+                override fun låsSak(
+                    sakId: UUID,
+                    sessionContext: SessionContext,
+                ) {
+                    assertHarTilgangTilSak(sakId)
+                    services.sak.låsSak(sakId, sessionContext)
+                }
+
                 override fun hentSaker(fnr: Fnr): Either<FantIkkeSak, List<Sak>> {
                     return services.sak.hentSaker(fnr).also {
                         it.map { saker -> saker.map { sak -> assertHarTilgangTilSak(sak.id) } }
