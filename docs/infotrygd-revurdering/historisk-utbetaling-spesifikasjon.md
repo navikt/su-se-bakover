@@ -286,11 +286,19 @@ Feltet `simulering` er `null` før simulering og etter ny beregning. Når result
 | `resultat` | Person, beregningsdato, faggruppe, Oppdrags samlede beløp og alle beregningsperioder. |
 | `resultat.perioder[].utbetalinger[]` | Alle fagområder og `fagsystemId`, oppdragsreferanser, mottaker, forfall, feilkonto og detaljer. |
 | `infomelding` | Eventuell infomelding, også når beregningen finnes. |
+| `beregnedeMånedsbeløp` | Én rad per måned (`YYYY-MM`), med `gammeltBeløp`, `nyttBeløp` og `differanse` (nytt minus gammelt). Ved opphør er `nyttBeløp` 0. |
 
 Detaljer beholder beløp, perioder, tilbakeføring, klassekode, klassetype og øvrige returnerte referanser.
 Ukjente koder filtreres ikke bort. `resultat.beløp` skal ikke vises som beregnet SU-etterbetaling:
 Oppdrags beløp kan omfatte andre ytelser. Rå XML lagres, men inngår ikke i frontend-responsen.
 Vanlig henting av behandlingen returnerer samme lagrede resultat uten nytt klientkall.
+`gammeltBeløp` er vedtaksbeløpet fra grunnlaget som ble brukt ved simulering, ikke dokumentasjon
+på hva som ble utbetalt. `nyttBeløp` kommer fra beregningen som ble simulert. Differansen sier
+ikke noe om endringer i en tidligere uoppgjort feilutbetaling.
+
+Kompatibilitet: Det nye feltet er obligatorisk. Historisk simulering er bare i test, og ingen
+simuleringer i gammelt format må bevares. Eventuelle gamle simuleringer må erstattes i testmiljøet.
+
 JSON-formen er låst i `HistoriskSimuleringJsonTest`.
 
 | HTTP-status | Feilkode |

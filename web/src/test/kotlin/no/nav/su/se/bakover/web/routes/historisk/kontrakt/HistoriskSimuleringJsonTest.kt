@@ -5,9 +5,11 @@ import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
 import no.nav.su.se.bakover.web.Frontendkontrakt
+import no.nav.su.se.bakover.web.routes.historisk.HistoriskSimulertMånedsbeløpResponse
 import no.nav.su.se.bakover.web.routes.historisk.HistoriskSimuleringResponse
 import org.junit.jupiter.api.Test
 import org.skyscreamer.jsonassert.JSONAssert
+import java.math.BigDecimal
 
 @Frontendkontrakt
 internal class HistoriskSimuleringJsonTest {
@@ -24,6 +26,14 @@ internal class HistoriskSimuleringJsonTest {
                 perioder = beregning.perioder.map { it.copy(utbetalinger = it.utbetalinger.take(1)) },
             ),
             infomelding = respons.infomelding,
+            beregnedeMånedsbeløp = listOf(
+                HistoriskSimulertMånedsbeløpResponse(
+                    måned = periode.toString(),
+                    gammeltBeløp = BigDecimal(3423),
+                    nyttBeløp = BigDecimal(1604),
+                    differanse = BigDecimal(-1819),
+                ),
+            ),
         )
         JSONAssert.assertEquals(
             """
@@ -31,6 +41,9 @@ internal class HistoriskSimuleringJsonTest {
               "simuleringsperiode": {"fraOgMed":"2018-01-01","tilOgMed":"2018-01-31"},
               "simulert": "2026-11-13T10:00:00Z",
               "infomelding": "Syntetisk testrespons",
+              "beregnedeMånedsbeløp": [
+                {"måned": "2018-01", "gammeltBeløp": 3423, "nyttBeløp": 1604, "differanse": -1819}
+              ],
               "resultat": {
                 "gjelderId": "12345678910",
                 "gjelderNavn": "Testperson",

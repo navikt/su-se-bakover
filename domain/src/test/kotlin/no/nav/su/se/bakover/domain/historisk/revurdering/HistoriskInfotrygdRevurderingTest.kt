@@ -136,6 +136,7 @@ internal class HistoriskInfotrygdRevurderingTest {
             tidspunkt,
             false,
             HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode),
+            tidligereVedtaksbeløp = periode.måneder().associateWith { HistoriskInfotrygdOppdragTestdata.gammeltBeløp },
         )
         val simulert = klarTilAttestering.simuler(sim, saksbehandler, tidspunkt).shouldBeRight()
 
