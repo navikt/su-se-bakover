@@ -26,6 +26,9 @@ internal data class HistoriskSimuleringDbJson(
         simulert = simulert,
         harEksisterendeSuOppdrag = harEksisterendeSuOppdrag,
         respons = respons,
+        // Beregningen inneholder bare den nye ytelsen. Bruk vedtaksbeløpene fra
+        // simuleringstidspunktet, slik at differansen er den samme når saken åpnes igjen.
+        // Vedtaksbeløpene viser ikke hva som faktisk ble utbetalt.
         tidligereVedtaksbeløp = tidligereVedtaksbeløp.mapKeys { Måned.fra(YearMonth.parse(it.key)) },
     )
 }
