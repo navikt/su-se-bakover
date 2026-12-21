@@ -311,6 +311,21 @@ class VedtakServiceImpl(
         val omgjøringsgrunn = cmd.omgjøringsgrunnHent.getOrElse {
             return KunneIkkeOppdatereOmgjøringsbehandling.MåHaGyldigOmgjøringsgrunn.left()
         }
+        val valgtKlageId = if (
+            omgjøringsårsak == Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK
+        ) {
+            null
+        } else {
+            finnRelatertKlageIdForOmgjøring(
+                sak = sak,
+                sakId = sakId,
+                behandlingId = behandlingId,
+                omgjøringsårsak = omgjøringsårsak,
+                cmd = cmd,
+            ).getOrElse {
+                return it.left()
+            }
+        }
         val oppdatertBehandling = behandling.oppdaterOmgjøringsårsakOgGrunn(
             omgjøringsårsak = omgjøringsårsak,
             omgjøringsgrunnlag = omgjøringsgrunn,
@@ -318,15 +333,6 @@ class VedtakServiceImpl(
             clock = clock,
         ).getOrElse {
             return KunneIkkeOppdatereOmgjøringsbehandling.UgyldigOmgjøringsårsak.left()
-        }
-        val valgtKlageId = validerKlageKobling(
-            sak = sak,
-            sakId = sakId,
-            behandlingId = behandlingId,
-            omgjøringsårsak = omgjøringsårsak,
-            cmd = cmd,
-        ).getOrElse {
-            return it.left()
         }
 
         val eksisterendeKlager = sak.finnKlagerForOmgjøring(behandlingId)
@@ -352,16 +358,13 @@ class VedtakServiceImpl(
         }
     }
 
-    private fun validerKlageKobling(
+    private fun finnRelatertKlageIdForOmgjøring(
         sak: Sak,
         sakId: UUID,
         behandlingId: UUID,
         omgjøringsårsak: Revurderingsårsak.Årsak,
         cmd: NySøknadCommandOmgjøring,
-    ): Either<KunneIkkeOppdatereOmgjøringsbehandling, KlageId?> {
-        if (omgjøringsårsak == Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK) {
-            return Either.Right(null)
-        }
+    ): Either<KunneIkkeOppdatereOmgjøringsbehandling, KlageId> {
         val klageId = cmd.klageId?.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         } ?: return KunneIkkeOppdatereOmgjøringsbehandling.UgyldigKlagekobling(
