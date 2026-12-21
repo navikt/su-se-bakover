@@ -76,10 +76,6 @@ class SakServiceImpl(
         return sakRepo.hentSak(sakId, sessionContext)?.right() ?: FantIkkeSak.left()
     }
 
-    override fun låsSak(sakId: UUID, sessionContext: SessionContext) {
-        sakRepo.låsSak(sakId, sessionContext)
-    }
-
     override fun hentSak(fnr: Fnr, type: Sakstype): Either<FantIkkeSak, Sak> {
         return sakRepo.hentSak(fnr, type)?.right() ?: FantIkkeSak.left()
     }

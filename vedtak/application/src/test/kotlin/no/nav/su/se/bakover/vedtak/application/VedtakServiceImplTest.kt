@@ -136,7 +136,7 @@ class VedtakServiceImplTest {
         ).getOrFail()
         val sak = sakMedAvslag.nySøknadsbehandling(omgjøring)
 
-        val sakService = mock<SakService> { on { hentSak(any<UUID>(), any()) } doReturn sak.right() }
+        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
         val oppgaveService = mock<OppgaveService>()
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
             doNothing().whenever(it).lagre(any(), any())
@@ -161,9 +161,7 @@ class VedtakServiceImplTest {
         actual.omgjøringsårsak shouldBe Revurderingsårsak.Årsak.OMGJØRING_EGET_TILTAK
         actual.id shouldBe omgjøring.id
         actual.oppgaveId shouldBe omgjøring.oppgaveId
-
-        verify(sakService).låsSak(argShouldBe(sak.id), any())
-        verify(sakService).hentSak(argShouldBe(sak.id), any())
+        verify(sakService).hentSak(argShouldBe(sak.id))
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
         verifyNoInteractions(oppgaveService)
         service.verifyNoMoreInteractions()
@@ -194,7 +192,7 @@ class VedtakServiceImplTest {
         ).getOrFail()
         val sak = sakMedKlage.oppdaterKlage(ferdigstiltKlage).nySøknadsbehandling(omgjøring)
 
-        val sakService = mock<SakService> { on { hentSak(any<UUID>(), any()) } doReturn sak.right() }
+        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
         val oppgaveService = mock<OppgaveService>()
         val klageRepo = mock<KlageRepo>()
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
@@ -222,9 +220,7 @@ class VedtakServiceImplTest {
         actual.omgjøringsgrunn shouldBe Omgjøringsgrunn.FEIL_LOVANVENDELSE
         actual.id shouldBe omgjøring.id
         actual.oppgaveId shouldBe omgjøring.oppgaveId
-
-        verify(sakService).låsSak(argShouldBe(sak.id), any())
-        verify(sakService).hentSak(argShouldBe(sak.id), any())
+        verify(sakService).hentSak(argShouldBe(sak.id))
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
         verify(klageRepo).knyttMotOmgjøring(
             klageId = argShouldBe(ferdigstiltKlage.id),
@@ -266,7 +262,7 @@ class VedtakServiceImplTest {
 
         val sak = sakMedKlage.oppdaterKlage(ferdigstiltKlage).nySøknadsbehandling(omgjøring)
 
-        val sakService = mock<SakService> { on { hentSak(any<UUID>(), any()) } doReturn sak.right() }
+        val sakService = mock<SakService> { on { hentSak(any<UUID>()) } doReturn sak.right() }
         val oppgaveService = mock<OppgaveService>()
         val klageRepo = mock<KlageRepo>()
         val søknadsbehandlingService = mock<SøknadsbehandlingService> {
@@ -294,9 +290,7 @@ class VedtakServiceImplTest {
         actual.omgjøringsgrunn shouldBe Omgjøringsgrunn.FEIL_LOVANVENDELSE
         actual.id shouldBe omgjøring.id
         actual.oppgaveId shouldBe omgjøring.oppgaveId
-
-        verify(sakService).låsSak(argShouldBe(sak.id), any())
-        verify(sakService).hentSak(argShouldBe(sak.id), any())
+        verify(sakService).hentSak(argShouldBe(sak.id))
         verify(søknadsbehandlingService).lagre(argShouldBe(actual), any())
         verify(klageRepo).fjernKoblingMotOmgjøring(
             klageId = argShouldBe(ferdigstiltKlage.id),
