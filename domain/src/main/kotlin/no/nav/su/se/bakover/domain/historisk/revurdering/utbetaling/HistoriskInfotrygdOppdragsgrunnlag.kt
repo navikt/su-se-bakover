@@ -33,6 +33,7 @@ class HistoriskInfotrygdOppdragsgrunnlag private constructor(
             when (revurdering.status) {
                 HistoriskInfotrygdRevurderingStatus.OPPRETTET,
                 HistoriskInfotrygdRevurderingStatus.AVSLUTTET,
+                HistoriskInfotrygdRevurderingStatus.IVERKSATT,
                 -> return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.UgyldigStatus(revurdering.status).left()
                 HistoriskInfotrygdRevurderingStatus.BEREGNET,
                 HistoriskInfotrygdRevurderingStatus.SIMULERT,

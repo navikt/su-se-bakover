@@ -164,26 +164,6 @@ data class HistoriskInfotrygdRevurdering(
         ).right()
     }
 
-    fun attester(
-        attestant: NavIdentBruker.Attestant,
-        tidspunkt: Tidspunkt,
-    ): Either<KunneIkkeAttestereHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> {
-        if (status != HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING) {
-            return KunneIkkeAttestereHistoriskInfotrygdRevurdering.UgyldigStatus(status).left()
-        }
-        if (attestant.navIdent == saksbehandler.navIdent) {
-            return KunneIkkeAttestereHistoriskInfotrygdRevurdering.SammeSaksbehandlerOgAttestant.left()
-        }
-        return copy(
-            status = HistoriskInfotrygdRevurderingStatus.ATTESTERT,
-            oppdatert = tidspunkt,
-            attesteringer = attesteringer + HistoriskInfotrygdAttestering.Godkjent(
-                attestant = attestant,
-                tidspunkt = tidspunkt,
-            ),
-        ).right()
-    }
-
     fun avslutt(
         saksbehandler: NavIdentBruker.Saksbehandler,
         begrunnelse: String,
@@ -267,11 +247,31 @@ data class HistoriskInfotrygdRevurdering(
         ).right()
     }
 
-    // TODO:SOS vedta rev rev: Ved implementering av iverksettelse må nye SU-linjer og koblingen til vedtaket lagres.
-    // Neste revurdering trenger linjeidentiteter og referanser for å korrigere utbetalingen; månedsresultater alene er ikke nok.
-    // Håndter også rent opphør, der senere gjeninnvilgelse kan trenge nye SU-linjer uten tidligere erstatningslinjer.
-    fun forsøkIverksettelse(): Either<KunneIkkeIverksetteHistoriskInfotrygdRevurdering, Nothing> =
-        KunneIkkeIverksetteHistoriskInfotrygdRevurdering.UtbetalingsdesignIkkeAvklart.left()
+    fun erKlarForIverksettelse(attestant: NavIdentBruker.Attestant): Boolean =
+        attestant.navIdent != saksbehandler.navIdent &&
+            harGyldigSimulering() &&
+            when (status) {
+                HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING -> true
+                HistoriskInfotrygdRevurderingStatus.ATTESTERT ->
+                    (attesteringer.lastOrNull() as? HistoriskInfotrygdAttestering.Godkjent)?.attestant == attestant
+                else -> false
+            }
+
+    fun markerIverksatt(
+        attestant: NavIdentBruker.Attestant,
+        tidspunkt: Tidspunkt,
+    ): HistoriskInfotrygdRevurdering {
+        check(erKlarForIverksettelse(attestant))
+        return copy(
+            status = HistoriskInfotrygdRevurderingStatus.IVERKSATT,
+            oppdatert = tidspunkt,
+            attesteringer = if (status == HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING) {
+                attesteringer + HistoriskInfotrygdAttestering.Godkjent(attestant = attestant, tidspunkt = tidspunkt)
+            } else {
+                attesteringer
+            },
+        )
+    }
 
     fun verifiserAtVedtakeneSomRevurderesIkkeHarForandretSeg(
         gjeldendeVedtaksdata: GjeldendeHistoriskInfotrygdVedtaksdata,
@@ -332,6 +332,7 @@ enum class HistoriskInfotrygdRevurderingStatus {
     SIMULERT,
     TIL_ATTESTERING,
     ATTESTERT,
+    IVERKSATT,
     UNDERKJENT,
     AVSLUTTET,
 }
@@ -528,21 +529,9 @@ sealed interface KunneIkkeUnderkjenneHistoriskInfotrygdRevurdering {
     data object ManglerBegrunnelse : KunneIkkeUnderkjenneHistoriskInfotrygdRevurdering
 }
 
-sealed interface KunneIkkeAttestereHistoriskInfotrygdRevurdering {
-    data class UgyldigStatus(
-        val status: HistoriskInfotrygdRevurderingStatus,
-    ) : KunneIkkeAttestereHistoriskInfotrygdRevurdering
-
-    data object SammeSaksbehandlerOgAttestant : KunneIkkeAttestereHistoriskInfotrygdRevurdering
-}
-
 sealed interface KunneIkkeAvslutteHistoriskInfotrygdRevurdering {
     data object AlleredeAvsluttet : KunneIkkeAvslutteHistoriskInfotrygdRevurdering
     data object ManglerBegrunnelse : KunneIkkeAvslutteHistoriskInfotrygdRevurdering
-}
-
-sealed interface KunneIkkeIverksetteHistoriskInfotrygdRevurdering {
-    data object UtbetalingsdesignIkkeAvklart : KunneIkkeIverksetteHistoriskInfotrygdRevurdering
 }
 
 private val redigerbareStatuser = setOf(

@@ -217,7 +217,7 @@ sealed interface VilkårsvurdertSøknadsbehandling :
         }
     }
 
-    data class Avslag constructor(
+    data class Avslag(
         override val opprettet: Tidspunkt,
         override val sakId: UUID,
         override val saksnummer: Saksnummer,
