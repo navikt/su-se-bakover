@@ -32,12 +32,20 @@ sealed interface FantIkkeRelatertKlageId {
     ) : FantIkkeRelatertKlageId
 }
 
+fun Klage.tilknyttetBehandlingId(): UUID? =
+    when (this) {
+        is FerdigstiltOmgjortKlage -> behandlingId
+        is OversendtKlage -> behandlingId
+        else -> null
+    }
+
 fun Klage.finnRelatertIdForOmgjøring(
     revurderingsårsak: Revurderingsårsak.Årsak,
     sakId: UUID,
     omgjøringsGrunn: String?,
-): Either<FantIkkeRelatertKlageId, KlageId> =
-    when (revurderingsårsak) {
+    eksisterendeBehandlingId: UUID? = null,
+): Either<FantIkkeRelatertKlageId, KlageId> {
+    return when (revurderingsårsak) {
         Revurderingsårsak.Årsak.OMGJØRING_VEDTAK_FRA_KLAGEINSTANSEN ->
             this.finnRelatertIdFraKlageinstans(sakId)
 
@@ -45,6 +53,7 @@ fun Klage.finnRelatertIdForOmgjøring(
             this.finnRelatertIdFraFerdigstiltOmgjortKlage(
                 sakId = sakId,
                 omgjøringsGrunn = omgjøringsGrunn,
+                eksisterendeBehandlingId = eksisterendeBehandlingId,
             )
 
         Revurderingsårsak.Årsak.OMGJØRING_TRYGDERETTEN ->
@@ -59,6 +68,7 @@ fun Klage.finnRelatertIdForOmgjøring(
                 .left()
         }
     }
+}
 
 private fun Klage.finnRelatertIdFraKlageinstans(
     sakId: UUID,
@@ -95,11 +105,13 @@ private fun Klage.finnRelatertIdFraKlageinstans(
 private fun Klage.finnRelatertIdFraFerdigstiltOmgjortKlage(
     sakId: UUID,
     omgjøringsGrunn: String?,
+    eksisterendeBehandlingId: UUID? = null,
 ): Either<FantIkkeRelatertKlageId, KlageId> =
     when (this) {
         is FerdigstiltOmgjortKlage -> {
             when {
-                behandlingId != null -> {
+                eksisterendeBehandlingId == null &&
+                    behandlingId != null -> {
                     log.error("Klage $id er allerede knyttet mot $behandlingId. Sakid: $sakId")
                     FantIkkeRelatertKlageId.KlageErAlleredeKnyttetTilBehandling.left()
                 }

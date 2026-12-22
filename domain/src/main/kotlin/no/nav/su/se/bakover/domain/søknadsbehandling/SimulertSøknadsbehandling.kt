@@ -56,6 +56,7 @@ data class SimulertSøknadsbehandling(
     override val brevvalgSøknadsbehandling: BrevvalgBehandling = BrevvalgBehandling.IkkeValgt,
 
 ) : Søknadsbehandling,
+    Omgjøringssøknadsbehandling,
     KanOppdaterePeriodeBosituasjonVilkår,
     KanBeregnes,
     KanSimuleres,

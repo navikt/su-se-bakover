@@ -5,8 +5,10 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
+import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import økonomi.domain.simulering.SimuleringFeilet
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -111,6 +113,7 @@ data class HistoriskInfotrygdSimulering(
     val simulert: Tidspunkt,
     val harEksisterendeSuOppdrag: Boolean,
     val respons: HistoriskSimuleringsrespons,
+    val tidligereVedtaksbeløp: Map<Måned, BigDecimal>,
 ) {
     init {
         require(
@@ -123,5 +126,27 @@ data class HistoriskInfotrygdSimulering(
         require(respons.beregning != null && respons.beregning.perioder.isNotEmpty()) {
             "Historisk simulering må ha et beregningsresultat"
         }
+        require(tidligereVedtaksbeløp.keys == grunnlag.månedsresultater.keys) {
+            "Tidligere vedtaksbeløp må dekke beregningen"
+        }
+    }
+
+    fun beregnedeMånedsbeløp(): List<Månedsbeløp> = grunnlag.månedsresultater.map { (måned, resultat) ->
+        Månedsbeløp(
+            måned = måned,
+            gammeltBeløp = tidligereVedtaksbeløp.getValue(måned),
+            nyttBeløp = when (resultat) {
+                is HistoriskInfotrygdRevurdertMånedsresultat.Ytelse -> resultat.beløp
+                is HistoriskInfotrygdRevurdertMånedsresultat.Opphør -> BigDecimal.ZERO
+            },
+        )
+    }
+
+    data class Månedsbeløp(
+        val måned: Måned,
+        val gammeltBeløp: BigDecimal,
+        val nyttBeløp: BigDecimal,
+    ) {
+        val differanse: BigDecimal get() = nyttBeløp - gammeltBeløp
     }
 }

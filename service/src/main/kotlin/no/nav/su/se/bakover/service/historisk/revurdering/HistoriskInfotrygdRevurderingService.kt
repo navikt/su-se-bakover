@@ -343,6 +343,7 @@ class HistoriskInfotrygdRevurderingService(
                 simulert = tidspunkt,
                 harEksisterendeSuOppdrag = harEksisterendeSuOppdrag,
                 respons = respons,
+                tidligereVedtaksbeløp = grunnlag.tidligereVedtaksbeløp,
             ),
             saksbehandler = saksbehandler,
             tidspunkt = tidspunkt,

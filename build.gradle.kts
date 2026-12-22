@@ -44,7 +44,6 @@ subprojects {
         mavenLocal {
             content {
                 includeGroup("no.nav.brev.brevbaker")
-                includeGroup("no.nav.pdfgen")
             }
         }
         githubPackages("pensjonsbrev", "no.nav.brev.brevbaker")

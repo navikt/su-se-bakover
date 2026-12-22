@@ -4,6 +4,7 @@ import arrow.core.right
 import behandling.klage.domain.FormkravTilKlage
 import behandling.klage.domain.VurderingerTilKlage
 import dokument.domain.Dokument
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -394,6 +395,47 @@ internal class KlagePostgresRepoTest(private val dataSource: DataSource) {
         knyttetOverSendtKlage.shouldNotBeNull()
         knyttetOverSendtKlage.shouldBeInstanceOf<OversendtKlage>()
         knyttetOverSendtKlage.behandlingId shouldBe behandlingId
+    }
+
+    @Test
+    fun `avviser knytning når klagen allerede er knyttet til en annen behandling enn forventet`() {
+        val testDataHelper = TestDataHelper(dataSource)
+        val klageRepo = testDataHelper.klagePostgresRepo
+
+        val klage = testDataHelper.persisterKlageOversendt()
+        val annenBehandlingId = UUID.randomUUID()
+        klageRepo.knyttMotOmgjøring(klage.id, behandlingId = annenBehandlingId)
+
+        shouldThrow<IllegalStateException> {
+            klageRepo.knyttMotOmgjøring(
+                klageId = klage.id,
+                behandlingId = UUID.randomUUID(),
+                forventetBehandlingId = null,
+                validerEksisterendeKobling = true,
+            )
+        }.message shouldBe "Klagekoblingen har blitt endret"
+
+        klageRepo.hentKlage(klage.id).shouldBeInstanceOf<OversendtKlage>().behandlingId shouldBe annenBehandlingId
+    }
+
+    @Test
+    fun `flytter knytning når klagen er knyttet til forventet behandling`() {
+        val testDataHelper = TestDataHelper(dataSource)
+        val klageRepo = testDataHelper.klagePostgresRepo
+
+        val klage = testDataHelper.persisterKlageOversendt()
+        val forventetBehandlingId = UUID.randomUUID()
+        klageRepo.knyttMotOmgjøring(klage.id, behandlingId = forventetBehandlingId)
+
+        val nyBehandlingId = UUID.randomUUID()
+        klageRepo.knyttMotOmgjøring(
+            klageId = klage.id,
+            behandlingId = nyBehandlingId,
+            forventetBehandlingId = forventetBehandlingId,
+            validerEksisterendeKobling = true,
+        )
+
+        klageRepo.hentKlage(klage.id).shouldBeInstanceOf<OversendtKlage>().behandlingId shouldBe nyBehandlingId
     }
 
     @Test

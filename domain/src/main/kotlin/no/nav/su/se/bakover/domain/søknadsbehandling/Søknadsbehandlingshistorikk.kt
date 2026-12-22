@@ -60,6 +60,7 @@ sealed interface SøknadsbehandlingsHandling : SaksbehandlingsHandling {
     data object FullførtBosituasjon : SøknadsbehandlingsHandling
 
     data object OppdatertFradragsgrunnlag : SøknadsbehandlingsHandling
+    data object OppdatertOmgjøringsårsakOgGrunn : SøknadsbehandlingsHandling
     data object Beregnet : SøknadsbehandlingsHandling
     data object Simulert : SøknadsbehandlingsHandling
     data object SendtTilAttestering : SøknadsbehandlingsHandling
