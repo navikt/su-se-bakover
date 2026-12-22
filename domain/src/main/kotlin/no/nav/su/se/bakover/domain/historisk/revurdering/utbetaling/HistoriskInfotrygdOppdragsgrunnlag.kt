@@ -13,10 +13,12 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskVedtakSomRevurderes
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeVerifisereHistoriskeVedtakSomRevurderes
+import java.math.BigDecimal
 
 class HistoriskInfotrygdOppdragsgrunnlag private constructor(
     val periode: Periode,
     val månedsresultater: Map<Måned, HistoriskInfotrygdRevurdertMånedsresultat>,
+    val tidligereVedtaksbeløp: Map<Måned, BigDecimal>,
 ) {
     companion object {
         fun bygg(
@@ -54,26 +56,29 @@ class HistoriskInfotrygdOppdragsgrunnlag private constructor(
                 // Behold avvisningen her, slik at måneder vi har overtatt ikke får et nytt Infotrygd-opphør.
                 return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.SuKildeIkkeStøttetIUtkast.left()
             }
-            beregning.månedsresultater.forEach { (måned, nyttResultat) ->
-                when (val gammeltResultat = gjeldende.tidslinje.getValue(måned)) {
+            val tidligereVedtaksbeløp = beregning.månedsresultater.mapValues { (måned, nyttResultat) ->
+                val gammeltBeløp = when (val gammeltResultat = gjeldende.tidslinje.getValue(måned)) {
                     is GjeldendeHistoriskInfotrygdMånedsdata.IngenYtelse ->
                         return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.IngenGjeldendeYtelse(måned).left()
-                    is GjeldendeHistoriskInfotrygdMånedsdata.Ytelse -> when (nyttResultat) {
-                        is HistoriskInfotrygdRevurdertMånedsresultat.Opphør -> Unit
-                        is HistoriskInfotrygdRevurdertMånedsresultat.Ytelse -> {
-                            if (nyttResultat.beløp.compareTo(gammeltResultat.beløp) == 0) {
-                                return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.UendretYtelse(måned).left()
-                            }
-                            if (nyttResultat.beløp.signum() <= 0) {
-                                return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.IkkePositivNyYtelse(måned).left()
-                            }
+                    is GjeldendeHistoriskInfotrygdMånedsdata.Ytelse -> gammeltResultat.beløp
+                }
+                when (nyttResultat) {
+                    is HistoriskInfotrygdRevurdertMånedsresultat.Opphør -> Unit
+                    is HistoriskInfotrygdRevurdertMånedsresultat.Ytelse -> {
+                        if (nyttResultat.beløp.compareTo(gammeltBeløp) == 0) {
+                            return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.UendretYtelse(måned).left()
+                        }
+                        if (nyttResultat.beløp.signum() <= 0) {
+                            return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.IkkePositivNyYtelse(måned).left()
                         }
                     }
                 }
+                gammeltBeløp
             }
             return HistoriskInfotrygdOppdragsgrunnlag(
                 periode = revurdering.periode,
                 månedsresultater = beregning.månedsresultater.toMap(),
+                tidligereVedtaksbeløp = tidligereVedtaksbeløp,
             ).right()
         }
     }

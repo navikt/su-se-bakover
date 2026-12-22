@@ -2,7 +2,6 @@ package no.nav.su.se.bakover.common.tid
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonValue
-import io.micrometer.core.instrument.MockClock.clock
 import java.io.Serializable
 import java.time.Clock
 import java.time.Instant
