@@ -176,6 +176,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val simulert = service.simuler(opprettet.id, saksbehandler).shouldBeRight()
         simulert.status shouldBe HistoriskInfotrygdRevurderingStatus.SIMULERT
         simulert.simulering?.respons shouldBe respons
+        simulert.simulering?.tidligereVedtaksbeløp shouldBe periode.måneder().associateWith { historiskBeløp }
         service.hent(opprettet.id) shouldBe simulert
         service.sendTilAttestering(opprettet.id, saksbehandler).shouldBeRight().status shouldBe
             HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING

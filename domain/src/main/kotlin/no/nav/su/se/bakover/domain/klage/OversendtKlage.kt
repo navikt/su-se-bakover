@@ -30,23 +30,6 @@ data class OversendtKlage(
      */
     override fun erÅpen() = false
 
-    fun genererKommentar(): String {
-        val formkrav = this.vilkårsvurderinger
-        val klagenotat = this.vurderinger.vedtaksvurdering.klagenotat
-
-        return buildString {
-            append(formkrav.erUnderskrevet.begrunnelse.orEmpty())
-            append(formkrav.fremsattRettsligKlageinteresse?.begrunnelse.orEmpty())
-            append(formkrav.innenforFristen.begrunnelse.orEmpty())
-            append(formkrav.klagesDetPåKonkreteElementerIVedtaket.begrunnelse.orEmpty())
-
-            if (!klagenotat.isNullOrBlank()) {
-                appendLine()
-                append(klagenotat)
-            }
-        }
-    }
-
     override fun getFritekstTilBrev(): Either<KunneIkkeHenteFritekstTilBrev.UgyldigTilstand, String> = vurderinger.fritekstTilOversendelsesbrev.right()
 
     fun genererOversendelsesbrev(
