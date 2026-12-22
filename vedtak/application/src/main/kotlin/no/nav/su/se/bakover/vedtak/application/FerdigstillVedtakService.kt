@@ -87,13 +87,11 @@ class FerdigstillVedtakServiceImpl(
             } else {
                 log.info("Kvittering OK. Ferdigstiller vedtak etter utbetaling. UtbetalingId: ${utbetaling.id}, sakId: ${utbetaling.sakId}, saksnummer: ${utbetaling.saksnummer}")
                 val vedtak = vedtakService.hentForUtbetaling(utbetaling.id, transactionContext)
-                if (vedtak == null) {
-                    return historiskVedtakFerdigstilling?.ferdigstillEtterKvittering(utbetaling, transactionContext)
+                    ?: return historiskVedtakFerdigstilling?.ferdigstillEtterKvittering(utbetaling, transactionContext)
                         ?: KunneIkkeFerdigstilleVedtakMedUtbetaling.FantIkkeVedtakForUtbetalingId(utbetaling.id)
                             .left().also {
                                 log.error("Kunne ikke ferdigstille vedtak - fant ikke vedtaket som tilhører utbetaling. UtbetalingId: ${utbetaling.id}, sakId: ${utbetaling.sakId}, saksnummer: ${utbetaling.saksnummer}")
                             }
-                }
                 ferdigstillVedtak(vedtak, transactionContext).map { }
             }
         }
