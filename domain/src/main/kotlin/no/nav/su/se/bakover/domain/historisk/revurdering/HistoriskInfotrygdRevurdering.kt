@@ -267,11 +267,18 @@ data class HistoriskInfotrygdRevurdering(
         ).right()
     }
 
-    // TODO:SOS vedta rev rev: Ved implementering av iverksettelse må nye SU-linjer og koblingen til vedtaket lagres.
-    // Neste revurdering trenger linjeidentiteter og referanser for å korrigere utbetalingen; månedsresultater alene er ikke nok.
-    // Håndter også rent opphør, der senere gjeninnvilgelse kan trenge nye SU-linjer uten tidligere erstatningslinjer.
-    fun forsøkIverksettelse(): Either<KunneIkkeIverksetteHistoriskInfotrygdRevurdering, Nothing> =
-        KunneIkkeIverksetteHistoriskInfotrygdRevurdering.UtbetalingsdesignIkkeAvklart.left()
+    fun erKlarForIverksettelse(attestant: NavIdentBruker.Attestant): Boolean =
+        status == HistoriskInfotrygdRevurderingStatus.ATTESTERT &&
+            (attesteringer.lastOrNull() as? HistoriskInfotrygdAttestering.Godkjent)?.attestant == attestant &&
+            harGyldigSimulering()
+
+    fun markerIverksatt(
+        attestant: NavIdentBruker.Attestant,
+        tidspunkt: Tidspunkt,
+    ): HistoriskInfotrygdRevurdering {
+        check(erKlarForIverksettelse(attestant))
+        return copy(status = HistoriskInfotrygdRevurderingStatus.IVERKSATT, oppdatert = tidspunkt)
+    }
 
     fun verifiserAtVedtakeneSomRevurderesIkkeHarForandretSeg(
         gjeldendeVedtaksdata: GjeldendeHistoriskInfotrygdVedtaksdata,
@@ -332,6 +339,7 @@ enum class HistoriskInfotrygdRevurderingStatus {
     SIMULERT,
     TIL_ATTESTERING,
     ATTESTERT,
+    IVERKSATT,
     UNDERKJENT,
     AVSLUTTET,
 }
@@ -539,10 +547,6 @@ sealed interface KunneIkkeAttestereHistoriskInfotrygdRevurdering {
 sealed interface KunneIkkeAvslutteHistoriskInfotrygdRevurdering {
     data object AlleredeAvsluttet : KunneIkkeAvslutteHistoriskInfotrygdRevurdering
     data object ManglerBegrunnelse : KunneIkkeAvslutteHistoriskInfotrygdRevurdering
-}
-
-sealed interface KunneIkkeIverksetteHistoriskInfotrygdRevurdering {
-    data object UtbetalingsdesignIkkeAvklart : KunneIkkeIverksetteHistoriskInfotrygdRevurdering
 }
 
 private val redigerbareStatuser = setOf(

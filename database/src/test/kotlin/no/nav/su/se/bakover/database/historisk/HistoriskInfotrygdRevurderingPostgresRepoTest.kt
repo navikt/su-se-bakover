@@ -334,9 +334,44 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             ),
         )
 
+        val attestert = revurdering.copy(status = HistoriskInfotrygdRevurderingStatus.ATTESTERT)
+        val iverksatt = attestert.copy(
+            status = HistoriskInfotrygdRevurderingStatus.IVERKSATT,
+            oppdatert = vedtak.iverksatt,
+        )
+        helper.sessionFactory.withTransactionContext { tx ->
+            repo.låsSakForIverksettelse(sakId, tx)
+            repo.lagreIverksettelse(iverksatt, revurdering.oppdatert, tx) shouldBe false
+        }
+        repo.hent(revurdering.id) shouldBe revurdering
+        repo.lagre(attestert)
+
+        val avbrudd = IllegalStateException("Iverksettelse avbrutt")
+        val kastet = assertThrows<IllegalStateException> {
+            helper.sessionFactory.withTransactionContext { tx ->
+                repo.låsSakForIverksettelse(sakId, tx)
+                repo.lagreIverksettelse(iverksatt, attestert.oppdatert, tx) shouldBe true
+                repo.lagreVedtak(vedtak, tx)
+                throw avbrudd
+            }
+        }
+        kastet shouldBe avbrudd
+        repo.hent(revurdering.id) shouldBe attestert
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe false
-        repo.lagreVedtak(vedtak)
+
+        helper.sessionFactory.withTransactionContext { tx ->
+            repo.låsSakForIverksettelse(sakId, tx)
+            repo.lagreIverksettelse(iverksatt, iverksatt.oppdatert, tx) shouldBe false
+            repo.lagreIverksettelse(iverksatt, attestert.oppdatert, tx) shouldBe true
+            repo.lagreVedtak(vedtak, tx)
+        }
+        repo.hent(revurdering.id) shouldBe iverksatt
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe true
+
+        helper.sessionFactory.withTransactionContext { tx ->
+            repo.hentLåstForUtbetaling(vedtak.utbetalingId, tx) shouldBe iverksatt
+            repo.finnesVedtaksbrev(revurdering.id, tx) shouldBe false
+        }
 
         repo.hentIverksatteMånedsresultater(sakId, januar) shouldBe
             listOf(vedtak.tilIverksatteMånedsresultater())

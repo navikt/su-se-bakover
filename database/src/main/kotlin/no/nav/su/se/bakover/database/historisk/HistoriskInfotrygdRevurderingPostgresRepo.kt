@@ -4,8 +4,10 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import kotliquery.Row
+import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
+import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionContext.Companion.withSession
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionFactory
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresTransactionContext.Companion.withTransaction
 import no.nav.su.se.bakover.common.infrastructure.persistence.Session
@@ -94,7 +96,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     ) {
         dbMetrics.timeQuery("lagreHistoriskInfotrygdRevurdering") {
             transactionContext.withTransaction { tx ->
-                """
+                val antallOppdatert = """
                 UPDATE historisk_infotrygd_revurdering
                 SET status = :status,
                     saksbehandler = :saksbehandler,
@@ -106,11 +108,12 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     beregning = CAST(:historisk_beregning_json AS JSONB),
                     attesteringer = CAST(:attesteringer AS JSONB),
                     simulering = CAST(:simulering AS JSONB)
-                WHERE id = :id
+                WHERE id = :id AND status <> :iverksatt_status
                 """.trimIndent().oppdatering(
                     mapOf(
                         "id" to revurdering.id.value,
                         "status" to revurdering.status.name,
+                        "iverksatt_status" to HistoriskInfotrygdRevurderingStatus.IVERKSATT.name,
                         "saksbehandler" to revurdering.saksbehandler.navIdent,
                         "oppdatert" to revurdering.oppdatert,
                         "avslutningsbegrunnelse" to revurdering.avslutningsbegrunnelse,
@@ -125,6 +128,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     ),
                     tx,
                 )
+                check(antallOppdatert == 1) { "Fant ingen historisk revurdering som kunne oppdateres" }
             }
         }
     }
@@ -158,9 +162,63 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             }
         }
 
-    override fun lagreVedtak(vedtak: HistoriskInfotrygdRevurderingsvedtak) {
+    override fun låsSakForIverksettelse(sakId: UUID, transaksjon: TransactionContext) {
+        transaksjon.withTransaction { tx -> låsSak(sakId, tx) }
+    }
+
+    override fun lagreIverksettelse(
+        iverksatt: HistoriskInfotrygdRevurdering,
+        forventetOppdatert: Tidspunkt,
+        transaksjon: TransactionContext,
+    ): Boolean = transaksjon.withTransaction { tx ->
+        check(iverksatt.status == HistoriskInfotrygdRevurderingStatus.IVERKSATT)
+        """
+        UPDATE historisk_infotrygd_revurdering
+        SET status = :status, oppdatert = :oppdatert
+        WHERE id = :id AND sak_id = :sak_id AND status = :forventet_status AND oppdatert = :forventet_oppdatert
+        """.trimIndent().oppdatering(
+            mapOf(
+                "id" to iverksatt.id.value,
+                "sak_id" to iverksatt.sakId,
+                "status" to iverksatt.status.name,
+                "oppdatert" to iverksatt.oppdatert,
+                "forventet_status" to HistoriskInfotrygdRevurderingStatus.ATTESTERT.name,
+                "forventet_oppdatert" to forventetOppdatert,
+            ),
+            tx,
+        ) == 1
+    }
+
+    override fun finnesUtbetalingForSak(sakId: UUID, transaksjon: TransactionContext): Boolean =
+        transaksjon.withTransaction { tx ->
+            "SELECT 1 FROM utbetaling WHERE sakId = :sak_id LIMIT 1"
+                .hent(mapOf("sak_id" to sakId), tx) { true } ?: false
+        }
+
+    override fun hentLåstForUtbetaling(
+        utbetalingId: UUID30,
+        transaksjon: TransactionContext,
+    ): HistoriskInfotrygdRevurdering? = transaksjon.withTransaction { tx ->
+        """
+        SELECT r.* FROM historisk_infotrygd_revurderingsvedtak v
+        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+        WHERE v.utbetaling_id = :utbetaling_id
+        FOR UPDATE OF r
+        """.trimIndent().hent(mapOf("utbetaling_id" to utbetalingId), tx) { it.tilBehandlingRad().toDomain() }
+    }
+
+    override fun finnesVedtaksbrev(id: HistoriskInfotrygdRevurderingId, transaksjon: TransactionContext): Boolean =
+        transaksjon.withTransaction { tx ->
+            "SELECT 1 FROM dokument WHERE historisk_revurdering_id = :id AND type = 'VEDTAK' AND NOT er_kopi LIMIT 1"
+                .hent(mapOf("id" to id.value), tx) { true } ?: false
+        }
+
+    override fun lagreVedtak(
+        vedtak: HistoriskInfotrygdRevurderingsvedtak,
+        transactionContext: TransactionContext,
+    ) {
         dbMetrics.timeQuery("lagreHistoriskInfotrygdRevurderingsvedtak") {
-            sessionFactory.withTransaction { tx ->
+            transactionContext.withTransaction { tx ->
                 """
                     INSERT INTO historisk_infotrygd_revurderingsvedtak (
                         id, revurdering_id, utbetaling_id, iverksatt, attestant, beregning
@@ -198,9 +256,10 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     override fun hentIverksatteMånedsresultater(
         sakId: UUID,
         periode: Periode,
+        transaksjon: TransactionContext?,
     ): List<IverksatteMånedsresultater> =
         dbMetrics.timeQuery("hentIverksatteHistoriskeInfotrygdMånedsresultater") {
-            sessionFactory.withSession { session ->
+            (transaksjon ?: sessionFactory.newSessionContext()).withSession { session ->
                 """
                     SELECT v.id, v.iverksatt, v.beregning
                     FROM historisk_infotrygd_revurderingsvedtak v
@@ -290,7 +349,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         SELECT *
         FROM historisk_infotrygd_revurdering
         WHERE sak_id = :sak_id
-          AND status NOT IN ('ATTESTERT', 'AVSLUTTET')
+          AND status NOT IN ('ATTESTERT', 'IVERKSATT', 'AVSLUTTET')
           AND fra_og_med <= :til_og_med
           AND til_og_med >= :fra_og_med
         LIMIT 1

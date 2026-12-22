@@ -52,6 +52,13 @@ interface FerdigstillVedtakService {
     ): Either<KunneIkkeLukkeOppgave, Unit>
 }
 
+fun interface HistoriskVedtakFerdigstilling {
+    fun ferdigstillEtterKvittering(
+        utbetaling: Utbetaling.OversendtUtbetaling.MedKvittering,
+        transactionContext: TransactionContext?,
+    ): Either<KunneIkkeFerdigstilleVedtakMedUtbetaling, Unit>?
+}
+
 class FerdigstillVedtakServiceImpl(
     private val brevService: BrevService,
     private val oppgaveService: OppgaveService,
@@ -60,6 +67,7 @@ class FerdigstillVedtakServiceImpl(
     private val satsFactory: SatsFactory,
     private val fritekstService: FritekstService,
     private val mottakerService: MottakerService,
+    private val historiskVedtakFerdigstilling: HistoriskVedtakFerdigstilling? = null,
 ) : FerdigstillVedtakService {
     private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -79,10 +87,13 @@ class FerdigstillVedtakServiceImpl(
             } else {
                 log.info("Kvittering OK. Ferdigstiller vedtak etter utbetaling. UtbetalingId: ${utbetaling.id}, sakId: ${utbetaling.sakId}, saksnummer: ${utbetaling.saksnummer}")
                 val vedtak = vedtakService.hentForUtbetaling(utbetaling.id, transactionContext)
-                    ?: return KunneIkkeFerdigstilleVedtakMedUtbetaling.FantIkkeVedtakForUtbetalingId(utbetaling.id)
-                        .left().also {
-                            log.error("Kunne ikke ferdigstille vedtak - fant ikke vedtaket som tilhører utbetaling. UtbetalingId: ${utbetaling.id}, sakId: ${utbetaling.sakId}, saksnummer: ${utbetaling.saksnummer}")
-                        }
+                if (vedtak == null) {
+                    return historiskVedtakFerdigstilling?.ferdigstillEtterKvittering(utbetaling, transactionContext)
+                        ?: KunneIkkeFerdigstilleVedtakMedUtbetaling.FantIkkeVedtakForUtbetalingId(utbetaling.id)
+                            .left().also {
+                                log.error("Kunne ikke ferdigstille vedtak - fant ikke vedtaket som tilhører utbetaling. UtbetalingId: ${utbetaling.id}, sakId: ${utbetaling.sakId}, saksnummer: ${utbetaling.saksnummer}")
+                            }
+                }
                 ferdigstillVedtak(vedtak, transactionContext).map { }
             }
         }

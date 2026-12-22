@@ -1,9 +1,24 @@
 # Utbetaling ved historisk revurdering
 
-Status: Meldingsbygger og transport fra del 1 er koblet til historisk behandlingsflyt for utprøving i Q1.
-Endringene i del 2 er ikke kompilert, testkjørt eller prøvd mot Oppdrag. Dokumentet beskriver ikke
-en ferdig produksjonsimplementasjon eller en verifisert meldingskontrakt med Oppdrag.
-Domene- og XML-testene fra første utkast var tidligere bekreftet grønne; det bekrefter ikke del 2.
+Status: Iverksettelse for ren etterbetaling er koblet til utprøving i Q1. Første leveranse gjelder
+bare måneder som har Infotrygd som kilde, på saker uten tidligere utbetalinger fra SU-appen.
+Produksjon er sperret. Meldingsformatet og virkningen i Oppdrag må bekreftes i Q1.
+
+## Iverksettelse i Q1
+
+Attestanten som godkjente behandlingen, kontrollsimulerer hele perioden. Backend sammenligner
+posteringene per måned med saksbehandlers simulering og kontrollerer erstatningsbeløpene mot
+beregningen. Ved avvik, manglende måned eller endret grunnlag sender vi ingenting.
+
+Én servicemetode lagrer iverksatt behandling, vedtak og utbetaling i samme databasetransaksjon.
+Den sender den kontrollsimulerte meldingen sist. Erstatningslinjene inngår i ordinær
+betalingshistorikk. Infotrygd-opphøret ligger i meldingen, ikke i betalingskjeden.
+Vedtaksgrunnlaget endres ved iverksettelse. Godkjent kvittering ferdigstiller vedtaket og utløser
+eventuelt vedtaksbrev. Den oppretter ikke et nytt vedtak.
+
+`HISTORISK_IVERKSETTELSE_AKTIV` er på i Q1. Vanlig utviklingsmiljø og produksjon kan ikke sende
+historiske oppdrag med dagens konfigurasjon. Reduksjon, rent opphør og senere korrigeringer av
+måneder overtatt av SU-appen inngår ikke i første leveranse.
 
 Spesifikasjonen bygger videre på kildevalideringen i branchen
 `bau/valider-kildetype-historisk-revurdering`. Den endrer ikke reglene for ordinær revurdering.
@@ -116,12 +131,9 @@ Disse delene må prøves. Barnetrygdens gamle fagområde `IT05` skal ikke brukes
 | `SimuleringBodyXmlBuilder` | Har en intern variant som tar `OppdragRequest` og eksplisitt simuleringsperiode. |
 | `SimuleringResponseMapper` | Filtrerer månedsresultater på vårt saksnummer og kjente fagområder, og avviser flere beholdte utbetalinger i samme måned. |
 | `SimuleringProxyClientGcp` | Implementerer en egen historisk klientkontrakt med ufiltrert, typet respons og rå XML. Historisk service og route bruker denne kontrakten. Ordinær mapping er uendret. |
-| `HistoriskInfotrygdRevurderingPostgresRepo.lagreVedtak` | Åpner sin egen transaksjon. |
-| `FerdigstillVedtakService` | Slår opp ordinært vedtak ved ferdigstilling etter godkjent utbetalingskvittering. Historisk ferdigstilling må kobles inn. |
-| Historisk `/iverksett`-route | Returnerer fortsatt konflikt. Produksjonsiverksettelse er ikke åpnet. |
-
-Den ubrukte domenemetoden `forsøkIverksettelse()` er ikke den aktive sperren. Sperren i routen må beholdes
-til den faktiske utbetalings- og iverksettelsesflyten er klar.
+| `HistoriskInfotrygdRevurderingPostgresRepo.lagreVedtak` | Bruker samme transaksjonskontekst som behandlingen og utbetalingen. |
+| `FerdigstillVedtakService` | Slår opp historisk vedtak ved godkjent kvittering hvis det ikke finnes et ordinært vedtak. |
+| Historisk `/iverksett`-route | Tilgjengelig i Q1. Returnerer konflikt når iverksettelse ikke er aktiv i miljøet. |
 
 Vanlig `Endring.Opphør` forutsetter en eksisterende SU-linje i vår betalingshistorikk. Vi skal ikke lage
 en kunstig tidligere SU-utbetaling eller svekke kjedeinvariantene for å representere et opphør mot Infotrygd.
@@ -332,9 +344,8 @@ og oppgir `MANGLER_SIMULERING` i responsens sperregrunner. Kravet styres ikke av
 `HISTORISK_SIMULERING_KREVES_FOR_ATTESTERING`-flagg. Backend kontrollerer også at vedtakene
 som revurderes ikke har endret seg før sending til attestering.
 
-Iverksettelsesruten er fortsatt sperret og returnerer `409` med
-`historisk_infotrygd_utbetalingsdesign_ikke_avklart`. Simulering og attestering åpner
-ikke for faktisk oversending av utbetaling.
+Iverksettelsesruten returnerer `409` med `historisk_infotrygd_utbetalingsdesign_ikke_avklart`
+i miljøer der iverksettelse ikke er aktiv. Simulering og attestering sender ikke betalingsoppdrag.
 
 ### Utprøving i Q1
 

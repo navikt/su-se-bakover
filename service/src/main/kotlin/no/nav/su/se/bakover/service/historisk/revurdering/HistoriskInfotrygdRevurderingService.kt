@@ -5,9 +5,11 @@ import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
+import arrow.core.toNonEmptyListOrNull
 import dokument.domain.Dokument
 import dokument.domain.KunneIkkeLageDokument
 import dokument.domain.brev.BrevService
+import no.nav.su.se.bakover.common.Rekkefølge
 import no.nav.su.se.bakover.common.domain.PdfA
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifisering
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
@@ -15,6 +17,7 @@ import no.nav.su.se.bakover.common.domain.sak.SakInfoNy
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionFactory
+import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Måned
@@ -36,6 +39,8 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeBeregneHistoriskInfotrygdRevurdering
@@ -50,15 +55,23 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSim
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsforespørsel
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeSimulereHistoriskUtbetaling
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.harSammeVirkningSom
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.sak.SakRepo
+import no.nav.su.se.bakover.domain.vedtak.KunneIkkeFerdigstilleVedtak
+import no.nav.su.se.bakover.domain.vedtak.KunneIkkeFerdigstilleVedtakMedUtbetaling
 import no.nav.su.se.bakover.domain.vedtak.VedtakRepo
 import no.nav.su.se.bakover.service.brev.lagreForhandsvarselMedKopi
+import no.nav.su.se.bakover.service.brev.lagreVedtaksbrevMedKopi
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
+import økonomi.domain.avstemming.Avstemmingsnøkkel
+import økonomi.domain.utbetaling.Utbetaling
+import økonomi.domain.utbetaling.UtbetalingPublisher
 import økonomi.domain.utbetaling.UtbetalingRepo
+import økonomi.domain.utbetaling.Utbetalingslinje
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
@@ -76,6 +89,7 @@ class HistoriskInfotrygdRevurderingService(
     private val clock: Clock,
     private val simuleringClient: HistoriskSimuleringClient,
     private val utbetalingRepo: UtbetalingRepo,
+    private val utbetalingPublisher: UtbetalingPublisher,
 ) {
     fun opprett(
         command: OpprettHistoriskInfotrygdRevurderingCommand,
@@ -376,6 +390,152 @@ class HistoriskInfotrygdRevurderingService(
             ).mapLeft { KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it.toString()) }
         }
 
+    fun iverksett(
+        id: HistoriskInfotrygdRevurderingId,
+        attestant: NavIdentBruker.Attestant,
+    ): Either<KunneIkkeIverksetteHistoriskRevurdering, HistoriskInfotrygdRevurdering> {
+        val (sakInfo, behandling) = hentMedSakInfo(id)
+            ?: return KunneIkkeIverksetteHistoriskRevurdering.FantIkkeBehandling.left()
+        if (!behandling.erKlarForIverksettelse(attestant) || behandling.periode.fraOgMed.kreverKontrollAvHistoriskForsørgingstillegg()) {
+            return KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand.left()
+        }
+        val simulering = requireNotNull(behandling.simulering)
+        if (utbetalingRepo.hentOversendteUtbetalinger(sakInfo.sakId).isNotEmpty()) {
+            return KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet.left()
+        }
+        val original = byggOriginalVedtaksdata(behandling, sakInfo.fnr)
+        val gjeldende = byggGjeldendeVedtaksdata(behandling, original)
+        val grunnlag = HistoriskInfotrygdOppdragsgrunnlag.bygg(behandling, gjeldende)
+            .getOrElse {
+                return if (it is KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.EndretVedtaksgrunnlag) {
+                    KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag.left()
+                } else {
+                    KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet.left()
+                }
+            }
+        val tidspunkt = Tidspunkt.now(clock)
+        val utbetaling = byggFørsteUtbetaling(sakInfo, attestant, grunnlag, tidspunkt)
+            ?: return KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet.left()
+        val kontroll = simuleringClient.kontrollsimulerHistorisk(grunnlag, utbetaling)
+            .getOrElse { return KunneIkkeIverksetteHistoriskRevurdering.SimuleringFeilet(it).left() }
+        if (
+            !simulering.respons.harSammeVirkningSom(kontroll.respons, grunnlag.periode, sakInfo.fnr) ||
+            grunnlag.periode.måneder().zip(utbetaling.utbetalingslinjer).any { (måned, linje) ->
+                kontroll.utbetaling.simulering.hentTotalUtbetaling(måned)?.sum() != linje.beløp
+            }
+        ) {
+            return KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker.left()
+        }
+        val iverksatt = behandling.markerIverksatt(attestant, tidspunkt)
+        val vedtak = HistoriskInfotrygdRevurderingsvedtak(
+            id = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID()),
+            revurderingId = id,
+            sakId = sakInfo.sakId,
+            utbetalingId = kontroll.utbetaling.id,
+            iverksatt = tidspunkt,
+            attestant = attestant,
+            beregning = simulering.grunnlag,
+        )
+        return try {
+            sessionFactory.withTransactionContext { tx ->
+                revurderingRepo.låsSakForIverksettelse(sakInfo.sakId, tx)
+                if (
+                    revurderingRepo.finnesUtbetalingForSak(sakInfo.sakId, tx) ||
+                    behandling.verifiserAtVedtakeneSomRevurderesIkkeHarForandretSeg(
+                        byggGjeldendeVedtaksdata(behandling, original, tx),
+                    ).isLeft()
+                ) {
+                    return@withTransactionContext KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag.left()
+                }
+                if (!revurderingRepo.lagreIverksettelse(iverksatt, behandling.oppdatert, tx)) {
+                    return@withTransactionContext KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag.left()
+                }
+                revurderingRepo.lagreVedtak(vedtak, tx)
+                utbetalingRepo.opprettUtbetaling(kontroll.utbetaling, tx)
+                utbetalingPublisher.publishRequest(kontroll.utbetaling.utbetalingsrequest).getOrElse {
+                    throw HistoriskOversendingFeilet()
+                }
+                iverksatt.right()
+            }
+        } catch (_: HistoriskOversendingFeilet) {
+            KunneIkkeIverksetteHistoriskRevurdering.SendingFeilet.left()
+        }
+    }
+
+    fun ferdigstillEtterKvittering(
+        utbetaling: Utbetaling.OversendtUtbetaling.MedKvittering,
+        transaksjon: TransactionContext?,
+    ): Either<KunneIkkeFerdigstilleVedtakMedUtbetaling, Unit>? = sessionFactory.withTransactionContext(transaksjon) { tx ->
+        val behandling = revurderingRepo.hentLåstForUtbetaling(utbetaling.id, tx)
+            ?: return@withTransactionContext null
+        if (
+            !utbetaling.kvittering.erKvittertOk() ||
+            behandling.vedtaksbrevvalg == HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND ||
+            revurderingRepo.finnesVedtaksbrev(behandling.id, tx)
+        ) {
+            return@withTransactionContext Unit.right()
+        }
+        val sakInfo = SakInfo(utbetaling.sakId, utbetaling.saksnummer, utbetaling.fnr, utbetaling.sakstype)
+        val brevgrunnlag = behandling.lagVedtaksbrevkommando(sakInfo).getOrElse {
+            return@withTransactionContext KunneIkkeFerdigstilleVedtakMedUtbetaling.UgyldigHistoriskVedtaksbrev(utbetaling.id).left()
+        }
+        val pdf = brevService.lagDokumentPdf(brevgrunnlag).getOrElse {
+            return@withTransactionContext KunneIkkeFerdigstilleVedtak.KunneIkkeGenerereBrev(it).left()
+        }
+        if (pdf !is Dokument.UtenMetadata.Vedtak) {
+            return@withTransactionContext KunneIkkeFerdigstilleVedtakMedUtbetaling.UgyldigHistoriskVedtaksbrev(utbetaling.id).left()
+        }
+        val dokument = pdf.leggTilMetadata(
+            Dokument.Metadata(sakId = behandling.sakId, historiskRevurderingId = behandling.id.value),
+        )
+        lagreVedtaksbrevMedKopi(
+            brevService = brevService,
+            mottakerService = mottakerService,
+            referanseType = ReferanseTypeMottaker.HISTORISK_INFOTRYGD_REVURDERING,
+            referanseId = behandling.id.value,
+            sakId = behandling.sakId,
+        )(dokument, tx, null)
+        Unit.right()
+    }
+
+    private fun byggFørsteUtbetaling(
+        sakInfo: SakInfo,
+        attestant: NavIdentBruker.Attestant,
+        grunnlag: HistoriskInfotrygdOppdragsgrunnlag,
+        tidspunkt: Tidspunkt,
+    ): Utbetaling.UtbetalingForSimulering? {
+        var forrigeLinje: Utbetalingslinje.Ny? = null
+        val rekkefølge = Rekkefølge.generator()
+        val linjer = grunnlag.månedsresultater.map { (måned, resultat) ->
+            val ytelse = resultat as? HistoriskInfotrygdRevurdertMånedsresultat.Ytelse ?: return null
+            if (ytelse.beløp <= grunnlag.tidligereVedtaksbeløp.getValue(måned)) return null
+            val beløp = try {
+                ytelse.beløp.intValueExact()
+            } catch (_: ArithmeticException) {
+                return null
+            }
+            Utbetalingslinje.Ny(
+                opprettet = tidspunkt,
+                rekkefølge = rekkefølge.neste(),
+                fraOgMed = måned.fraOgMed,
+                tilOgMed = måned.tilOgMed,
+                forrigeUtbetalingslinjeId = forrigeLinje?.id,
+                beløp = beløp,
+                uføregrad = null,
+            ).also { forrigeLinje = it }
+        }.toNonEmptyListOrNull() ?: return null
+        return Utbetaling.UtbetalingForSimulering(
+            opprettet = tidspunkt,
+            sakId = sakInfo.sakId,
+            saksnummer = sakInfo.saksnummer,
+            fnr = sakInfo.fnr,
+            utbetalingslinjer = linjer,
+            behandler = attestant,
+            avstemmingsnøkkel = Avstemmingsnøkkel(tidspunkt),
+            sakstype = sakInfo.type,
+        )
+    }
+
     data class HistoriskInfotrygdMånedsgrunnlag(
         val revurdering: HistoriskInfotrygdRevurdering,
         val vedtaksgrunnlagSomRevurderes: List<HistoriskInfotrygdMånedsgrunnlagForMåned>,
@@ -408,6 +568,8 @@ class HistoriskInfotrygdRevurderingService(
             val kilde: HistoriskInfotrygdMånedskilde,
         ) : HistoriskInfotrygdMånedsgrunnlagForMåned
     }
+
+    private class HistoriskOversendingFeilet : RuntimeException()
 
     private fun GjeldendeHistoriskInfotrygdMånedsdata.tilMånedsgrunnlag(
         stønadsstart: Map<HistoriskStønadId, LocalDate?>,
@@ -617,21 +779,43 @@ class HistoriskInfotrygdRevurderingService(
     private fun byggGjeldendeVedtaksdata(
         revurdering: HistoriskInfotrygdRevurdering,
         fnr: Fnr,
-    ): GjeldendeHistoriskInfotrygdVedtaksdata {
+    ): GjeldendeHistoriskInfotrygdVedtaksdata =
+        byggGjeldendeVedtaksdata(revurdering, byggOriginalVedtaksdata(revurdering, fnr))
+
+    private fun byggOriginalVedtaksdata(
+        revurdering: HistoriskInfotrygdRevurdering,
+        fnr: Fnr,
+    ): OriginalHistoriskInfotrygdYtelsestidslinje {
         val grunnlag = tidslinjeRepo.hentOriginalTidslinjegrunnlag(
             projeksjonId = revurdering.projeksjonId,
             personident = fnr.value,
             periode = revurdering.periode,
         )
-        return GjeldendeHistoriskInfotrygdVedtaksdata.bygg(
-            original = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-                projeksjonId = revurdering.projeksjonId,
-                periode = revurdering.periode,
-                grunnlag = grunnlag,
-            ),
-            iverksatteMånedsresultater = revurderingRepo.hentIverksatteMånedsresultater(revurdering.sakId, revurdering.periode),
+        return OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
+            projeksjonId = revurdering.projeksjonId,
+            periode = revurdering.periode,
+            grunnlag = grunnlag,
         )
     }
+
+    private fun byggGjeldendeVedtaksdata(
+        revurdering: HistoriskInfotrygdRevurdering,
+        original: OriginalHistoriskInfotrygdYtelsestidslinje,
+        transaksjon: TransactionContext? = null,
+    ): GjeldendeHistoriskInfotrygdVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(
+        original = original,
+        iverksatteMånedsresultater = revurderingRepo.hentIverksatteMånedsresultater(revurdering.sakId, revurdering.periode, transaksjon),
+    )
+}
+
+sealed interface KunneIkkeIverksetteHistoriskRevurdering {
+    data object FantIkkeBehandling : KunneIkkeIverksetteHistoriskRevurdering
+    data object UgyldigTilstand : KunneIkkeIverksetteHistoriskRevurdering
+    data object IkkeStøttet : KunneIkkeIverksetteHistoriskRevurdering
+    data object EndretGrunnlag : KunneIkkeIverksetteHistoriskRevurdering
+    data object KontrollsimuleringAvviker : KunneIkkeIverksetteHistoriskRevurdering
+    data object SendingFeilet : KunneIkkeIverksetteHistoriskRevurdering
+    data class SimuleringFeilet(val feil: KunneIkkeSimulereHistoriskUtbetaling) : KunneIkkeIverksetteHistoriskRevurdering
 }
 
 data class BeregnHistoriskInfotrygdRevurderingCommand(
