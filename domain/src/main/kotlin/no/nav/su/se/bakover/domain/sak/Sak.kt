@@ -31,6 +31,7 @@ import no.nav.su.se.bakover.common.tid.periode.sorterPåFraOgMedDeretterTilOgMed
 import no.nav.su.se.bakover.common.tid.periode.tilMåned
 import no.nav.su.se.bakover.domain.behandling.Behandlinger
 import no.nav.su.se.bakover.domain.klage.Klage
+import no.nav.su.se.bakover.domain.klage.relatertId.tilknyttetBehandlingId
 import no.nav.su.se.bakover.domain.regulering.Reguleringer
 import no.nav.su.se.bakover.domain.revurdering.AbstraktRevurdering
 import no.nav.su.se.bakover.domain.revurdering.GjenopptaYtelseRevurdering
@@ -96,6 +97,28 @@ data class Sak(
 
     fun utbetalingstidslinje(): TidslinjeForUtbetalinger? {
         return utbetalinger.tidslinje().getOrNull()
+    }
+
+    fun behandlingHolderPåKlagekobling(behandlingId: UUID): Boolean {
+        return søknadsbehandlinger.any {
+            it.id.value == behandlingId &&
+                it.erAvbrutt() != true
+        } ||
+            revurderinger.any {
+                it.id.value == behandlingId &&
+                    it.erAvbrutt() != true
+            }
+    }
+
+    fun harBehandling(behandlingId: UUID): Boolean {
+        return søknadsbehandlinger.any { it.id.value == behandlingId } ||
+            revurderinger.any { it.id.value == behandlingId }
+    }
+
+    fun finnKlagerForOmgjøring(behandlingId: UUID): List<Klage> {
+        return klager.filter {
+            it.tilknyttetBehandlingId() == behandlingId
+        }
     }
 
     /**
