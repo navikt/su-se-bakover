@@ -5,19 +5,8 @@ import no.nav.brev.brevbaker.markup.dsl.item
 import no.nav.brev.brevbaker.markup.dsl.itemList
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.brev.brevbaker.markup.dsl.title2
-import no.nav.brev.brevbaker.markup.dsl.title3
 import no.nav.brev.brevbaker.markup.outline.Text.FontType
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import org.commonmark.node.BulletList
-import org.commonmark.node.HardLineBreak
-import org.commonmark.node.Heading
-import org.commonmark.node.Node
-import org.commonmark.node.Paragraph
-import org.commonmark.node.SoftLineBreak
-import org.commonmark.node.StrongEmphasis
-import org.commonmark.node.Text
-import org.commonmark.parser.IncludeSourceSpans
-import org.commonmark.parser.Parser
 
 const val AVSENDERENHET = "Nav Familie- og pensjonsytelser Ålesund"
 
