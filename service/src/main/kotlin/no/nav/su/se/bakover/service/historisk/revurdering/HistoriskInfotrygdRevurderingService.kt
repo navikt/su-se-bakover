@@ -439,8 +439,13 @@ class HistoriskInfotrygdRevurderingService(
         return try {
             sessionFactory.withTransactionContext { tx ->
                 revurderingRepo.låsSakForIverksettelse(sakInfo.sakId, tx)
+                if (revurderingRepo.finnesVedtakForRevurdering(id, tx)) {
+                    return@withTransactionContext KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand.left()
+                }
+                if (revurderingRepo.finnesUtbetalingForSak(sakInfo.sakId, tx)) {
+                    return@withTransactionContext KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet.left()
+                }
                 if (
-                    revurderingRepo.finnesUtbetalingForSak(sakInfo.sakId, tx) ||
                     behandling.verifiserAtVedtakeneSomRevurderesIkkeHarForandretSeg(
                         byggGjeldendeVedtaksdata(behandling, original, tx),
                     ).isLeft()

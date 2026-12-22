@@ -352,6 +352,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
                 repo.låsSakForIverksettelse(sakId, tx)
                 repo.lagreIverksettelse(iverksatt, attestert.oppdatert, tx) shouldBe true
                 repo.lagreVedtak(vedtak, tx)
+                repo.finnesVedtakForRevurdering(revurdering.id, tx) shouldBe true
                 throw avbrudd
             }
         }

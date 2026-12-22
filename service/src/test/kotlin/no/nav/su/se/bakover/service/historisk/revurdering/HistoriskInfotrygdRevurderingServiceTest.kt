@@ -1053,7 +1053,10 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             this.vedtak[vedtak.revurderingId] = vedtak
         }
 
-        override fun finnesVedtakForRevurdering(id: HistoriskInfotrygdRevurderingId) = id in vedtak
+        override fun finnesVedtakForRevurdering(
+            id: HistoriskInfotrygdRevurderingId,
+            transaksjon: TransactionContext?,
+        ): Boolean = id in vedtak
 
         override fun hentIverksatteMånedsresultater(
             sakId: UUID,

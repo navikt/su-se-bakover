@@ -40,7 +40,10 @@ interface HistoriskInfotrygdRevurderingRepo {
         transactionContext: TransactionContext = defaultTransactionContext(),
     )
 
-    fun finnesVedtakForRevurdering(id: HistoriskInfotrygdRevurderingId): Boolean
+    fun finnesVedtakForRevurdering(
+        id: HistoriskInfotrygdRevurderingId,
+        transaksjon: TransactionContext? = null,
+    ): Boolean
 
     fun hentIverksatteMånedsresultater(
         sakId: UUID,

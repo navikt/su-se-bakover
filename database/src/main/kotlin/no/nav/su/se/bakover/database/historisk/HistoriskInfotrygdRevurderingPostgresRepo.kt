@@ -242,9 +242,12 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         }
     }
 
-    override fun finnesVedtakForRevurdering(id: HistoriskInfotrygdRevurderingId): Boolean =
+    override fun finnesVedtakForRevurdering(
+        id: HistoriskInfotrygdRevurderingId,
+        transaksjon: TransactionContext?,
+    ): Boolean =
         dbMetrics.timeQuery("finnesHistoriskInfotrygdRevurderingsvedtak") {
-            sessionFactory.withSession { session ->
+            (transaksjon ?: sessionFactory.newSessionContext()).withSession { session ->
                 """
                     SELECT 1 FROM historisk_infotrygd_revurderingsvedtak
                     WHERE revurdering_id = :revurdering_id
