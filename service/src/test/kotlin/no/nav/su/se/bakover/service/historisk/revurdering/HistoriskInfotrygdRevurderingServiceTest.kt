@@ -38,6 +38,7 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadsavgre
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.OriginalHistoriskInfotrygdYtelsestidslinje
 import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdVedtaksdata
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregningsgrunnlagForMåned
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdForhåndsvarsel
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdFradragsgrunnlag
@@ -173,8 +174,9 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         service.oppdaterVedtaksbrev(id, HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND, null, saksbehandler).shouldBeRight()
         service.velgÅIkkeSendeForhåndsvarsel(id, saksbehandler).shouldBeRight()
         service.simuler(id, saksbehandler).shouldBeRight()
-        service.sendTilAttestering(id, saksbehandler).shouldBeRight()
-        service.attester(id, attestant).shouldBeRight()
+        val tilAttestering = service.sendTilAttestering(id, saksbehandler).shouldBeRight()
+        service.iverksett(id, NavIdentBruker.Attestant(saksbehandler.navIdent)).shouldBeLeft() shouldBe
+            KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand
 
         if (manglerMåned || beregningenEndres) {
             val feil = if (manglerMåned) {
@@ -183,10 +185,14 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
                 KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag
             }
             service.iverksett(id, attestant).shouldBeLeft() shouldBe feil
+            repo.hent(id)?.status shouldBe tilAttestering.status
             repo.finnesVedtakForRevurdering(id) shouldBe false
             verifyNoInteractions(publisher)
         } else {
-            service.iverksett(id, attestant).shouldBeRight().status shouldBe HistoriskInfotrygdRevurderingStatus.IVERKSATT
+            val iverksatt = service.iverksett(id, attestant).shouldBeRight()
+            iverksatt.status shouldBe HistoriskInfotrygdRevurderingStatus.IVERKSATT
+            iverksatt.attesteringer.single() shouldBe
+                HistoriskInfotrygdAttestering.Godkjent(attestant, iverksatt.oppdatert)
             repo.finnesVedtakForRevurdering(id) shouldBe true
             service.iverksett(id, attestant).shouldBeLeft() shouldBe KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand
             inOrder(utbetalingRepo, publisher) {
@@ -490,7 +496,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             service.velgÅIkkeSendeForhåndsvarsel(opprettet.id, saksbehandler),
             service.sendTilAttestering(opprettet.id, saksbehandler),
             service.underkjenn(opprettet.id, attestant, begrunnelse),
-            service.attester(opprettet.id, attestant),
         ).forEach {
             it.shouldBeLeft() shouldBe
                 KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(forsørgingstilleggSperre)
@@ -724,9 +729,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val tilAttestering = service.sendTilAttestering(opprettet.id, saksbehandler).shouldBeRight()
         tilAttestering.status shouldBe HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING
         revurderingRepo.hent(opprettet.id) shouldBe tilAttestering
-        val attestert = service.attester(opprettet.id, NavIdentBruker.Attestant("A123456")).shouldBeRight()
-        attestert.status shouldBe HistoriskInfotrygdRevurderingStatus.ATTESTERT
-        revurderingRepo.hent(opprettet.id) shouldBe attestert
     }
 
     @Test
@@ -1022,11 +1024,12 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         override fun lagreIverksettelse(
             iverksatt: HistoriskInfotrygdRevurdering,
+            forventetStatus: HistoriskInfotrygdRevurderingStatus,
             forventetOppdatert: Tidspunkt,
             transaksjon: TransactionContext,
         ): Boolean {
             val behandling = hent(iverksatt.id) ?: return false
-            if (behandling.status != HistoriskInfotrygdRevurderingStatus.ATTESTERT || behandling.oppdatert != forventetOppdatert) {
+            if (behandling.status != forventetStatus || behandling.oppdatert != forventetOppdatert) {
                 return false
             }
             lagre(iverksatt, transaksjon)

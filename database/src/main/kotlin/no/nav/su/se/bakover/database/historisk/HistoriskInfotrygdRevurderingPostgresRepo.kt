@@ -168,13 +168,14 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
 
     override fun lagreIverksettelse(
         iverksatt: HistoriskInfotrygdRevurdering,
+        forventetStatus: HistoriskInfotrygdRevurderingStatus,
         forventetOppdatert: Tidspunkt,
         transaksjon: TransactionContext,
     ): Boolean = transaksjon.withTransaction { tx ->
         check(iverksatt.status == HistoriskInfotrygdRevurderingStatus.IVERKSATT)
         """
         UPDATE historisk_infotrygd_revurdering
-        SET status = :status, oppdatert = :oppdatert
+        SET status = :status, oppdatert = :oppdatert, attesteringer = CAST(:attesteringer AS JSONB)
         WHERE id = :id AND sak_id = :sak_id AND status = :forventet_status AND oppdatert = :forventet_oppdatert
         """.trimIndent().oppdatering(
             mapOf(
@@ -182,7 +183,8 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                 "sak_id" to iverksatt.sakId,
                 "status" to iverksatt.status.name,
                 "oppdatert" to iverksatt.oppdatert,
-                "forventet_status" to HistoriskInfotrygdRevurderingStatus.ATTESTERT.name,
+                "attesteringer" to iverksatt.attesteringer.serializeAttesteringer(),
+                "forventet_status" to forventetStatus.name,
                 "forventet_oppdatert" to forventetOppdatert,
             ),
             tx,

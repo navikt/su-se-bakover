@@ -709,35 +709,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             }
         }
 
-        post("/{revurderingId}/attester") {
-            authorize(Brukerrolle.Attestant) {
-                val id = call.parameters["revurderingId"].tilRevurderingId()
-                    ?: return@authorize call.svar(ugyldigRevurderingId())
-                val (sakInfo, eksisterende) = service.hentMedSakInfo(id)
-                    ?: return@authorize call.svar(fantIkkeRevurdering())
-
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
-                    ifLeft = {
-                        call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
-                        call.svar(it.tilResultat())
-                    },
-                    ifRight = {
-                        service.attester(
-                            id = id,
-                            attestant = call.suUserContext.attestant,
-                        ).fold(
-                            ifLeft = { call.svar(it.tilResultat()) },
-                            ifRight = { oppdatert ->
-                                call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, oppdatert.id.value)
-                                call.svar(
-                                    Resultat.json(HttpStatusCode.OK, serialize(oppdatert.toResponse())),
-                                )
-                            },
-                        )
-                    },
-                )
-            }
-        }
         post("/{revurderingId}/avslutt") {
             authorize(Brukerrolle.Saksbehandler) {
                 val id = call.parameters["revurderingId"].tilRevurderingId()

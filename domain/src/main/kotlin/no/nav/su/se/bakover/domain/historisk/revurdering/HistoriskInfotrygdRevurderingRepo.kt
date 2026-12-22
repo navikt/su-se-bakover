@@ -23,6 +23,7 @@ interface HistoriskInfotrygdRevurderingRepo {
 
     fun lagreIverksettelse(
         iverksatt: HistoriskInfotrygdRevurdering,
+        forventetStatus: HistoriskInfotrygdRevurderingStatus,
         forventetOppdatert: Tidspunkt,
         transaksjon: TransactionContext,
     ): Boolean

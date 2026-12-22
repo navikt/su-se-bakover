@@ -21,6 +21,7 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdMånedsdata
 import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdVedtaksdata
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregningsgrunnlagForMåned
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManueltOpphør
@@ -334,36 +335,39 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             ),
         )
 
-        val attestert = revurdering.copy(status = HistoriskInfotrygdRevurderingStatus.ATTESTERT)
-        val iverksatt = attestert.copy(
+        val tilAttestering = revurdering.copy(status = HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING)
+        val iverksatt = tilAttestering.copy(
             status = HistoriskInfotrygdRevurderingStatus.IVERKSATT,
             oppdatert = vedtak.iverksatt,
+            attesteringer = listOf(
+                HistoriskInfotrygdAttestering.Godkjent(vedtak.attestant, vedtak.iverksatt),
+            ),
         )
         helper.sessionFactory.withTransactionContext { tx ->
             repo.låsSakForIverksettelse(sakId, tx)
-            repo.lagreIverksettelse(iverksatt, revurdering.oppdatert, tx) shouldBe false
+            repo.lagreIverksettelse(iverksatt, tilAttestering.status, revurdering.oppdatert, tx) shouldBe false
         }
         repo.hent(revurdering.id) shouldBe revurdering
-        repo.lagre(attestert)
+        repo.lagre(tilAttestering)
 
         val avbrudd = IllegalStateException("Iverksettelse avbrutt")
         val kastet = assertThrows<IllegalStateException> {
             helper.sessionFactory.withTransactionContext { tx ->
                 repo.låsSakForIverksettelse(sakId, tx)
-                repo.lagreIverksettelse(iverksatt, attestert.oppdatert, tx) shouldBe true
+                repo.lagreIverksettelse(iverksatt, tilAttestering.status, tilAttestering.oppdatert, tx) shouldBe true
                 repo.lagreVedtak(vedtak, tx)
                 repo.finnesVedtakForRevurdering(revurdering.id, tx) shouldBe true
                 throw avbrudd
             }
         }
         kastet shouldBe avbrudd
-        repo.hent(revurdering.id) shouldBe attestert
+        repo.hent(revurdering.id) shouldBe tilAttestering
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe false
 
         helper.sessionFactory.withTransactionContext { tx ->
             repo.låsSakForIverksettelse(sakId, tx)
-            repo.lagreIverksettelse(iverksatt, iverksatt.oppdatert, tx) shouldBe false
-            repo.lagreIverksettelse(iverksatt, attestert.oppdatert, tx) shouldBe true
+            repo.lagreIverksettelse(iverksatt, tilAttestering.status, iverksatt.oppdatert, tx) shouldBe false
+            repo.lagreIverksettelse(iverksatt, tilAttestering.status, tilAttestering.oppdatert, tx) shouldBe true
             repo.lagreVedtak(vedtak, tx)
         }
         repo.hent(revurdering.id) shouldBe iverksatt

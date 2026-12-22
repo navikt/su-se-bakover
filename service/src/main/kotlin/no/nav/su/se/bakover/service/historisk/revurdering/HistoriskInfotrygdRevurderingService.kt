@@ -379,17 +379,6 @@ class HistoriskInfotrygdRevurderingService(
             ).mapLeft { KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it.toString()) }
         }
 
-    fun attester(
-        id: HistoriskInfotrygdRevurderingId,
-        attestant: NavIdentBruker.Attestant,
-    ): Either<KunneIkkeEndreHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> =
-        sjekkSåOppdaterRevurdering(id) { eksisterende ->
-            eksisterende.attester(
-                attestant = attestant,
-                tidspunkt = Tidspunkt.now(clock),
-            ).mapLeft { KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(it.toString()) }
-        }
-
     fun iverksett(
         id: HistoriskInfotrygdRevurderingId,
         attestant: NavIdentBruker.Attestant,
@@ -452,7 +441,7 @@ class HistoriskInfotrygdRevurderingService(
                 ) {
                     return@withTransactionContext KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag.left()
                 }
-                if (!revurderingRepo.lagreIverksettelse(iverksatt, behandling.oppdatert, tx)) {
+                if (!revurderingRepo.lagreIverksettelse(iverksatt, behandling.status, behandling.oppdatert, tx)) {
                     return@withTransactionContext KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag.left()
                 }
                 revurderingRepo.lagreVedtak(vedtak, tx)

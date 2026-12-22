@@ -164,26 +164,6 @@ data class HistoriskInfotrygdRevurdering(
         ).right()
     }
 
-    fun attester(
-        attestant: NavIdentBruker.Attestant,
-        tidspunkt: Tidspunkt,
-    ): Either<KunneIkkeAttestereHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> {
-        if (status != HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING) {
-            return KunneIkkeAttestereHistoriskInfotrygdRevurdering.UgyldigStatus(status).left()
-        }
-        if (attestant.navIdent == saksbehandler.navIdent) {
-            return KunneIkkeAttestereHistoriskInfotrygdRevurdering.SammeSaksbehandlerOgAttestant.left()
-        }
-        return copy(
-            status = HistoriskInfotrygdRevurderingStatus.ATTESTERT,
-            oppdatert = tidspunkt,
-            attesteringer = attesteringer + HistoriskInfotrygdAttestering.Godkjent(
-                attestant = attestant,
-                tidspunkt = tidspunkt,
-            ),
-        ).right()
-    }
-
     fun avslutt(
         saksbehandler: NavIdentBruker.Saksbehandler,
         begrunnelse: String,
@@ -268,16 +248,29 @@ data class HistoriskInfotrygdRevurdering(
     }
 
     fun erKlarForIverksettelse(attestant: NavIdentBruker.Attestant): Boolean =
-        status == HistoriskInfotrygdRevurderingStatus.ATTESTERT &&
-            (attesteringer.lastOrNull() as? HistoriskInfotrygdAttestering.Godkjent)?.attestant == attestant &&
-            harGyldigSimulering()
+        attestant.navIdent != saksbehandler.navIdent &&
+            harGyldigSimulering() &&
+            when (status) {
+                HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING -> true
+                HistoriskInfotrygdRevurderingStatus.ATTESTERT ->
+                    (attesteringer.lastOrNull() as? HistoriskInfotrygdAttestering.Godkjent)?.attestant == attestant
+                else -> false
+            }
 
     fun markerIverksatt(
         attestant: NavIdentBruker.Attestant,
         tidspunkt: Tidspunkt,
     ): HistoriskInfotrygdRevurdering {
         check(erKlarForIverksettelse(attestant))
-        return copy(status = HistoriskInfotrygdRevurderingStatus.IVERKSATT, oppdatert = tidspunkt)
+        return copy(
+            status = HistoriskInfotrygdRevurderingStatus.IVERKSATT,
+            oppdatert = tidspunkt,
+            attesteringer = if (status == HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING) {
+                attesteringer + HistoriskInfotrygdAttestering.Godkjent(attestant = attestant, tidspunkt = tidspunkt)
+            } else {
+                attesteringer
+            },
+        )
     }
 
     fun verifiserAtVedtakeneSomRevurderesIkkeHarForandretSeg(
@@ -534,14 +527,6 @@ sealed interface KunneIkkeUnderkjenneHistoriskInfotrygdRevurdering {
 
     data object SammeSaksbehandlerOgAttestant : KunneIkkeUnderkjenneHistoriskInfotrygdRevurdering
     data object ManglerBegrunnelse : KunneIkkeUnderkjenneHistoriskInfotrygdRevurdering
-}
-
-sealed interface KunneIkkeAttestereHistoriskInfotrygdRevurdering {
-    data class UgyldigStatus(
-        val status: HistoriskInfotrygdRevurderingStatus,
-    ) : KunneIkkeAttestereHistoriskInfotrygdRevurdering
-
-    data object SammeSaksbehandlerOgAttestant : KunneIkkeAttestereHistoriskInfotrygdRevurdering
 }
 
 sealed interface KunneIkkeAvslutteHistoriskInfotrygdRevurdering {
