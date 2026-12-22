@@ -214,7 +214,7 @@ private fun MånedsfradragForBrev.fradragstypeTekst() =
         Fradragstype.Kapitalinntekt -> "Kapitalinntekt"
         Fradragstype.Kontantstøtte -> "Kontantstøtte"
         Fradragstype.Kvalifiseringsstønad -> "Kvalifiseringsstønad"
-        Fradragstype.NAVytelserTilLivsopphold -> "NAV-ytelser til livsopphold"
+        Fradragstype.NAVytelserTilLivsopphold -> "Nav-ytelser til livsopphold"
         Fradragstype.OffentligPensjon -> "Offentlig pensjon"
         Fradragstype.Omsorgsstønad -> "Omsorgsstønad"
         Fradragstype.PrivatPensjon -> "Privat pensjon"

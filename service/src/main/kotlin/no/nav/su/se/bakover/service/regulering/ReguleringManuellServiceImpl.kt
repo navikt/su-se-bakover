@@ -15,7 +15,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
-import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
+import no.nav.su.se.bakover.domain.brev.command.ReguleringGyldiggjøringBrevCommand
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveConfig
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
@@ -47,6 +47,7 @@ import person.domain.PersonService
 import satser.domain.SatsFactory
 import vilkår.inntekt.domain.grunnlag.Fradragsgrunnlag
 import vilkår.uføre.domain.Uføregrunnlag
+import vilkår.vurderinger.domain.harForventetInntektStørreEnn0
 import økonomi.domain.simulering.SimuleringFeilet
 import java.time.Clock
 import java.time.LocalDate
@@ -471,13 +472,18 @@ class ReguleringManuellServiceImpl(
 
         val beregning = regulering.beregning
             ?: return KunneIkkeRegulereManuelt.KunneIkkeGenerereVedtaksbrev("Mangler beregning").left()
-        val dokumentCommand = VedtaksbrevVedReguleringCommand(
+        val dokumentCommand = ReguleringGyldiggjøringBrevCommand(
             fødselsnummer = sak.fnr,
             saksnummer = sak.saksnummer,
             sakstype = sak.type,
             fraOgMed = regulering.periode.fraOgMed,
             saksbehandler = regulering.saksbehandler,
             beregning = beregning,
+            forventetInntektStørreEnn0 = regulering.vilkårsvurderinger.uføreVilkår()
+                .fold(
+                    ifLeft = { false },
+                    ifRight = { it.grunnlag.harForventetInntektStørreEnn0() },
+                ),
             bosituasjon = regulering.grunnlagsdata.bosituasjon,
             attestant = attestant,
         )
