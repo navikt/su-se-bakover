@@ -192,6 +192,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
                 simulert = simulert,
                 harEksisterendeSuOppdrag = false,
                 respons = HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode),
+                tidligereVedtaksbeløp = mapOf(januar to BigDecimal(3423), februar to BigDecimal(5600)),
             ),
             saksbehandler = saksbehandler,
             tidspunkt = simulert,
@@ -257,7 +258,14 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             gjeldendeVedtaksdata = gjeldende,
         ).shouldBeRight().oppdaterGrunnlag(beregning, saksbehandler, opprettet).shouldBeRight()
         val simulert = beregnet.simuler(
-            HistoriskInfotrygdSimulering(beregning, periode, opprettet, false, data.simuleringsrespons(fnr, periode)),
+            HistoriskInfotrygdSimulering(
+                beregning,
+                periode,
+                opprettet,
+                false,
+                data.simuleringsrespons(fnr, periode),
+                tidligereVedtaksbeløp = periode.måneder().associateWith { data.gammeltBeløp },
+            ),
             saksbehandler,
             opprettet,
         ).shouldBeRight()

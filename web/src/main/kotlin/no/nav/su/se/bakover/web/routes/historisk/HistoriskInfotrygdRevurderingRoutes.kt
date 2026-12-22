@@ -103,6 +103,14 @@ internal data class HistoriskSimuleringResponse(
     val simulert: String,
     val resultat: HistoriskSimuleringsrespons.Beregning,
     val infomelding: String?,
+    val beregnedeMånedsbeløp: List<HistoriskSimulertMånedsbeløpResponse>,
+)
+
+internal data class HistoriskSimulertMånedsbeløpResponse(
+    val måned: String,
+    val gammeltBeløp: BigDecimal,
+    val nyttBeløp: BigDecimal,
+    val differanse: BigDecimal,
 )
 
 internal data class BegrunnelseRequest(
@@ -807,6 +815,14 @@ internal fun HistoriskInfotrygdRevurdering.toResponse() = HistoriskInfotrygdRevu
             simulert = it.simulert.toString(),
             resultat = requireNotNull(it.respons.beregning),
             infomelding = it.respons.infomelding,
+            beregnedeMånedsbeløp = it.beregnedeMånedsbeløp().map { beløp ->
+                HistoriskSimulertMånedsbeløpResponse(
+                    måned = beløp.måned.toString(),
+                    gammeltBeløp = beløp.gammeltBeløp,
+                    nyttBeløp = beløp.nyttBeløp,
+                    differanse = beløp.differanse,
+                )
+            },
         )
     },
     opprettet = opprettet.toString(),

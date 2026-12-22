@@ -21,6 +21,7 @@ import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.person.Fnr
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevurderingService
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
@@ -29,15 +30,19 @@ import no.nav.su.se.bakover.web.defaultRequest
 import no.nav.su.se.bakover.web.testSusebakoverWithMockedDb
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
 import org.slf4j.LoggerFactory
 import person.domain.KunneIkkeHentePerson
 import person.domain.PersonService
+import java.math.BigDecimal
 
 @Isolated
 internal class HistoriskSimuleringRoutesTest {
@@ -47,17 +52,8 @@ internal class HistoriskSimuleringRoutesTest {
     private val sakInfo = SakInfo(beregnet.sakId, Saksnummer(2021L), fnr, Sakstype.ALDER)
     private val path = "$HISTORISK_ALDERSSAK_PATH/revurderinger/${beregnet.id.value}/simuler"
     private val auditLogger = "auditLogger"
-    private val simulert = beregnet.simuler(
-        HistoriskInfotrygdSimulering(
-            requireNotNull(beregnet.beregning),
-            beregnet.periode,
-            data.tidspunkt,
-            false,
-            data.simuleringsrespons(fnr),
-        ),
-        data.saksbehandler,
-        data.tidspunkt,
-    ).fold({ error(it.toString()) }, { it })
+    private val oppdragsrespons = data.simuleringsrespons(fnr)
+    private val simulert = simuler(beregnet, data.gammeltBeløp)
 
     @Test
     fun `saksbehandler kan simulere med persontilgang og audit`() {
@@ -103,6 +99,52 @@ internal class HistoriskSimuleringRoutesTest {
             logger.detachAppender(appender)
             applikasjonslogger.detachAppender(appender)
             appender.stop()
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `simulering og gjenåpning viser beregnede beløp uavhengig av posteringene`(opphør: Boolean) {
+        val gammeltBeløp = BigDecimal(3423)
+        val redusertBeløp = BigDecimal(1604)
+        val beregnet = data.revurdering(beregning = data.beregning(opphør = opphør, beløp = redusertBeløp))
+        val simulert = simuler(beregnet, gammeltBeløp)
+        val behandlingPath = "$HISTORISK_ALDERSSAK_PATH/revurderinger/${beregnet.id.value}"
+        val service = mock<HistoriskInfotrygdRevurderingService> {
+            on { simuler(beregnet.id, data.saksbehandler) } doReturn simulert.right()
+        }
+        whenever(service.hentMedSakInfo(beregnet.id)).thenReturn(sakInfo to beregnet, sakInfo to simulert)
+        val personService = mock<PersonService> {
+            on { sjekkTilgangTilPerson(fnr, Sakstype.ALDER) } doReturn Unit.right()
+        }
+        val nyttBeløp = if (opphør) BigDecimal.ZERO else redusertBeløp
+        val differanse = if (opphør) -gammeltBeløp else BigDecimal(-1819)
+
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(
+                    services = TestServicesBuilder.services(person = personService, historiskInfotrygdRevurderingService = service),
+                )
+            }
+            val forespørsler = listOf(HttpMethod.Post to "$behandlingPath/simuler", HttpMethod.Get to behandlingPath)
+            forespørsler.forEach { (metode, uri) ->
+                val response = defaultRequest(
+                    method = metode,
+                    uri = uri,
+                    roller = listOf(Brukerrolle.Saksbehandler),
+                    navIdent = data.saksbehandler.navIdent,
+                )
+                response.status shouldBe HttpStatusCode.OK
+                val behandling = deserialize<HistoriskInfotrygdRevurderingResponse>(response.bodyAsText())
+                val simulering = requireNotNull(behandling.simulering)
+                simulering.resultat shouldBe oppdragsrespons.beregning
+                simulering.beregnedeMånedsbeløp.map { it.måned } shouldBe beregnet.periode.måneder().map { it.toString() }
+                simulering.beregnedeMånedsbeløp.forEach {
+                    it.gammeltBeløp.compareTo(gammeltBeløp) shouldBe 0
+                    it.nyttBeløp.compareTo(nyttBeløp) shouldBe 0
+                    it.differanse.compareTo(differanse) shouldBe 0
+                }
+            }
         }
     }
 
@@ -170,4 +212,18 @@ internal class HistoriskSimuleringRoutesTest {
         on { hentMedSakInfo(beregnet.id) } doReturn (sakInfo to beregnet)
         on { simuler(beregnet.id, data.saksbehandler) } doReturn simulert.right()
     }
+
+    private fun simuler(beregnet: HistoriskInfotrygdRevurdering, gammeltBeløp: BigDecimal) =
+        beregnet.simuler(
+            HistoriskInfotrygdSimulering(
+                grunnlag = requireNotNull(beregnet.beregning),
+                simuleringsperiode = beregnet.periode,
+                simulert = data.tidspunkt,
+                harEksisterendeSuOppdrag = false,
+                respons = oppdragsrespons,
+                tidligereVedtaksbeløp = beregnet.periode.måneder().associateWith { gammeltBeløp },
+            ),
+            data.saksbehandler,
+            data.tidspunkt,
+        ).fold({ error(it.toString()) }, { it })
 }

@@ -74,6 +74,7 @@ enum class SøknadsbehandlingHandlingDb {
     TattStillingTilEPS,
     FullførtBosituasjon,
     OppdatertFradrag,
+    OppdatertOmgjøringsårsakOgGrunn,
     Beregnet,
     Simulert,
     SendtTilAttestering,
@@ -111,6 +112,7 @@ enum class SøknadsbehandlingHandlingDb {
          */
         FullførtBosituasjon -> SøknadsbehandlingsHandling.FullførtBosituasjon
         OppdatertFradrag -> SøknadsbehandlingsHandling.OppdatertFradragsgrunnlag
+        OppdatertOmgjøringsårsakOgGrunn -> SøknadsbehandlingsHandling.OppdatertOmgjøringsårsakOgGrunn
         Beregnet -> SøknadsbehandlingsHandling.Beregnet
         Simulert -> SøknadsbehandlingsHandling.Simulert
         SendtTilAttestering -> SøknadsbehandlingsHandling.SendtTilAttestering
@@ -129,6 +131,7 @@ enum class SøknadsbehandlingHandlingDb {
             SøknadsbehandlingsHandling.FullførtBosituasjon -> HandlingJson(FullførtBosituasjon)
             SøknadsbehandlingsHandling.Lukket -> HandlingJson(Lukket)
             SøknadsbehandlingsHandling.OppdatertFradragsgrunnlag -> HandlingJson(OppdatertFradrag)
+            SøknadsbehandlingsHandling.OppdatertOmgjøringsårsakOgGrunn -> HandlingJson(OppdatertOmgjøringsårsakOgGrunn)
             SøknadsbehandlingsHandling.OppdatertStønadsperiode -> HandlingJson(OppdatertStønadsperiode)
             SøknadsbehandlingsHandling.SendtTilAttestering -> HandlingJson(SendtTilAttestering)
             SøknadsbehandlingsHandling.Simulert -> HandlingJson(Simulert)
