@@ -7,12 +7,12 @@ import arrow.core.flattenOrAccumulate
 import arrow.core.getOrElse
 import arrow.core.nonEmptyListOf
 import arrow.core.right
-import arrow.core.toNonEmptyListOrNone
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.Sak
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskOpphørKvittering
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.hendelse.domain.DefaultHendelseMetadata
 import no.nav.su.se.bakover.hendelse.domain.HendelseId
@@ -37,6 +37,7 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
     private val clock: Clock,
     private val sessionFactory: SessionFactory,
     private val utbetalingService: UtbetalingService,
+    private val historiskOpphør: HistoriskOpphørKvittering,
 ) : Hendelseskonsument {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -78,11 +79,13 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
             val sak = sakService.hentSak(saksnummer).getOrElse {
                 throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Fant ikke saksnummer $saksnummer. Denne vil prøves på nytt.")
             }
-            val utbetaling = sak.utbetalinger.filter { it.id == utbetalingId }.toNonEmptyListOrNone().getOrElse {
-                throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Fant ikke utbetaling med id $utbetalingId på sak $saksnummer. Kanskje den ikke er opprettet enda? Prøver igjen ved neste kjøring.")
-            }.single()
-
             val sakId = sak.id
+            val utbetaling = sak.utbetalinger.filter { it.id == utbetalingId }.let {
+                if (it.isEmpty()) null else it.single()
+            }
+            if (utbetaling == null && !historiskOpphør.finnesOpphørsmelding(sakId, utbetalingId)) {
+                throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Fant ikke melding med id $utbetalingId på sak $saksnummer. Prøver igjen ved neste kjøring.")
+            }
             if (
                 utbetalingKvitteringRepo.hentUtbetalingskvitteringerPåSakHendelser(sak.id)
                     .any { it.tidligereHendelseId == hendelseId || it.originalKvittering == råKvittering.originalKvittering }
@@ -97,6 +100,16 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
                 return Unit.right()
             }
             when (utbetaling) {
+                null -> prosesserUtbetalingUtenKvittering(
+                    råKvittering = råKvittering,
+                    sak = sak,
+                    sakId = sakId,
+                    utbetalingId = utbetalingId,
+                    utbetalingsstatus = utbetalingsstatus,
+                    correlationId = correlationId,
+                    oppdaterOrdinærUtbetaling = false,
+                )
+
                 is Utbetaling.SimulertUtbetaling,
                 is Utbetaling.UtbetalingForSimulering,
                 -> throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Utbetalingen skal ikke være i tilstanden ${utbetaling::class.simpleName}. Denne vil prøves på nytt.")
@@ -139,6 +152,7 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
         utbetalingId: UUID30,
         utbetalingsstatus: Kvittering.Utbetalingsstatus,
         correlationId: CorrelationId,
+        oppdaterOrdinærUtbetaling: Boolean = true,
     ) {
         val hendelsePåSak = råKvittering.tilKvitteringPåSakHendelse(
             nesteVersjon = sak.versjon.inc(),
@@ -159,11 +173,13 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
                 konsumentId = konsumentId,
                 context = tx,
             )
-            utbetalingService.oppdaterMedKvittering(
-                utbetalingId = utbetalingId,
-                kvittering = hendelsePåSak.kvittering,
-                sessionContext = tx,
-            )
+            if (oppdaterOrdinærUtbetaling) {
+                utbetalingService.oppdaterMedKvittering(
+                    utbetalingId = utbetalingId,
+                    kvittering = hendelsePåSak.kvittering,
+                    sessionContext = tx,
+                )
+            }
         }
     }
 

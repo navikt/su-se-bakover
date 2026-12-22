@@ -117,6 +117,7 @@ fun startJobberOgConsumers(
         dbMetrics = dbMetrics,
         utbetalingService = services.utbetaling,
         ferdigstillVedtakService = services.ferdigstillVedtak,
+        historiskOpphør = services.historiskInfotrygdRevurderingService,
         xmlMapperForUtbetalingskvittering = kvitteringXmlTilSaksnummerOgUtbetalingId(
             xmlMapperForUtbetalingskvittering,
         ),

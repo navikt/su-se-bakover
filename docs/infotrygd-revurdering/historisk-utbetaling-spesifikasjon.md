@@ -1,24 +1,32 @@
 # Utbetaling ved historisk revurdering
 
-Status: Iverksettelse for ren etterbetaling er koblet til utprøving i Q1. Første leveranse gjelder
-bare måneder som har Infotrygd som kilde, på saker uten tidligere utbetalinger fra SU-appen.
-Produksjon er sperret. Meldingsformatet og virkningen i Oppdrag må bekreftes i Q1.
+Status: Iverksettelse støtter etterbetaling, reduksjon med fortsatt ytelse og rent opphør for utprøving i Q1.
+Det gjelder bare måneder som har Infotrygd som kilde, på saker uten tidligere oppdrag fra SU-appen.
+Produksjon er sperret. Virkningen av reduksjon og rent opphør, og koblingen til eventuelt kravgrunnlag,
+må bekreftes i Q1.
 
 ## Iverksettelse i Q1
 
-Attestanten som godkjente behandlingen, kontrollsimulerer hele perioden. Backend sammenligner
+Attestanten godkjenner og iverksetter i samme steg. Backend kontrollsimulerer hele perioden og sammenligner
 posteringene per måned med saksbehandlers simulering og kontrollerer erstatningsbeløpene mot
 beregningen. Ved avvik, manglende måned eller endret grunnlag sender vi ingenting.
 
-Én servicemetode lagrer iverksatt behandling, vedtak og utbetaling i samme databasetransaksjon.
-Den sender den kontrollsimulerte meldingen sist. Erstatningslinjene inngår i ordinær
-betalingshistorikk. Infotrygd-opphøret ligger i meldingen, ikke i betalingskjeden.
+For produksjon legger vi til grunn at Infotrygd er lagt ned før vi behandler disse revurderingene.
+Det importerte Infotrygd-grunnlaget endres derfor ikke i Infotrygd mens vi behandler dem.
+Kontrollen av gjeldende vedtaksgrunnlag trengs fortsatt: Et nyere iverksatt vedtak i SU-appen
+kan ha overtatt en eller flere av månedene vi revurderer.
+
+Én servicemetode lagrer iverksatt behandling, vedtak og betalingsinformasjon i samme
+databasetransaksjon. Den sender den kontrollsimulerte meldingen sist. Ved fortsatt ytelse inngår
+erstatningslinjene i ordinær betalingshistorikk. Ved rent opphør lagres meldingen som en hendelse
+knyttet til vedtaket, uten ordinære utbetalingslinjer. Kvitteringen lagres som en kvitteringshendelse
+på saken med samme `utbetalingId`. Ingen nye tabeller eller kolonner trengs.
 Vedtaksgrunnlaget endres ved iverksettelse. Godkjent kvittering ferdigstiller vedtaket og utløser
 eventuelt vedtaksbrev. Den oppretter ikke et nytt vedtak.
 
 `HISTORISK_IVERKSETTELSE_AKTIV` er på i Q1. Vanlig utviklingsmiljø og produksjon kan ikke sende
-historiske oppdrag med dagens konfigurasjon. Reduksjon, rent opphør og senere korrigeringer av
-måneder overtatt av SU-appen inngår ikke i første leveranse.
+historiske oppdrag med dagens konfigurasjon. Senere korrigeringer av måneder som SU-appen har overtatt,
+støttes ikke ved iverksettelse. Blandet ytelse og opphør avvises ved beregning.
 
 Spesifikasjonen bygger videre på kildevalideringen i branchen
 `bau/valider-kildetype-historisk-revurdering`. Den endrer ikke reglene for ordinær revurdering.
@@ -54,7 +62,10 @@ Senere historisk revurdering
 ```
 
 Overgangen gjelder bare månedene som er revurdert. Andre måneder på samme sak kan fortsatt ha Infotrygd
-som gjeldende kilde.
+som gjeldende kilde. Hvis vi for eksempel har revurdert januar, kan februar fortsatt bygge på
+Infotrygd-vedtaket. En revurdering av februar går da i den historiske kanalen som første revurdering
+av den måneden. Det er ikke en ordinær revurdering. Dagens iverksettelse støtter ikke å sende en
+ny historisk melding når appen allerede har sendt en melding på samme oppdrag.
 
 ## Avklarte krav
 
@@ -64,12 +75,15 @@ som gjeldende kilde.
 - Den tekniske instruksen mot Infotrygd er bare tillatt når gjeldende kilde er Infotrygd.
   Behandlingskanalen eller bevarte Infotrygd-referanser er ikke tilstrekkelig.
 - En senere revurdering av vårt historiske vedtak skal fortsatt bruke den historiske behandlingskanalen.
-  Den skal ikke flyttes til ordinær revurdering. Når SU-appen eier gjeldende vedtak og utbetaling, skal vi
-  ikke først sende et særskilt opphør mot Infotrygd. Vi korrigerer vår egen utbetaling.
+  Den skal ikke flyttes til ordinær revurdering. Hvis revurderingen gir en betalingsendring, sender vi
+  en endring av vårt eget oppdrag uten nytt Infotrygd-opphør. Det gjelder også når vårt forrige vedtak
+  var rent opphør og ny beregning gir positiv stønad. Da trenger meldingen nye ytelseslinjer dersom
+  det ikke finnes tidligere ytelseslinjer fra oss å endre. Oppdragets endringskode og endringskoden
+  på hver linje er to ulike felt. Meldingsformatet etter et rent opphør må prøves i Q1.
 - Beregning og simulering bytter ikke gjeldende kilde. Kilden byttes når et iverksatt historisk vedtak
   legges over tidslinjen.
-- Før videre behandling av utbetalingen må ferske gjeldende vedtaksdata kontrolleres mot de låste
-  månedsreferansene. Før iverksettelse må kontrollen gjentas.
+- Før videre behandling av utbetalingen må vi sammenligne gjeldende vedtaksreferanse for hver måned
+  med referansen vi låste da revurderingen ble opprettet. Før iverksettelse gjentar vi kontrollen.
 - Første korrigering skal kunne sendes som ett samlet oppdrag med teknisk opphør og eventuell erstatningsytelse.
   Erstatningslinjer med nye linje-ID-er skal ha `kodeEndringLinje = NY`. Oppdragets `kodeEndring`
   er et separat felt og kan være `ENDR` selv om de nye linjene har `NY`.
@@ -112,7 +126,8 @@ vi kan lage en meldingskandidat:
 - Oppsettet mellom gammelt Infotrygd-fagområde for supplerende stønad og `SUALDER` finnes.
 - Oppdrag identifiserer gamle oppdrag gjennom person og konfigurert fagområde. Vi trenger ikke gamle
   Infotrygd-linjereferanser for denne mekanismen.
-- Første oppdrag på `SUALDER` kan inneholde `OPPH`, som er Oppdrags statuskode for opphør.
+- Første oppdrag på `SUALDER` kan inneholde bare `OPPH`, som er Oppdrags statuskode for opphør.
+  Opphørslinjene får nye linje-ID-er, uten erstatningslinjer ved rent opphør.
 - SU-appens saksnummer brukes som `fagsystemId`, identifikatoren for vårt oppdrag.
 - Kravgrunnlag etter korrigeringen skal kunne behandles i vårt system.
 
@@ -372,9 +387,9 @@ Dette er nødvendige arbeidspunkter, ikke en godkjent detaljarkitektur:
 1. **Representasjon og betalingshistorikk:** Finn en typet representasjon av Infotrygd-instruksen utenfor
    ordinær SU-linjekjede. Nye ytelseslinjer må bli ekte SU-linjer som senere revurderinger kan korrigere.
    Gjenbruk eksisterende lagring og transport der det er mulig. Ingen ny tabell er besluttet.
-2. **Rent opphør:** Oppdrag uten ny ytelse må kunne lagres, lastes og følges opp uten kunstige ytelseslinjer.
-   Dagens ikke-tomme `Utbetaling` og obligatoriske `utbetalingId` på historisk vedtak må håndteres eksplisitt.
-   Det samme gjelder vedtak uten betalingsoppdrag. Dette er ikke løst ved bare å legge til nye `Ny`-linjer.
+2. **Rent opphør:** Første leveranse lagrer melding og kvittering som hendelser. Før produksjon må vi
+   ta med opphørsmeldingene i varsling om manglende kvittering og i grensesnittavstemmingen. Vedtak uten
+   betalingsoppdrag er et eget tilfelle og dekkes ikke av rent opphør.
 3. **Eksisterende SU-oppdrag:** Avklar kobling til vår betalingskjede og eventuell rekonstruksjon av senere
    SU-linjer. Dette er noe annet enn å sende senere Infotrygd-måneder på nytt. Uendrede måneders resultat skal bevares.
 4. **Iverksettelse:** Én orkestrator skal kontrollere ferskt vedtaksgrunnlag, attestering og simulering, og
@@ -387,9 +402,8 @@ Dette er nødvendige arbeidspunkter, ikke en godkjent detaljarkitektur:
    må støttes. Det er ikke tilstrekkelig at kvitteringen kan lagres på utbetalingen.
 7. **Kravgrunnlag:** Verifiser returnerte identifikatorer og sørg for oppslag fra `utbetalingId` til
    historisk vedtak, sak og behandling. Senere revurderinger skal fortsatt gå i historisk kanal.
-8. **Ny revurdering:** Når de valgte månedene er overtatt av vårt vedtak, skal neste revurdering ikke sende
-   Infotrygd-opphør. Etter et rent opphør kan senere gjeninnvilgelse kreve nye SU-linjer selv om ingen
-   SU-ytelseslinjer ble opprettet ved det første opphøret.
+8. **Ny revurdering:** Implementer simulering og iverksettelse for endring av vårt eget oppdrag etter
+   reglene over. Første leveranse støtter ikke denne flyten.
 
 Løsningen må avklare hvordan instruksen og meldingen bevares for etterprøvbarhet, gjenlesing og retry.
 At XML kan lagres, er ikke alene en beslutning om hvilken domenetilstand som skal lagres.

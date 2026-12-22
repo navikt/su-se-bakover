@@ -52,6 +52,7 @@ import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -281,8 +282,9 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         repo.hent(utenSimulering.id)?.simulering shouldBe null
     }
 
-    @Test
-    fun `henter iverksatte månedsresultater for sak og periode`() {
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `henter iverksatte månedsresultater for sak og periode`(rentOpphør: Boolean) {
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
         helper.sakRepo.opprettSak(
@@ -318,21 +320,26 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             utbetalingId = UUID30.fromString("7979ab18-578a-4877-b5ce-03aa9c"),
             iverksatt = opprettet.plusUnits(1),
             attestant = NavIdentBruker.Attestant("A123456"),
-            beregning = HistoriskInfotrygdBeregning(
-                månedsresultater = linkedMapOf(
-                    januar to HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
-                        måned = januar,
-                        opprinneligStønadId = stønadId,
-                        opprinneligVedtakId = vedtakId,
-                        oppdragId = "oppdrag-1",
-                        bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG,
-                        sats = BigDecimal(10_000),
-                        fradrag = emptyList(),
-                        benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE
-                            .benyttRegelspesifisering("Test"),
+            beregning = if (rentOpphør) {
+                HistoriskInfotrygdOppdragTestdata.beregning(periode = januar, opphør = true)
+            } else {
+                HistoriskInfotrygdBeregning(
+                    månedsresultater = linkedMapOf(
+                        januar to HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
+                            måned = januar,
+                            opprinneligStønadId = stønadId,
+                            opprinneligVedtakId = vedtakId,
+                            oppdragId = "oppdrag-1",
+                            bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG,
+                            sats = BigDecimal(10_000),
+                            fradrag = emptyList(),
+                            benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE
+                                .benyttRegelspesifisering("Test"),
+                        ),
                     ),
-                ),
-            ),
+                )
+            },
+            opphørsmelding = if (rentOpphør) Utbetalingsrequest("<syntetisk-opphør/>") else null,
         )
 
         val tilAttestering = revurdering.copy(status = HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING)
@@ -363,15 +370,18 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         kastet shouldBe avbrudd
         repo.hent(revurdering.id) shouldBe tilAttestering
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe false
+        repo.finnesOpphørsmeldingForSak(sakId) shouldBe false
 
         helper.sessionFactory.withTransactionContext { tx ->
             repo.låsSakForIverksettelse(sakId, tx)
             repo.lagreIverksettelse(iverksatt, tilAttestering.status, iverksatt.oppdatert, tx) shouldBe false
             repo.lagreIverksettelse(iverksatt, tilAttestering.status, tilAttestering.oppdatert, tx) shouldBe true
             repo.lagreVedtak(vedtak, tx)
+            repo.finnesOpphørsmeldingForSak(sakId, tx) shouldBe rentOpphør
         }
         repo.hent(revurdering.id) shouldBe iverksatt
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe true
+        repo.finnesOpphørsmelding(sakId, vedtak.utbetalingId) shouldBe rentOpphør
 
         helper.sessionFactory.withTransactionContext { tx ->
             repo.hentLåstForUtbetaling(vedtak.utbetalingId, tx) shouldBe iverksatt
