@@ -379,6 +379,21 @@ At en person har senere løpende ytelse, er ikke en faglig avvisningsgrunn for e
 periode. Virkningen på måneder utenfor valgt periode, kravgrunnlag og senere korrigering av
 SU-utbetaling må fortsatt avklares.
 
+#### Kravgrunnlag etter postering
+
+En feilutbetaling i simuleringen eller en godkjent kvittering bekrefter ikke at vi har mottatt
+et kravgrunnlag. Følg opp de historiske iverksettelsene i Q1 når posteringene er synlige:
+
+- **Rent opphør:** Hvis stønad allerede var utbetalt for månedene som opphører, sjekk om
+  feilutbetalingen gir et kravgrunnlag for de berørte månedene.
+- **Reduksjon med fortsatt ytelse:** Prøv en måned der tidligere utbetaling er høyere enn ny
+  stønad. Sjekk om kravgrunnlaget gjelder differansen, ikke hele den tidligere utbetalingen.
+- **Etterbetaling:** Sjekk at korrigeringen og den senere ordinære utbetalingen ikke gir et
+  kravgrunnlag dersom ingen måned får redusert stønad.
+
+Kontroller at eventuelt kravgrunnlag er knyttet til riktig sak og at måneder utenfor endringen
+ikke inngår. Dette er testpunkter, ikke bekreftede resultater.
+
 #### Ordinær søknad etter historisk iverksettelse
 
 Ved rent historisk opphør lagrer vi ingen rad i `utbetaling`. Saken har dermed ingen ordinær
