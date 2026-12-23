@@ -1,9 +1,13 @@
 package no.nav.su.se.bakover.client.oppdrag.simulering
 
 import arrow.core.nonEmptyListOf
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import no.nav.su.se.bakover.client.oppdrag.utbetaling.UtbetalingRequest
 import no.nav.su.se.bakover.client.oppdrag.utbetaling.UtbetalingRequestTest
 import no.nav.su.se.bakover.client.oppdrag.utbetaling.toUtbetalingRequest
 import no.nav.su.se.bakover.common.Rekkefølge
+import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.tid.desember
 import no.nav.su.se.bakover.common.domain.tid.februar
 import no.nav.su.se.bakover.common.domain.tid.mai
@@ -20,6 +24,27 @@ import økonomi.domain.utbetaling.Utbetalingslinje
 import java.time.Clock
 
 internal class SimuleringRequestBuilderTest {
+
+    @Test
+    fun `simulerer nye linjer på eksisterende oppdrag med siste historiske opphørslinje som forgjenger`() {
+        val opphørslinje = UUID30.randomUUID()
+        val utbetaling = UtbetalingRequestTest.nyUtbetaling
+        val (første, andre) = utbetaling.utbetalingslinjer
+
+        val utbetalingForSimulering = utbetaling.copy(simulertForgjengerFraHistoriskOpphør = opphørslinje)
+        val xml = buildXmlRequestBody(utbetalingForSimulering.periode, byggOppdragForSimulering(utbetalingForSimulering))
+
+        xml shouldContain "<kodeEndring>ENDR</kodeEndring>"
+        val linjer = xml.substringAfter("<oppdragslinje>").split("</oppdragslinje>")
+        linjer[0] shouldContain "<kodeEndringLinje>NY</kodeEndringLinje>"
+        linjer[0] shouldContain "<delytelseId>${første.id}</delytelseId>"
+        linjer[0] shouldContain "<refFagsystemId>${utbetaling.saksnummer}</refFagsystemId>"
+        linjer[0] shouldContain "<refDelytelseId>$opphørslinje</refDelytelseId>"
+        linjer[1] shouldContain "<kodeEndringLinje>NY</kodeEndringLinje>"
+        linjer[1] shouldContain "<delytelseId>${andre.id}</delytelseId>"
+        linjer[1] shouldContain "<refDelytelseId>${første.id}</refDelytelseId>"
+        toUtbetalingRequest(utbetalingForSimulering).oppdragRequest.kodeEndring shouldBe UtbetalingRequest.KodeEndring.NY
+    }
 
     @Test
     fun `bygger simulering request til bruker uten eksisterende oppdragslinjer`() {

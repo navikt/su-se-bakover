@@ -1127,6 +1127,9 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         override fun finnesOpphørsmeldingForSak(sakId: UUID, transaksjon: TransactionContext?): Boolean =
             vedtak.values.any { it.sakId == sakId && it.opphørsmelding != null }
 
+        override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): UUID30? =
+            error("Denne testen simulerer ikke en ordinær søknad etter historisk opphør")
+
         override fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean =
             vedtak.values.any { it.sakId == sakId && it.utbetalingId == utbetalingId && it.opphørsmelding != null }
 

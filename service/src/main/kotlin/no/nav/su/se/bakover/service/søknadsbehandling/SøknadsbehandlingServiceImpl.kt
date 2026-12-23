@@ -24,6 +24,7 @@ import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.oppdrag.simulering.simulerUtbetaling
 import no.nav.su.se.bakover.domain.oppgave.ALLEREDE_FERDIGSTILT
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
@@ -132,6 +133,7 @@ class SøknadsbehandlingServiceImpl(
     private val sessionFactory: SessionFactory,
     private val fritekstService: FritekstService,
     private val sakStatistikkService: SakStatistikkService,
+    private val historiskOpphørForSimulering: HistoriskInfotrygdRevurderingRepo? = null,
 ) : SøknadsbehandlingService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -259,9 +261,14 @@ class SøknadsbehandlingServiceImpl(
                     uføregrunnlag = uføregrunnlag,
                 )
             }.flatMap {
+                val historiskForgjenger = if (sak.utbetalinger.isEmpty()) {
+                    historiskOpphørForSimulering?.hentSisteOpphørslinjeMedOkKvittering(sak.id)
+                } else {
+                    null
+                }
                 simulerUtbetaling(
                     tidligereUtbetalinger = sak.utbetalinger,
-                    utbetalingForSimulering = it,
+                    utbetalingForSimulering = it.copy(simulertForgjengerFraHistoriskOpphør = historiskForgjenger),
                     simuler = utbetalingService::simulerUtbetaling,
                 )
             }.map { simulertUtbetaling ->

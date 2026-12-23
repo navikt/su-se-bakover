@@ -7,13 +7,24 @@ import no.nav.su.se.bakover.client.oppdrag.utbetaling.toUtbetalingRequest
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import økonomi.domain.utbetaling.Utbetaling
 
-internal fun buildXmlRequestBody(
+internal fun byggOppdragForSimulering(
     utbetaling: Utbetaling.UtbetalingForSimulering,
-): String {
-    return buildXmlRequestBody(
-        simuleringsperiode = utbetaling.periode,
-        request = toUtbetalingRequest(utbetaling).oppdragRequest,
-    )
+): UtbetalingRequest.OppdragRequest {
+    val ordinærtOppdrag = toUtbetalingRequest(utbetaling).oppdragRequest
+    val forgjenger = utbetaling.simulertForgjengerFraHistoriskOpphør
+    return if (forgjenger == null) {
+        ordinærtOppdrag
+    } else {
+        val førsteLinje = ordinærtOppdrag.oppdragslinjer.first()
+        check(ordinærtOppdrag.kodeEndring == UtbetalingRequest.KodeEndring.NY)
+        check(førsteLinje.kodeEndringLinje == UtbetalingRequest.Oppdragslinje.KodeEndringLinje.NY && førsteLinje.refDelytelseId == null)
+        ordinærtOppdrag.copy(
+            kodeEndring = UtbetalingRequest.KodeEndring.ENDRING,
+            oppdragslinjer = listOf(
+                førsteLinje.copy(refDelytelseId = forgjenger.toString(), refFagsystemId = ordinærtOppdrag.fagsystemId),
+            ) + ordinærtOppdrag.oppdragslinjer.drop(1),
+        )
+    }
 }
 
 /**

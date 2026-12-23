@@ -40,6 +40,7 @@ import no.nav.su.se.bakover.hendelse.domain.Hendelsestype
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgresRepo
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.toDbJson
+import økonomi.domain.kvittering.Kvittering
 import java.util.UUID
 
 private val opphørsmeldingstype = Hendelsestype("HISTORISK_INFOTRYGD_OPPHØRSMELDING")
@@ -222,6 +223,39 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             WHERE r.sak_id = :sak_id
             LIMIT 1
             """.trimIndent().hent(mapOf("sak_id" to sakId, "type" to opphørsmeldingstype.toString()), session) { true } ?: false
+        }
+
+    override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): UUID30? =
+        sessionFactory.withSession { session ->
+            """
+            SELECT CAST((xpath(
+                '(/Oppdrag/oppdrag-110/oppdrags-linje-150)[last()]/delytelseId/text()',
+                CAST(h.data ->> 'melding' AS xml)
+            ))[1] AS text) AS siste_linje
+            FROM historisk_infotrygd_revurderingsvedtak v
+            JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+            JOIN hendelse h ON h.entitetId = v.id AND h.type = :meldingstype
+            WHERE r.sak_id = :sak_id AND (
+                SELECT k.data ->> 'utbetalingsstatus'
+                FROM hendelse k
+                WHERE k.sakId = r.sak_id AND k.type = :kvitteringstype
+                  AND k.data ->> 'utbetalingId' = v.utbetaling_id
+                ORDER BY k.versjon DESC
+                LIMIT 1
+            ) = :ok
+            ORDER BY v.iverksatt DESC, v.id DESC
+            LIMIT 1
+            """.trimIndent().hent(
+                mapOf(
+                    "sak_id" to sakId,
+                    "meldingstype" to opphørsmeldingstype.toString(),
+                    "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
+                    "ok" to Kvittering.Utbetalingsstatus.OK.name,
+                ),
+                session,
+            ) { row ->
+                UUID30.fromString(checkNotNull(row.stringOrNull("siste_linje")) { "Historisk opphør mangler linje-ID" })
+            }
         }
 
     override fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean =

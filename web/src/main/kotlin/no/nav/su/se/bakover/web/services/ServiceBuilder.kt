@@ -138,6 +138,11 @@ data object ServiceBuilder {
             clock = clock,
             kjerneTjenester = kjerneTjenester,
         )
+        val postgresSessionFactory = databaseRepos.requirePostgresSessionFactory()
+        val historiskInfotrygdRevurderingRepo = HistoriskInfotrygdRevurderingPostgresRepo(
+            sessionFactory = postgresSessionFactory,
+            dbMetrics = dbMetrics,
+        )
         val søknadsbehandlingService = buildSøknadsbehandlingService(
             databaseRepos = databaseRepos,
             kjerneTjenester = kjerneTjenester,
@@ -145,6 +150,9 @@ data object ServiceBuilder {
             formuegrenserFactory = formuegrenserFactory,
             satsFactory = satsFactory,
             clock = clock,
+            historiskOpphørForSimulering = historiskInfotrygdRevurderingRepo.takeIf {
+                applicationConfig.naisCluster == NaisCluster.Dev && applicationConfig.oppdrag.utbetaling.historiskIverksettelseAktiv
+            },
         )
         val vedtakService = buildVedtakService(
             databaseRepos = databaseRepos,
@@ -152,11 +160,6 @@ data object ServiceBuilder {
             søknadsbehandlingService = søknadsbehandlingService,
             clock = clock,
             sakStatistikkLagrer = sakStatistikkService,
-        )
-        val postgresSessionFactory = databaseRepos.requirePostgresSessionFactory()
-        val historiskInfotrygdRevurderingRepo = HistoriskInfotrygdRevurderingPostgresRepo(
-            sessionFactory = postgresSessionFactory,
-            dbMetrics = dbMetrics,
         )
         val mottakerService = buildMottakerService(
             databaseRepos = databaseRepos,
@@ -599,6 +602,7 @@ data object ServiceBuilder {
         formuegrenserFactory: FormuegrenserFactory,
         satsFactory: SatsFactory,
         clock: Clock,
+        historiskOpphørForSimulering: HistoriskInfotrygdRevurderingRepo?,
     ): SøknadsbehandlingServiceImpl {
         return SøknadsbehandlingServiceImpl(
             søknadsbehandlingRepo = databaseRepos.søknadsbehandling,
@@ -614,6 +618,7 @@ data object ServiceBuilder {
             skatteService = skatteService,
             fritekstService = kjerneTjenester.fritekstService,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
+            historiskOpphørForSimulering = historiskOpphørForSimulering,
         )
     }
 

@@ -32,6 +32,8 @@ interface HistoriskInfotrygdRevurderingRepo {
 
     fun finnesOpphørsmeldingForSak(sakId: UUID, transaksjon: TransactionContext? = null): Boolean
 
+    fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): UUID30?
+
     fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean
 
     fun hentLåstForUtbetaling(utbetalingId: UUID30, transaksjon: TransactionContext): HistoriskInfotrygdRevurdering?

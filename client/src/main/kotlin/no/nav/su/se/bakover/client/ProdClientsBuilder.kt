@@ -56,6 +56,8 @@ data class ProdClientsBuilder(
             config = applicationConfig.clientsConfig.suProxyConfig,
             azureAd = azure,
             clock = clock,
+            loggOppdragsdiagnostikk = applicationConfig.naisCluster == ApplicationConfig.NaisCluster.Dev &&
+                applicationConfig.oppdrag.utbetaling.historiskIverksettelseAktiv,
         )
 
     override fun build(applicationConfig: ApplicationConfig): Clients {
