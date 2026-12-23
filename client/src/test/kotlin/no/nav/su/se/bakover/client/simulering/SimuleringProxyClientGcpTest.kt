@@ -15,6 +15,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import no.nav.su.se.bakover.client.oppdrag.avstemming.sakId
 import no.nav.su.se.bakover.client.oppdrag.avstemming.saksnummer
 import no.nav.su.se.bakover.client.oppdrag.simulering.SimuleringErrorCode
@@ -59,6 +60,50 @@ import økonomi.domain.utbetaling.Utbetaling
 import java.math.BigDecimal
 
 class SimuleringProxyClientGcpTest {
+    @Test
+    fun `historisk betalingsmelding beholder kontrollsimulerte linjeidentiteter`() {
+        val data = HistoriskInfotrygdOppdragTestdata
+        val måned = data.januar
+        val gjeldende = data.gjeldende(periode = måned)
+        val grunnlag = HistoriskInfotrygdOppdragsgrunnlag.bygg(
+            data.revurdering(gjeldende),
+            gjeldende,
+        ).shouldBeRight()
+        val beløp = data.nyttBeløp.intValueExact()
+        val linje = utbetalingslinjeNy(periode = måned, beløp = beløp)
+        val betalingsutkast = utbetaling.copy(utbetalingslinjer = nonEmptyListOf(linje))
+        val path = "/simulerberegning"
+        val rawResponse = simuleringXml {
+            periode {
+                periodeFom = måned.fraOgMed.toString()
+                periodeTom = måned.tilOgMed.toString()
+                stoppnivå {
+                    fagsystemId = betalingsutkast.saksnummer.toString()
+                    ordinær(beløp)
+                }
+            }
+        }
+        startedWireMockServerWithCorrelationId {
+            stubFor(post(urlPathEqualTo(path)).willReturn(aResponse().withStatus(200).withBody(rawResponse)))
+
+            val resultat = createClient(baseUrl()).kontrollsimulerHistorisk(grunnlag, betalingsutkast).shouldBeRight()
+            val delytelse = "<delytelseId>${linje.id}</delytelseId>"
+            val henvisning = "<henvisning>${betalingsutkast.id}</henvisning>"
+            val melding = resultat.utbetaling.utbetalingsrequest.value
+            verify(
+                1,
+                postRequestedFor(urlPathEqualTo(path))
+                    .withRequestBody(containing(delytelse))
+                    .withRequestBody(containing(henvisning)),
+            )
+            melding shouldContain "<kodeAksjon>1</kodeAksjon>"
+            melding shouldContain "<kodeStatusLinje>OPPH</kodeStatusLinje>"
+            melding shouldContain delytelse
+            melding shouldContain henvisning
+            resultat.utbetaling.utbetalingslinjer shouldBe nonEmptyListOf(linje)
+        }
+    }
+
     @ParameterizedTest
     @CsvSource("false, false", "true, false", "false, true", "true, true")
     fun `historisk klientkontrakt beholder andre oppdrag og støtter rent opphør med og uten SU-historikk`(

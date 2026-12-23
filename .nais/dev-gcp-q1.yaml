@@ -184,6 +184,8 @@ spec:
       value: "07d31250-3fe5-435d-9382-0930852f35db"
     - name: AZURE_GROUP_STRENGT_FORTROLIG_ADRESSE
       value: "a1b518e2-3947-478d-8929-e5d685c47cac"
+    - name: HISTORISK_IVERKSETTELSE_AKTIV
+      value: "true"
     - name: HISTORISK_ALDER_TESTMODUS
       value: "true"
     - name: DATABASE_NAME

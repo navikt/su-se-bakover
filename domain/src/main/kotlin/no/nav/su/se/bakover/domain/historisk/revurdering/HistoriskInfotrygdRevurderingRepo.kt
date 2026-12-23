@@ -1,7 +1,9 @@
 package no.nav.su.se.bakover.domain.historisk.revurdering
 
 import arrow.core.Either
+import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.persistence.TransactionContext
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.util.UUID
 
@@ -17,15 +19,37 @@ interface HistoriskInfotrygdRevurderingRepo {
 
     fun hent(id: HistoriskInfotrygdRevurderingId): HistoriskInfotrygdRevurdering?
 
+    fun låsSakForIverksettelse(sakId: UUID, transaksjon: TransactionContext)
+
+    fun lagreIverksettelse(
+        iverksatt: HistoriskInfotrygdRevurdering,
+        forventetStatus: HistoriskInfotrygdRevurderingStatus,
+        forventetOppdatert: Tidspunkt,
+        transaksjon: TransactionContext,
+    ): Boolean
+
+    fun finnesUtbetalingForSak(sakId: UUID, transaksjon: TransactionContext): Boolean
+
+    fun hentLåstForUtbetaling(utbetalingId: UUID30, transaksjon: TransactionContext): HistoriskInfotrygdRevurdering?
+
+    fun finnesVedtaksbrev(id: HistoriskInfotrygdRevurderingId, transaksjon: TransactionContext): Boolean
+
     fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurdering>
 
-    fun lagreVedtak(vedtak: HistoriskInfotrygdRevurderingsvedtak)
+    fun lagreVedtak(
+        vedtak: HistoriskInfotrygdRevurderingsvedtak,
+        transactionContext: TransactionContext = defaultTransactionContext(),
+    )
 
-    fun finnesVedtakForRevurdering(id: HistoriskInfotrygdRevurderingId): Boolean
+    fun finnesVedtakForRevurdering(
+        id: HistoriskInfotrygdRevurderingId,
+        transaksjon: TransactionContext? = null,
+    ): Boolean
 
     fun hentIverksatteMånedsresultater(
         sakId: UUID,
         periode: Periode,
+        transaksjon: TransactionContext? = null,
     ): List<IverksatteMånedsresultater>
 
     fun defaultTransactionContext(): TransactionContext

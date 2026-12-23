@@ -51,6 +51,7 @@ import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevu
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevurderingService.HistoriskInfotrygdMånedsgrunnlagForMåned
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeBeregneHistoriskInfotrygdRevurderingService
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeEndreHistoriskInfotrygdRevurdering
+import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeIverksetteHistoriskRevurdering
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeLageHistoriskInfotrygdForhåndsvarsel
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeLageHistoriskInfotrygdVedtaksbrevutkast
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurderingService
@@ -290,6 +291,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
     miljø: ApplicationConfig.RuntimeEnvironment,
+    iverksettelseAktiv: Boolean = false,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -707,35 +709,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             }
         }
 
-        post("/{revurderingId}/attester") {
-            authorize(Brukerrolle.Attestant) {
-                val id = call.parameters["revurderingId"].tilRevurderingId()
-                    ?: return@authorize call.svar(ugyldigRevurderingId())
-                val (sakInfo, eksisterende) = service.hentMedSakInfo(id)
-                    ?: return@authorize call.svar(fantIkkeRevurdering())
-
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
-                    ifLeft = {
-                        call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
-                        call.svar(it.tilResultat())
-                    },
-                    ifRight = {
-                        service.attester(
-                            id = id,
-                            attestant = call.suUserContext.attestant,
-                        ).fold(
-                            ifLeft = { call.svar(it.tilResultat()) },
-                            ifRight = { oppdatert ->
-                                call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, oppdatert.id.value)
-                                call.svar(
-                                    Resultat.json(HttpStatusCode.OK, serialize(oppdatert.toResponse())),
-                                )
-                            },
-                        )
-                    },
-                )
-            }
-        }
         post("/{revurderingId}/avslutt") {
             authorize(Brukerrolle.Saksbehandler) {
                 val id = call.parameters["revurderingId"].tilRevurderingId()
@@ -769,8 +742,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             }
         }
 
-        // TODO(HISTORISK_SIMULERING): Før sperren åpnes, koble inn attestants kontrollsimulering
-        // og sammenligning med saksbehandlers simulering på samme, fortsatt gyldige grunnlag.
         post("/{revurderingId}/iverksett") {
             authorize(Brukerrolle.Attestant) {
                 val id = call.parameters["revurderingId"].tilRevurderingId()
@@ -784,18 +755,44 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                         call.svar(it.tilResultat())
                     },
                     ifRight = {
-                        call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, revurdering.id.value)
-                        call.svar(
-                            HttpStatusCode.Conflict.errorJson(
-                                message = "Historiske Infotrygd-revurderinger kan ikke iverksettes før utbetalingsdesignet er avklart",
-                                code = "historisk_infotrygd_utbetalingsdesign_ikke_avklart",
-                            ),
-                        )
+                        if (!iverksettelseAktiv) {
+                            call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, revurdering.id.value)
+                            call.svar(
+                                HttpStatusCode.Conflict.errorJson(
+                                    message = "Historisk iverksettelse er ikke aktiv i dette miljøet",
+                                    code = "historisk_infotrygd_utbetalingsdesign_ikke_avklart",
+                                ),
+                            )
+                        } else {
+                            service.iverksett(id, call.suUserContext.attestant).fold(
+                                ifLeft = { call.svar(it.tilResultat()) },
+                                ifRight = {
+                                    call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, it.id.value)
+                                    call.svar(Resultat.json(HttpStatusCode.OK, serialize(it.toResponse())))
+                                },
+                            )
+                        }
                     },
                 )
             }
         }
     }
+}
+
+private fun KunneIkkeIverksetteHistoriskRevurdering.tilResultat(): Resultat = when (this) {
+    KunneIkkeIverksetteHistoriskRevurdering.FantIkkeBehandling -> fantIkkeRevurdering()
+    KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand ->
+        HttpStatusCode.Conflict.errorJson("Behandlingen er ikke klar for iverksettelse", "historisk_iverksettelse_ugyldig_tilstand")
+    KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet ->
+        HttpStatusCode.Conflict.errorJson("Bare ren etterbetaling uten tidligere utbetalinger er støttet", "historisk_iverksettelse_ikke_stottet")
+    KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag ->
+        HttpStatusCode.Conflict.errorJson("Grunnlaget endret seg før iverksettelse", "historisk_iverksettelse_endret_grunnlag")
+    KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker ->
+        HttpStatusCode.Conflict.errorJson("Kontrollsimuleringen avviker", "historisk_iverksettelse_kontrollsimulering_avviker")
+    is KunneIkkeIverksetteHistoriskRevurdering.SimuleringFeilet ->
+        HttpStatusCode.BadGateway.errorJson("Kunne ikke kontrollsimulere", "historisk_iverksettelse_kontrollsimulering_feilet")
+    KunneIkkeIverksetteHistoriskRevurdering.SendingFeilet ->
+        HttpStatusCode.BadGateway.errorJson("Kunne ikke sende oppdraget", "historisk_iverksettelse_sending_feilet")
 }
 
 internal fun HistoriskInfotrygdRevurdering.toResponse() = HistoriskInfotrygdRevurderingResponse(
