@@ -5,6 +5,7 @@ import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import økonomi.domain.utbetaling.Utbetalinger
 import java.util.UUID
 
 interface HistoriskInfotrygdRevurderingRepo {
@@ -32,7 +33,8 @@ interface HistoriskInfotrygdRevurderingRepo {
 
     fun finnesOpphørsmeldingForSak(sakId: UUID, transaksjon: TransactionContext? = null): Boolean
 
-    fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): UUID30?
+    /** Returnerer null bare når saken ikke har et iverksatt rent opphør. */
+    fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): Either<Utbetalinger.Kvitteringsfeil, UUID30?>
 
     fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean
 

@@ -61,6 +61,27 @@ internal class SøknadsbehandlingServiceSimuleringTest {
     }
 
     @Test
+    fun `historisk opphør uten godkjent kvittering blokkerer simulering`() {
+        val (sak, beregnet) = beregnetSøknadsbehandlingUføre()
+        val kvitteringsfeil = Utbetalinger.Kvitteringsfeil.AvventerKvittering
+        val mocks = SøknadsbehandlingServiceAndMocks(
+            sakService = mock {
+                on { hentSakForSøknadsbehandling(beregnet.id) } doReturn sak
+            },
+            historiskOpphørForSimulering = mock {
+                on { hentSisteOpphørslinjeMedOkKvittering(sak.id) } doReturn kvitteringsfeil.left()
+            },
+        )
+
+        mocks.søknadsbehandlingService.simuler(
+            SøknadsbehandlingService.SimulerRequest(beregnet.id, saksbehandler),
+        ) shouldBe KunneIkkeSimulereBehandling.KunneIkkeSimulere(
+            SimuleringFeilet.Utbetalingskvittering(kvitteringsfeil),
+        ).left()
+        verifyNoInteractions(mocks.utbetalingService, mocks.søknadsbehandlingRepo)
+    }
+
+    @Test
     fun `simuler behandling`() {
         val (sak, beregnet) = beregnetSøknadsbehandlingUføre()
 

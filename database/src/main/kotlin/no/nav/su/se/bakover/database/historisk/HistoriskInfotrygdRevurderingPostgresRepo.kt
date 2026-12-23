@@ -16,6 +16,7 @@ import no.nav.su.se.bakover.common.infrastructure.persistence.hentListe
 import no.nav.su.se.bakover.common.infrastructure.persistence.insert
 import no.nav.su.se.bakover.common.infrastructure.persistence.oppdatering
 import no.nav.su.se.bakover.common.infrastructure.persistence.tidspunkt
+import no.nav.su.se.bakover.common.infrastructure.persistence.uuid30
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -41,6 +42,7 @@ import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgresRepo
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.toDbJson
 import økonomi.domain.kvittering.Kvittering
+import økonomi.domain.utbetaling.Utbetalinger
 import java.util.UUID
 
 private val opphørsmeldingstype = Hendelsestype("HISTORISK_INFOTRYGD_OPPHØRSMELDING")
@@ -229,53 +231,73 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     // historisk_infotrygd_revurdering gir sakens ID, og historisk_infotrygd_revurderingsvedtak gir utbetalings-ID-en.
     // Utbetalings-ID-en er en UUID30 som normalt ligger i utbetaling.id. Ved rent opphør lagres den
     // som data.utbetalingId på både opphørsmeldingen og sakskvitteringen. Den er ikke hendelsens egen ID.
-    // Opphørsmeldingen peker på vedtaket og har sendt XML med linje-ID-en. Kvitteringen kobles på sak
-    // og utbetalings-ID. Den nyeste må være OK eller OK_MED_VARSEL.
-    override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): UUID30? =
+    // Beregningen avgjør om det er rent opphør. Først når siste kvittering er godkjent, leser vi
+    // linje-ID-en fra sendt XML i opphørsmeldingen som peker på vedtaket.
+    override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): Either<Utbetalinger.Kvitteringsfeil, UUID30?> =
         sessionFactory.withSession { session ->
-            """
-            WITH opphorsmeldinger AS (
-                SELECT vedtak.id AS vedtak_id, vedtak.utbetaling_id, vedtak.iverksatt,
-                       melding.data ->> 'melding' AS xml_melding
-                FROM historisk_infotrygd_revurderingsvedtak vedtak
-                JOIN historisk_infotrygd_revurdering revurdering
-                  ON vedtak.revurdering_id = revurdering.id
-                JOIN hendelse melding
-                  ON melding.entitetId = vedtak.id AND melding.type = :meldingstype
-                WHERE revurdering.sak_id = :sak_id
-            ),
-            siste_kvittering_per_utbetaling AS (
-                SELECT DISTINCT ON (data ->> 'utbetalingId')
-                    data ->> 'utbetalingId' AS utbetaling_id,
-                    data ->> 'utbetalingsstatus' AS status
-                FROM hendelse
-                WHERE sakId = :sak_id AND type = :kvitteringstype
-                  AND data ->> 'utbetalingId' IN (SELECT utbetaling_id FROM opphorsmeldinger)
-                ORDER BY data ->> 'utbetalingId', versjon DESC
-            )
-            SELECT CAST((xpath(
-                '(/Oppdrag/oppdrag-110/oppdrags-linje-150)[last()]/delytelseId/text()',
-                CAST(xml_melding AS xml)
-            ))[1] AS text) AS siste_linje
-            FROM opphorsmeldinger melding
-            JOIN siste_kvittering_per_utbetaling kvittering
-              ON kvittering.utbetaling_id = melding.utbetaling_id
-            WHERE kvittering.status IN (:ok, :ok_med_varsel)
-            ORDER BY melding.iverksatt DESC, melding.vedtak_id DESC
-            LIMIT 1
-            """.trimIndent().hent(
-                mapOf(
-                    "sak_id" to sakId,
-                    "meldingstype" to opphørsmeldingstype.toString(),
-                    "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
-                    "ok" to Kvittering.Utbetalingsstatus.OK.name,
-                    "ok_med_varsel" to Kvittering.Utbetalingsstatus.OK_MED_VARSEL.name,
-                ),
-                session,
-            ) { row ->
-                UUID30.fromString(checkNotNull(row.stringOrNull("siste_linje")) { "Historisk opphør mangler linje-ID" })
+            val vedtak = hentIverksatteOpphørsvedtak(sakId, session).firstOrNull()
+                ?: return@withSession null.right()
+            when (hentSisteKvitteringsstatus(sakId, vedtak.utbetalingId, session)) {
+                Kvittering.Utbetalingsstatus.OK, Kvittering.Utbetalingsstatus.OK_MED_VARSEL -> {
+                    val linjeId = hentSisteLinjeFraOpphørsmelding(vedtak.id, session)
+                        ?: throw IllegalStateException("Iverksatt historisk opphør med godkjent kvittering mangler opphørsmelding.")
+                    linjeId.right()
+                }
+
+                Kvittering.Utbetalingsstatus.FEIL -> Utbetalinger.Kvitteringsfeil.Feilkvittering.left()
+                null -> Utbetalinger.Kvitteringsfeil.AvventerKvittering.left()
             }
         }
+
+    private fun hentIverksatteOpphørsvedtak(sakId: UUID, session: Session): List<IverksattOpphørsvedtak> =
+        """
+        SELECT v.id, v.utbetaling_id, v.beregning
+        FROM historisk_infotrygd_revurderingsvedtak v
+        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+        WHERE r.sak_id = :sak_id
+        ORDER BY v.iverksatt DESC, v.id DESC
+        """.trimIndent().hentListe(mapOf("sak_id" to sakId), session) { row ->
+            val beregning = HistoriskInfotrygdBeregningDbJson.deserialize(row.string("beregning"))
+            if (beregning.erOpphør) IverksattOpphørsvedtak(row.uuid("id"), row.uuid30("utbetaling_id")) else null
+        }.filterNotNull()
+
+    private fun hentSisteKvitteringsstatus(
+        sakId: UUID,
+        utbetalingId: UUID30,
+        session: Session,
+    ): Kvittering.Utbetalingsstatus? =
+        """
+        SELECT data ->> 'utbetalingsstatus' AS status
+        FROM hendelse
+        WHERE sakId = :sak_id AND type = :kvitteringstype
+          AND data ->> 'utbetalingId' = :utbetaling_id
+        ORDER BY versjon DESC
+        LIMIT 1
+        """.trimIndent().hent(
+            mapOf(
+                "sak_id" to sakId,
+                "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
+                "utbetaling_id" to utbetalingId.toString(),
+            ),
+            session,
+        ) { Kvittering.Utbetalingsstatus.valueOf(it.string("status")) }
+
+    private fun hentSisteLinjeFraOpphørsmelding(vedtakId: UUID, session: Session): UUID30? =
+        """
+        SELECT CAST((xpath(
+            '(/Oppdrag/oppdrag-110/oppdrags-linje-150)[last()]/delytelseId/text()',
+            CAST(data ->> 'melding' AS xml)
+        ))[1] AS text) AS siste_linje
+        FROM hendelse
+        WHERE entitetId = :vedtak_id AND type = :meldingstype
+        """.trimIndent().hent(
+            mapOf("vedtak_id" to vedtakId, "meldingstype" to opphørsmeldingstype.toString()),
+            session,
+        ) { row ->
+            UUID30.fromString(checkNotNull(row.stringOrNull("siste_linje")) { "Historisk opphør mangler linje-ID" })
+        }
+
+    private data class IverksattOpphørsvedtak(val id: UUID, val utbetalingId: UUID30)
 
     override fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean =
         sessionFactory.withSession { session ->

@@ -387,8 +387,10 @@ forgjenger bygger den ordinære simuleringen et nytt oppdrag (`NY`).
 
 I Q1 kaller `SøknadsbehandlingServiceImpl` derfor
 `historiskOpphørForSimulering?.hentSisteOpphørslinjeMedOkKvittering(sak.id)` når saken ikke har
-ordinære utbetalinger. Oppslaget velger den nyeste opphørsmeldingen der siste kvittering for
-meldingen er `OK` eller `OK_MED_VARSEL`. Det leser siste `delytelseId` fra XML-en som ble sendt.
+ordinære utbetalinger. Oppslaget starter med de iverksatte historiske vedtakene og bruker
+beregningen til å finne rene opphør. For et rent opphør sjekker det siste kvittering for
+vedtakets `utbetaling_id`. Bare ved `OK` eller `OK_MED_VARSEL` leser det opphørsmeldingen og
+henter siste `delytelseId` fra XML-en som ble sendt.
 Simuleringen bruker da `ENDR` på oppdraget og setter `refDelytelseId` på den første nye linja.
 Dette endrer ikke lagret linjehistorikk eller ordinær iverksettelse. Ved historisk etterbetaling
 finnes erstatningslinjene allerede i den ordinære utbetalingshistorikken.
@@ -418,6 +420,11 @@ Utbetalings-ID-en har typen `UUID30` og ligger normalt i `utbetaling.id`. Rent o
 rad i `utbetaling`. Den samme ID-en lagres derfor i `historisk_infotrygd_revurderingsvedtak.utbetaling_id`
 og som `data.utbetalingId` på både opphørsmeldingen og sakskvitteringen. Den knytter kvitteringen
 til den sendte meldingen og er ikke det samme som hendelsens egen ID eller vedtakets ID.
+
+Når kvitteringsmottaket ikke finner en ordinær utbetaling, sjekker det at saken har en historisk
+opphørsmelding med samme utbetalings-ID. For et slikt opphør lagrer mottaket bare sakskvitteringen.
+Ved ordinær utbetaling, også etter historisk etterbetaling, oppdaterer det i tillegg
+`utbetaling.kvittering`.
 
 Oppslaget leser allerede kvitteringsstatusen som et eget felt på sakshendelsen. Det tolker ikke
 råkvitteringen. Det eneste oppslaget henter fra XML, er siste linje-ID i **den utgående

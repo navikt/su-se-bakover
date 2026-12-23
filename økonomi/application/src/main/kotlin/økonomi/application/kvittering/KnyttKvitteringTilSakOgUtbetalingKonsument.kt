@@ -11,6 +11,7 @@ import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.persistence.SessionFactory
+import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskOpphørKvittering
 import no.nav.su.se.bakover.domain.sak.SakService
@@ -24,10 +25,10 @@ import org.slf4j.LoggerFactory
 import økonomi.application.utbetaling.UtbetalingService
 import økonomi.domain.kvittering.Kvittering
 import økonomi.domain.kvittering.RåUtbetalingskvitteringhendelse
+import økonomi.domain.kvittering.UtbetalingskvitteringPåSakHendelse
 import økonomi.domain.kvittering.UtbetalingskvitteringRepo
 import økonomi.domain.utbetaling.Utbetaling
 import java.time.Clock
-import java.util.UUID
 
 class KnyttKvitteringTilSakOgUtbetalingKonsument(
     private val utbetalingKvitteringRepo: UtbetalingskvitteringRepo,
@@ -100,14 +101,13 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
                 return Unit.right()
             }
             when (utbetaling) {
-                null -> prosesserUtbetalingUtenKvittering(
+                // Opphørsmeldingen er funnet over. Rent historisk opphør har ingen ordinær utbetalingsrad.
+                null -> knyttKvitteringTilHistoriskOpphør(
                     råKvittering = råKvittering,
                     sak = sak,
-                    sakId = sakId,
                     utbetalingId = utbetalingId,
                     utbetalingsstatus = utbetalingsstatus,
                     correlationId = correlationId,
-                    oppdaterOrdinærUtbetaling = false,
                 )
 
                 is Utbetaling.SimulertUtbetaling,
@@ -127,10 +127,9 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
                 }
 
                 is Utbetaling.OversendtUtbetaling.UtenKvittering -> {
-                    prosesserUtbetalingUtenKvittering(
+                    knyttFørsteKvitteringTilOrdinærUtbetaling(
                         råKvittering = råKvittering,
                         sak = sak,
-                        sakId = sakId,
                         utbetalingId = utbetalingId,
                         utbetalingsstatus = utbetalingsstatus,
                         correlationId = correlationId,
@@ -145,42 +144,69 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
         }
     }
 
-    private fun prosesserUtbetalingUtenKvittering(
+    private fun knyttKvitteringTilHistoriskOpphør(
         råKvittering: RåUtbetalingskvitteringhendelse,
         sak: Sak,
-        sakId: UUID,
         utbetalingId: UUID30,
         utbetalingsstatus: Kvittering.Utbetalingsstatus,
         correlationId: CorrelationId,
-        oppdaterOrdinærUtbetaling: Boolean = true,
     ) {
+        sessionFactory.withTransactionContext { tx ->
+            lagreSakskvitteringOgMarkerRåhendelse(råKvittering, sak, utbetalingId, utbetalingsstatus, correlationId, tx)
+        }
+    }
+
+    private fun knyttFørsteKvitteringTilOrdinærUtbetaling(
+        råKvittering: RåUtbetalingskvitteringhendelse,
+        sak: Sak,
+        utbetalingId: UUID30,
+        utbetalingsstatus: Kvittering.Utbetalingsstatus,
+        correlationId: CorrelationId,
+    ) {
+        sessionFactory.withTransactionContext { tx ->
+            val sakskvittering = lagreSakskvitteringOgMarkerRåhendelse(
+                råKvittering,
+                sak,
+                utbetalingId,
+                utbetalingsstatus,
+                correlationId,
+                tx,
+            )
+            utbetalingService.oppdaterMedKvittering(
+                utbetalingId = utbetalingId,
+                kvittering = sakskvittering.kvittering,
+                sessionContext = tx,
+            )
+        }
+    }
+
+    private fun lagreSakskvitteringOgMarkerRåhendelse(
+        råKvittering: RåUtbetalingskvitteringhendelse,
+        sak: Sak,
+        utbetalingId: UUID30,
+        utbetalingsstatus: Kvittering.Utbetalingsstatus,
+        correlationId: CorrelationId,
+        transaksjon: TransactionContext,
+    ): UtbetalingskvitteringPåSakHendelse {
         val hendelsePåSak = råKvittering.tilKvitteringPåSakHendelse(
             nesteVersjon = sak.versjon.inc(),
-            sakId = sakId,
+            sakId = sak.id,
             utbetalingId = utbetalingId,
             utbetalingsstatus = utbetalingsstatus,
             clock = clock,
             tidligereHendelseId = råKvittering.hendelseId,
         )
-        sessionFactory.withTransactionContext { tx ->
-            utbetalingKvitteringRepo.lagreUtbetalingskvitteringPåSakHendelse(
-                hendelse = hendelsePåSak,
-                meta = DefaultHendelseMetadata.fraCorrelationId(correlationId),
-                sessionContext = tx,
-            )
-            hendelsekonsumenterRepo.lagre(
-                hendelseId = råKvittering.hendelseId,
-                konsumentId = konsumentId,
-                context = tx,
-            )
-            if (oppdaterOrdinærUtbetaling) {
-                utbetalingService.oppdaterMedKvittering(
-                    utbetalingId = utbetalingId,
-                    kvittering = hendelsePåSak.kvittering,
-                    sessionContext = tx,
-                )
-            }
-        }
+        utbetalingKvitteringRepo.lagreUtbetalingskvitteringPåSakHendelse(
+            hendelse = hendelsePåSak,
+            meta = DefaultHendelseMetadata.fraCorrelationId(correlationId),
+            sessionContext = transaksjon,
+        )
+        hendelsekonsumenterRepo.lagre(
+            hendelseId = råKvittering.hendelseId,
+            konsumentId = konsumentId,
+            context = transaksjon,
+        )
+        return hendelsePåSak
     }
 
     private fun RåUtbetalingskvitteringhendelse.prosesserAlleredeKvittertUtbetaling(

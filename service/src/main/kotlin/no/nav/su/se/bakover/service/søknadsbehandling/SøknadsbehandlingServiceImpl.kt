@@ -113,6 +113,7 @@ import vilkår.skatt.domain.Skattegrunnlag
 import vilkår.vurderinger.domain.EksterneGrunnlagSkatt
 import vilkår.vurderinger.domain.GrunnlagsdataOgVilkårsvurderinger
 import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.simulering.SimuleringFeilet
 import økonomi.domain.simulering.lagUtbetalingMedKvitteringskontroll
 import økonomi.domain.utbetaling.UtbetalingsinstruksjonForEtterbetalinger
 import java.time.Clock
@@ -260,17 +261,20 @@ class SøknadsbehandlingServiceImpl(
                     utbetalingsinstruksjonForEtterbetaling = UtbetalingsinstruksjonForEtterbetalinger.SåFortSomMulig,
                     uføregrunnlag = uføregrunnlag,
                 )
-            }.flatMap {
-                val historiskForgjenger = if (sak.utbetalinger.isEmpty()) {
+            }.flatMap { utbetaling ->
+                val historiskOpphør = if (sak.utbetalinger.isEmpty()) {
                     historiskOpphørForSimulering?.hentSisteOpphørslinjeMedOkKvittering(sak.id)
                 } else {
                     null
                 }
-                simulerUtbetaling(
-                    tidligereUtbetalinger = sak.utbetalinger,
-                    utbetalingForSimulering = it.copy(simulertForgjengerFraHistoriskOpphør = historiskForgjenger),
-                    simuler = utbetalingService::simulerUtbetaling,
-                )
+                (historiskOpphør ?: null.right()).mapLeft { SimuleringFeilet.Utbetalingskvittering(it) }
+                    .flatMap { historiskForgjenger ->
+                        simulerUtbetaling(
+                            tidligereUtbetalinger = sak.utbetalinger,
+                            utbetalingForSimulering = utbetaling.copy(simulertForgjengerFraHistoriskOpphør = historiskForgjenger),
+                            simuler = utbetalingService::simulerUtbetaling,
+                        )
+                    }
             }.map { simulertUtbetaling ->
                 // TODO simulering jah: Returner simuleringsresultatet til saksbehandler.
                 simulertUtbetaling.simulertUtbetaling.simulering
