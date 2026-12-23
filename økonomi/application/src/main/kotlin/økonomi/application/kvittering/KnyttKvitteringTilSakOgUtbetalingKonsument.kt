@@ -6,7 +6,6 @@ import arrow.core.flatMap
 import arrow.core.flattenOrAccumulate
 import arrow.core.getOrElse
 import arrow.core.nonEmptyListOf
-import arrow.core.right
 import no.nav.su.se.bakover.common.CorrelationId
 import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
@@ -80,36 +79,17 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
             val sak = sakService.hentSak(saksnummer).getOrElse {
                 throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Fant ikke saksnummer $saksnummer. Denne vil prøves på nytt.")
             }
-            val sakId = sak.id
             val utbetaling = sak.utbetalinger.filter { it.id == utbetalingId }.let {
                 if (it.isEmpty()) null else it.single()
             }
-            if (utbetaling == null && !historiskOpphør.finnesOpphørsmelding(sakId, utbetalingId)) {
-                throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Fant ikke melding med id $utbetalingId på sak $saksnummer. Prøver igjen ved neste kjøring.")
+            if (utbetaling == null) {
+                knyttKvitteringTilHistoriskOpphør(råKvittering, sak, utbetalingId, utbetalingsstatus, correlationId)
+                return@catch
             }
-            if (
-                utbetalingKvitteringRepo.hentUtbetalingskvitteringerPåSakHendelser(sak.id)
-                    .any { it.tidligereHendelseId == hendelseId || it.originalKvittering == råKvittering.originalKvittering }
-            ) {
-                // jah: Vi forventer i utgangspunktet at dette veldig sjeldent skal inntreffe.
-                // Det kan skje dersom oppdrag sender flere kvitteringer på samme utbetalingId, eller dersom vi lagrer en rå hendelse, men ikke klarer acke mot IBM mq. Vi gjør ingen dedup i rå kvittering steget.
-                log.error("Vi har allerede knyttet den rå kvitteringen til en sak. Denne vil ikke prøves på nytt. Hendelse $hendelseId, sak ${sak.id}")
-                hendelsekonsumenterRepo.lagre(
-                    hendelseId = hendelseId,
-                    konsumentId = konsumentId,
-                )
-                return Unit.right()
-            }
-            when (utbetaling) {
-                // Opphørsmeldingen er funnet over. Rent historisk opphør har ingen ordinær utbetalingsrad.
-                null -> knyttKvitteringTilHistoriskOpphør(
-                    råKvittering = råKvittering,
-                    sak = sak,
-                    utbetalingId = utbetalingId,
-                    utbetalingsstatus = utbetalingsstatus,
-                    correlationId = correlationId,
-                )
 
+            if (håndterAlleredeTilknyttetKvittering(sak, råKvittering)) return@catch
+
+            when (utbetaling) {
                 is Utbetaling.SimulertUtbetaling,
                 is Utbetaling.UtbetalingForSimulering,
                 -> throw IllegalStateException("Kunne ikke prosessere utbetalingskvittering: Utbetalingen skal ikke være i tilstanden ${utbetaling::class.simpleName}. Denne vil prøves på nytt.")
@@ -151,9 +131,29 @@ class KnyttKvitteringTilSakOgUtbetalingKonsument(
         utbetalingsstatus: Kvittering.Utbetalingsstatus,
         correlationId: CorrelationId,
     ) {
+        // Rent historisk opphør har ingen ordinær utbetalingsrad. Historisk etterbetaling har det.
+        if (!historiskOpphør.finnesOpphørsmelding(sak.id, utbetalingId)) {
+            throw IllegalStateException(
+                "Kunne ikke prosessere utbetalingskvittering: Fant ikke melding med id $utbetalingId på sak ${sak.saksnummer}. " +
+                    "Prøver igjen ved neste kjøring.",
+            )
+        }
+        if (håndterAlleredeTilknyttetKvittering(sak, råKvittering)) return
+
         sessionFactory.withTransactionContext { tx ->
             lagreSakskvitteringOgMarkerRåhendelse(råKvittering, sak, utbetalingId, utbetalingsstatus, correlationId, tx)
         }
+    }
+
+    private fun håndterAlleredeTilknyttetKvittering(sak: Sak, råKvittering: RåUtbetalingskvitteringhendelse): Boolean {
+        val hendelseId = råKvittering.hendelseId
+        val erAlleredeTilknyttet = utbetalingKvitteringRepo.hentUtbetalingskvitteringerPåSakHendelser(sak.id)
+            .any { it.tidligereHendelseId == hendelseId || it.originalKvittering == råKvittering.originalKvittering }
+        if (!erAlleredeTilknyttet) return false
+
+        log.error("Vi har allerede knyttet den rå kvitteringen til en sak. Denne vil ikke prøves på nytt. Hendelse $hendelseId, sak ${sak.id}")
+        hendelsekonsumenterRepo.lagre(hendelseId = hendelseId, konsumentId = konsumentId)
+        return true
     }
 
     private fun knyttFørsteKvitteringTilOrdinærUtbetaling(

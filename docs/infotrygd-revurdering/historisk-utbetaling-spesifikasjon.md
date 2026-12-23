@@ -390,10 +390,13 @@ I Q1 kaller `SøknadsbehandlingServiceImpl` derfor
 ordinære utbetalinger. Oppslaget starter med de iverksatte historiske vedtakene og bruker
 beregningen til å finne rene opphør. For et rent opphør sjekker det siste kvittering for
 vedtakets `utbetaling_id`. Bare ved `OK` eller `OK_MED_VARSEL` leser det opphørsmeldingen og
-henter siste `delytelseId` fra XML-en som ble sendt.
-Simuleringen bruker da `ENDR` på oppdraget og setter `refDelytelseId` på den første nye linja.
+henter siste `delytelseId` fra XML-en som ble sendt. Den ordinære simuleringen bruker da `ENDR`
+på oppdraget og setter `refDelytelseId` på den første nye linja.
 Dette endrer ikke lagret linjehistorikk eller ordinær iverksettelse. Ved historisk etterbetaling
 finnes erstatningslinjene allerede i den ordinære utbetalingshistorikken.
+
+Uten kvittering eller ved `FEIL` stopper appen både ordinær simulering og kontrollsimulering før
+iverksettelse. Den gjenbruker de samme kvitteringsfeilene som for ordinære utbetalinger.
 
 Q1-utprøving 23. desember 2026:
 
