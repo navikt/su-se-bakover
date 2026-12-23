@@ -98,7 +98,7 @@ spec:
         - application: kabal-api
           namespace: klage
           cluster: dev-gcp
-        - application: foerstesidegenerator
+        - application: foerstesidegenerator-q1
           namespace: teamdokumenthandtering
           cluster: dev-fss
         - application: digdir-krr-proxy
@@ -122,9 +122,9 @@ spec:
         - host: saf.dev-fss-pub.nais.io
         - host: dokdistfordeling-q1.dev-fss-pub.nais.io
         - host: dokarkiv.dev-fss-pub.nais.io
-        - host: oppgave.dev-fss-pub.nais.io
+        - host: oppgave-q1.dev-fss-pub.nais.io
         - host: regoppslag.dev-fss-pub.nais.io
-        - host: foerstesidegenerator.dev-fss-pub.nais.io
+        - host: foerstesidegenerator-q1.dev-fss-pub.nais.io
         - host: b27apvl220.preprod.local
           ports:
             - port: 1413
@@ -195,9 +195,9 @@ spec:
     - name: DOKARKIV_CLIENT_ID
       value: "api://dev-fss.teamdokumenthandtering.dokarkiv-q1"
     - name: OPPGAVE_URL
-      value: "https://oppgave.dev-fss-pub.nais.io"
+      value: "https://oppgave-q1.dev-fss-pub.nais.io"
     - name: OPPGAVE_CLIENT_ID
-      value: "api://dev-fss.oppgavehandtering.oppgave"
+      value: "api://dev-fss.oppgavehandtering.oppgave-q1"
     - name: DOKDIST_URL
       value: "https://dokdistfordeling-q1.dev-fss-pub.nais.io"
     - name: DOKDIST_CLIENT_ID
@@ -255,9 +255,9 @@ spec:
     - name: CLAMAV_URL
       value: "http://clamav.nais-system"
     - name: FORSTESIDE_URL
-      value: "https://foerstesidegenerator.dev-fss-pub.nais.io"
+      value: "https://foerstesidegenerator-q1.dev-fss-pub.nais.io"
     - name: FORSTESIDE_CLIENT_ID
-      value: "api://dev-fss.teamdokumenthandtering.foerstesidegenerator"
+      value: "api://dev-fss.teamdokumenthandtering.foerstesidegenerator-q1"
     - name: PDFBYGGER_URL
       value: "http://pensjon-pdf-bygger.pensjonsbrev"
     - name: PDFBYGGER_CLIENT_ID
