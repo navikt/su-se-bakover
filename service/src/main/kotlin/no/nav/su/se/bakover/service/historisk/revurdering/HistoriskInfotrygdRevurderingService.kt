@@ -481,10 +481,7 @@ class HistoriskInfotrygdRevurderingService(
             if (
                 !simulering.respons.harSammeVirkningSom(kontroll.respons, grunnlag.periode, sakInfo.fnr) ||
                 kontroll.simulering.hentTilUtbetaling().any { it.sum() > 0 } ||
-                grunnlag.periode.måneder().any { måned ->
-                    val beløp = kontroll.simulering.hentTotalUtbetaling(måned)
-                    beløp != null && beløp.sum() != 0
-                }
+                kontroll.simulering.oppsummering().periodeOppsummering.any { it.sumTotalUtbetaling != 0 }
             ) {
                 return KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker.left()
             }

@@ -70,7 +70,11 @@ import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonViktig
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
 import no.nav.su.se.bakover.test.simulering.simulering
+import no.nav.su.se.bakover.test.simulering.simulertDetaljDebetFeilutbetaling
+import no.nav.su.se.bakover.test.simulering.simulertDetaljFeilutbetaling
+import no.nav.su.se.bakover.test.simulering.simulertDetaljMotpostering
 import no.nav.su.se.bakover.test.simulering.simulertDetaljOrdinær
+import no.nav.su.se.bakover.test.simulering.simulertDetaljTilbakeføring
 import no.nav.su.se.bakover.test.simulering.simulertMåned
 import no.nav.su.se.bakover.test.simulering.simulertMånedFeilutbetalingVedOpphør
 import no.nav.su.se.bakover.test.simulering.simulertUtbetaling
@@ -227,15 +231,18 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource("0,0", "100,100", "100,200")
+    @CsvSource("0,0,false", "100,100,false", "100,200,false", "100,200,true")
     fun `sender rent opphør uten ordinær utbetaling bare når kontrollen ikke viser ny stønad`(
         simulertYtelse: Int,
         simulertSats: Int,
+        reduksjonAvTidligereUtbetaling: Boolean,
     ) {
         val repo = HistoriskInfotrygdRevurderingRepoFake()
+        val tidligereUtbetalt = 300
         val respons = HistoriskInfotrygdOppdragTestdata.simuleringsrespons(
             fnr = fnr,
             periode = periode,
+            gammeltMånedsbeløp = BigDecimal(tidligereUtbetalt),
             nyttMånedsbeløp = BigDecimal(simulertYtelse),
         )
         val melding = Utbetalingsrequest("<syntetisk-opphør/>")
@@ -243,10 +250,19 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             fnr = fnr,
             simulertePerioder = periode.måneder().map { måned ->
                 if (simulertYtelse == 0) {
-                    simulertMånedFeilutbetalingVedOpphør(måned)
+                    simulertMånedFeilutbetalingVedOpphør(måned, tidligereUtbetalt)
                 } else {
-                    val detalj = simulertDetaljOrdinær(måned, simulertYtelse).copy(sats = simulertSats)
-                    simulertMåned(måned, simulertUtbetaling(måned, listOf(detalj)))
+                    val detaljer = buildList {
+                        add(simulertDetaljOrdinær(måned, simulertYtelse).copy(sats = simulertSats))
+                        if (reduksjonAvTidligereUtbetaling) {
+                            val feilutbetalt = tidligereUtbetalt - simulertYtelse
+                            add(simulertDetaljTilbakeføring(måned, tidligereUtbetalt))
+                            add(simulertDetaljFeilutbetaling(måned, feilutbetalt))
+                            add(simulertDetaljMotpostering(måned, feilutbetalt))
+                            add(simulertDetaljDebetFeilutbetaling(måned, feilutbetalt))
+                        }
+                    }
+                    simulertMåned(måned, simulertUtbetaling(måned, detaljer))
                 }
             },
         )
