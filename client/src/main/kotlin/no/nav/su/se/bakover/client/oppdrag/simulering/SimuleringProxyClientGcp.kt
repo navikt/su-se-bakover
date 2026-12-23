@@ -75,7 +75,6 @@ class SimuleringProxyClientGcp(
     private val config: SuProxyConfig,
     private val azureAd: AzureAd,
     private val clock: Clock,
-    private val loggOppdragsdiagnostikk: Boolean = false,
 ) : SimuleringClient,
     HistoriskSimuleringClient {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -93,17 +92,6 @@ class SimuleringProxyClientGcp(
     override fun simulerUtbetaling(utbetalingForSimulering: Utbetaling.UtbetalingForSimulering): Either<SimuleringFeilet, Simulering> {
         val oppdrag = byggOppdragForSimulering(utbetalingForSimulering)
         val soapRequest = buildXmlRequestBody(utbetalingForSimulering.periode, oppdrag)
-        if (loggOppdragsdiagnostikk) {
-            val førsteLinje = oppdrag.oppdragslinjer.first()
-            log.info(
-                "Simuleringsdiagnostikk: saksnummer={} kodeEndring={} kodeEndringLinje={} refFagsystemId={} refDelytelseId={}",
-                utbetalingForSimulering.saksnummer,
-                oppdrag.kodeEndring.value,
-                førsteLinje.kodeEndringLinje.value,
-                førsteLinje.refFagsystemId,
-                førsteLinje.refDelytelseId,
-            )
-        }
         return sendSimuleringsforespørsel(soapRequest, utbetalingForSimulering.saksnummer).flatMap { soapResponse ->
             mapSimuleringResponse(
                 saksnummer = utbetalingForSimulering.saksnummer,

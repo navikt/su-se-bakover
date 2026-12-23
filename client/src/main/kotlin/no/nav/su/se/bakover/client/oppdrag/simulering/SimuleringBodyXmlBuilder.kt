@@ -15,9 +15,24 @@ internal fun byggOppdragForSimulering(
     return if (forgjenger == null) {
         ordinærtOppdrag
     } else {
+        if (ordinærtOppdrag.kodeEndring != UtbetalingRequest.KodeEndring.NY) {
+            throw IllegalStateException(
+                "Kan ikke bruke en historisk opphørslinje som forgjenger: Oppdraget må ha endringskode NY før tilpasningen, " +
+                    "men har ${ordinærtOppdrag.kodeEndring}.",
+            )
+        }
         val førsteLinje = ordinærtOppdrag.oppdragslinjer.first()
-        check(ordinærtOppdrag.kodeEndring == UtbetalingRequest.KodeEndring.NY)
-        check(førsteLinje.kodeEndringLinje == UtbetalingRequest.Oppdragslinje.KodeEndringLinje.NY && førsteLinje.refDelytelseId == null)
+        if (førsteLinje.kodeEndringLinje != UtbetalingRequest.Oppdragslinje.KodeEndringLinje.NY) {
+            throw IllegalStateException(
+                "Kan ikke bruke en historisk opphørslinje som forgjenger: Første linje må ha endringskode NY, " +
+                    "men har ${førsteLinje.kodeEndringLinje}.",
+            )
+        }
+        if (førsteLinje.refDelytelseId != null) {
+            throw IllegalStateException(
+                "Kan ikke bruke en historisk opphørslinje som forgjenger: Første linje har allerede en referanse til en forgjenger.",
+            )
+        }
         ordinærtOppdrag.copy(
             kodeEndring = UtbetalingRequest.KodeEndring.ENDRING,
             oppdragslinjer = listOf(

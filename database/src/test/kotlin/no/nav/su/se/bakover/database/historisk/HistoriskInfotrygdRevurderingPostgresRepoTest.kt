@@ -419,9 +419,13 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             helper.utbetalingskvitteringrepo.lagreUtbetalingskvitteringPåSakHendelse(kvittering, defaultHendelseMetadata())
         }
 
+        val forventetOpphørslinje = sisteOpphørslinje.takeIf { rentOpphør }
         var versjon = Hendelsesversjon.ny()
         lagreKvittering(Kvittering.Utbetalingsstatus.OK, versjon++)
-        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe sisteOpphørslinje.takeIf { rentOpphør }
+        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetOpphørslinje
+
+        lagreKvittering(Kvittering.Utbetalingsstatus.OK_MED_VARSEL, versjon++)
+        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetOpphørslinje
 
         lagreKvittering(Kvittering.Utbetalingsstatus.FEIL, versjon)
         repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe null

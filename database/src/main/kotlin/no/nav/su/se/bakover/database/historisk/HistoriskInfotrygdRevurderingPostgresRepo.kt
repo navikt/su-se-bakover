@@ -225,25 +225,43 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             """.trimIndent().hent(mapOf("sak_id" to sakId, "type" to opphørsmeldingstype.toString()), session) { true } ?: false
         }
 
+    // Rent opphør oppretter ingen rad i utbetaling, men neste ordinære simulering trenger en forgjengerlinje.
+    // historisk_infotrygd_revurdering gir sakens ID, og historisk_infotrygd_revurderingsvedtak gir utbetalings-ID-en.
+    // Utbetalings-ID-en er en UUID30 som normalt ligger i utbetaling.id. Ved rent opphør lagres den
+    // som data.utbetalingId på både opphørsmeldingen og sakskvitteringen. Den er ikke hendelsens egen ID.
+    // Opphørsmeldingen peker på vedtaket og har sendt XML med linje-ID-en. Kvitteringen kobles på sak
+    // og utbetalings-ID. Den nyeste må være OK eller OK_MED_VARSEL.
     override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): UUID30? =
         sessionFactory.withSession { session ->
             """
+            WITH opphorsmeldinger AS (
+                SELECT vedtak.id AS vedtak_id, vedtak.utbetaling_id, vedtak.iverksatt,
+                       melding.data ->> 'melding' AS xml_melding
+                FROM historisk_infotrygd_revurderingsvedtak vedtak
+                JOIN historisk_infotrygd_revurdering revurdering
+                  ON vedtak.revurdering_id = revurdering.id
+                JOIN hendelse melding
+                  ON melding.entitetId = vedtak.id AND melding.type = :meldingstype
+                WHERE revurdering.sak_id = :sak_id
+            ),
+            siste_kvittering_per_utbetaling AS (
+                SELECT DISTINCT ON (data ->> 'utbetalingId')
+                    data ->> 'utbetalingId' AS utbetaling_id,
+                    data ->> 'utbetalingsstatus' AS status
+                FROM hendelse
+                WHERE sakId = :sak_id AND type = :kvitteringstype
+                  AND data ->> 'utbetalingId' IN (SELECT utbetaling_id FROM opphorsmeldinger)
+                ORDER BY data ->> 'utbetalingId', versjon DESC
+            )
             SELECT CAST((xpath(
                 '(/Oppdrag/oppdrag-110/oppdrags-linje-150)[last()]/delytelseId/text()',
-                CAST(h.data ->> 'melding' AS xml)
+                CAST(xml_melding AS xml)
             ))[1] AS text) AS siste_linje
-            FROM historisk_infotrygd_revurderingsvedtak v
-            JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
-            JOIN hendelse h ON h.entitetId = v.id AND h.type = :meldingstype
-            WHERE r.sak_id = :sak_id AND (
-                SELECT k.data ->> 'utbetalingsstatus'
-                FROM hendelse k
-                WHERE k.sakId = r.sak_id AND k.type = :kvitteringstype
-                  AND k.data ->> 'utbetalingId' = v.utbetaling_id
-                ORDER BY k.versjon DESC
-                LIMIT 1
-            ) = :ok
-            ORDER BY v.iverksatt DESC, v.id DESC
+            FROM opphorsmeldinger melding
+            JOIN siste_kvittering_per_utbetaling kvittering
+              ON kvittering.utbetaling_id = melding.utbetaling_id
+            WHERE kvittering.status IN (:ok, :ok_med_varsel)
+            ORDER BY melding.iverksatt DESC, melding.vedtak_id DESC
             LIMIT 1
             """.trimIndent().hent(
                 mapOf(
@@ -251,6 +269,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     "meldingstype" to opphørsmeldingstype.toString(),
                     "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
                     "ok" to Kvittering.Utbetalingsstatus.OK.name,
+                    "ok_med_varsel" to Kvittering.Utbetalingsstatus.OK_MED_VARSEL.name,
                 ),
                 session,
             ) { row ->

@@ -79,7 +79,8 @@ ny historisk melding når appen allerede har sendt en melding på samme oppdrag.
   en endring av vårt eget oppdrag uten nytt Infotrygd-opphør. Det gjelder også når vårt forrige vedtak
   var rent opphør og ny beregning gir positiv stønad. Da trenger meldingen nye ytelseslinjer dersom
   det ikke finnes tidligere ytelseslinjer fra oss å endre. Oppdragets endringskode og endringskoden
-  på hver linje er to ulike felt. Meldingsformatet etter et rent opphør må prøves i Q1.
+  på hver linje er to ulike felt. Q1-forsøket med en ny ordinær søknad etter rent opphør er
+  beskrevet nedenfor. Det bekrefter ikke iverksettelse eller senere historisk revurdering.
 - Beregning og simulering bytter ikke gjeldende kilde. Kilden byttes når et iverksatt historisk vedtak
   legges over tidslinjen.
 - Før videre behandling av utbetalingen må vi sammenligne gjeldende vedtaksreferanse for hver måned
@@ -145,7 +146,7 @@ Disse delene må prøves. Barnetrygdens gamle fagområde `IT05` skal ikke brukes
 | `Utbetaling` | Krever en ikke-tom liste med ordinære utbetalingslinjer. |
 | `SimuleringBodyXmlBuilder` | Har en intern variant som tar `OppdragRequest` og eksplisitt simuleringsperiode. |
 | `SimuleringResponseMapper` | Filtrerer månedsresultater på vårt saksnummer og kjente fagområder, og avviser flere beholdte utbetalinger i samme måned. |
-| `SimuleringProxyClientGcp` | Implementerer en egen historisk klientkontrakt med ufiltrert, typet respons og rå XML. Historisk service og route bruker denne kontrakten. Ordinær mapping er uendret. |
+| `SimuleringProxyClientGcp` | Implementerer en egen historisk klientkontrakt med ufiltrert, typet respons og rå XML. I Q1 kan ordinær søknadssimulering bruke en kvittert historisk opphørslinje som forgjenger når saken mangler ordinære utbetalinger. |
 | `HistoriskInfotrygdRevurderingPostgresRepo.lagreVedtak` | Bruker samme transaksjonskontekst som behandlingen og utbetalingen. |
 | `FerdigstillVedtakService` | Slår opp historisk vedtak ved godkjent kvittering hvis det ikke finnes et ordinært vedtak. |
 | Historisk `/iverksett`-route | Tilgjengelig i Q1. Returnerer konflikt når iverksettelse ikke er aktiv i miljøet. |
@@ -364,21 +365,78 @@ i miljøer der iverksettelse ikke er aktiv. Simulering og attestering sender ikk
 
 ### Utprøving i Q1
 
-Utprøvingen er **ikke gjennomført**. Notatene om overgang fra Infotrygd, sammenkobling og kravgrunnlag
-er spørsmål til utprøvingen, ikke dokumentasjon av observert Oppdrag-oppførsel.
-Registrer avidentifiserte observasjoner, valgt periode, meldingskandidat og resultat for hvert tilfelle.
-Ikke legg persondata eller rå meldinger i dokumentasjonen.
+Deler av utprøvingen er gjennomført. Registrer avidentifiserte observasjoner, valgt periode,
+meldingskandidat og resultat for hvert tilfelle. Ikke legg persondata eller rå meldinger i dokumentasjonen.
 
 | Tilfelle | Det som skal dokumenteres | Status |
 | --- | --- | --- |
-| Bare tidligere Infotrygd-utbetaling, ingen løpende ytelse | Gammel og ny utbetaling i valgt periode; hvilke fagområder og oppdragsreferanser som returneres. | Ikke prøvd |
+| Bare tidligere Infotrygd-utbetaling, ingen løpende ytelse | Gammel og ny utbetaling i valgt periode; hvilke fagområder og oppdragsreferanser som returneres. | Historisk etterbetaling og senere ordinær utbetaling fikk begge `OK`. Posteringene var ikke synlige ved kontrollen. |
 | Infotrygd i 2018 og SU-utbetaling i en senere periode | Om valgt kandidat fungerer på samme `fagsystemId`, og om teknisk kobling til eksisterende linjer trengs. | Ikke prøvd |
-| Rent opphør | Resultatet uten erstatningsytelse og hvordan tidligere utbetaling vises. | Ikke prøvd |
+| Rent opphør | Resultatet uten erstatningsytelse og hvordan tidligere utbetaling vises. | Godkjent kvittering for opphøret. Ny ordinær søknad er simulert, men ikke iverksatt. |
 | Flere fagområder og oppdragsreferanser | Hva som kan summeres som SU-resultat, og hva som tilhører andre ytelser. | Ikke prøvd |
 
 At en person har senere løpende ytelse, er ikke en faglig avvisningsgrunn for en tidligere historisk
-periode. Hvordan Oppdrag behandler meldingen må likevel observeres. Kravgrunnlag, kvittering og senere
-korrigering av SU-utbetaling inngår ikke i denne leveransen.
+periode. Virkningen på måneder utenfor valgt periode, kravgrunnlag og senere korrigering av
+SU-utbetaling må fortsatt avklares.
+
+#### Ordinær søknad etter historisk iverksettelse
+
+Ved rent historisk opphør lagrer vi ingen rad i `utbetaling`. Saken har dermed ingen ordinær
+utbetalingslinje å bruke som forgjenger, selv om Oppdrag har registrert oppdraget. Uten en
+forgjenger bygger den ordinære simuleringen et nytt oppdrag (`NY`).
+
+I Q1 kaller `SøknadsbehandlingServiceImpl` derfor
+`historiskOpphørForSimulering?.hentSisteOpphørslinjeMedOkKvittering(sak.id)` når saken ikke har
+ordinære utbetalinger. Oppslaget velger den nyeste opphørsmeldingen der siste kvittering for
+meldingen er `OK` eller `OK_MED_VARSEL`. Det leser siste `delytelseId` fra XML-en som ble sendt.
+Simuleringen bruker da `ENDR` på oppdraget og setter `refDelytelseId` på den første nye linja.
+Dette endrer ikke lagret linjehistorikk eller ordinær iverksettelse. Ved historisk etterbetaling
+finnes erstatningslinjene allerede i den ordinære utbetalingshistorikken.
+
+Q1-utprøving 23. desember 2026:
+
+| Historisk iverksettelse | Resultat for ordinær søknad |
+| --- | --- |
+| **Rent opphør:** Oppdrag kvitterte `OK`. Meldingen inneholdt bare opphørslinjer, og saken hadde ingen ordinær utbetalingslinje. | Oppdrag godtok ordinær simulering for januar–februar 2027 med siste kvitterte opphørslinje som forgjenger. Oppdraget hadde `ENDR`, den nye ytelseslinja hadde `NY`, og `refDelytelseId` pekte på opphørslinja. Tilpasningen brukes bare ved simulering. Ordinær iverksettelse etter rent opphør er ikke prøvd. |
+| **Etterbetaling på avsluttet Infotrygd-stønad:** Oppdrag kvitterte `OK` for juli 2025. Den importerte stønaden opphørte 31. august 2025, selv om vedtaksperioden var registrert til 31. mars 2026. | Ordinær simulering for juni–juli 2026 viste 0 kr tidligere utbetalt i perioden. Den ordinære utbetalingsmeldingen fikk deretter `OK`. En ordinær søknad for mars 2026 lot seg også simulere. Mars ligger etter stønadens opphørsdato, så forsøket tester ikke en sperre mot faktisk overlapp. |
+| **To andre etterbetalinger:** Oppdrag kvitterte `OK` for korrigeringer i henholdsvis februar 2025 og januar–februar 2025. Bare erstatningslinjene inngikk i ordinær betalingshistorikk. | Ordinær simulering ble avvist med `BB15003F` på begge sakene, selv om diagnostikken viste `ENDR` på oppdraget, `NY` på den nye linja og forventet referanse til siste erstatningslinje. |
+
+#### Lagring av melding og kvittering
+
+Tabellene ligger i samme PostgreSQL-database (`supstonad`) i hvert miljø. Nais-manifestene
+konfigurerer separate instanser: `supstonad-db-15-dev-q1` i Q1, `supstonad-db-15-dev` i vanlig
+dev og `supstonad-db-15-prod` i produksjon. Dette er SU-appens databaser, ikke Oppdrags database.
+
+| Data | Lagring i SU-appen |
+| --- | --- |
+| Historisk vedtak | `historisk_infotrygd_revurderingsvedtak` lagrer blant annet beregningen og `utbetaling_id`. Den inneholder ikke den utgående XML-en. |
+| Sendt XML ved rent opphør | `hendelse.data ->> 'melding'` for `HISTORISK_INFOTRYGD_OPPHØRSMELDING`. `hendelse.entitetId` peker på det historiske vedtakets ID. |
+| Mottatt kvittering | `hendelse.data ->> 'originalKvittering'` for `MOTTATT_UTBETALINGSKVITTERING`. Ved kobling til saken lagres `KNYTTET_UTBETALINGSKVITTERING_TIL_SAK` med referanse til råhendelsen, `utbetalingId`, `utbetalingsstatus` og den originale kvitteringen. Sak og versjon ligger på hendelsesraden. |
+| Sendt XML ved etterbetaling | `utbetaling.utbetalingsrequest ->> 'value'`. Erstatningslinjene lagres i `utbetalingslinje`, og kvitteringen lagres også i `utbetaling.kvittering`. |
+
+Utbetalings-ID-en har typen `UUID30` og ligger normalt i `utbetaling.id`. Rent opphør har ingen
+rad i `utbetaling`. Den samme ID-en lagres derfor i `historisk_infotrygd_revurderingsvedtak.utbetaling_id`
+og som `data.utbetalingId` på både opphørsmeldingen og sakskvitteringen. Den knytter kvitteringen
+til den sendte meldingen og er ikke det samme som hendelsens egen ID eller vedtakets ID.
+
+Oppslaget leser allerede kvitteringsstatusen som et eget felt på sakshendelsen. Det tolker ikke
+råkvitteringen. Det eneste oppslaget henter fra XML, er siste linje-ID i **den utgående
+opphørsmeldingen**. Hvis vi vil fjerne XPath-oppslaget senere, kan vi lagre den ID-en som et eget
+felt på opphørshendelsen når vi skriver meldingen, uten å endre hvordan vi lagrer råkvitteringen.
+
+#### Feilkoder observert i Oppdrag
+
+| Feilkode | Hva som skjedde i Q1 |
+| --- | --- |
+| `B110008F` («Oppdraget finnes fra før») | Etter rent historisk opphør avviste Oppdrag ordinær simulering med `NY` på oppdraget. Simuleringen lyktes da forespørselen brukte `ENDR` og refererte til den kvitterte opphørslinja. |
+| `BB15003F` («For mange overlappende oppdrag på fagområdet») | Oppdrag avviste ordinær simulering etter to historiske etterbetalinger. De sendte historiske linjene hadde sluttdato i 2025, før de nye simuleringsperiodene i 2026 og 2027. Infotrygd-importen hadde åpen stønad og en senere beløpsrad uten sluttdato på begge sakene. Feilsvaret sier ikke hvilke oppdrag eller perioder Oppdrag sammenlignet. Det er ikke avklart om de åpne periodene eller meldingsformatet bidro til avvisningen. |
+
+Bruk Oppdragets svar til å bekrefte om Oppdrag godtok simuleringen eller utbetalingsmeldingen.
+`OK` på en utbetalingsmelding bekrefter ikke at den er postert eller utbetalt. Når posteringene
+blir synlige, sjekk at den historiske korreksjonen gjelder juli 2025, at august 2025 er uendret,
+og at den ordinære utbetalingen gjelder juni–juli 2026. Test ordinær iverksettelse etter rent opphør
+separat før den flyten regnes som bekreftet. Ingen av forsøkene bekrefter en sperre mot å velge en
+ordinær søknadsperiode som faktisk overlapper med Infotrygd-stønad.
 
 ## Videre produksjonsarbeid
 
