@@ -138,6 +138,14 @@ data object ServiceBuilder {
             clock = clock,
             kjerneTjenester = kjerneTjenester,
         )
+        val postgresSessionFactory = databaseRepos.requirePostgresSessionFactory()
+        val historiskInfotrygdRevurderingRepo = HistoriskInfotrygdRevurderingPostgresRepo(
+            sessionFactory = postgresSessionFactory,
+            dbMetrics = dbMetrics,
+        )
+        val historiskOpphørForSøknadsbehandling = historiskInfotrygdRevurderingRepo.takeIf {
+            applicationConfig.naisCluster == NaisCluster.Dev && applicationConfig.oppdrag.utbetaling.historiskIverksettelseAktiv
+        }
         val søknadsbehandlingService = buildSøknadsbehandlingService(
             databaseRepos = databaseRepos,
             kjerneTjenester = kjerneTjenester,
@@ -145,6 +153,7 @@ data object ServiceBuilder {
             formuegrenserFactory = formuegrenserFactory,
             satsFactory = satsFactory,
             clock = clock,
+            historiskOpphørForSimulering = historiskOpphørForSøknadsbehandling,
         )
         val vedtakService = buildVedtakService(
             databaseRepos = databaseRepos,
@@ -152,11 +161,6 @@ data object ServiceBuilder {
             søknadsbehandlingService = søknadsbehandlingService,
             clock = clock,
             sakStatistikkLagrer = sakStatistikkService,
-        )
-        val postgresSessionFactory = databaseRepos.requirePostgresSessionFactory()
-        val historiskInfotrygdRevurderingRepo = HistoriskInfotrygdRevurderingPostgresRepo(
-            sessionFactory = postgresSessionFactory,
-            dbMetrics = dbMetrics,
         )
         val mottakerService = buildMottakerService(
             databaseRepos = databaseRepos,
@@ -274,6 +278,7 @@ data object ServiceBuilder {
             clock = clock,
             mottakerService = mottakerService,
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
+            historiskOpphørForKvitteringskontroll = historiskOpphørForSøknadsbehandling,
             oppgaveV2Service = OppgaveV2ServiceImpl(clients.oppgaveV2Client),
         )
         val lukkSøknadService = buildLukkSøknadService(
@@ -599,6 +604,7 @@ data object ServiceBuilder {
         formuegrenserFactory: FormuegrenserFactory,
         satsFactory: SatsFactory,
         clock: Clock,
+        historiskOpphørForSimulering: HistoriskInfotrygdRevurderingRepo?,
     ): SøknadsbehandlingServiceImpl {
         return SøknadsbehandlingServiceImpl(
             søknadsbehandlingRepo = databaseRepos.søknadsbehandling,
@@ -614,6 +620,7 @@ data object ServiceBuilder {
             skatteService = skatteService,
             fritekstService = kjerneTjenester.fritekstService,
             sakStatistikkService = kjerneTjenester.sakStatistikkService,
+            historiskOpphørForSimulering = historiskOpphørForSimulering,
         )
     }
 
@@ -900,6 +907,7 @@ data object ServiceBuilder {
         mottakerService: MottakerServiceImpl,
         vedtaksnotatJournalføringService: JournalførVedtaksnotatService,
         oppgaveV2Service: OppgaveV2Service,
+        historiskOpphørForKvitteringskontroll: HistoriskInfotrygdRevurderingRepo?,
     ): IverksettSøknadsbehandlingServiceImpl {
         return IverksettSøknadsbehandlingServiceImpl(
             sakService = kjerneTjenester.sakService,
@@ -919,6 +927,7 @@ data object ServiceBuilder {
             vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
             personService = kjerneTjenester.personService,
             oppgaveV2Service = oppgaveV2Service,
+            historiskOpphørForKvitteringskontroll = historiskOpphørForKvitteringskontroll,
         )
     }
 

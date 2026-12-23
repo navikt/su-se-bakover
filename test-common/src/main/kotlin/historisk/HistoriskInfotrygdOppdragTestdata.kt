@@ -43,27 +43,32 @@ object HistoriskInfotrygdOppdragTestdata {
     private val testnavn = "Testperson"
     private val enhet = "8020"
 
-    fun simuleringsrespons(fnr: Fnr, periode: Periode = HistoriskInfotrygdOppdragTestdata.periode) =
+    fun simuleringsrespons(
+        fnr: Fnr,
+        periode: Periode = HistoriskInfotrygdOppdragTestdata.periode,
+        gammeltMånedsbeløp: BigDecimal = gammeltBeløp,
+        nyttMånedsbeløp: BigDecimal = nyttBeløp,
+    ) =
         HistoriskSimuleringsrespons(
             beregning = HistoriskSimuleringsrespons.Beregning(
                 gjelderId = fnr,
                 gjelderNavn = testnavn,
                 datoBeregnet = periode.tilOgMed,
                 faggruppe = "TEST_FAGGRUPPE",
-                beløp = nyttBeløp,
+                beløp = nyttMånedsbeløp,
                 perioder = periode.måneder().map { måned ->
                     val detalj = HistoriskSimuleringsrespons.Detalj(
                         faktiskFraOgMed = måned.fraOgMed,
                         faktiskTilOgMed = måned.tilOgMed,
                         konto = "TESTKONTO",
                         behandlingskode = "TESTKODE",
-                        beløp = nyttBeløp,
+                        beløp = nyttMånedsbeløp,
                         trekkVedtakId = "1",
                         stønadId = null,
                         korrigering = null,
                         tilbakeføring = false,
                         linjeId = "2",
-                        sats = nyttBeløp,
+                        sats = nyttMånedsbeløp,
                         typeSats = "MND",
                         antallSats = BigDecimal.ONE,
                         saksbehandlerId = "SU",
@@ -100,7 +105,7 @@ object HistoriskInfotrygdOppdragTestdata {
                             utbetaling.copy(
                                 fagområde = "ANNET_UKJENT_FAGOMRAADE",
                                 fagsystemId = "annet-test-oppdrag",
-                                detaljer = listOf(detalj.copy(beløp = -gammeltBeløp, tilbakeføring = true)),
+                                detaljer = listOf(detalj.copy(beløp = -gammeltMånedsbeløp, tilbakeføring = true)),
                             ),
                         ),
                     )

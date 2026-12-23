@@ -24,6 +24,7 @@ import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.oppdrag.simulering.simulerUtbetaling
 import no.nav.su.se.bakover.domain.oppgave.ALLEREDE_FERDIGSTILT
 import no.nav.su.se.bakover.domain.oppgave.OppdaterOppgaveInfo
@@ -112,6 +113,7 @@ import vilkår.skatt.domain.Skattegrunnlag
 import vilkår.vurderinger.domain.EksterneGrunnlagSkatt
 import vilkår.vurderinger.domain.GrunnlagsdataOgVilkårsvurderinger
 import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.simulering.SimuleringFeilet
 import økonomi.domain.simulering.lagUtbetalingMedKvitteringskontroll
 import økonomi.domain.utbetaling.UtbetalingsinstruksjonForEtterbetalinger
 import java.time.Clock
@@ -132,6 +134,7 @@ class SøknadsbehandlingServiceImpl(
     private val sessionFactory: SessionFactory,
     private val fritekstService: FritekstService,
     private val sakStatistikkService: SakStatistikkService,
+    private val historiskOpphørForSimulering: HistoriskInfotrygdRevurderingRepo? = null,
 ) : SøknadsbehandlingService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -258,12 +261,20 @@ class SøknadsbehandlingServiceImpl(
                     utbetalingsinstruksjonForEtterbetaling = UtbetalingsinstruksjonForEtterbetalinger.SåFortSomMulig,
                     uføregrunnlag = uføregrunnlag,
                 )
-            }.flatMap {
-                simulerUtbetaling(
-                    tidligereUtbetalinger = sak.utbetalinger,
-                    utbetalingForSimulering = it,
-                    simuler = utbetalingService::simulerUtbetaling,
-                )
+            }.flatMap { utbetaling ->
+                val historiskOpphør = if (sak.utbetalinger.isEmpty()) {
+                    historiskOpphørForSimulering?.hentSisteOpphørslinjeMedOkKvittering(sak.id)
+                } else {
+                    null
+                }
+                (historiskOpphør ?: null.right()).mapLeft { SimuleringFeilet.Utbetalingskvittering(it) }
+                    .flatMap { historiskForgjenger ->
+                        simulerUtbetaling(
+                            tidligereUtbetalinger = sak.utbetalinger,
+                            utbetalingForSimulering = utbetaling.copy(simulertForgjengerFraHistoriskOpphør = historiskForgjenger),
+                            simuler = utbetalingService::simulerUtbetaling,
+                        )
+                    }
             }.map { simulertUtbetaling ->
                 // TODO simulering jah: Returner simuleringsresultatet til saksbehandler.
                 simulertUtbetaling.simulertUtbetaling.simulering
