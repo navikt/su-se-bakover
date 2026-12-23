@@ -114,7 +114,7 @@ spec:
           namespace: pensjonsbrev
           cluster: dev-gcp
       external:
-        - host: pensjon-pen-q1.dev-fss-pub.nais.io
+        - host: pensjon-pen-q2.dev-fss-pub.nais.io
         - host: supstonad-proxy-q1.dev-fss-pub.nais.io
         - host: supstonad-historisk.dev-fss-pub.nais.io
         - host: pdl-api-q1.dev-fss-pub.nais.io
@@ -161,9 +161,9 @@ spec:
     - name: AAP_API_INTERN_CLIENT_ID
       value: "api://dev-gcp.aap.api-intern"
     - name: PESYS_URL
-      value: "https://pensjon-pen-q1.dev-fss-pub.nais.io/pen/api/"
+      value: "https://pensjon-pen-q2.dev-fss-pub.nais.io/pen/api/"
     - name: PESYS_CLIENT_ID
-      value: "api://dev-fss.pensjon-q1.pensjon-pen-q1"
+      value: "api://dev-fss.pensjon-q2.pensjon-pen-q2"
     - name: SUPSTONAD_PROXY_URL
       value: "https://supstonad-proxy-q1.dev-fss-pub.nais.io"
     - name: SUPSTONAD_PROXY_CLIENT_ID
