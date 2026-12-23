@@ -5,6 +5,7 @@ import no.nav.su.se.bakover.common.UUID30
 
 sealed interface KunneIkkeFerdigstilleVedtakMedUtbetaling {
     data class FantIkkeVedtakForUtbetalingId(val utbetalingId: UUID30) : KunneIkkeFerdigstilleVedtakMedUtbetaling
+    data class UgyldigHistoriskVedtaksbrev(val utbetalingId: UUID30) : KunneIkkeFerdigstilleVedtakMedUtbetaling
 }
 
 sealed interface KunneIkkeFerdigstilleVedtak : KunneIkkeFerdigstilleVedtakMedUtbetaling {

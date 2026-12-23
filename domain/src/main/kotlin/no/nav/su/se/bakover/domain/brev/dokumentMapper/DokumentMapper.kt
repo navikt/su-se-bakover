@@ -10,13 +10,13 @@ import no.nav.su.se.bakover.domain.brev.command.FritekstBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.KlageBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.KontrollsamtaleInnkallingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.PåminnelseNyStønadsperiodeDokumentCommand
+import no.nav.su.se.bakover.domain.brev.command.ReguleringGyldiggjøringBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingAvsluttBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.RevurderingIverksettBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingAvvistBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingTrukketBrevCommand
-import no.nav.su.se.bakover.domain.brev.command.VedtaksbrevVedReguleringCommand
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.HistoriskInfotrygdRevurderingBrevCommand
 import tilbakekreving.domain.forhåndsvarsel.TilbakekrevingForhåndsvarselBrevCommand
 import tilbakekreving.domain.vedtaksbrev.TilbakekrevingVedtakBrevCommand
@@ -33,7 +33,7 @@ fun PdfA.tilDokument(
         is SøknadsbehandlingBrevCommand,
         is TilbakekrevingVedtakBrevCommand,
         is KlageBrevCommand.Avvist,
-        is VedtaksbrevVedReguleringCommand,
+        is ReguleringGyldiggjøringBrevCommand,
         -> vedtak(
             id = id,
             pdfTittel = pdfTittel,

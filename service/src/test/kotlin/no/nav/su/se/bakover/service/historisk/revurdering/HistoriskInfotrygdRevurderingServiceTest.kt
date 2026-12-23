@@ -10,6 +10,7 @@ import dokument.domain.brev.BrevService
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.shouldBe
+import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
@@ -37,6 +38,7 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadsavgre
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.OriginalHistoriskInfotrygdYtelsestidslinje
 import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdVedtaksdata
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregningsgrunnlagForMåned
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdForhåndsvarsel
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdFradragsgrunnlag
@@ -56,6 +58,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistor
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KontrollsimulertHistoriskUtbetaling
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeSimulereHistoriskUtbetaling
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
@@ -65,6 +68,10 @@ import no.nav.su.se.bakover.test.TestSessionFactory
 import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonViktig
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
+import no.nav.su.se.bakover.test.simulering.simulering
+import no.nav.su.se.bakover.test.simulering.simulertDetaljOrdinær
+import no.nav.su.se.bakover.test.simulering.simulertMåned
+import no.nav.su.se.bakover.test.simulering.simulertUtbetaling
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -73,6 +80,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
@@ -89,8 +97,11 @@ import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
 import økonomi.domain.simulering.SimuleringFeilet
+import økonomi.domain.utbetaling.Utbetaling
+import økonomi.domain.utbetaling.UtbetalingPublisher
 import økonomi.domain.utbetaling.UtbetalingRepo
 import økonomi.domain.utbetaling.Utbetalinger
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
@@ -101,6 +112,99 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 internal class HistoriskInfotrygdRevurderingServiceTest {
+    @ParameterizedTest
+    @CsvSource("false,false", "true,false", "false,true")
+    fun `sender hele perioden bare når kontrollsimuleringen består på uendret grunnlag`(
+        manglerMåned: Boolean,
+        beregningenEndres: Boolean,
+    ) {
+        val repo = HistoriskInfotrygdRevurderingRepoFake()
+        val respons = HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode)
+        val responsberegning = requireNotNull(respons.beregning)
+        val kontrollrespons = if (manglerMåned) {
+            respons.copy(beregning = responsberegning.copy(perioder = responsberegning.perioder.dropLast(1)))
+        } else {
+            respons
+        }
+        val månedsbeløp = 15_952
+        val forventedeMåneder = periode.måneder()
+        val perioder = forventedeMåneder.map { måned ->
+            simulertMåned(måned, simulertUtbetaling(måned, listOf(simulertDetaljOrdinær(måned, månedsbeløp))))
+        }
+        val ordinærSimulering = simulering(fnr = fnr, simulertePerioder = perioder)
+        val melding = Utbetalingsrequest("<syntetisk-oppdrag/>")
+        var behandlingId: HistoriskInfotrygdRevurderingId? = null
+        val simuleringClient = mock<HistoriskSimuleringClient> {
+            on { simulerHistorisk(any()) } doReturn respons.right()
+            on { kontrollsimulerHistorisk(any(), any()) } doAnswer {
+                if (beregningenEndres) {
+                    val behandling = requireNotNull(repo.hent(requireNotNull(behandlingId)))
+                    repo.lagre(
+                        behandling.copy(
+                            oppdatert = behandling.oppdatert.plusUnits(1),
+                            beregning = null,
+                            simulering = null,
+                        ),
+                    )
+                }
+                val utbetaling = it.getArgument<Utbetaling.UtbetalingForSimulering>(1)
+                KontrollsimulertHistoriskUtbetaling(
+                    kontrollrespons,
+                    utbetaling.toSimulertUtbetaling(ordinærSimulering).toOversendtUtbetaling(melding),
+                ).right()
+            }
+        }
+        val utbetalingRepo = mock<UtbetalingRepo> {
+            on { hentOversendteUtbetalinger(sakId) } doReturn Utbetalinger()
+        }
+        val publisher = mock<UtbetalingPublisher> {
+            on { publishRequest(melding) } doReturn melding.right()
+        }
+        val service = service(
+            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            revurderingRepo = repo,
+            simuleringClient = simuleringClient,
+            utbetalingRepo = utbetalingRepo,
+            utbetalingPublisher = publisher,
+        )
+        val id = service.opprett(command()).shouldBeRight().id
+        behandlingId = id
+        val attestant = NavIdentBruker.Attestant("A123456")
+        service.beregn(id, beregningskommando(), saksbehandler).shouldBeRight()
+        service.oppdaterVedtaksbrev(id, HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND, null, saksbehandler).shouldBeRight()
+        service.velgÅIkkeSendeForhåndsvarsel(id, saksbehandler).shouldBeRight()
+        service.simuler(id, saksbehandler).shouldBeRight()
+        val tilAttestering = service.sendTilAttestering(id, saksbehandler).shouldBeRight()
+        service.iverksett(id, NavIdentBruker.Attestant(saksbehandler.navIdent)).shouldBeLeft() shouldBe
+            KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand
+
+        if (manglerMåned || beregningenEndres) {
+            val feil = if (manglerMåned) {
+                KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker
+            } else {
+                KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag
+            }
+            service.iverksett(id, attestant).shouldBeLeft() shouldBe feil
+            repo.hent(id)?.status shouldBe tilAttestering.status
+            repo.finnesVedtakForRevurdering(id) shouldBe false
+            verifyNoInteractions(publisher)
+        } else {
+            val iverksatt = service.iverksett(id, attestant).shouldBeRight()
+            iverksatt.status shouldBe HistoriskInfotrygdRevurderingStatus.IVERKSATT
+            iverksatt.attesteringer.single() shouldBe
+                HistoriskInfotrygdAttestering.Godkjent(attestant, iverksatt.oppdatert)
+            repo.finnesVedtakForRevurdering(id) shouldBe true
+            service.iverksett(id, attestant).shouldBeLeft() shouldBe KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand
+            inOrder(utbetalingRepo, publisher) {
+                verify(utbetalingRepo).opprettUtbetaling(
+                    argThat { utbetalingslinjer.map { it.periode } == forventedeMåneder },
+                    eq(TestSessionFactory.transactionContext),
+                )
+                verify(publisher).publishRequest(melding)
+            }
+        }
+    }
+
     @Test
     fun `forklarer automatisk opphør ved blandet resultat uten å lagre beregningen`() {
         val repo = HistoriskInfotrygdRevurderingRepoFake()
@@ -392,7 +496,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             service.velgÅIkkeSendeForhåndsvarsel(opprettet.id, saksbehandler),
             service.sendTilAttestering(opprettet.id, saksbehandler),
             service.underkjenn(opprettet.id, attestant, begrunnelse),
-            service.attester(opprettet.id, attestant),
         ).forEach {
             it.shouldBeLeft() shouldBe
                 KunneIkkeEndreHistoriskInfotrygdRevurdering.UgyldigTilstand(forsørgingstilleggSperre)
@@ -626,9 +729,6 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val tilAttestering = service.sendTilAttestering(opprettet.id, saksbehandler).shouldBeRight()
         tilAttestering.status shouldBe HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING
         revurderingRepo.hent(opprettet.id) shouldBe tilAttestering
-        val attestert = service.attester(opprettet.id, NavIdentBruker.Attestant("A123456")).shouldBeRight()
-        attestert.status shouldBe HistoriskInfotrygdRevurderingStatus.ATTESTERT
-        revurderingRepo.hent(opprettet.id) shouldBe attestert
     }
 
     @Test
@@ -860,6 +960,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         utbetalingRepo: UtbetalingRepo = mock {
             on { hentOversendteUtbetalinger(sakId) } doReturn Utbetalinger()
         },
+        utbetalingPublisher: UtbetalingPublisher = mock(),
     ) = HistoriskInfotrygdRevurderingService(
         sakRepo = sakRepo,
         tidslinjeRepo = projeksjonRepo,
@@ -871,6 +972,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         clock = clock,
         simuleringClient = simuleringClient,
         utbetalingRepo = utbetalingRepo,
+        utbetalingPublisher = utbetalingPublisher,
     )
 
     private fun sakRepo(): SakRepo = mock {
@@ -918,18 +1020,51 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         override fun hent(id: HistoriskInfotrygdRevurderingId): HistoriskInfotrygdRevurdering? = behandlinger[id]
 
+        override fun låsSakForIverksettelse(sakId: UUID, transaksjon: TransactionContext) = Unit
+
+        override fun lagreIverksettelse(
+            iverksatt: HistoriskInfotrygdRevurdering,
+            forventetStatus: HistoriskInfotrygdRevurderingStatus,
+            forventetOppdatert: Tidspunkt,
+            transaksjon: TransactionContext,
+        ): Boolean {
+            val behandling = hent(iverksatt.id) ?: return false
+            if (behandling.status != forventetStatus || behandling.oppdatert != forventetOppdatert) {
+                return false
+            }
+            lagre(iverksatt, transaksjon)
+            return true
+        }
+
+        override fun finnesUtbetalingForSak(sakId: UUID, transaksjon: TransactionContext): Boolean = false
+
+        override fun hentLåstForUtbetaling(
+            utbetalingId: UUID30,
+            transaksjon: TransactionContext,
+        ): HistoriskInfotrygdRevurdering? =
+            vedtak.values.singleOrNull { it.utbetalingId == utbetalingId }?.let { hent(it.revurderingId) }
+
+        override fun finnesVedtaksbrev(id: HistoriskInfotrygdRevurderingId, transaksjon: TransactionContext): Boolean = false
+
         override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurdering> =
             behandlinger.values.filter { it.sakId == sakId }
 
-        override fun lagreVedtak(vedtak: HistoriskInfotrygdRevurderingsvedtak) {
+        override fun lagreVedtak(
+            vedtak: HistoriskInfotrygdRevurderingsvedtak,
+            transactionContext: TransactionContext,
+        ) {
             this.vedtak[vedtak.revurderingId] = vedtak
         }
 
-        override fun finnesVedtakForRevurdering(id: HistoriskInfotrygdRevurderingId) = id in vedtak
+        override fun finnesVedtakForRevurdering(
+            id: HistoriskInfotrygdRevurderingId,
+            transaksjon: TransactionContext?,
+        ): Boolean = id in vedtak
 
         override fun hentIverksatteMånedsresultater(
             sakId: UUID,
             periode: Periode,
+            transaksjon: TransactionContext?,
         ) = emptyList<IverksatteMånedsresultater>()
 
         override fun defaultTransactionContext(): TransactionContext = transactionContext

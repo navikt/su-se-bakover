@@ -88,6 +88,7 @@ import no.nav.su.se.bakover.service.søknadsbehandling.IverksettSøknadsbehandli
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServiceImpl
 import no.nav.su.se.bakover.service.søknadsbehandling.SøknadsbehandlingServices
 import no.nav.su.se.bakover.vedtak.application.FerdigstillVedtakServiceImpl
+import no.nav.su.se.bakover.vedtak.application.HistoriskVedtakFerdigstilling
 import no.nav.su.se.bakover.vedtak.application.VedtakServiceImpl
 import no.nav.su.se.bakover.web.services.fradragssjekken.FradragsjobbenServiceImpl
 import no.nav.su.se.bakover.web.services.fradragssjekken.FradragssjekkPostgresRepo
@@ -162,6 +163,22 @@ data object ServiceBuilder {
             historiskInfotrygdRevurderingRepo = historiskInfotrygdRevurderingRepo,
             erProd = applicationConfig.naisCluster == NaisCluster.Prod,
         )
+        val historiskInfotrygdRevurderingService = HistoriskInfotrygdRevurderingService(
+            sakRepo = databaseRepos.sak,
+            tidslinjeRepo = HistoriskInfotrygdTidslinjePostgresRepo(
+                sessionFactory = postgresSessionFactory,
+                dbMetrics = dbMetrics,
+            ),
+            revurderingRepo = historiskInfotrygdRevurderingRepo,
+            simuleringClient = clients.historiskSimuleringClient,
+            utbetalingRepo = databaseRepos.utbetaling,
+            utbetalingPublisher = clients.utbetalingPublisher,
+            vedtakServiceForInfotrygd = VedtakServiceForInfotrygdImpl(databaseRepos.vedtakRepo),
+            brevService = kjerneTjenester.brevService,
+            mottakerService = mottakerService,
+            sessionFactory = postgresSessionFactory,
+            clock = clock,
+        )
         val behandlingStatusSjekk = BehandlingÅpenSjekkImpl(
             revurderingRepo = databaseRepos.revurderingRepo,
             søknadsbehandlingRepo = databaseRepos.søknadsbehandling,
@@ -187,6 +204,7 @@ data object ServiceBuilder {
             mottakerService = mottakerService,
             satsFactory = satsFactory,
             clock = clock,
+            historiskVedtakFerdigstilling = HistoriskVedtakFerdigstilling(historiskInfotrygdRevurderingService::ferdigstillEtterKvittering),
         )
         val stansAvYtelseService = buildStansYtelseService(
             databaseRepos = databaseRepos,
@@ -400,21 +418,7 @@ data object ServiceBuilder {
                 ),
                 historiskAlderProjeksjonRepo = historiskAlderProjeksjonRepo,
             ),
-            historiskInfotrygdRevurderingService = HistoriskInfotrygdRevurderingService(
-                sakRepo = databaseRepos.sak,
-                tidslinjeRepo = HistoriskInfotrygdTidslinjePostgresRepo(
-                    sessionFactory = postgresSessionFactory,
-                    dbMetrics = dbMetrics,
-                ),
-                revurderingRepo = historiskInfotrygdRevurderingRepo,
-                simuleringClient = clients.historiskSimuleringClient,
-                utbetalingRepo = databaseRepos.utbetaling,
-                vedtakServiceForInfotrygd = VedtakServiceForInfotrygdImpl(databaseRepos.vedtakRepo),
-                brevService = kjerneTjenester.brevService,
-                mottakerService = mottakerService,
-                sessionFactory = postgresSessionFactory,
-                clock = clock,
-            ),
+            historiskInfotrygdRevurderingService = historiskInfotrygdRevurderingService,
             regoppslagService = RegoppslagService(
                 regoppslagKlient = clients.regoppslagKlient,
                 sakService = kjerneTjenester.sakService,
@@ -653,6 +657,7 @@ data object ServiceBuilder {
         mottakerService: MottakerServiceImpl,
         satsFactory: SatsFactory,
         clock: Clock,
+        historiskVedtakFerdigstilling: HistoriskVedtakFerdigstilling,
     ): FerdigstillVedtakServiceImpl {
         return FerdigstillVedtakServiceImpl(
             brevService = kjerneTjenester.brevService,
@@ -662,6 +667,7 @@ data object ServiceBuilder {
             satsFactory = satsFactory,
             fritekstService = kjerneTjenester.fritekstService,
             mottakerService = mottakerService,
+            historiskVedtakFerdigstilling = historiskVedtakFerdigstilling,
         )
     }
 

@@ -8,6 +8,7 @@ import com.github.kittinunf.fuel.core.extensions.authentication
 import com.github.kittinunf.fuel.httpPost
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.byggHistoriskMeldingskandidat
 import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.byggMeldingskandidat
 import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.tilHistoriskRespons
 import no.nav.su.se.bakover.client.oppdrag.utbetaling.UtbetalingRequest
@@ -19,15 +20,18 @@ import no.nav.su.se.bakover.common.infrastructure.xml.xmlMapper
 import no.nav.su.se.bakover.common.sikkerLogg
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdOppdragsgrunnlag
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsforespørsel
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsrespons
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KontrollsimulertHistoriskUtbetaling
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeSimulereHistoriskUtbetaling
 import org.slf4j.LoggerFactory
 import økonomi.domain.simulering.Simulering
 import økonomi.domain.simulering.SimuleringClient
 import økonomi.domain.simulering.SimuleringFeilet
 import økonomi.domain.utbetaling.Utbetaling
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.time.Clock
 
 private fun mapError(code: SimuleringErrorCode): SimuleringFeilet =
@@ -106,6 +110,34 @@ class SimuleringProxyClientGcp(
                 // fra alle genererte utbetalingslinjer, også videreførte senere linjer, slik at hele oppdraget simuleres.
                 simulerHistoriskUtbetaling(request, forespørsel.grunnlag.periode)
                     .mapLeft { KunneIkkeSimulereHistoriskUtbetaling.Klientfeil(it) }
+            }
+
+    override fun kontrollsimulerHistorisk(
+        grunnlag: HistoriskInfotrygdOppdragsgrunnlag,
+        utbetaling: Utbetaling.UtbetalingForSimulering,
+    ): Either<KunneIkkeSimulereHistoriskUtbetaling, KontrollsimulertHistoriskUtbetaling> =
+        byggHistoriskMeldingskandidat(grunnlag, utbetaling)
+            .mapLeft<KunneIkkeSimulereHistoriskUtbetaling> { KunneIkkeSimulereHistoriskUtbetaling.UgyldigMeldingskandidat }
+            .flatMap { request ->
+                val periode = grunnlag.periode
+                val soapRequest = buildXmlRequestBody(periode, request)
+                simulerHistoriskUtbetaling(request, periode).flatMap { respons ->
+                    mapSimuleringResponse(
+                        saksnummer = utbetaling.saksnummer,
+                        fnr = utbetaling.fnr,
+                        simuleringsperiode = periode,
+                        soapRequest = soapRequest,
+                        soapResponse = respons.råRespons,
+                        clock = clock,
+                    ).map { ordinærSimulering ->
+                        val betalingsmelding = UtbetalingRequest(request.copy(kodeAksjon = UtbetalingRequest.KodeAksjon.UTBETALING))
+                        KontrollsimulertHistoriskUtbetaling(
+                            respons = respons,
+                            utbetaling = utbetaling.toSimulertUtbetaling(ordinærSimulering)
+                                .toOversendtUtbetaling(Utbetalingsrequest(xmlMapper.writeValueAsString(betalingsmelding))),
+                        )
+                    }
+                }.mapLeft { KunneIkkeSimulereHistoriskUtbetaling.Klientfeil(it) }
             }
 
     internal fun simulerHistoriskUtbetaling(

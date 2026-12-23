@@ -41,6 +41,7 @@ import java.util.UUID
 
 sealed interface UnderkjentSøknadsbehandling :
     Søknadsbehandling,
+    Omgjøringssøknadsbehandling,
     KanOppdaterePeriodeBosituasjonVilkår,
     KanSendesTilAttestering,
     KanGenerereBrev {

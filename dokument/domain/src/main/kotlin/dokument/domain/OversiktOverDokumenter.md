@@ -22,7 +22,7 @@
 | Tilbakekreving | `TilbakekrevingVedtakBrevCommand`                         | `TilbakekrevingVedtakPdfInnhold`                | `brev/TilbakekrevingVedtakMal.kt` · `vedtaksbrevTilbakekrevingsbehandling`                | S+A | Vedtak · `VEDTAK` |
 | Kontrollsamtale | `KontrollsamtaleInnkallingBrevCommand`                    | `KontrollsamtaleInnkallingPdfInnhold`           | `brev/KontrollsamtaleInnkallingMal.kt` · `innkallingKontrollsamtale`                      | – | Informasjon viktig · `INNKALLING_KONTROLLSAMTALE` |
 | Stønadsperiode | `PåminnelseNyStønadsperiodeDokumentCommand`            | `PåminnelseNyStønadsperiodePdfInnhold`          | `brev/PåminnelseNyStønadsperiodeMal.kt` · `påminnelseOmNyStønadsperiode`                  | – | Informasjon viktig · `PÅMINNELSE_NY_STØNADSPERIODE` |
-| Regulering | `VedtaksbrevVedReguleringCommand`                      | `VedtakVedReguleringPdfInnhold`              | `brev/VedtaksbrevReguleringAldersfradragMal.kt` · `vedtaksbrevReguleringAldersfradrag` | S+A | Vedtak · `VEDTAK` |
+| Regulering | `ReguleringGyldiggjøringBrevCommand`                      | `ReguleringGyldiggjøringPdfInnhold`              | `brev/ReguleringGyldiggjøringMal.kt` · `reguleringGyldiggjøring` | S+A | Vedtak · `VEDTAK` |
 | Fritekst | `FritekstBrevCommand`                                     | `FritekstPdfInnhold`                            | `brev/FritekstBrevMal.kt` · `fritekstDokument`                                            | S | Etter `distribusjonstype`: Vedtak · `FRITEKST_VEDTAK` / Viktig · `FRITEKST_VIKTIG` / Annet · `FRITEKST_ANNET` |
 
 ### Dokumenter uten `BrevCommand` (`PdfInnhold`, ikke `Brev`)
