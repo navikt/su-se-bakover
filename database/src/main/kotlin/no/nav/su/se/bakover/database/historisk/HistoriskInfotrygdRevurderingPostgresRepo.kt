@@ -21,6 +21,7 @@ import no.nav.su.se.bakover.common.infrastructure.persistence.uuid30
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
+import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
@@ -47,6 +48,7 @@ import no.nav.su.se.bakover.hendelse.infrastructure.persistence.toDbJson
 import org.slf4j.LoggerFactory
 import økonomi.domain.kvittering.Kvittering
 import økonomi.domain.utbetaling.Utbetalinger
+import java.time.YearMonth
 import java.util.UUID
 
 private val opphørsmeldingstype = Hendelsestype("HISTORISK_INFOTRYGD_OPPHØRSMELDING")
@@ -163,6 +165,10 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         dbMetrics.timeQuery("opprettHistoriskInfotrygdRevurdering") {
             sessionFactory.withTransaction { tx ->
                 låsSak(revurdering.sakId, tx)
+                finnFørsteMånedMedIverksattHistoriskVedtak(revurdering, tx)?.let { måned ->
+                    return@withTransaction KunneIkkeOppretteHistoriskInfotrygdRevurdering
+                        .OverlapperIverksattHistoriskVedtak(måned).left()
+                }
                 finnOverlappendeÅpenBehandling(revurdering, tx)?.let { eksisterende ->
                     return@withTransaction KunneIkkeOppretteHistoriskInfotrygdRevurdering
                         .OverlapperÅpenBehandling(
@@ -604,6 +610,27 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         """.trimIndent().hent(mapOf("sak_id" to sakId), session) { it.uuid("id") }
         check(låstSakId == sakId) { "Fant ikke sak som skulle låses" }
     }
+
+    private fun finnFørsteMånedMedIverksattHistoriskVedtak(
+        revurdering: HistoriskInfotrygdRevurdering,
+        session: Session,
+    ): Måned? = """
+        SELECT GREATEST(r.fra_og_med, :fra_og_med) AS overlapp_fra
+        FROM historisk_infotrygd_revurderingsvedtak v
+        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+        WHERE r.sak_id = :sak_id
+          AND r.fra_og_med <= :til_og_med
+          AND r.til_og_med >= :fra_og_med
+        ORDER BY overlapp_fra
+        LIMIT 1
+    """.trimIndent().hent(
+        mapOf(
+            "sak_id" to revurdering.sakId,
+            "fra_og_med" to revurdering.periode.fraOgMed,
+            "til_og_med" to revurdering.periode.tilOgMed,
+        ),
+        session,
+    ) { Måned.fra(YearMonth.from(it.localDate("overlapp_fra"))) }
 
     private fun finnOverlappendeÅpenBehandling(
         revurdering: HistoriskInfotrygdRevurdering,

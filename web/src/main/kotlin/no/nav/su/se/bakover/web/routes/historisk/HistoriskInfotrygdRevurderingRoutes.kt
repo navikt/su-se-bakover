@@ -1221,12 +1221,6 @@ private fun fantIkkeRevurdering() = HttpStatusCode.NotFound.errorJson(
 )
 
 private fun KunneIkkeOppretteHistoriskInfotrygdRevurderingService.tilResultat(): Resultat = when (this) {
-    KunneIkkeOppretteHistoriskInfotrygdRevurderingService.BlandedeKildetyper ->
-        HttpStatusCode.UnprocessableEntity.errorJson(
-            message = "Perioden kan ikke kombinere vedtak fra Infotrygd og tidligere historiske SU-revurderingsvedtak",
-            code = "historisk_infotrygd_revurdering_blandede_kildetyper",
-        )
-
     KunneIkkeOppretteHistoriskInfotrygdRevurderingService.FantIngenFullførtHistoriskProjeksjon ->
         HttpStatusCode.NotFound.errorJson(
             message = "Fant ingen fullført historisk projeksjon for personen",
@@ -1272,6 +1266,13 @@ private fun KunneIkkeOppretteHistoriskInfotrygdRevurderingService.tilResultat():
         )
 
     is KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet -> when (val årsak = feil) {
+        is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak ->
+            HttpStatusCode.Conflict.errorJson(
+                message = "Det finnes allerede et iverksatt historisk revurderingsvedtak for ${årsak.måned}. " +
+                    "Se vedtaket som gjelder for måneden i vedtaksoversikten.",
+                code = "historisk_infotrygd_revurdering_overlapper_iverksatt_vedtak",
+            )
+
         is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperÅpenBehandling ->
             Resultat.json(
                 HttpStatusCode.Conflict,

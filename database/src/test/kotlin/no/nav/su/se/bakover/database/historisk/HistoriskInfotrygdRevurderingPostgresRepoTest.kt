@@ -17,6 +17,7 @@ import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.common.tid.periode.februar
 import no.nav.su.se.bakover.common.tid.periode.januar
+import no.nav.su.se.bakover.common.tid.periode.mars
 import no.nav.su.se.bakover.domain.historisk.InfotrygdTabeller
 import no.nav.su.se.bakover.domain.historisk.NyHistoriskTabellimport
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadId
@@ -470,6 +471,26 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             listOf(vedtak.tilIverksatteMånedsresultater())
         repo.hentIverksatteMånedsresultater(sakId, februar) shouldBe emptyList()
 
+        fun nyRevurdering(valgtPeriode: Periode) = HistoriskInfotrygdRevurdering.opprett(
+            sakId = sakId,
+            projeksjonId = projeksjonId,
+            periode = valgtPeriode,
+            saksbehandler = saksbehandler,
+            tidspunkt = opprettet,
+            gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
+                projeksjonId = projeksjonId,
+                periode = valgtPeriode,
+                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(projeksjonId, it) },
+            ),
+        ).shouldBeRight()
+
+        val konflikt = KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak(januar)
+        val delvisOverlapp = Periode.create(januar.fraOgMed, februar.tilOgMed)
+        repo.opprett(nyRevurdering(januar)).shouldBeLeft() shouldBe konflikt
+        repo.opprett(nyRevurdering(delvisOverlapp)).shouldBeLeft() shouldBe konflikt
+        repo.hentForSak(sakId).map { it.id } shouldBe listOf(revurdering.id)
+        repo.opprett(nyRevurdering(februar)).shouldBeRight()
+
         val uknyttetKvittering = råUtbetalingskvitteringhendelse(utbetalingId = vedtak.utbetalingId)
         helper.utbetalingskvitteringrepo.lagreRåKvitteringHendelse(uknyttetKvittering, jmsHendelseMetadata())
 
@@ -660,25 +681,28 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
     }
 
     @Test
-    fun `oppsummerer vedtak uten brev fra lagrede resultater selv etter et nyere vedtak for samme periode`() {
+    fun `oppsummerer vedtak om ytelse og opphør uten brev fra lagrede resultater`() {
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = Fnr.generer(), type = Sakstype.ALDER))
         val projeksjonId = fullførtProjeksjon(helper)
-        val gjeldende = gjeldendeVedtaksdata(projeksjonId)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val attestant = NavIdentBruker.Attestant("A123456")
         val attestering = HistoriskInfotrygdAttestering.Godkjent(attestant, opprettet.plusUnits(1))
         val iverksatt = attestering.tidspunkt.plusUnits(1)
         val lagretBeløp = BigDecimal(8_000)
 
-        fun opprettBehandling() = HistoriskInfotrygdRevurdering.opprett(
+        fun opprettBehandling(valgtPeriode: Periode) = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
             projeksjonId = projeksjonId,
-            periode = periode,
+            periode = valgtPeriode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
-            gjeldendeVedtaksdata = gjeldende,
+            gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
+                projeksjonId = projeksjonId,
+                periode = valgtPeriode,
+                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(projeksjonId, it) },
+            ),
         ).shouldBeRight().let { repo.opprett(it).shouldBeRight() }
 
         fun lagreVedtak(
@@ -712,7 +736,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             return vedtak
         }
 
-        val eldreBehandling = opprettBehandling()
+        val eldreBehandling = opprettBehandling(periode)
         val beregning = HistoriskInfotrygdOppdragTestdata.beregning(periode = periode)
         val eldreBeregning = beregning.copy(
             månedsresultater = beregning.månedsresultater.mapValues { (måned, resultat) ->
@@ -736,9 +760,10 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         eldreOppsummering.måneder.map { it.måned } shouldBe listOf(januar, februar)
         eldreOppsummering.måneder.map { it.vedtattStønad } shouldBe listOf(lagretBeløp, null)
 
-        val nyereBehandling = opprettBehandling()
+        val opphørsperiode = mars(år)
+        val nyereBehandling = opprettBehandling(opphørsperiode)
         repo.hentVedtaksoppsummering(HistoriskInfotrygdRevurderingsvedtakId(nyereBehandling.id.value)) shouldBe null
-        val opphørsberegning = HistoriskInfotrygdOppdragTestdata.beregning(periode = periode, opphør = true)
+        val opphørsberegning = HistoriskInfotrygdOppdragTestdata.beregning(periode = opphørsperiode, opphør = true)
         val nyereVedtak = lagreVedtak(nyereBehandling, opphørsberegning, iverksatt.plusUnits(1))
         val nyereOppsummering = requireNotNull(repo.hentVedtaksoppsummering(nyereVedtak.id))
         nyereOppsummering.måneder.first().vedtattStønad shouldBe BigDecimal.ZERO
