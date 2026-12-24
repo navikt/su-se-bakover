@@ -784,7 +784,10 @@ private fun KunneIkkeIverksetteHistoriskRevurdering.tilResultat(): Resultat = wh
     KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand ->
         HttpStatusCode.Conflict.errorJson("Behandlingen er ikke klar for iverksettelse", "historisk_iverksettelse_ugyldig_tilstand")
     KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet ->
-        HttpStatusCode.Conflict.errorJson("Bare ren etterbetaling uten tidligere utbetalinger er støttet", "historisk_iverksettelse_ikke_stottet")
+        HttpStatusCode.Conflict.errorJson(
+            "Iverksettelse støtter rent opphør eller fortsatt ytelse i hele perioden, på saker uten tidligere oppdrag fra appen",
+            "historisk_iverksettelse_ikke_stottet",
+        )
     KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag ->
         HttpStatusCode.Conflict.errorJson("Grunnlaget endret seg før iverksettelse", "historisk_iverksettelse_endret_grunnlag")
     KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker ->

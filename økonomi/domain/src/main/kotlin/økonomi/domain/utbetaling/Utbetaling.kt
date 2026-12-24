@@ -75,6 +75,7 @@ sealed interface Utbetaling : Comparable<Utbetaling> {
         override val behandler: NavIdentBruker,
         override val avstemmingsnøkkel: Avstemmingsnøkkel,
         override val sakstype: Sakstype,
+        val simulertForgjengerFraHistoriskOpphør: UUID30? = null,
     ) : Utbetaling {
         init {
             kontrollerUtbetalingslinjer()

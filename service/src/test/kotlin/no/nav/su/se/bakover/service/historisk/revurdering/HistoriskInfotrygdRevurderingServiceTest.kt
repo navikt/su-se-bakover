@@ -58,6 +58,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistor
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeSendeHistoriskInfotrygdRevurderingTilAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringClient
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KontrollsimulertHistoriskOpphør
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KontrollsimulertHistoriskUtbetaling
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.KunneIkkeSimulereHistoriskUtbetaling
@@ -69,8 +70,13 @@ import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonViktig
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
 import no.nav.su.se.bakover.test.simulering.simulering
+import no.nav.su.se.bakover.test.simulering.simulertDetaljDebetFeilutbetaling
+import no.nav.su.se.bakover.test.simulering.simulertDetaljFeilutbetaling
+import no.nav.su.se.bakover.test.simulering.simulertDetaljMotpostering
 import no.nav.su.se.bakover.test.simulering.simulertDetaljOrdinær
+import no.nav.su.se.bakover.test.simulering.simulertDetaljTilbakeføring
 import no.nav.su.se.bakover.test.simulering.simulertMåned
+import no.nav.su.se.bakover.test.simulering.simulertMånedFeilutbetalingVedOpphør
 import no.nav.su.se.bakover.test.simulering.simulertUtbetaling
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -113,20 +119,36 @@ import java.util.UUID
 
 internal class HistoriskInfotrygdRevurderingServiceTest {
     @ParameterizedTest
-    @CsvSource("false,false", "true,false", "false,true")
+    @CsvSource("false,false,false", "false,false,true", "true,false,false", "false,true,false")
     fun `sender hele perioden bare når kontrollsimuleringen består på uendret grunnlag`(
         manglerMåned: Boolean,
         beregningenEndres: Boolean,
+        redusererYtelsen: Boolean,
     ) {
         val repo = HistoriskInfotrygdRevurderingRepoFake()
-        val respons = HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode)
+        val månedsbeløp = 15_952
+        val originaltGrunnlag = grunnlag()
+        val opprinneligBeløpsperiode = originaltGrunnlag.månedsbeløp.single()
+        val opprinneligBeløp = if (redusererYtelsen) {
+            BigDecimal(17_000)
+        } else {
+            opprinneligBeløpsperiode.sats - opprinneligBeløpsperiode.fradrag
+        }
+        val historiskGrunnlag = originaltGrunnlag.copy(
+            månedsbeløp = listOf(opprinneligBeløpsperiode.copy(sats = opprinneligBeløp + opprinneligBeløpsperiode.fradrag)),
+        )
+        val respons = HistoriskInfotrygdOppdragTestdata.simuleringsrespons(
+            fnr = fnr,
+            periode = periode,
+            gammeltMånedsbeløp = opprinneligBeløp,
+            nyttMånedsbeløp = BigDecimal(månedsbeløp),
+        )
         val responsberegning = requireNotNull(respons.beregning)
         val kontrollrespons = if (manglerMåned) {
             respons.copy(beregning = responsberegning.copy(perioder = responsberegning.perioder.dropLast(1)))
         } else {
             respons
         }
-        val månedsbeløp = 15_952
         val forventedeMåneder = periode.måneder()
         val perioder = forventedeMåneder.map { måned ->
             simulertMåned(måned, simulertUtbetaling(måned, listOf(simulertDetaljOrdinær(måned, månedsbeløp))))
@@ -161,7 +183,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             on { publishRequest(melding) } doReturn melding.right()
         }
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
             revurderingRepo = repo,
             simuleringClient = simuleringClient,
             utbetalingRepo = utbetalingRepo,
@@ -197,12 +219,92 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             service.iverksett(id, attestant).shouldBeLeft() shouldBe KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand
             inOrder(utbetalingRepo, publisher) {
                 verify(utbetalingRepo).opprettUtbetaling(
-                    argThat { utbetalingslinjer.map { it.periode } == forventedeMåneder },
+                    argThat {
+                        utbetalingslinjer.map { it.periode } == forventedeMåneder &&
+                            utbetalingslinjer.all { it.beløp == månedsbeløp }
+                    },
                     eq(TestSessionFactory.transactionContext),
                 )
                 verify(publisher).publishRequest(melding)
             }
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource("0,0,false", "100,100,false", "100,200,false", "100,200,true")
+    fun `sender rent opphør uten ordinær utbetaling bare når kontrollen ikke viser ny stønad`(
+        simulertYtelse: Int,
+        simulertSats: Int,
+        reduksjonAvTidligereUtbetaling: Boolean,
+    ) {
+        val repo = HistoriskInfotrygdRevurderingRepoFake()
+        val tidligereUtbetalt = 300
+        val respons = HistoriskInfotrygdOppdragTestdata.simuleringsrespons(
+            fnr = fnr,
+            periode = periode,
+            gammeltMånedsbeløp = BigDecimal(tidligereUtbetalt),
+            nyttMånedsbeløp = BigDecimal(simulertYtelse),
+        )
+        val melding = Utbetalingsrequest("<syntetisk-opphør/>")
+        val ordinærSimulering = simulering(
+            fnr = fnr,
+            simulertePerioder = periode.måneder().map { måned ->
+                if (simulertYtelse == 0) {
+                    simulertMånedFeilutbetalingVedOpphør(måned, tidligereUtbetalt)
+                } else {
+                    val detaljer = buildList {
+                        add(simulertDetaljOrdinær(måned, simulertYtelse).copy(sats = simulertSats))
+                        if (reduksjonAvTidligereUtbetaling) {
+                            val feilutbetalt = tidligereUtbetalt - simulertYtelse
+                            add(simulertDetaljTilbakeføring(måned, tidligereUtbetalt))
+                            add(simulertDetaljFeilutbetaling(måned, feilutbetalt))
+                            add(simulertDetaljMotpostering(måned, feilutbetalt))
+                            add(simulertDetaljDebetFeilutbetaling(måned, feilutbetalt))
+                        }
+                    }
+                    simulertMåned(måned, simulertUtbetaling(måned, detaljer))
+                }
+            },
+        )
+        val klient = mock<HistoriskSimuleringClient> {
+            on { simulerHistorisk(any()) } doReturn respons.right()
+            on { kontrollsimulerRentOpphør(any()) } doReturn KontrollsimulertHistoriskOpphør(respons, melding, ordinærSimulering).right()
+        }
+        val utbetalingRepo = mock<UtbetalingRepo> {
+            on { hentOversendteUtbetalinger(sakId) } doReturn Utbetalinger()
+        }
+        val publisher = mock<UtbetalingPublisher> {
+            on { publishRequest(melding) } doReturn melding.right()
+        }
+        val service = service(
+            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            revurderingRepo = repo,
+            simuleringClient = klient,
+            utbetalingRepo = utbetalingRepo,
+            utbetalingPublisher = publisher,
+        )
+        val id = service.opprett(command()).shouldBeRight().id
+        val opphør = HistoriskInfotrygdManueltOpphør(Opphørsgrunn.FORMUE)
+        val beregning = beregningskommando().let { command ->
+            command.copy(månedsgrunnlag = command.månedsgrunnlag.map { it.copy(manueltOpphør = opphør) })
+        }
+        service.beregn(id, beregning, saksbehandler).shouldBeRight()
+        service.oppdaterVedtaksbrev(id, HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND, null, saksbehandler).shouldBeRight()
+        service.velgÅIkkeSendeForhåndsvarsel(id, saksbehandler).shouldBeRight()
+        service.simuler(id, saksbehandler).shouldBeRight()
+        service.sendTilAttestering(id, saksbehandler).shouldBeRight()
+
+        val resultat = service.iverksett(id, NavIdentBruker.Attestant("A123456"))
+        if (simulertYtelse == 0) {
+            resultat.shouldBeRight().status shouldBe HistoriskInfotrygdRevurderingStatus.IVERKSATT
+            repo.finnesOpphørsmeldingForSak(sakId) shouldBe true
+            verify(publisher).publishRequest(melding)
+        } else {
+            resultat.shouldBeLeft() shouldBe KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker
+            repo.finnesVedtakForRevurdering(id) shouldBe false
+            verifyNoInteractions(publisher)
+        }
+        verify(utbetalingRepo, never()).opprettUtbetaling(any(), any())
     }
 
     @Test
@@ -1037,6 +1139,15 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         }
 
         override fun finnesUtbetalingForSak(sakId: UUID, transaksjon: TransactionContext): Boolean = false
+
+        override fun finnesOpphørsmeldingForSak(sakId: UUID, transaksjon: TransactionContext?): Boolean =
+            vedtak.values.any { it.sakId == sakId && it.opphørsmelding != null }
+
+        override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): Either<Utbetalinger.Kvitteringsfeil, UUID30?> =
+            error("Denne testen simulerer ikke en ordinær søknad etter historisk opphør")
+
+        override fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean =
+            vedtak.values.any { it.sakId == sakId && it.utbetalingId == utbetalingId && it.opphørsmelding != null }
 
         override fun hentLåstForUtbetaling(
             utbetalingId: UUID30,

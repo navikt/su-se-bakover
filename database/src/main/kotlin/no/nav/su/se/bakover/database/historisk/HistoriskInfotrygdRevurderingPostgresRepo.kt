@@ -16,7 +16,9 @@ import no.nav.su.se.bakover.common.infrastructure.persistence.hentListe
 import no.nav.su.se.bakover.common.infrastructure.persistence.insert
 import no.nav.su.se.bakover.common.infrastructure.persistence.oppdatering
 import no.nav.su.se.bakover.common.infrastructure.persistence.tidspunkt
+import no.nav.su.se.bakover.common.infrastructure.persistence.uuid30
 import no.nav.su.se.bakover.common.persistence.TransactionContext
+import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
@@ -32,12 +34,25 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskeVedtakSomRevu
 import no.nav.su.se.bakover.domain.historisk.revurdering.IverksatteMånedsresultater
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
+import no.nav.su.se.bakover.hendelse.domain.DefaultHendelseMetadata
+import no.nav.su.se.bakover.hendelse.domain.Hendelse
+import no.nav.su.se.bakover.hendelse.domain.HendelseId
+import no.nav.su.se.bakover.hendelse.domain.Hendelsestype
+import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
+import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgresRepo
+import no.nav.su.se.bakover.hendelse.infrastructure.persistence.toDbJson
+import økonomi.domain.kvittering.Kvittering
+import økonomi.domain.utbetaling.Utbetalinger
 import java.util.UUID
+
+private val opphørsmeldingstype = Hendelsestype("HISTORISK_INFOTRYGD_OPPHØRSMELDING")
 
 class HistoriskInfotrygdRevurderingPostgresRepo(
     private val sessionFactory: PostgresSessionFactory,
     private val dbMetrics: DbMetrics,
 ) : HistoriskInfotrygdRevurderingRepo {
+    private val hendelseRepo = HendelsePostgresRepo(sessionFactory, dbMetrics)
+
     /**
      * Brukes bare av lokal seed, som erstatter hele det historiske datasettet ved oppstart.
      * Produksjonsflyten skal aldri slette behandlinger når en import slettes.
@@ -57,6 +72,10 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                 """
                     DELETE FROM mottaker WHERE referanse_type = 'HISTORISK_INFOTRYGD_REVURDERING'
                 """.trimIndent().oppdatering(emptyMap(), tx)
+                """
+                    DELETE FROM hendelse h USING historisk_infotrygd_revurderingsvedtak v
+                    WHERE h.entitetId = v.id AND h.type = :type
+                """.trimIndent().oppdatering(mapOf("type" to opphørsmeldingstype.toString()), tx)
                 """
                     DELETE FROM historisk_infotrygd_revurderingsvedtak
                     WHERE revurdering_id IN (
@@ -197,6 +216,102 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                 .hent(mapOf("sak_id" to sakId), tx) { true } ?: false
         }
 
+    override fun finnesOpphørsmeldingForSak(sakId: UUID, transaksjon: TransactionContext?): Boolean =
+        (transaksjon ?: sessionFactory.newSessionContext()).withSession { session ->
+            """
+            SELECT 1 FROM historisk_infotrygd_revurderingsvedtak v
+            JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+            JOIN hendelse h ON h.entitetId = v.id AND h.type = :type
+            WHERE r.sak_id = :sak_id
+            LIMIT 1
+            """.trimIndent().hent(mapOf("sak_id" to sakId, "type" to opphørsmeldingstype.toString()), session) { true } ?: false
+        }
+
+    // Rent opphør oppretter ingen rad i utbetaling, men neste ordinære simulering trenger en forgjengerlinje.
+    // historisk_infotrygd_revurdering gir sakens ID, og historisk_infotrygd_revurderingsvedtak gir utbetalings-ID-en.
+    // Utbetalings-ID-en er en UUID30 som normalt ligger i utbetaling.id. Ved rent opphør lagres den
+    // som data.utbetalingId på både opphørsmeldingen og sakskvitteringen. Den er ikke hendelsens egen ID.
+    // Beregningen avgjør om det er rent opphør. Først når siste kvittering er godkjent, leser vi
+    // linje-ID-en fra sendt XML i opphørsmeldingen som peker på vedtaket.
+    override fun hentSisteOpphørslinjeMedOkKvittering(sakId: UUID): Either<Utbetalinger.Kvitteringsfeil, UUID30?> =
+        sessionFactory.withSession { session ->
+            val vedtak = hentIverksatteOpphørsvedtak(sakId, session).firstOrNull()
+                ?: return@withSession null.right()
+            when (hentSisteKvitteringsstatus(sakId, vedtak.utbetalingId, session)) {
+                Kvittering.Utbetalingsstatus.OK, Kvittering.Utbetalingsstatus.OK_MED_VARSEL -> {
+                    val linjeId = hentSisteLinjeFraOpphørsmelding(vedtak.id, session)
+                        ?: throw IllegalStateException("Iverksatt historisk opphør med godkjent kvittering mangler opphørsmelding.")
+                    linjeId.right()
+                }
+
+                Kvittering.Utbetalingsstatus.FEIL -> Utbetalinger.Kvitteringsfeil.Feilkvittering.left()
+                null -> Utbetalinger.Kvitteringsfeil.AvventerKvittering.left()
+            }
+        }
+
+    private fun hentIverksatteOpphørsvedtak(sakId: UUID, session: Session): List<IverksattOpphørsvedtak> =
+        """
+        SELECT v.id, v.utbetaling_id, v.beregning
+        FROM historisk_infotrygd_revurderingsvedtak v
+        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+        WHERE r.sak_id = :sak_id
+        ORDER BY v.iverksatt DESC, v.id DESC
+        """.trimIndent().hentListe(mapOf("sak_id" to sakId), session) { row ->
+            val beregning = HistoriskInfotrygdBeregningDbJson.deserialize(row.string("beregning"))
+            if (beregning.erOpphør) IverksattOpphørsvedtak(row.uuid("id"), row.uuid30("utbetaling_id")) else null
+        }.filterNotNull()
+
+    private fun hentSisteKvitteringsstatus(
+        sakId: UUID,
+        utbetalingId: UUID30,
+        session: Session,
+    ): Kvittering.Utbetalingsstatus? =
+        """
+        SELECT data ->> 'utbetalingsstatus' AS status
+        FROM hendelse
+        WHERE sakId = :sak_id AND type = :kvitteringstype
+          AND data ->> 'utbetalingId' = :utbetaling_id
+        ORDER BY versjon DESC
+        LIMIT 1
+        """.trimIndent().hent(
+            mapOf(
+                "sak_id" to sakId,
+                "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
+                "utbetaling_id" to utbetalingId.toString(),
+            ),
+            session,
+        ) { Kvittering.Utbetalingsstatus.valueOf(it.string("status")) }
+
+    private fun hentSisteLinjeFraOpphørsmelding(vedtakId: UUID, session: Session): UUID30? =
+        """
+        SELECT CAST((xpath(
+            '(/Oppdrag/oppdrag-110/oppdrags-linje-150)[last()]/delytelseId/text()',
+            CAST(data ->> 'melding' AS xml)
+        ))[1] AS text) AS siste_linje
+        FROM hendelse
+        WHERE entitetId = :vedtak_id AND type = :meldingstype
+        """.trimIndent().hent(
+            mapOf("vedtak_id" to vedtakId, "meldingstype" to opphørsmeldingstype.toString()),
+            session,
+        ) { row ->
+            UUID30.fromString(checkNotNull(row.stringOrNull("siste_linje")) { "Historisk opphør mangler linje-ID" })
+        }
+
+    private data class IverksattOpphørsvedtak(val id: UUID, val utbetalingId: UUID30)
+
+    override fun finnesOpphørsmelding(sakId: UUID, utbetalingId: UUID30): Boolean =
+        sessionFactory.withSession { session ->
+            """
+            SELECT 1 FROM historisk_infotrygd_revurderingsvedtak v
+            JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+            JOIN hendelse h ON h.entitetId = v.id AND h.type = :type
+            WHERE r.sak_id = :sak_id AND v.utbetaling_id = :utbetaling_id
+            """.trimIndent().hent(
+                mapOf("sak_id" to sakId, "utbetaling_id" to utbetalingId, "type" to opphørsmeldingstype.toString()),
+                session,
+            ) { true } ?: false
+        }
+
     override fun hentLåstForUtbetaling(
         utbetalingId: UUID30,
         transaksjon: TransactionContext,
@@ -240,8 +355,31 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     ),
                     tx,
                 )
+                vedtak.opphørsmelding?.let {
+                    hendelseRepo.persisterHendelse(
+                        hendelse = OpphørsmeldingHendelse(vedtak.id.value, vedtak.iverksatt),
+                        type = opphørsmeldingstype,
+                        data = serialize(OpphørsmeldingData(vedtak.utbetalingId.toString(), it.value)),
+                        sessionContext = transactionContext,
+                        meta = DefaultHendelseMetadata.tom().toDbJson(),
+                    )
+                }
             }
         }
+    }
+
+    private data class OpphørsmeldingData(val utbetalingId: String, val melding: String)
+
+    private class OpphørsmeldingHendelse(
+        override val entitetId: UUID,
+        override val hendelsestidspunkt: Tidspunkt,
+    ) : Hendelse<OpphørsmeldingHendelse> {
+        override val hendelseId = HendelseId.generer()
+        override val tidligereHendelseId: HendelseId? = null
+        override val versjon = Hendelsesversjon(1)
+
+        override fun compareTo(other: OpphørsmeldingHendelse): Int =
+            compareValuesBy(this, other, { it.hendelsestidspunkt }, { it.entitetId })
     }
 
     override fun finnesVedtakForRevurdering(
