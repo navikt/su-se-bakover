@@ -25,8 +25,10 @@ Vedtaksgrunnlaget endres ved iverksettelse. Godkjent kvittering ferdigstiller ve
 eventuelt vedtaksbrev. Den oppretter ikke et nytt vedtak.
 
 `HISTORISK_IVERKSETTELSE_AKTIV` er på i Q1. Vanlig utviklingsmiljø og produksjon kan ikke sende
-historiske oppdrag med dagens konfigurasjon. Senere korrigeringer av måneder som SU-appen har overtatt,
-støttes ikke ved iverksettelse. Blandet ytelse og opphør avvises ved beregning.
+historiske oppdrag med dagens konfigurasjon. Backend avviser opprettelse hvis minst én valgt måned på
+samme sak allerede har et iverksatt historisk revurderingsvedtak. Infotrygd-vedtaket kan fortsatt vises
+som historikk. Vi støtter ennå ikke en ny revurdering av vedtaket fra SU-appen. Blandet ytelse og opphør
+avvises ved beregning.
 
 Spesifikasjonen bygger videre på kildevalideringen i branchen
 `bau/valider-kildetype-historisk-revurdering`. Den endrer ikke reglene for ordinær revurdering.
@@ -39,8 +41,9 @@ Vi skal kunne revurdere valgte historiske måneder, også når personen ikke har
 eller løpende ytelse. Månedene utenfor valgt periode skal ha samme økonomiske resultat som før.
 
 Ved første revurdering håndterer vi utbetalingen fra Infotrygd. Etter iverksettelse bygger senere
-revurderinger av de samme månedene på vedtaket fra vårt system. Dette følger samme prinsipp som ordinær
-søknad og revurdering: et nytt vedtak erstatter tidligere resultat og blir grunnlaget for neste revurdering.
+revurderinger av de samme månedene på vedtaket fra vårt system. Behandlingen er fortsatt historisk, men
+betalingsflyten ligner ordinær revurdering: Vi korrigerer vårt eget oppdrag uten å sende nytt
+Infotrygd-opphør.
 
 ```text
 Vedtak fra Infotrygd for valgte måneder
