@@ -40,6 +40,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistor
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
+import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonViktig
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.hendelse.defaultHendelseMetadata
@@ -49,6 +50,7 @@ import no.nav.su.se.bakover.test.persistence.DbExtension
 import no.nav.su.se.bakover.test.persistence.TestDataHelper
 import no.nav.su.se.bakover.test.utbetaling.kvittering.råUtbetalingskvitteringhendelse
 import no.nav.su.se.bakover.test.utbetaling.kvittering.utbetalingskvitteringPåSakHendelse
+import no.nav.su.se.bakover.test.utbetaling.oversendtUtbetalingMedKvittering
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
@@ -298,14 +300,19 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
     }
 
     @ParameterizedTest
-    @CsvSource("false,false", "false,true", "true,true")
-    fun `henter iverksatte månedsresultater for sak og periode`(rentOpphør: Boolean, harOpphørsmelding: Boolean) {
+    @CsvSource("false,false,false", "false,true,false", "true,true,false", "false,false,true")
+    fun `henter iverksatte månedsresultater for sak og periode`(
+        rentOpphør: Boolean,
+        harOpphørsmelding: Boolean,
+        harPåfølgendeUtbetaling: Boolean,
+    ) {
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
+        val fnr = Fnr.generer()
         helper.sakRepo.opprettSak(
             SakInfoNy(
                 sakId = sakId,
-                fnr = Fnr.generer(),
+                fnr = fnr,
                 type = Sakstype.ALDER,
             ),
         )
@@ -313,6 +320,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val tjuetjue = 2020
         val januar = januar(tjuetjue)
+        val februar = februar(tjuetjue)
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
             projeksjonId = projeksjonId,
@@ -460,7 +468,44 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
 
         repo.hentIverksatteMånedsresultater(sakId, januar) shouldBe
             listOf(vedtak.tilIverksatteMånedsresultater())
-        repo.hentIverksatteMånedsresultater(sakId, februar(tjuetjue)) shouldBe emptyList()
+        repo.hentIverksatteMånedsresultater(sakId, februar) shouldBe emptyList()
+
+        val uknyttetKvittering = råUtbetalingskvitteringhendelse(utbetalingId = vedtak.utbetalingId)
+        helper.utbetalingskvitteringrepo.lagreRåKvitteringHendelse(uknyttetKvittering, jmsHendelseMetadata())
+
+        val clock = TikkendeKlokke()
+        val historiskUtbetaling = oversendtUtbetalingMedKvittering(
+            id = vedtak.utbetalingId,
+            periode = januar,
+            fnr = fnr,
+            sakId = sakId,
+            clock = clock,
+        ).takeUnless { rentOpphør }
+        historiskUtbetaling?.let { helper.utbetalingRepo.opprettUtbetaling(it) }
+        val påfølgendeUtbetaling = if (harPåfølgendeUtbetaling) {
+            oversendtUtbetalingMedKvittering(
+                periode = februar,
+                fnr = fnr,
+                sakId = sakId,
+                clock = clock,
+                eksisterendeUtbetalinger = Utbetalinger(listOf(requireNotNull(historiskUtbetaling))),
+            ).also { helper.utbetalingRepo.opprettUtbetaling(it) }
+        } else {
+            null
+        }
+
+        repo.nullstillForLokalSeed() shouldBe (påfølgendeUtbetaling == null)
+
+        if (påfølgendeUtbetaling != null) {
+            repo.hent(revurdering.id) shouldBe iverksatt
+            helper.utbetalingRepo.hentOversendteUtbetalinger(sakId).map { it.id } shouldBe
+                listOf(vedtak.utbetalingId, påfølgendeUtbetaling.id)
+            return
+        }
+        repo.hentForSak(sakId) shouldBe emptyList()
+        helper.utbetalingRepo.hentOversendteUtbetalinger(sakId).toList() shouldBe emptyList()
+        helper.utbetalingskvitteringrepo.hentUtbetalingskvitteringerPåSakHendelser(sakId).toList() shouldBe emptyList()
+        helper.utbetalingskvitteringrepo.hentRåUtbetalingskvitteringhendelse(uknyttetKvittering.hendelseId) shouldBe null
     }
 
     @ParameterizedTest
@@ -609,7 +654,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         }.sqlState shouldBe fremmednøkkelbrudd
         dokumentRepo.hentDokument(dokumentUtenBehandling.id) shouldBe null
 
-        repo.slettAlleForLokalSeed()
+        repo.nullstillForLokalSeed() shouldBe true
         dokumentRepo.hentForSak(sakId) shouldBe emptyList()
         repo.hent(revurdering.id) shouldBe null
     }

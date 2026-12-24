@@ -310,11 +310,13 @@ data object ServiceBuilder {
             sessionFactory = postgresSessionFactory,
             dbMetrics = dbMetrics,
         )
-        if (applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local) {
+        if (
+            applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local &&
+            historiskInfotrygdRevurderingRepo.nullstillForLokalSeed()
+        ) {
             LokalHistoriskImportSeed.seed(
                 historiskImportRepo = historiskImportRepo,
                 historiskAlderProjeksjonRepo = historiskAlderProjeksjonRepo,
-                slettHistoriskeRevurderinger = historiskInfotrygdRevurderingRepo::slettAlleForLokalSeed,
             )
         }
 

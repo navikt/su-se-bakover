@@ -42,6 +42,7 @@ import no.nav.su.se.bakover.hendelse.domain.Hendelsestype
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgresRepo
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.toDbJson
+import org.slf4j.LoggerFactory
 import økonomi.domain.kvittering.Kvittering
 import økonomi.domain.utbetaling.Utbetalinger
 import java.util.UUID
@@ -54,30 +55,68 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     private val dbMetrics: DbMetrics,
 ) : HistoriskInfotrygdRevurderingRepo {
     private val hendelseRepo = HendelsePostgresRepo(sessionFactory, dbMetrics)
+    private val log = LoggerFactory.getLogger(this::class.java)
 
-    /**
-     * Brukes bare av lokal seed, som erstatter hele det historiske datasettet ved oppstart.
-     * Produksjonsflyten skal aldri slette behandlinger når en import slettes.
-     */
-    fun slettAlleForLokalSeed() {
-        dbMetrics.timeQuery("slettHistoriskeInfotrygdRevurderingerForLokalSeed") {
+    // Brukes bare ved lokal oppstart.
+    fun nullstillForLokalSeed(): Boolean =
+        dbMetrics.timeQuery("nullstillHistoriskInfotrygdForLokalSeed") {
             sessionFactory.withTransaction { tx ->
+                val harOrdinærUtbetaling = """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM historisk_infotrygd_revurderingsvedtak v
+                        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                        JOIN utbetaling u ON u.sakId = r.sak_id
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM historisk_infotrygd_revurderingsvedtak
+                            WHERE utbetaling_id = u.id
+                        )
+                    ) AS har_ordinær_utbetaling
+                """.trimIndent().hent(emptyMap(), tx) { it.boolean("har_ordinær_utbetaling") }
+                if (harOrdinærUtbetaling != false) {
+                    log.warn("Hopper over lokal nullstilling av Infotrygd-testdata for å bevare ordinære utbetalinger.")
+                    return@withTransaction false
+                }
+
+                """
+                    WITH historiske_utbetalinger AS (
+                        SELECT v.id, v.utbetaling_id, r.sak_id
+                        FROM historisk_infotrygd_revurderingsvedtak v
+                        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                    ), sakskvitteringer AS (
+                        SELECT h.hendelseId, h.tidligereHendelseId
+                        FROM hendelse h
+                        JOIN historiske_utbetalinger u ON u.sak_id = h.sakId AND u.utbetaling_id = h.data ->> 'utbetalingId'
+                        WHERE h.type = :kvitteringstype
+                    ), slettede_hendelser AS (
+                        DELETE FROM hendelse h
+                        WHERE h.hendelseId IN (SELECT hendelseId FROM sakskvitteringer)
+                           OR (h.type = :ra_kvitteringstype AND (
+                               h.hendelseId IN (SELECT tidligereHendelseId FROM sakskvitteringer)
+                               OR EXISTS (
+                                   SELECT 1 FROM historiske_utbetalinger u
+                                   WHERE strpos(h.data ->> 'originalKvittering', '<henvisning>' || u.utbetaling_id || '</henvisning>') > 0
+                               )
+                           ))
+                           OR (h.type = :meldingstype AND h.entitetId IN (SELECT id FROM historiske_utbetalinger))
+                        RETURNING h.hendelseId
+                    )
+                    DELETE FROM hendelse_konsument
+                    WHERE hendelseId IN (SELECT hendelseId FROM slettede_hendelser)
+                """.trimIndent().oppdatering(
+                    mapOf(
+                        "kvitteringstype" to KVITTERINGSTYPE,
+                        "ra_kvitteringstype" to "MOTTATT_UTBETALINGSKVITTERING",
+                        "meldingstype" to opphørsmeldingstype.toString(),
+                    ),
+                    tx,
+                )
                 """
                     DELETE FROM dokument_distribusjon
-                    WHERE dokumentId IN (
-                        SELECT id FROM dokument WHERE historisk_revurdering_id IS NOT NULL
-                    )
+                    WHERE dokumentId IN (SELECT id FROM dokument WHERE historisk_revurdering_id IS NOT NULL)
                 """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM dokument WHERE historisk_revurdering_id IS NOT NULL
-                """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM mottaker WHERE referanse_type = 'HISTORISK_INFOTRYGD_REVURDERING'
-                """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM hendelse h USING historisk_infotrygd_revurderingsvedtak v
-                    WHERE h.entitetId = v.id AND h.type = :type
-                """.trimIndent().oppdatering(mapOf("type" to opphørsmeldingstype.toString()), tx)
+                "DELETE FROM dokument WHERE historisk_revurdering_id IS NOT NULL".oppdatering(emptyMap(), tx)
+                "DELETE FROM mottaker WHERE referanse_type = 'HISTORISK_INFOTRYGD_REVURDERING'".oppdatering(emptyMap(), tx)
                 """
                     DELETE FROM utbetaling u
                     USING historisk_infotrygd_revurderingsvedtak v
@@ -85,17 +124,13 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                 """.trimIndent().oppdatering(emptyMap(), tx)
                 """
                     DELETE FROM historisk_infotrygd_revurderingsvedtak
-                    WHERE revurdering_id IN (
-                        SELECT id FROM historisk_infotrygd_revurdering
-                    )
+                    WHERE revurdering_id IN (SELECT id FROM historisk_infotrygd_revurdering)
                 """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM historisk_infotrygd_revurdering
-                    WHERE id IS NOT NULL
-                """.trimIndent().oppdatering(emptyMap(), tx)
+                "DELETE FROM historisk_infotrygd_revurdering WHERE id IS NOT NULL".oppdatering(emptyMap(), tx)
+                "DELETE FROM historisk_import WHERE id IS NOT NULL".oppdatering(emptyMap(), tx)
+                true
             }
         }
-    }
 
     fun hentUkvitterteOpphørsmeldingerForLokalKvittering(): List<String> =
         sessionFactory.withSession { session ->
