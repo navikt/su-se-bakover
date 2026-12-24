@@ -590,7 +590,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                 is StatistikkEvent.Behandling.Regulering.Opprettet -> this.toBehandlingsstatistikkGenerell(
                     clock = clock,
                     behandling = regulering,
-                    behandlingType = Behandlingstype.REVURDERING,
+                    behandlingType = Behandlingstype.REGULERING,
                     saktype = regulering.sakstype,
                     behandlingStatus = BehandlingStatus.Registrert.toString(),
                     opprettetAv = regulering.saksbehandler.navIdent,
@@ -603,7 +603,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                 is StatistikkEvent.Behandling.Regulering.TilAttestering -> this.toBehandlingsstatistikkGenerell(
                     clock = clock,
                     behandling = regulering,
-                    behandlingType = Behandlingstype.REVURDERING,
+                    behandlingType = Behandlingstype.REGULERING,
                     saktype = regulering.sakstype,
                     behandlingStatus = BehandlingStatus.TilAttestering.toString(),
                     saksbehandler = regulering.saksbehandler.navIdent,
@@ -618,7 +618,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                 is StatistikkEvent.Behandling.Regulering.Underkjent -> this.toBehandlingsstatistikkGenerell(
                     clock = clock,
                     behandling = regulering,
-                    behandlingType = Behandlingstype.REVURDERING,
+                    behandlingType = Behandlingstype.REGULERING,
                     saktype = regulering.sakstype,
                     behandlingStatus = BehandlingStatus.Underkjent.toString(),
                     saksbehandler = regulering.saksbehandler.navIdent,
@@ -633,7 +633,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                 is StatistikkEvent.Behandling.Regulering.Iverksatt -> this.toBehandlingsstatistikkGenerell(
                     clock = clock,
                     behandling = regulering,
-                    behandlingType = Behandlingstype.REVURDERING,
+                    behandlingType = Behandlingstype.REGULERING,
                     saktype = regulering.sakstype,
                     behandlingStatus = BehandlingStatus.Iverksatt.toString(),
                     saksbehandler = regulering.saksbehandler.navIdent,
@@ -649,7 +649,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
                 is StatistikkEvent.Behandling.Regulering.Avsluttet -> this.toBehandlingsstatistikkGenerell(
                     clock = clock,
                     behandling = regulering,
-                    behandlingType = Behandlingstype.REVURDERING,
+                    behandlingType = Behandlingstype.REGULERING,
                     saktype = regulering.sakstype,
                     behandlingStatus = BehandlingStatus.Avsluttet.toString(),
                     behandlingResultat = BehandlingResultat.Avbrutt.toString(),
@@ -665,7 +665,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
         is StatistikkEvent.Behandling.ReguleringOmregning.Opprettet -> this.toBehandlingsstatistikkGenerell(
             clock = clock,
             behandling = regulering,
-            behandlingType = Behandlingstype.REVURDERING,
+            behandlingType = Behandlingstype.REGULERING,
             saktype = regulering.sakstype,
             behandlingStatus = BehandlingStatus.Registrert.toString(),
             opprettetAv = regulering.saksbehandler.navIdent,
@@ -677,7 +677,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
         is StatistikkEvent.Behandling.ReguleringOmregning.TilAttestering -> this.toBehandlingsstatistikkGenerell(
             clock = clock,
             behandling = regulering,
-            behandlingType = Behandlingstype.REVURDERING,
+            behandlingType = Behandlingstype.REGULERING,
             saktype = regulering.sakstype,
             behandlingStatus = BehandlingStatus.TilAttestering.toString(),
             saksbehandler = regulering.saksbehandler.navIdent,
@@ -691,7 +691,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
         is StatistikkEvent.Behandling.ReguleringOmregning.Underkjent -> this.toBehandlingsstatistikkGenerell(
             clock = clock,
             behandling = regulering,
-            behandlingType = Behandlingstype.REVURDERING,
+            behandlingType = Behandlingstype.REGULERING,
             saktype = regulering.sakstype,
             behandlingStatus = BehandlingStatus.Underkjent.toString(),
             saksbehandler = regulering.saksbehandler.navIdent,
@@ -705,7 +705,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
         is StatistikkEvent.Behandling.ReguleringOmregning.Avsluttet -> this.toBehandlingsstatistikkGenerell(
             clock = clock,
             behandling = regulering,
-            behandlingType = Behandlingstype.REVURDERING,
+            behandlingType = Behandlingstype.REGULERING,
             saktype = regulering.sakstype,
             behandlingStatus = BehandlingStatus.Avsluttet.toString(),
             behandlingResultat = BehandlingResultat.Avbrutt.toString(),
@@ -719,7 +719,7 @@ fun StatistikkEvent.Behandling.toBehandlingsstatistikkOverordnet(
         is StatistikkEvent.Behandling.ReguleringOmregning.Iverksatt -> this.toBehandlingsstatistikkGenerell(
             clock = clock,
             behandling = regulering,
-            behandlingType = Behandlingstype.REVURDERING,
+            behandlingType = Behandlingstype.REGULERING,
             saktype = regulering.sakstype,
             behandlingStatus = BehandlingStatus.Iverksatt.toString(),
             saksbehandler = regulering.saksbehandler.navIdent,
