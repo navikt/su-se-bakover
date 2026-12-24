@@ -107,7 +107,6 @@ class HistoriskInfotrygdRevurderingService(
                 .PeriodenGårForbiSisteHistoriskeMåned(sisteHistoriskeMåned)
                 .left()
         }
-        // TODO: må sjekek hele flyten her om det er opprett revurdering på revurdeirng av vedtak fra infotrygd
         val eksisterendeSak = sakRepo.hentSakInfoForIdent(command.fnr, Sakstype.ALDER)
         val førsteInnvilgedeMånedISUAPP = eksisterendeSak?.let {
             vedtakServiceForInfotrygd.hentFørsteInnvilgedeMånedFraSuAppVedtakForSak(it.sakId)
@@ -151,30 +150,16 @@ class HistoriskInfotrygdRevurderingService(
             }
         }
         val sak = eksisterendeSak ?: hentEllerOpprettAlderssak(command.fnr)
-        val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(
-            original = original,
-            iverksatteMånedsresultater = revurderingRepo.hentIverksatteMånedsresultater(sak.sakId, command.periode),
-        )
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sak.sakId,
             projeksjonId = projeksjonId,
             periode = command.periode,
             saksbehandler = command.saksbehandler,
             tidspunkt = Tidspunkt.now(clock),
-            gjeldendeVedtaksdata = gjeldende,
-        ).fold(
-            ifLeft = {
-                return when (it) {
-                    KunneIkkeOppretteHistoriskInfotrygdRevurdering.BlandedeKildetyper ->
-                        KunneIkkeOppretteHistoriskInfotrygdRevurderingService.BlandedeKildetyper
-                    KunneIkkeOppretteHistoriskInfotrygdRevurdering.FeilProjeksjon,
-                    is KunneIkkeOppretteHistoriskInfotrygdRevurdering.ManglerGjeldendeData,
-                    is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperÅpenBehandling,
-                    -> KunneIkkeOppretteHistoriskInfotrygdRevurderingService.UgyldigHistoriskGrunnlag(it.toString())
-                }.left()
-            },
-            ifRight = { it },
-        )
+            gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(original, emptyList()),
+        ).getOrElse {
+            return KunneIkkeOppretteHistoriskInfotrygdRevurderingService.UgyldigHistoriskGrunnlag(it.toString()).left()
+        }
 
         return revurderingRepo.opprett(revurdering).mapLeft {
             KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet(it)
@@ -1006,7 +991,6 @@ data class OpprettHistoriskInfotrygdRevurderingCommand(
 )
 
 sealed interface KunneIkkeOppretteHistoriskInfotrygdRevurderingService {
-    data object BlandedeKildetyper : KunneIkkeOppretteHistoriskInfotrygdRevurderingService
     data object FantIngenFullførtHistoriskProjeksjon : KunneIkkeOppretteHistoriskInfotrygdRevurderingService
     data class PeriodenGårForbiSisteHistoriskeMåned(val sisteMåned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurderingService
     data class MånedManglerHistoriskVedtak(val måned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurderingService

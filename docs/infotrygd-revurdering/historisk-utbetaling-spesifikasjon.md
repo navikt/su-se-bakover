@@ -25,8 +25,10 @@ Vedtaksgrunnlaget endres ved iverksettelse. Godkjent kvittering ferdigstiller ve
 eventuelt vedtaksbrev. Den oppretter ikke et nytt vedtak.
 
 `HISTORISK_IVERKSETTELSE_AKTIV` er på i Q1. Vanlig utviklingsmiljø og produksjon kan ikke sende
-historiske oppdrag med dagens konfigurasjon. Senere korrigeringer av måneder som SU-appen har overtatt,
-støttes ikke ved iverksettelse. Blandet ytelse og opphør avvises ved beregning.
+historiske oppdrag med dagens konfigurasjon. Backend avviser opprettelse hvis minst én valgt måned på
+samme sak allerede har et iverksatt historisk revurderingsvedtak. Infotrygd-vedtaket kan fortsatt vises
+som historikk. Vi støtter ennå ikke en ny revurdering av vedtaket fra SU-appen. Blandet ytelse og opphør
+avvises ved beregning.
 
 Spesifikasjonen bygger videre på kildevalideringen i branchen
 `bau/valider-kildetype-historisk-revurdering`. Den endrer ikke reglene for ordinær revurdering.
@@ -39,8 +41,9 @@ Vi skal kunne revurdere valgte historiske måneder, også når personen ikke har
 eller løpende ytelse. Månedene utenfor valgt periode skal ha samme økonomiske resultat som før.
 
 Ved første revurdering håndterer vi utbetalingen fra Infotrygd. Etter iverksettelse bygger senere
-revurderinger av de samme månedene på vedtaket fra vårt system. Dette følger samme prinsipp som ordinær
-søknad og revurdering: et nytt vedtak erstatter tidligere resultat og blir grunnlaget for neste revurdering.
+revurderinger av de samme månedene på vedtaket fra vårt system. Behandlingen er fortsatt historisk, men
+betalingsflyten ligner ordinær revurdering: Vi korrigerer vårt eget oppdrag uten å sende nytt
+Infotrygd-opphør.
 
 ```text
 Vedtak fra Infotrygd for valgte måneder
@@ -493,6 +496,37 @@ Løsningen må avklare hvordan instruksen og meldingen bevares for etterprøvbar
 At XML kan lagres, er ikke alene en beslutning om hvilken domenetilstand som skal lagres.
 Endringer i modulansvar, modulavhengigheter eller eksisterende synlighet krever et eget valg før implementering.
 Bakoverkompatibilitet og eventuelle datamigreringer må vurderes mot faktisk produksjonsstatus og lagrede data.
+
+### Skisse for å endre vårt eget oppdrag
+
+Dette er et forslag til videre arbeid. Dagens løsning sperrer opprettelse for måneder som et historisk
+revurderingsvedtak fra SU-appen allerede har overtatt.
+
+Ved første revurdering sender vi Oppdrag et teknisk opphør mot Infotrygd og eventuelle nye
+erstatningslinjer med fullt, korrigert månedsbeløp. Når SU-appen har overtatt måneden, bygger vi en
+senere korrigering fra **vår egen betalingshistorikk og våre egne linjereferanser**, ikke fra de
+opprinnelige Infotrygd-referansene. Vi sender ikke det tekniske Infotrygd-opphøret på nytt.
+
+1. Finn gjeldende historisk vedtak per måned, og beregn nytt resultat i den historiske behandlingen.
+2. Hent kvittert betalingshistorikk for saken. Bygg en endring av eksisterende SU-oppdrag. En endring
+   av en eksisterende SU-linje bruker referansen til den linjen. En ny linje får ny linje-ID og
+   `kodeEndringLinje = NY`, selv om endringskoden på oppdraget er `ENDR`. Ta med senere SU-linjer
+   bare når linjekjeden krever det, og behold beløp og virkning utenfor valgt periode.
+3. Simuler endringen og kontrollsimuler før iverksettelse. Bruk de faktiske linjene til å avgrense
+   simuleringsperioden hvis meldingen også viderefører senere linjer. Lagre det nye historiske vedtaket
+   og betalingsinformasjonen i samme transaksjon, publiser sist og følg opp kvitteringen.
+
+**Hva vi kan gjenbruke:** Behold historisk månedsberegning og historisk vedtak. Undersøk om
+`Utbetalingshistorikk` kan bygge og videreføre linjekjeden fra de historiske månedsresultatene, og
+gjenbruk ordinær meldingsmapping, transport og kvitteringsbehandling der kontrakten passer.
+`Utbetalingsstrategi.NyAldersUtbetaling` viser hvordan ordinær ytelse bygger på eksisterende linjer,
+men tar en ordinær `Beregning`. Vi skal ikke lage en kunstig ordinær beregning for å bruke strategien.
+
+**Unntak etter rent opphør:** Oppdraget kan finnes hos Oppdrag selv om vi ikke har lagret ordinære
+ytelseslinjer. Da kan vi ikke endre en ytelseslinje som ikke finnes. Hvis ny beregning gir ytelse, må vi
+lage nye linjer på det eksisterende oppdraget og avklare forgjengerreferansen. Q1-forsøket med siste
+kvitterte opphørslinje som forgjenger er et utgangspunkt, men bekrefter bare simulering av ordinær
+søknad, ikke historisk iverksettelse.
 
 ## Det som fortsatt må bestemmes eller prøves
 

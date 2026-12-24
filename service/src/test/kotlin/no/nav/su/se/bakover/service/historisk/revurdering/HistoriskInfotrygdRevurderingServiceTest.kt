@@ -12,7 +12,6 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.shouldBe
 import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
-import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
@@ -664,73 +663,18 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `krever samme kildetype og skiller tidligere SU-vedtak fra ny beregning`(beggeMånederErRevurdert: Boolean) {
-        val historiskGrunnlag = grunnlag()
-        val tidligereVedtakId = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID())
-        val tidligereFradrag = listOf(
-            FradragForMåned(
-                fradragstype = Fradragstype.Arbeidsinntekt,
-                månedsbeløp = 2_000.0,
-                måned = februar,
-                tilhører = FradragTilhører.BRUKER,
-            ),
-        )
-        val tidligereMånedsresultat = HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
-            måned = februar,
-            opprinneligStønadId = stønadId,
-            opprinneligVedtakId = historiskGrunnlag.vedtak.vedtakId,
-            oppdragId = historiskGrunnlag.vedtak.oppdragId,
-            bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG,
-            sats = BigDecimal(12_000),
-            fradrag = tidligereFradrag,
-            benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE
-                .benyttRegelspesifisering("Tidligere vedtak"),
-        )
-        val iverksatt = IverksatteMånedsresultater(
-            vedtakId = tidligereVedtakId,
-            iverksatt = Tidspunkt.now(clock),
-            månedsresultater = if (beggeMånederErRevurdert) {
-                linkedMapOf(
-                    januar to tidligereMånedsresultat.copy(måned = januar, fradrag = emptyList()),
-                    februar to tidligereMånedsresultat,
-                )
-            } else {
-                mapOf(februar to tidligereMånedsresultat)
-            },
-        )
-        val revurderingRepo = spy(HistoriskInfotrygdRevurderingRepoFake())
-        whenever(revurderingRepo.hentIverksatteMånedsresultater(sakId, periode)).thenReturn(listOf(iverksatt))
+    fun `opprettelse returnerer konflikt ved hel og delvis overlapp med iverksatt vedtak`(helOverlapp: Boolean) {
+        val valgtPeriode = if (helOverlapp) februar else periode
+        val feil = KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak(februar)
+        val revurderingRepo = mock<HistoriskInfotrygdRevurderingRepo> {
+            on { opprett(argThat { periode == valgtPeriode }) } doReturn feil.left()
+        }
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
+            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
             revurderingRepo = revurderingRepo,
         )
-        val resultat = service.opprett(command())
-        if (!beggeMånederErRevurdert) {
-            resultat.shouldBeLeft() shouldBe KunneIkkeOppretteHistoriskInfotrygdRevurderingService.BlandedeKildetyper
-            verify(revurderingRepo, never()).opprett(any())
-            return
-        }
-        val opprettet = resultat.shouldBeRight()
-        val førBeregning = requireNotNull(service.hentMånedsgrunnlag(opprettet.id))
-        førBeregning.revurdering.beregning shouldBe null
-
-        service.beregn(opprettet.id, beregningskommando(), saksbehandler).shouldBeRight()
-
-        val etterBeregning = requireNotNull(service.hentMånedsgrunnlag(opprettet.id))
-        etterBeregning.vedtaksgrunnlagSomRevurderes shouldBe førBeregning.vedtaksgrunnlagSomRevurderes
-        val tidligereKilde = HistoriskInfotrygdMånedskilde.Revurderingsvedtak(tidligereVedtakId)
-        val revurdertJanuar = etterBeregning.vedtaksgrunnlagSomRevurderes[0]
-            as HistoriskInfotrygdRevurderingService.HistoriskInfotrygdMånedsgrunnlagForMåned.Ytelse
-        revurdertJanuar.kilde shouldBe tidligereKilde
-        val revurdertFebruar = etterBeregning.vedtaksgrunnlagSomRevurderes[1]
-            as HistoriskInfotrygdRevurderingService.HistoriskInfotrygdMånedsgrunnlagForMåned.Ytelse
-        revurdertFebruar.kilde shouldBe tidligereKilde
-        revurdertFebruar.samletFradrag shouldBe BigDecimal("2000.0")
-        revurdertFebruar.fradragsgrunnlag shouldBe
-            HistoriskInfotrygdFradragsgrunnlag.RevurderteFradrag(tidligereFradrag)
-        requireNotNull(etterBeregning.revurdering.beregning).månedsresultater.values.forEach {
-            it.fradrag shouldBe emptyList()
-        }
+        service.opprett(command(valgtPeriode)).shouldBeLeft() shouldBe
+            KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet(feil)
     }
 
     @Test
