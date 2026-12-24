@@ -20,6 +20,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson.Companion.toJson
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
+import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -27,6 +28,7 @@ import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.sikkerlogg
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
+import no.nav.su.se.bakover.common.infrastructure.web.withVedtakId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.periode.Måned
@@ -38,7 +40,9 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMåne
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
@@ -322,6 +326,26 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             personService = personService,
             miljø = miljø,
         )
+
+    get("$HISTORISK_ALDERSSAK_PATH/vedtak/{vedtakId}/oppsummering") {
+        authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
+            call.withVedtakId { id ->
+                val (sakInfo, vedtak) = service.hentVedtaksoppsummeringMedSakInfo(HistoriskInfotrygdRevurderingsvedtakId(id))
+                    ?: return@withVedtakId call.svar(Feilresponser.fantIkkeVedtak)
+
+                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                    ifLeft = {
+                        call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, vedtak.revurderingId.value)
+                        call.svar(it.tilResultat())
+                    },
+                    ifRight = {
+                        call.audit(sakInfo.fnr, AuditLogEvent.Action.ACCESS, vedtak.revurderingId.value)
+                        call.svar(Resultat.json(HttpStatusCode.OK, serialize(vedtak.toResponse())))
+                    },
+                )
+            }
+        }
+    }
 
     route("$HISTORISK_ALDERSSAK_PATH/revurderinger") {
         post {
@@ -831,13 +855,15 @@ internal fun HistoriskInfotrygdRevurderingOversiktsrad.toOversiktResponse() = Hi
         HistoriskInfotrygdVedtakReferanseResponse(
             id = it.id.value,
             iverksatt = it.iverksatt.toString(),
-            type = when (it.beregningsutfall) {
-                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.YTELSE -> VedtakTypeJson.ENDRING
-                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.OPPHØR -> VedtakTypeJson.OPPHØR
-            }.toString(),
+            type = it.beregningsutfall.tilVedtakstype().toString(),
         )
     },
 )
+
+internal fun Beregningsutfall.tilVedtakstype(): VedtakTypeJson = when (this) {
+    Beregningsutfall.YTELSE -> VedtakTypeJson.ENDRING
+    Beregningsutfall.OPPHØR -> VedtakTypeJson.OPPHØR
+}
 
 internal fun HistoriskInfotrygdRevurdering.toResponse() = HistoriskInfotrygdRevurderingResponse(
     id = id.value,
@@ -988,7 +1014,7 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.manueltOpphør(): Histori
             )
         }
 
-private fun FradragForMåned.toResponse() =
+internal fun FradragForMåned.toResponse() =
     HistoriskInfotrygdFradragForMånedResponse(
         type = fradragstype.kategori.name,
         beskrivelse = (fradragstype as? Fradragstype.Annet)?.beskrivelse,

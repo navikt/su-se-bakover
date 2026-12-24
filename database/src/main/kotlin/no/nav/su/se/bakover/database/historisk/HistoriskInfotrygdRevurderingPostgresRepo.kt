@@ -5,6 +5,7 @@ import arrow.core.left
 import arrow.core.right
 import kotliquery.Row
 import no.nav.su.se.bakover.common.UUID30
+import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionContext.Companion.withSession
@@ -31,6 +32,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksoppsummering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskeVedtakSomRevurderesMånedsvis
 import no.nav.su.se.bakover.domain.historisk.revurdering.IverksatteMånedsresultater
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
@@ -273,6 +275,35 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     override fun låsSakForIverksettelse(sakId: UUID, transaksjon: TransactionContext) {
         transaksjon.withTransaction { tx -> låsSak(sakId, tx) }
     }
+
+    override fun hentVedtaksoppsummering(id: HistoriskInfotrygdRevurderingsvedtakId): HistoriskInfotrygdVedtaksoppsummering? =
+        dbMetrics.timeQuery("hentHistoriskInfotrygdVedtaksoppsummering") {
+            sessionFactory.withSession { session ->
+                """
+                    SELECT v.revurdering_id, v.iverksatt, v.attestant, v.beregning,
+                           r.sak_id, r.saksbehandler, r.attesteringer
+                    FROM historisk_infotrygd_revurderingsvedtak v
+                    JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                    WHERE v.id = :id
+                """.trimIndent().hent(mapOf("id" to id.value), session) { row ->
+                    val attestant = NavIdentBruker.Attestant(row.string("attestant"))
+                    val attestering = row.string("attesteringer").deserializeAttesteringer().lastOrNull()
+                    check(attestering is HistoriskInfotrygdAttestering.Godkjent && attestering.attestant == attestant) {
+                        "Historisk vedtak mangler en godkjent attestering fra vedtakets attestant"
+                    }
+                    HistoriskInfotrygdVedtaksoppsummering(
+                        id = id,
+                        revurderingId = HistoriskInfotrygdRevurderingId(row.uuid("revurdering_id")),
+                        sakId = row.uuid("sak_id"),
+                        iverksatt = row.tidspunkt("iverksatt"),
+                        saksbehandler = NavIdentBruker.Saksbehandler(row.string("saksbehandler")),
+                        attestering = attestering,
+                        måneder = deserialize<HistoriskInfotrygdBeregningDbJson>(row.string("beregning"))
+                            .tilVedtaksoppsummering(),
+                    )
+                }
+            }
+        }
 
     override fun lagreIverksettelse(
         iverksatt: HistoriskInfotrygdRevurdering,
