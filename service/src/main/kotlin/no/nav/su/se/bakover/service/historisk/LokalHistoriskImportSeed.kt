@@ -7,15 +7,13 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksj
 import java.util.UUID
 
 /**
- * Oppretter lokal importhistorikk og en ferdig projeksjon uten å kjøre Infotrygd-konverteringen.
+ * Oppretter lokal importhistorikk og en ferdig projeksjon etter nullstilling.
  */
 object LokalHistoriskImportSeed {
     fun seed(
         historiskImportRepo: HistoriskImportRepo,
         historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo,
-        slettHistoriskeRevurderinger: () -> Unit = {},
     ) {
-        slettHistoriskeRevurderinger()
         val importId = seedImporter(historiskImportRepo)
         val stønader = LokalHistoriskAlderSeedData.stønader
         val projeksjonId = historiskAlderProjeksjonRepo.startProjeksjon(importId)
@@ -32,11 +30,6 @@ object LokalHistoriskImportSeed {
     }
 
     internal fun seedImporter(historiskImportRepo: HistoriskImportRepo): UUID {
-        historiskImportRepo.hentPågåendeImport()?.let {
-            historiskImportRepo.markerFeilet(it.id, "Seed reset ved oppstart")
-        }
-        historiskImportRepo.hentAlleImporter().forEach { historiskImportRepo.slettImport(it.id) }
-
         val tabeller = listOf(
             NyHistoriskTabellimport(
                 tabellnavn = InfotrygdTabeller.T_STONAD,

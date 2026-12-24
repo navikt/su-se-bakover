@@ -19,25 +19,39 @@ class LokalKvitteringService(
     private val råKvitteringService: RåKvitteringService,
     private val knyttKvitteringTilSakOgUtbetalingService: KnyttKvitteringTilSakOgUtbetalingKonsument,
     private val ferdigstillVedtakEtterMottattKvitteringKonsument: FerdigstillVedtakEtterMottattKvitteringKonsument,
+    private val hentUkvitterteHistoriskeOpphør: () -> List<String> = { emptyList() },
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
     fun run() {
         val correlationId = getOrCreateCorrelationIdFromThreadLocal()
-        val hentUkvitterteUtbetalinger = utbetalingRepo.hentUkvitterteUtbetalinger()
-        hentUkvitterteUtbetalinger.forEach {
-            log.info("Lokal jobb: Persisterer kvittering og ferdigstiller innvilget behandling for utbetaling ${it.id}")
-            råKvitteringService.lagreRåKvitteringshendelse(
-                kvitteringXml(it),
-                JMSHendelseMetadata.fromCorrelationId(
-                    correlationId,
-                ),
-            )
-            knyttKvitteringTilSakOgUtbetalingService.knyttKvitteringerTilSakOgUtbetaling(
-                correlationId = correlationId,
-            )
+        val metadata = JMSHendelseMetadata.fromCorrelationId(correlationId)
+
+        fun lagreOgBehandleKvittering(kvittering: String) {
+            råKvitteringService.lagreRåKvitteringshendelse(kvittering, metadata)
+            knyttKvitteringTilSakOgUtbetalingService.knyttKvitteringerTilSakOgUtbetaling(correlationId)
             ferdigstillVedtakEtterMottattKvitteringKonsument.ferdigstillVedtakEtterMottattKvittering()
         }
+
+        utbetalingRepo.hentUkvitterteUtbetalinger().forEach {
+            log.info("Lokal jobb: Persisterer kvittering og ferdigstiller innvilget behandling for utbetaling ${it.id}")
+            lagreOgBehandleKvittering(kvitteringXml(it))
+        }
+        // Rent historisk opphør har en oppdragsmelding, men ingen rad i utbetalingstabellen.
+        hentUkvitterteHistoriskeOpphør().forEach { melding ->
+            lagreOgBehandleKvittering(kvitteringForOpphør(melding))
+        }
+        // Prøv også kvitteringer som ble koblet til saken, men ikke ferdigstilt ved en tidligere kjøring.
+        ferdigstillVedtakEtterMottattKvitteringKonsument.ferdigstillVedtakEtterMottattKvittering()
+    }
+
+    private fun kvitteringForOpphør(melding: String): String {
+        val start = "<Oppdrag>"
+        val slutt = "</Oppdrag>"
+        check(start in melding && slutt in melding) { "Uventet format på lokal opphørsmelding" }
+        return melding
+            .replaceFirst(start, "<oppdrag><mmel><alvorlighetsgrad>00</alvorlighetsgrad></mmel>")
+            .replace(slutt, "</oppdrag>")
     }
 
     private fun kvitteringXml(utbetaling: Utbetaling): String {

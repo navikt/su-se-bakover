@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.client.oppdrag.simulering.historisk
 
 import no.nav.su.se.bakover.client.oppdrag.utbetaling.UtbetalingRequest
 import no.nav.su.se.bakover.common.UUID30
+import no.nav.su.se.bakover.common.infrastructure.xml.xmlMapper
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdOppdragsgrunnlag
@@ -9,7 +10,13 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskOpp
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsforespørsel
 import økonomi.domain.avstemming.Avstemmingsnøkkel
 import økonomi.domain.utbetaling.Utbetaling
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.math.BigDecimal
+
+internal fun UtbetalingRequest.OppdragRequest.tilBetalingsmelding(): Utbetalingsrequest =
+    Utbetalingsrequest(
+        xmlMapper.writeValueAsString(UtbetalingRequest(copy(kodeAksjon = UtbetalingRequest.KodeAksjon.UTBETALING))),
+    )
 
 // Kandidat for utprøving, ikke en verifisert kontrakt om periodeeffekt eller kobling til SU-linjer.
 // TODO:SOS vedta rev rev: Denne kandidaten gjelder første korrigering av Infotrygd-måneder. Neste revurdering av vårt

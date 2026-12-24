@@ -33,6 +33,7 @@ fun startAsynkroneUtbetalingsprosesser(
     initalDelay: () -> Duration,
     runtimeEnvironment: ApplicationConfig.RuntimeEnvironment,
     clock: Clock,
+    hentUkvitterteHistoriskeOpphør: () -> List<String> = { emptyList() },
 ): JobberOgConsumers {
     return if (runtimeEnvironment.erNais()) {
         JobberOgConsumers(
@@ -69,6 +70,7 @@ fun startAsynkroneUtbetalingsprosesser(
             råKvitteringService = utbetalingskvitteringKomponenter.råKvitteringService,
             knyttKvitteringTilSakOgUtbetalingService = utbetalingskvitteringKomponenter.knyttKvitteringTilSakOgUtbetalingService,
             ferdigstillVedtakEtterMottattKvitteringKonsument = utbetalingskvitteringKomponenter.ferdigstillVedtakEtterMottattKvitteringKonsument,
+            hentUkvitterteHistoriskeOpphør = hentUkvitterteHistoriskeOpphør,
         )
         JobberOgConsumers(
             consumers = emptyList(),
