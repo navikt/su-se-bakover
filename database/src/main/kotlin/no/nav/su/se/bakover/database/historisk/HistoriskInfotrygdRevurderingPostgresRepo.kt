@@ -25,7 +25,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttes
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
-import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
@@ -167,11 +167,13 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             }
         }
 
-    override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingMedVedtak> =
+    override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingOversiktsrad> =
         dbMetrics.timeQuery("hentHistoriskeInfotrygdRevurderingerForSak") {
             sessionFactory.withSession { session ->
                 """
-                    SELECT r.*, v.id AS vedtak_id, v.iverksatt, v.beregning AS vedtak_beregning
+                    SELECT r.id, r.sak_id, r.fra_og_med, r.til_og_med, r.status, r.saksbehandler,
+                           r.begrunnelse, r.opprettet, r.oppdatert, v.id AS vedtak_id, v.iverksatt,
+                           v.beregning #>> '{månedsresultater,0,type}' AS beregningsutfall
                     FROM historisk_infotrygd_revurdering r
                     LEFT JOIN historisk_infotrygd_revurderingsvedtak v ON v.revurdering_id = r.id
                     WHERE r.sak_id = :sak_id
@@ -180,15 +182,23 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     mapOf("sak_id" to sakId),
                     session,
                 ) { row ->
-                    HistoriskInfotrygdRevurderingMedVedtak(
-                        revurdering = row.tilBehandlingRad().toDomain(),
+                    val status = HistoriskInfotrygdRevurderingStatus.valueOf(row.string("status"))
+                    HistoriskInfotrygdRevurderingOversiktsrad(
+                        id = HistoriskInfotrygdRevurderingId(row.uuid("id")),
+                        sakId = row.uuid("sak_id"),
+                        periode = Periode.create(row.localDate("fra_og_med"), row.localDate("til_og_med")),
+                        status = status,
+                        saksbehandler = NavIdentBruker.Saksbehandler(row.string("saksbehandler")),
+                        avslutningsbegrunnelse = row.stringOrNull("begrunnelse")
+                            .takeIf { status == HistoriskInfotrygdRevurderingStatus.AVSLUTTET },
+                        opprettet = row.tidspunkt("opprettet"),
+                        oppdatert = row.tidspunkt("oppdatert"),
                         vedtak = row.uuidOrNull("vedtak_id")?.let { vedtakId ->
-                            IverksatteMånedsresultater(
-                                vedtakId = HistoriskInfotrygdRevurderingsvedtakId(vedtakId),
+                            HistoriskInfotrygdRevurderingOversiktsrad.Vedtaksreferanse(
+                                id = HistoriskInfotrygdRevurderingsvedtakId(vedtakId),
                                 iverksatt = row.tidspunkt("iverksatt"),
-                                månedsresultater = HistoriskInfotrygdBeregningDbJson
-                                    .deserialize(row.string("vedtak_beregning"))
-                                    .månedsresultater,
+                                beregningsutfall = HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall
+                                    .valueOf(row.string("beregningsutfall")),
                             )
                         },
                     )

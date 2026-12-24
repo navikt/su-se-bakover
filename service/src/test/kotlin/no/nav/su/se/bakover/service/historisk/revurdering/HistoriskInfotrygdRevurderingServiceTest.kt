@@ -46,7 +46,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
-import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
@@ -1158,9 +1158,29 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         override fun finnesVedtaksbrev(id: HistoriskInfotrygdRevurderingId, transaksjon: TransactionContext): Boolean = false
 
-        override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingMedVedtak> =
+        override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingOversiktsrad> =
             behandlinger.values.filter { it.sakId == sakId }.map {
-                HistoriskInfotrygdRevurderingMedVedtak(it, vedtak[it.id]?.tilIverksatteMånedsresultater())
+                HistoriskInfotrygdRevurderingOversiktsrad(
+                    it.id,
+                    it.sakId,
+                    it.periode,
+                    it.status,
+                    it.saksbehandler,
+                    it.avslutningsbegrunnelse,
+                    it.opprettet,
+                    it.oppdatert,
+                    vedtak[it.id]?.let { vedtak ->
+                        HistoriskInfotrygdRevurderingOversiktsrad.Vedtaksreferanse(
+                            id = vedtak.id,
+                            iverksatt = vedtak.iverksatt,
+                            beregningsutfall = if (vedtak.beregning.erOpphør) {
+                                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.OPPHØR
+                            } else {
+                                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.YTELSE
+                            },
+                        )
+                    },
+                )
             }
 
         override fun lagreVedtak(

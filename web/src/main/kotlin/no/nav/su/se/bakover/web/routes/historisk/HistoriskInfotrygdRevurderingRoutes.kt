@@ -7,7 +7,6 @@ import arrow.core.raise.either
 import arrow.core.right
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
-import com.fasterxml.jackson.annotation.JsonUnwrapped
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respondBytes
@@ -38,7 +37,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
-import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
@@ -62,6 +61,7 @@ import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeSimulereHisto
 import no.nav.su.se.bakover.service.historisk.revurdering.OpprettHistoriskInfotrygdRevurderingCommand
 import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.person.tilResultat
+import no.nav.su.se.bakover.web.routes.vedtak.VedtakTypeJson
 import org.slf4j.LoggerFactory
 import person.domain.PersonService
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
@@ -102,20 +102,21 @@ internal data class HistoriskInfotrygdRevurderingResponse(
 )
 
 internal data class HistoriskInfotrygdRevurderingOversiktResponse(
-    @get:JsonUnwrapped val revurdering: HistoriskInfotrygdRevurderingResponse,
-    val vedtak: HistoriskInfotrygdVedtakResponse?,
+    val id: UUID,
+    val sakId: UUID,
+    val periode: PeriodeJson,
+    val status: String,
+    val saksbehandler: String,
+    val avslutningsbegrunnelse: String?,
+    val opprettet: String,
+    val oppdatert: String,
+    val vedtak: HistoriskInfotrygdVedtakReferanseResponse?,
 )
 
-internal data class HistoriskInfotrygdVedtakResponse(
+internal data class HistoriskInfotrygdVedtakReferanseResponse(
     val id: UUID,
     val iverksatt: String,
-    val resultat: String,
-    val måneder: List<HistoriskInfotrygdVedtattMånedResponse>,
-)
-
-internal data class HistoriskInfotrygdVedtattMånedResponse(
-    val måned: String,
-    val beløp: BigDecimal,
+    val type: String,
 )
 
 internal data class HistoriskSimuleringResponse(
@@ -817,21 +818,23 @@ private fun KunneIkkeIverksetteHistoriskRevurdering.tilResultat(): Resultat = wh
         HttpStatusCode.BadGateway.errorJson("Kunne ikke sende oppdraget", "historisk_iverksettelse_sending_feilet")
 }
 
-internal fun HistoriskInfotrygdRevurderingMedVedtak.toOversiktResponse() = HistoriskInfotrygdRevurderingOversiktResponse(
-    revurdering = revurdering.toResponse(),
-    vedtak = oppsummerVedtak()?.let { oppsummering ->
-        HistoriskInfotrygdVedtakResponse(
-            id = oppsummering.id.value,
-            iverksatt = oppsummering.iverksatt.toString(),
-            resultat = when (oppsummering.resultat) {
-                HistoriskInfotrygdRevurderingMedVedtak.Resultat.OPPHØR -> "Opphør"
-                HistoriskInfotrygdRevurderingMedVedtak.Resultat.ETTERBETALING -> "Etterbetaling"
-                HistoriskInfotrygdRevurderingMedVedtak.Resultat.FEILUTBETALING -> "Feilutbetaling"
-                HistoriskInfotrygdRevurderingMedVedtak.Resultat.INGEN_ENDRING -> "Ingen endring"
-            },
-            måneder = oppsummering.månedsbeløp.map { (måned, beløp) ->
-                HistoriskInfotrygdVedtattMånedResponse(måned.toString(), beløp)
-            },
+internal fun HistoriskInfotrygdRevurderingOversiktsrad.toOversiktResponse() = HistoriskInfotrygdRevurderingOversiktResponse(
+    id = id.value,
+    sakId = sakId,
+    periode = periode.toJson(),
+    status = status.name,
+    saksbehandler = saksbehandler.navIdent,
+    avslutningsbegrunnelse = avslutningsbegrunnelse,
+    opprettet = opprettet.toString(),
+    oppdatert = oppdatert.toString(),
+    vedtak = vedtak?.let {
+        HistoriskInfotrygdVedtakReferanseResponse(
+            id = it.id.value,
+            iverksatt = it.iverksatt.toString(),
+            type = when (it.beregningsutfall) {
+                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.YTELSE -> VedtakTypeJson.ENDRING
+                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.OPPHØR -> VedtakTypeJson.OPPHØR
+            }.toString(),
         )
     },
 )

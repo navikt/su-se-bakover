@@ -42,7 +42,7 @@ interface HistoriskInfotrygdRevurderingRepo {
 
     fun finnesVedtaksbrev(id: HistoriskInfotrygdRevurderingId, transaksjon: TransactionContext): Boolean
 
-    fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingMedVedtak>
+    fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingOversiktsrad>
 
     fun lagreVedtak(
         vedtak: HistoriskInfotrygdRevurderingsvedtak,

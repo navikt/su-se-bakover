@@ -38,7 +38,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
-import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
@@ -182,7 +182,7 @@ class HistoriskInfotrygdRevurderingService(
 
     fun hent(id: HistoriskInfotrygdRevurderingId) = revurderingRepo.hent(id)
 
-    fun hentForPerson(fnr: Fnr): List<HistoriskInfotrygdRevurderingMedVedtak> =
+    fun hentForPerson(fnr: Fnr): List<HistoriskInfotrygdRevurderingOversiktsrad> =
         sakRepo.hentSakInfoForIdent(fnr, Sakstype.ALDER)
             ?.let { revurderingRepo.hentForSak(it.sakId) }
             ?: emptyList()

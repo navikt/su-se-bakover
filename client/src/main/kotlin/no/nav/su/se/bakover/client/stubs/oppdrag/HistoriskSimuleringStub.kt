@@ -14,6 +14,8 @@ import java.time.Clock
 import java.time.LocalDate
 
 class HistoriskSimuleringStub(private val clock: Clock) : HistoriskSimuleringClient {
+    // TODO: Støtt lokal iverksettelse med kontrollsimulering for fortsatt ytelse og rent opphør,
+    // uten å sende betalingsoppdrag eller endre sperren i andre miljøer.
     override fun simulerHistorisk(
         forespørsel: HistoriskSimuleringsforespørsel,
     ): Either<KunneIkkeSimulereHistoriskUtbetaling, HistoriskSimuleringsrespons> {
