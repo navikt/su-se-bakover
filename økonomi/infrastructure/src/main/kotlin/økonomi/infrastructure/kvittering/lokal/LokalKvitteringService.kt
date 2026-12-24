@@ -41,6 +41,8 @@ class LokalKvitteringService(
         hentUkvitterteHistoriskeOpphør().forEach { melding ->
             lagreOgBehandleKvittering(kvitteringForOpphør(melding))
         }
+        // Prøv også kvitteringer som ble koblet til saken, men ikke ferdigstilt ved en tidligere kjøring.
+        ferdigstillVedtakEtterMottattKvitteringKonsument.ferdigstillVedtakEtterMottattKvittering()
     }
 
     private fun kvitteringForOpphør(melding: String): String {
