@@ -47,6 +47,7 @@ import økonomi.domain.utbetaling.Utbetalinger
 import java.util.UUID
 
 private val opphørsmeldingstype = Hendelsestype("HISTORISK_INFOTRYGD_OPPHØRSMELDING")
+private const val KVITTERINGSTYPE = "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK"
 
 class HistoriskInfotrygdRevurderingPostgresRepo(
     private val sessionFactory: PostgresSessionFactory,
@@ -78,6 +79,11 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     WHERE h.entitetId = v.id AND h.type = :type
                 """.trimIndent().oppdatering(mapOf("type" to opphørsmeldingstype.toString()), tx)
                 """
+                    DELETE FROM utbetaling u
+                    USING historisk_infotrygd_revurderingsvedtak v
+                    WHERE u.id = v.utbetaling_id
+                """.trimIndent().oppdatering(emptyMap(), tx)
+                """
                     DELETE FROM historisk_infotrygd_revurderingsvedtak
                     WHERE revurdering_id IN (
                         SELECT id FROM historisk_infotrygd_revurdering
@@ -90,6 +96,29 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             }
         }
     }
+
+    fun hentUkvitterteOpphørsmeldingerForLokalKvittering(): List<String> =
+        sessionFactory.withSession { session ->
+            """
+                SELECT melding.data ->> 'melding' AS melding
+                FROM historisk_infotrygd_revurderingsvedtak v
+                JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                JOIN hendelse melding ON melding.entitetId = v.id AND melding.type = :meldingstype
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM hendelse kvittering
+                    WHERE kvittering.sakId = r.sak_id
+                      AND kvittering.type = :kvitteringstype
+                      AND kvittering.data ->> 'utbetalingId' = v.utbetaling_id
+                )
+                ORDER BY v.iverksatt, v.id
+            """.trimIndent().hentListe(
+                mapOf(
+                    "meldingstype" to opphørsmeldingstype.toString(),
+                    "kvitteringstype" to KVITTERINGSTYPE,
+                ),
+                session,
+            ) { it.string("melding") }
+        }
 
     override fun opprett(
         revurdering: HistoriskInfotrygdRevurdering,
@@ -301,7 +330,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         """.trimIndent().hent(
             mapOf(
                 "sak_id" to sakId,
-                "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
+                "kvitteringstype" to KVITTERINGSTYPE,
                 "utbetaling_id" to utbetalingId.toString(),
             ),
             session,

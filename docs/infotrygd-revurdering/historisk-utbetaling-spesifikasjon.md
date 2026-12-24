@@ -349,10 +349,11 @@ Backend håndhever kravet om gyldig simulering før sending til attestering.
 
 ### Aktivering og avgrensning
 
-Utprøvingen skal gjennomføres i Q1. Simuleringsendepunktet har ikke et eget aktiveringsflagg
-i dagens kode. Local og Test bruker stub eller injisert fake, aldri en ekte historisk
-simuleringsklient. Den lokale standardstubben svarer eksplisitt at simuleringen ikke er
-tilgjengelig, fremfor å konstruere et økonomisk resultat.
+Utprøving mot Oppdrag skjer i Q1. Simuleringsendepunktet har ikke et eget aktiveringsflagg.
+Lokalt bruker vi en stub for simulering og kontrollsimulering av fortsatt ytelse og rent
+opphør. Betalingsstubben sender ikke meldinger til Oppdrag. Den lokale kvitteringsjobben
+lager godkjente kvitteringer slik at vedtak kan ferdigstilles. Test bruker stub eller
+injisert fake, aldri en ekte historisk simuleringsklient.
 
 Gyldig lagret simulering av siste beregning kreves alltid før sending til attestering.
 Når simuleringen mangler eller ikke gjelder siste beregning, avviser backend sendingen

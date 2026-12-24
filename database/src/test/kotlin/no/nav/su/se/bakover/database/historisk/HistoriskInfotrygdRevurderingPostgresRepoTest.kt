@@ -422,6 +422,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         )
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe true
         repo.finnesOpphørsmelding(sakId, vedtak.utbetalingId) shouldBe harOpphørsmelding
+        repo.hentUkvitterteOpphørsmeldingerForLokalKvittering() shouldBe listOfNotNull(vedtak.opphørsmelding?.value)
         val forventetFørKvittering = if (rentOpphør) Utbetalinger.Kvitteringsfeil.AvventerKvittering.left() else null.right()
         repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetFørKvittering
 
@@ -442,6 +443,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val forventetOpphørslinje = sisteOpphørslinje.takeIf { rentOpphør }.right()
         var versjon = Hendelsesversjon.ny()
         lagreKvittering(Kvittering.Utbetalingsstatus.OK, versjon++)
+        repo.hentUkvitterteOpphørsmeldingerForLokalKvittering() shouldBe emptyList()
         repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetOpphørslinje
 
         lagreKvittering(Kvittering.Utbetalingsstatus.OK_MED_VARSEL, versjon++)
