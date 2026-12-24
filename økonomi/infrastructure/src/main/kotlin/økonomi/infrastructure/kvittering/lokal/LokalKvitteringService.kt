@@ -26,16 +26,21 @@ class LokalKvitteringService(
     fun run() {
         val correlationId = getOrCreateCorrelationIdFromThreadLocal()
         val metadata = JMSHendelseMetadata.fromCorrelationId(correlationId)
+
+        fun lagreOgBehandleKvittering(kvittering: String) {
+            råKvitteringService.lagreRåKvitteringshendelse(kvittering, metadata)
+            knyttKvitteringTilSakOgUtbetalingService.knyttKvitteringerTilSakOgUtbetaling(correlationId)
+            ferdigstillVedtakEtterMottattKvitteringKonsument.ferdigstillVedtakEtterMottattKvittering()
+        }
+
         utbetalingRepo.hentUkvitterteUtbetalinger().forEach {
             log.info("Lokal jobb: Persisterer kvittering og ferdigstiller innvilget behandling for utbetaling ${it.id}")
-            råKvitteringService.lagreRåKvitteringshendelse(kvitteringXml(it), metadata)
+            lagreOgBehandleKvittering(kvitteringXml(it))
         }
         // Rent historisk opphør har en oppdragsmelding, men ingen rad i utbetalingstabellen.
         hentUkvitterteHistoriskeOpphør().forEach { melding ->
-            råKvitteringService.lagreRåKvitteringshendelse(kvitteringForOpphør(melding), metadata)
+            lagreOgBehandleKvittering(kvitteringForOpphør(melding))
         }
-        knyttKvitteringTilSakOgUtbetalingService.knyttKvitteringerTilSakOgUtbetaling(correlationId)
-        ferdigstillVedtakEtterMottattKvitteringKonsument.ferdigstillVedtakEtterMottattKvittering()
     }
 
     private fun kvitteringForOpphør(melding: String): String {
