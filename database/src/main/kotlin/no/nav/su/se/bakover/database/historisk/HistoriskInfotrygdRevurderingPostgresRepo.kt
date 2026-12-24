@@ -25,6 +25,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttes
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
@@ -166,18 +167,32 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             }
         }
 
-    override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurdering> =
+    override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingMedVedtak> =
         dbMetrics.timeQuery("hentHistoriskeInfotrygdRevurderingerForSak") {
             sessionFactory.withSession { session ->
                 """
-                    SELECT *
-                    FROM historisk_infotrygd_revurdering
-                    WHERE sak_id = :sak_id
-                    ORDER BY opprettet DESC, id
+                    SELECT r.*, v.id AS vedtak_id, v.iverksatt, v.beregning AS vedtak_beregning
+                    FROM historisk_infotrygd_revurdering r
+                    LEFT JOIN historisk_infotrygd_revurderingsvedtak v ON v.revurdering_id = r.id
+                    WHERE r.sak_id = :sak_id
+                    ORDER BY r.opprettet DESC, r.id
                 """.trimIndent().hentListe(
                     mapOf("sak_id" to sakId),
                     session,
-                ) { it.tilBehandlingRad().toDomain() }
+                ) { row ->
+                    HistoriskInfotrygdRevurderingMedVedtak(
+                        revurdering = row.tilBehandlingRad().toDomain(),
+                        vedtak = row.uuidOrNull("vedtak_id")?.let { vedtakId ->
+                            IverksatteMånedsresultater(
+                                vedtakId = HistoriskInfotrygdRevurderingsvedtakId(vedtakId),
+                                iverksatt = row.tidspunkt("iverksatt"),
+                                månedsresultater = HistoriskInfotrygdBeregningDbJson
+                                    .deserialize(row.string("vedtak_beregning"))
+                                    .månedsresultater,
+                            )
+                        },
+                    )
+                }
             }
         }
 

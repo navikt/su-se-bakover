@@ -46,6 +46,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
@@ -1157,8 +1158,10 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         override fun finnesVedtaksbrev(id: HistoriskInfotrygdRevurderingId, transaksjon: TransactionContext): Boolean = false
 
-        override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurdering> =
-            behandlinger.values.filter { it.sakId == sakId }
+        override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingMedVedtak> =
+            behandlinger.values.filter { it.sakId == sakId }.map {
+                HistoriskInfotrygdRevurderingMedVedtak(it, vedtak[it.id]?.tilIverksatteMånedsresultater())
+            }
 
         override fun lagreVedtak(
             vedtak: HistoriskInfotrygdRevurderingsvedtak,

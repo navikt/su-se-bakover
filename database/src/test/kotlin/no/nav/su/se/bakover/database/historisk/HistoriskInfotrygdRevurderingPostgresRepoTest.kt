@@ -29,6 +29,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBereg
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManueltOpphør
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
@@ -220,7 +221,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
 
         val hentet = requireNotNull(repo.hent(medSimulering.id))
         hentet shouldBe medSimulering
-        repo.hentForSak(sakId) shouldBe listOf(medSimulering)
+        repo.hentForSak(sakId) shouldBe listOf(HistoriskInfotrygdRevurderingMedVedtak(medSimulering, vedtak = null))
 
         val klarTilAttestering = hentet.oppdaterVedtaksbrev(
             HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND,
@@ -288,7 +289,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         repo.lagre(utenSimulering)
 
         repo.hent(utenSimulering.id) shouldBe utenSimulering
-        repo.hentForSak(sakId) shouldBe listOf(utenSimulering)
+        repo.hentForSak(sakId) shouldBe listOf(HistoriskInfotrygdRevurderingMedVedtak(utenSimulering, vedtak = null))
         repo.hent(utenSimulering.id)?.simulering shouldBe null
     }
 
@@ -405,6 +406,8 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             repo.finnesOpphørsmeldingForSak(sakId, tx) shouldBe harOpphørsmelding
         }
         repo.hent(revurdering.id) shouldBe iverksatt
+        repo.hentForSak(sakId).single() shouldBe
+            HistoriskInfotrygdRevurderingMedVedtak(iverksatt, vedtak.tilIverksatteMånedsresultater())
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe true
         repo.finnesOpphørsmelding(sakId, vedtak.utbetalingId) shouldBe harOpphørsmelding
         val forventetFørKvittering = if (rentOpphør) Utbetalinger.Kvitteringsfeil.AvventerKvittering.left() else null.right()

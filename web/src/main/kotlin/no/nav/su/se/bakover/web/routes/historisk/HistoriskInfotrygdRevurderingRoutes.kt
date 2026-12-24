@@ -7,6 +7,7 @@ import arrow.core.raise.either
 import arrow.core.right
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
+import com.fasterxml.jackson.annotation.JsonUnwrapped
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respondBytes
@@ -37,6 +38,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingMedVedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
@@ -97,6 +99,23 @@ internal data class HistoriskInfotrygdRevurderingResponse(
     val simulering: HistoriskSimuleringResponse?,
     val opprettet: String,
     val oppdatert: String,
+)
+
+internal data class HistoriskInfotrygdRevurderingOversiktResponse(
+    @get:JsonUnwrapped val revurdering: HistoriskInfotrygdRevurderingResponse,
+    val vedtak: HistoriskInfotrygdVedtakResponse?,
+)
+
+internal data class HistoriskInfotrygdVedtakResponse(
+    val id: UUID,
+    val iverksatt: String,
+    val resultat: String,
+    val måneder: List<HistoriskInfotrygdVedtattMånedResponse>,
+)
+
+internal data class HistoriskInfotrygdVedtattMånedResponse(
+    val måned: String,
+    val beløp: BigDecimal,
 )
 
 internal data class HistoriskSimuleringResponse(
@@ -362,7 +381,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                         call.audit(body.fnr, AuditLogEvent.Action.ACCESS, null)
                         Resultat.json(
                             HttpStatusCode.OK,
-                            serialize(behandlinger.map { behandling -> behandling.toResponse() }),
+                            serialize(behandlinger.map { behandling -> behandling.toOversiktResponse() }),
                         )
                     }
                         .merge()
@@ -797,6 +816,25 @@ private fun KunneIkkeIverksetteHistoriskRevurdering.tilResultat(): Resultat = wh
     KunneIkkeIverksetteHistoriskRevurdering.SendingFeilet ->
         HttpStatusCode.BadGateway.errorJson("Kunne ikke sende oppdraget", "historisk_iverksettelse_sending_feilet")
 }
+
+internal fun HistoriskInfotrygdRevurderingMedVedtak.toOversiktResponse() = HistoriskInfotrygdRevurderingOversiktResponse(
+    revurdering = revurdering.toResponse(),
+    vedtak = oppsummerVedtak()?.let { oppsummering ->
+        HistoriskInfotrygdVedtakResponse(
+            id = oppsummering.id.value,
+            iverksatt = oppsummering.iverksatt.toString(),
+            resultat = when (oppsummering.resultat) {
+                HistoriskInfotrygdRevurderingMedVedtak.Resultat.OPPHØR -> "Opphør"
+                HistoriskInfotrygdRevurderingMedVedtak.Resultat.ETTERBETALING -> "Etterbetaling"
+                HistoriskInfotrygdRevurderingMedVedtak.Resultat.FEILUTBETALING -> "Feilutbetaling"
+                HistoriskInfotrygdRevurderingMedVedtak.Resultat.INGEN_ENDRING -> "Ingen endring"
+            },
+            måneder = oppsummering.månedsbeløp.map { (måned, beløp) ->
+                HistoriskInfotrygdVedtattMånedResponse(måned.toString(), beløp)
+            },
+        )
+    },
+)
 
 internal fun HistoriskInfotrygdRevurdering.toResponse() = HistoriskInfotrygdRevurderingResponse(
     id = id.value,
