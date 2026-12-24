@@ -44,6 +44,8 @@ interface HistoriskInfotrygdRevurderingRepo {
 
     fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingOversiktsrad>
 
+    fun hentVedtaksoppsummering(id: HistoriskInfotrygdRevurderingsvedtakId): HistoriskInfotrygdVedtaksoppsummering?
+
     fun lagreVedtak(
         vedtak: HistoriskInfotrygdRevurderingsvedtak,
         transactionContext: TransactionContext = defaultTransactionContext(),

@@ -45,6 +45,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevur
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksoppsummering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeBeregneHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeSimulereHistoriskInfotrygdRevurdering
@@ -193,6 +194,14 @@ class HistoriskInfotrygdRevurderingService(
         val revurdering = revurderingRepo.hent(id) ?: return null
         val sakInfo = sakRepo.hentSakInfo(revurdering.sakId) ?: return null
         return sakInfo to revurdering
+    }
+
+    fun hentVedtaksoppsummeringMedSakInfo(
+        id: HistoriskInfotrygdRevurderingsvedtakId,
+    ): Pair<SakInfo, HistoriskInfotrygdVedtaksoppsummering>? {
+        val vedtak = revurderingRepo.hentVedtaksoppsummering(id) ?: return null
+        val sakInfo = sakRepo.hentSakInfo(vedtak.sakId) ?: return null
+        return sakInfo to vedtak
     }
 
     fun hentMånedsgrunnlag(
