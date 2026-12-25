@@ -7,6 +7,7 @@ import kotlin.reflect.KClass
 
 sealed interface KunneIkkeSimulereBehandling {
     data class KunneIkkeSimulere(val feil: SimuleringFeilet) : KunneIkkeSimulereBehandling
+    data object Feilutbetalinger : KunneIkkeSimulereBehandling
     data class UgyldigTilstand(
         val fra: KClass<out Søknadsbehandling>,
         val til: KClass<out SimulertSøknadsbehandling> = SimulertSøknadsbehandling::class,
