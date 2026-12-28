@@ -2,6 +2,7 @@ package no.nav.su.se.bakover.service.søknadsbehandling
 
 import dokument.domain.brev.BrevService
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.oppgave.OppgaveService
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.domain.søknadsbehandling.SøknadsbehandlingRepo
@@ -65,6 +66,7 @@ internal data class SøknadsbehandlingServiceAndMocks(
     val sessionFactory: TestSessionFactory = TestSessionFactory(),
     val skatteService: SkatteService = mock(),
     val sakStatistikkService: SakStatistikkService = mock(),
+    val historiskOpphørForSimulering: HistoriskInfotrygdRevurderingRepo? = null,
 ) {
     val søknadsbehandlingService = SøknadsbehandlingServiceImpl(
         søknadsbehandlingRepo = søknadsbehandlingRepo,
@@ -80,6 +82,7 @@ internal data class SøknadsbehandlingServiceAndMocks(
         skatteService = skatteService,
         fritekstService = fritekstService,
         sakStatistikkService = sakStatistikkService,
+        historiskOpphørForSimulering = historiskOpphørForSimulering,
     )
 
     fun allMocks(): Array<Any> {

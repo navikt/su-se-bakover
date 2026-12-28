@@ -101,11 +101,13 @@ data class ApplicationConfig(
         data class UtbetalingConfig(
             val mqSendQueue: String,
             val mqReplyTo: String,
+            val historiskIverksettelseAktiv: Boolean = false,
         ) {
             companion object {
                 fun createFromEnvironmentVariables() = UtbetalingConfig(
                     mqSendQueue = getEnvironmentVariableOrThrow("MQ_SEND_QUEUE_UTBETALING"),
                     mqReplyTo = getEnvironmentVariableOrThrow("MQ_REPLY_TO"),
+                    historiskIverksettelseAktiv = getEnvironmentVariableOrDefault("HISTORISK_IVERKSETTELSE_AKTIV", "false").toBooleanStrict(),
                 )
             }
         }

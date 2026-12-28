@@ -1,13 +1,16 @@
 package no.nav.su.se.bakover.service.søknadsbehandling
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
+import arrow.core.right
 import dokument.domain.brev.BrevService
 import no.nav.su.se.bakover.common.persistence.SessionFactory
 import no.nav.su.se.bakover.domain.Sak
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
 import no.nav.su.se.bakover.domain.notat.ReferanseType
@@ -37,6 +40,7 @@ import satser.domain.SatsFactory
 import vedtak.domain.Stønadsvedtak
 import vilkår.bosituasjon.domain.grunnlag.singleFullstendigEpsOrNull
 import økonomi.application.utbetaling.UtbetalingService
+import økonomi.domain.simulering.SimuleringFeilet
 import java.time.Clock
 
 class IverksettSøknadsbehandlingServiceImpl(
@@ -57,6 +61,7 @@ class IverksettSøknadsbehandlingServiceImpl(
     private val personService: PersonService,
     private val oppgaveV2Service: OppgaveV2Service,
     private val vedtaksnotatJournalføringService: VedtaksnotatJournalføringService,
+    private val historiskOpphørForKvitteringskontroll: HistoriskInfotrygdRevurderingRepo? = null,
 ) : IverksettSøknadsbehandlingService {
 
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -88,7 +93,15 @@ class IverksettSøknadsbehandlingServiceImpl(
             søknadsbehandling = søknadsbehandling,
             genererPdf = brevService::lagDokumentPdf,
             clock = clock,
-            simulerUtbetaling = utbetalingService::simulerUtbetaling,
+            simulerUtbetaling = { utbetaling ->
+                val historiskOpphør = if (sak.utbetalinger.isEmpty()) {
+                    historiskOpphørForKvitteringskontroll?.hentSisteOpphørslinjeMedOkKvittering(sak.id)
+                } else {
+                    null
+                }
+                (historiskOpphør ?: null.right()).mapLeft { SimuleringFeilet.Utbetalingskvittering(it) }
+                    .flatMap { utbetalingService.simulerUtbetaling(utbetaling) }
+            },
             satsFactory = satsFactory,
             fritekst = fritekst,
         )

@@ -76,4 +76,9 @@ Lokal database startes med `docker compose up`
 Hvis man ønsker å resette hele databasen og starte fra scratch er det enkleste å slette volumet ved å
 kjøre `./resetdb.sh`
 
+Ved lokal oppstart erstatter backend historiske importer og revurderinger med Infotrygd-testdata.
+Den fjerner også tilhørende vedtak, utbetalinger og kvitteringer. Hvis en sak med historisk
+vedtak også har ordinære utbetalinger, hopper backend over nullstillingen for å bevare
+utbetalingshistorikken.
+
 Kopiering av data fra dev og backup/import er beskrevet i [Database](database.md).

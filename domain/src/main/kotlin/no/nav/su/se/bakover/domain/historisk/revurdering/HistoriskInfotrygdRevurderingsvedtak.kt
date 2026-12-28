@@ -4,6 +4,7 @@ import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.util.UUID
 
 data class HistoriskInfotrygdRevurderingsvedtak(
@@ -14,6 +15,7 @@ data class HistoriskInfotrygdRevurderingsvedtak(
     val iverksatt: Tidspunkt,
     val attestant: NavIdentBruker.Attestant,
     val beregning: HistoriskInfotrygdBeregning,
+    val opphørsmelding: Utbetalingsrequest? = null,
 ) {
     val periode: Periode = beregning.månedsresultater.keys.let {
         Periode.create(it.first().fraOgMed, it.last().tilOgMed)

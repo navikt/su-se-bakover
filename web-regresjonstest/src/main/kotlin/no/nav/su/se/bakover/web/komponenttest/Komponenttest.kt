@@ -105,6 +105,7 @@ class AppComponents private constructor(
                     dbMetrics = dbMetricsStub,
                     utbetalingService = services.utbetaling,
                     ferdigstillVedtakService = services.ferdigstillVedtak,
+                    historiskOpphør = services.historiskInfotrygdRevurderingService,
                     xmlMapperForUtbetalingskvittering = kvitteringXmlTilSaksnummerOgUtbetalingId(
                         xmlMapperForUtbetalingskvittering,
                     ),

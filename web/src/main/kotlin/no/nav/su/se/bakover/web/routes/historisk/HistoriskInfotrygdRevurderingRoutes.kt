@@ -20,6 +20,7 @@ import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson.Companion.toJson
 import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
+import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -27,6 +28,7 @@ import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.sikkerlogg
 import no.nav.su.se.bakover.common.infrastructure.web.suUserContext
 import no.nav.su.se.bakover.common.infrastructure.web.svar
+import no.nav.su.se.bakover.common.infrastructure.web.withVedtakId
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.periode.Måned
@@ -37,7 +39,10 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
@@ -51,6 +56,7 @@ import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevu
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevurderingService.HistoriskInfotrygdMånedsgrunnlagForMåned
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeBeregneHistoriskInfotrygdRevurderingService
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeEndreHistoriskInfotrygdRevurdering
+import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeIverksetteHistoriskRevurdering
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeLageHistoriskInfotrygdForhåndsvarsel
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeLageHistoriskInfotrygdVedtaksbrevutkast
 import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurderingService
@@ -59,6 +65,7 @@ import no.nav.su.se.bakover.service.historisk.revurdering.KunneIkkeSimulereHisto
 import no.nav.su.se.bakover.service.historisk.revurdering.OpprettHistoriskInfotrygdRevurderingCommand
 import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.person.tilResultat
+import no.nav.su.se.bakover.web.routes.vedtak.VedtakTypeJson
 import org.slf4j.LoggerFactory
 import person.domain.PersonService
 import satser.domain.historisk.HistoriskInfotrygdSatskategori
@@ -96,6 +103,24 @@ internal data class HistoriskInfotrygdRevurderingResponse(
     val simulering: HistoriskSimuleringResponse?,
     val opprettet: String,
     val oppdatert: String,
+)
+
+internal data class HistoriskInfotrygdRevurderingOversiktResponse(
+    val id: UUID,
+    val sakId: UUID,
+    val periode: PeriodeJson,
+    val status: String,
+    val saksbehandler: String,
+    val avslutningsbegrunnelse: String?,
+    val opprettet: String,
+    val oppdatert: String,
+    val vedtak: HistoriskInfotrygdVedtakReferanseResponse?,
+)
+
+internal data class HistoriskInfotrygdVedtakReferanseResponse(
+    val id: UUID,
+    val iverksatt: String,
+    val type: String,
 )
 
 internal data class HistoriskSimuleringResponse(
@@ -290,6 +315,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
     miljø: ApplicationConfig.RuntimeEnvironment,
+    iverksettelseAktiv: Boolean = false,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -300,6 +326,26 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             personService = personService,
             miljø = miljø,
         )
+
+    get("$HISTORISK_ALDERSSAK_PATH/vedtak/{vedtakId}/oppsummering") {
+        authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
+            call.withVedtakId { id ->
+                val (sakInfo, vedtak) = service.hentVedtaksoppsummeringMedSakInfo(HistoriskInfotrygdRevurderingsvedtakId(id))
+                    ?: return@withVedtakId call.svar(Feilresponser.fantIkkeVedtak)
+
+                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                    ifLeft = {
+                        call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, vedtak.revurderingId.value)
+                        call.svar(it.tilResultat())
+                    },
+                    ifRight = {
+                        call.audit(sakInfo.fnr, AuditLogEvent.Action.ACCESS, vedtak.revurderingId.value)
+                        call.svar(Resultat.json(HttpStatusCode.OK, serialize(vedtak.toResponse())))
+                    },
+                )
+            }
+        }
+    }
 
     route("$HISTORISK_ALDERSSAK_PATH/revurderinger") {
         post {
@@ -360,7 +406,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                         call.audit(body.fnr, AuditLogEvent.Action.ACCESS, null)
                         Resultat.json(
                             HttpStatusCode.OK,
-                            serialize(behandlinger.map { behandling -> behandling.toResponse() }),
+                            serialize(behandlinger.map { behandling -> behandling.toOversiktResponse() }),
                         )
                     }
                         .merge()
@@ -707,35 +753,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             }
         }
 
-        post("/{revurderingId}/attester") {
-            authorize(Brukerrolle.Attestant) {
-                val id = call.parameters["revurderingId"].tilRevurderingId()
-                    ?: return@authorize call.svar(ugyldigRevurderingId())
-                val (sakInfo, eksisterende) = service.hentMedSakInfo(id)
-                    ?: return@authorize call.svar(fantIkkeRevurdering())
-
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
-                    ifLeft = {
-                        call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
-                        call.svar(it.tilResultat())
-                    },
-                    ifRight = {
-                        service.attester(
-                            id = id,
-                            attestant = call.suUserContext.attestant,
-                        ).fold(
-                            ifLeft = { call.svar(it.tilResultat()) },
-                            ifRight = { oppdatert ->
-                                call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, oppdatert.id.value)
-                                call.svar(
-                                    Resultat.json(HttpStatusCode.OK, serialize(oppdatert.toResponse())),
-                                )
-                            },
-                        )
-                    },
-                )
-            }
-        }
         post("/{revurderingId}/avslutt") {
             authorize(Brukerrolle.Saksbehandler) {
                 val id = call.parameters["revurderingId"].tilRevurderingId()
@@ -769,8 +786,6 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             }
         }
 
-        // TODO(HISTORISK_SIMULERING): Før sperren åpnes, koble inn attestants kontrollsimulering
-        // og sammenligning med saksbehandlers simulering på samme, fortsatt gyldige grunnlag.
         post("/{revurderingId}/iverksett") {
             authorize(Brukerrolle.Attestant) {
                 val id = call.parameters["revurderingId"].tilRevurderingId()
@@ -784,18 +799,70 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                         call.svar(it.tilResultat())
                     },
                     ifRight = {
-                        call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, revurdering.id.value)
-                        call.svar(
-                            HttpStatusCode.Conflict.errorJson(
-                                message = "Historiske Infotrygd-revurderinger kan ikke iverksettes før utbetalingsdesignet er avklart",
-                                code = "historisk_infotrygd_utbetalingsdesign_ikke_avklart",
-                            ),
-                        )
+                        if (!iverksettelseAktiv) {
+                            call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, revurdering.id.value)
+                            call.svar(
+                                HttpStatusCode.Conflict.errorJson(
+                                    message = "Historisk iverksettelse er ikke aktiv i dette miljøet",
+                                    code = "historisk_infotrygd_utbetalingsdesign_ikke_avklart",
+                                ),
+                            )
+                        } else {
+                            service.iverksett(id, call.suUserContext.attestant).fold(
+                                ifLeft = { call.svar(it.tilResultat()) },
+                                ifRight = {
+                                    call.audit(sakInfo.fnr, AuditLogEvent.Action.UPDATE, it.id.value)
+                                    call.svar(Resultat.json(HttpStatusCode.OK, serialize(it.toResponse())))
+                                },
+                            )
+                        }
                     },
                 )
             }
         }
     }
+}
+
+private fun KunneIkkeIverksetteHistoriskRevurdering.tilResultat(): Resultat = when (this) {
+    KunneIkkeIverksetteHistoriskRevurdering.FantIkkeBehandling -> fantIkkeRevurdering()
+    KunneIkkeIverksetteHistoriskRevurdering.UgyldigTilstand ->
+        HttpStatusCode.Conflict.errorJson("Behandlingen er ikke klar for iverksettelse", "historisk_iverksettelse_ugyldig_tilstand")
+    KunneIkkeIverksetteHistoriskRevurdering.IkkeStøttet ->
+        HttpStatusCode.Conflict.errorJson(
+            "Iverksettelse støtter rent opphør eller fortsatt ytelse i hele perioden, på saker uten tidligere oppdrag fra appen",
+            "historisk_iverksettelse_ikke_stottet",
+        )
+    KunneIkkeIverksetteHistoriskRevurdering.EndretGrunnlag ->
+        HttpStatusCode.Conflict.errorJson("Grunnlaget endret seg før iverksettelse", "historisk_iverksettelse_endret_grunnlag")
+    KunneIkkeIverksetteHistoriskRevurdering.KontrollsimuleringAvviker ->
+        HttpStatusCode.Conflict.errorJson("Kontrollsimuleringen avviker", "historisk_iverksettelse_kontrollsimulering_avviker")
+    is KunneIkkeIverksetteHistoriskRevurdering.SimuleringFeilet ->
+        HttpStatusCode.BadGateway.errorJson("Kunne ikke kontrollsimulere", "historisk_iverksettelse_kontrollsimulering_feilet")
+    KunneIkkeIverksetteHistoriskRevurdering.SendingFeilet ->
+        HttpStatusCode.BadGateway.errorJson("Kunne ikke sende oppdraget", "historisk_iverksettelse_sending_feilet")
+}
+
+internal fun HistoriskInfotrygdRevurderingOversiktsrad.toOversiktResponse() = HistoriskInfotrygdRevurderingOversiktResponse(
+    id = id.value,
+    sakId = sakId,
+    periode = periode.toJson(),
+    status = status.name,
+    saksbehandler = saksbehandler.navIdent,
+    avslutningsbegrunnelse = avslutningsbegrunnelse,
+    opprettet = opprettet.toString(),
+    oppdatert = oppdatert.toString(),
+    vedtak = vedtak?.let {
+        HistoriskInfotrygdVedtakReferanseResponse(
+            id = it.id.value,
+            iverksatt = it.iverksatt.toString(),
+            type = it.beregningsutfall.tilVedtakstype().toString(),
+        )
+    },
+)
+
+internal fun Beregningsutfall.tilVedtakstype(): VedtakTypeJson = when (this) {
+    Beregningsutfall.YTELSE -> VedtakTypeJson.ENDRING
+    Beregningsutfall.OPPHØR -> VedtakTypeJson.OPPHØR
 }
 
 internal fun HistoriskInfotrygdRevurdering.toResponse() = HistoriskInfotrygdRevurderingResponse(
@@ -947,7 +1014,7 @@ private fun HistoriskInfotrygdRevurdertMånedsresultat.manueltOpphør(): Histori
             )
         }
 
-private fun FradragForMåned.toResponse() =
+internal fun FradragForMåned.toResponse() =
     HistoriskInfotrygdFradragForMånedResponse(
         type = fradragstype.kategori.name,
         beskrivelse = (fradragstype as? Fradragstype.Annet)?.beskrivelse,
@@ -1154,12 +1221,6 @@ private fun fantIkkeRevurdering() = HttpStatusCode.NotFound.errorJson(
 )
 
 private fun KunneIkkeOppretteHistoriskInfotrygdRevurderingService.tilResultat(): Resultat = when (this) {
-    KunneIkkeOppretteHistoriskInfotrygdRevurderingService.BlandedeKildetyper ->
-        HttpStatusCode.UnprocessableEntity.errorJson(
-            message = "Perioden kan ikke kombinere vedtak fra Infotrygd og tidligere historiske SU-revurderingsvedtak",
-            code = "historisk_infotrygd_revurdering_blandede_kildetyper",
-        )
-
     KunneIkkeOppretteHistoriskInfotrygdRevurderingService.FantIngenFullførtHistoriskProjeksjon ->
         HttpStatusCode.NotFound.errorJson(
             message = "Fant ingen fullført historisk projeksjon for personen",
@@ -1205,6 +1266,13 @@ private fun KunneIkkeOppretteHistoriskInfotrygdRevurderingService.tilResultat():
         )
 
     is KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet -> when (val årsak = feil) {
+        is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak ->
+            HttpStatusCode.Conflict.errorJson(
+                message = "Det finnes allerede et iverksatt historisk revurderingsvedtak for ${årsak.måned}. " +
+                    "Se vedtaket som gjelder for måneden i vedtaksoversikten.",
+                code = "historisk_infotrygd_revurdering_overlapper_iverksatt_vedtak",
+            )
+
         is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperÅpenBehandling ->
             Resultat.json(
                 HttpStatusCode.Conflict,

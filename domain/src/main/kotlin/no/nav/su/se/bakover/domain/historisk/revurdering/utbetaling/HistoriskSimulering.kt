@@ -1,6 +1,8 @@
 package no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling
 
 import arrow.core.Either
+import arrow.core.left
+import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
@@ -9,7 +11,11 @@ import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
+import økonomi.domain.avstemming.Avstemmingsnøkkel
+import økonomi.domain.simulering.Simulering
 import økonomi.domain.simulering.SimuleringFeilet
+import økonomi.domain.utbetaling.Utbetaling
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -17,7 +23,38 @@ fun interface HistoriskSimuleringClient {
     fun simulerHistorisk(
         forespørsel: HistoriskSimuleringsforespørsel,
     ): Either<KunneIkkeSimulereHistoriskUtbetaling, HistoriskSimuleringsrespons>
+
+    fun kontrollsimulerHistorisk(
+        grunnlag: HistoriskInfotrygdOppdragsgrunnlag,
+        utbetaling: Utbetaling.UtbetalingForSimulering,
+    ): Either<KunneIkkeSimulereHistoriskUtbetaling, KontrollsimulertHistoriskUtbetaling> =
+        KunneIkkeSimulereHistoriskUtbetaling.KontrollsimuleringIkkeTilgjengelig.left()
+
+    fun kontrollsimulerRentOpphør(
+        forespørsel: HistoriskOpphørsforespørsel,
+    ): Either<KunneIkkeSimulereHistoriskUtbetaling, KontrollsimulertHistoriskOpphør> =
+        KunneIkkeSimulereHistoriskUtbetaling.KontrollsimuleringIkkeTilgjengelig.left()
 }
+
+data class HistoriskOpphørsforespørsel(
+    val grunnlag: HistoriskInfotrygdOppdragsgrunnlag,
+    val saksnummer: Saksnummer,
+    val fnr: Fnr,
+    val attestant: NavIdentBruker.Attestant,
+    val utbetalingId: UUID30,
+    val avstemmingsnøkkel: Avstemmingsnøkkel,
+)
+
+data class KontrollsimulertHistoriskOpphør(
+    val respons: HistoriskSimuleringsrespons,
+    val melding: Utbetalingsrequest,
+    val simulering: Simulering,
+)
+
+data class KontrollsimulertHistoriskUtbetaling(
+    val respons: HistoriskSimuleringsrespons,
+    val utbetaling: Utbetaling.OversendtUtbetaling.UtenKvittering,
+)
 
 data class HistoriskSimuleringsforespørsel(
     val grunnlag: HistoriskInfotrygdOppdragsgrunnlag,
@@ -30,6 +67,7 @@ data class HistoriskSimuleringsforespørsel(
 sealed interface KunneIkkeSimulereHistoriskUtbetaling {
     data class Klientfeil(val feil: SimuleringFeilet) : KunneIkkeSimulereHistoriskUtbetaling
     data object UgyldigMeldingskandidat : KunneIkkeSimulereHistoriskUtbetaling
+    data object KontrollsimuleringIkkeTilgjengelig : KunneIkkeSimulereHistoriskUtbetaling
 }
 
 data class HistoriskSimuleringsrespons(
