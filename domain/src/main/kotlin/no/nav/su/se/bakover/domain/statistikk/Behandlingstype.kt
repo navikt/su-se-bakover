@@ -3,4 +3,5 @@ enum class Behandlingstype(val beskrivelse: String) {
     REVURDERING("Revurdering av søknad for SU Uføre"),
     KLAGE("Klage for SU Uføre"),
     TILBAKEKREVING("Tilbakekreving"),
+    REGULERING("Manuell regulering og omregning"),
 }
