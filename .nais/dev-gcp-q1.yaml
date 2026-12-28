@@ -123,7 +123,7 @@ spec:
         - host: dokdistfordeling-q1.dev-fss-pub.nais.io
         - host: dokarkiv.dev-fss-pub.nais.io
         - host: oppgave-q1.dev-fss-pub.nais.io
-        - host: regoppslag.dev-fss-pub.nais.io
+        - host: regoppslag-q1.intern.dev.nav.no
         - host: foerstesidegenerator-q1.dev-fss-pub.nais.io
         - host: b27apvl220.preprod.local
           ports:
@@ -249,9 +249,9 @@ spec:
     - name: KODEVERK_CLIENT_ID
       value: "api://dev-gcp.team-rocket.kodeverk-api"
     - name: REGOPPSLAG_URL
-      value: "https://regoppslag.dev-fss-pub.nais.io"
+      value: "https://regoppslag-q1.intern.dev.nav.no"
     - name: REGOPPSLAG_SCOPE
-      value: "api://dev-fss.teamdokumenthandtering.regoppslag"
+      value: "api://dev-fss.teamdokumenthandtering.regoppslag-q1"
     - name: CLAMAV_URL
       value: "http://clamav.nais-system"
     - name: FORSTESIDE_URL
