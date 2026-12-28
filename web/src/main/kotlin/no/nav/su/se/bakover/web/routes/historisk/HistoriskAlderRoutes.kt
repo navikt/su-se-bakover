@@ -9,13 +9,13 @@ import io.ktor.server.routing.route
 import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.svar
 import no.nav.su.se.bakover.common.infrastructure.web.withBody
+import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.FnrWrapper
@@ -33,12 +33,12 @@ internal data class HarHistoriskAlderssakResponse(
 
 internal data class HentHistoriskeAldersmånedsbeløpRequest(
     val vedtakId: Long,
+    val fnr: String,
 )
 
 internal fun Route.historiskAlderRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    miljø: ApplicationConfig.RuntimeEnvironment,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -111,31 +111,23 @@ internal fun Route.historiskAlderRoutes(
         post("/manedsbelop") {
             authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
                 call.withBody<HentHistoriskeAldersmånedsbeløpRequest> { body ->
-                    val vedtakId = HistoriskVedtakId(body.vedtakId)
-                    val oppslag = supstonadHistoriskService.hentHistoriskeAldersmånedsbeløp(vedtakId)
-                        ?: return@withBody call.svar(
-                            HttpStatusCode.NotFound.errorJson(
-                                "Fant ikke historisk aldersvedtak",
-                                "historisk_aldersvedtak_ikke_funnet",
-                            ),
-                        )
-
-                    call.svar(
-                        Resultat.json(
-                            HttpStatusCode.OK,
-                            serialize(oppslag.månedsbeløp),
-                        ),
-                    )
-
-                    /* TODO: må sjekke dette via raskt oppslag via vedtak personident mot stonad tabell før man henter data
-                    sjekkTilgangTilHistoriskPerson kan brukes men må fikse oppslaget først
-                    personService.sjekkTilgangTilPerson(oppslag.personident, Sakstype.ALDER).fold(
-                        ifLeft = {
-                            call.audit(oppslag.personident, AuditLogEvent.Action.SEARCH, null)
+                    val fnr = Fnr(body.fnr)
+                    personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER).fold(
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
                             call.svar(it.tilResultat())
                         },
-                        ifRight = {
-                            call.audit(oppslag.personident, AuditLogEvent.Action.ACCESS, null)
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.ACCESS, null)
+                            val vedtakId = HistoriskVedtakId(body.vedtakId)
+                            val oppslag = supstonadHistoriskService.hentHistoriskeAldersmånedsbeløp(vedtakId)
+                                ?: return@withBody call.svar(
+                                    HttpStatusCode.NotFound.errorJson(
+                                        "Fant ikke historisk aldersvedtak",
+                                        "historisk_aldersvedtak_ikke_funnet",
+                                    ),
+                                )
+
                             call.svar(
                                 Resultat.json(
                                     HttpStatusCode.OK,
@@ -144,8 +136,6 @@ internal fun Route.historiskAlderRoutes(
                             )
                         },
                     )
-
-                     */
                 }
             }
         }

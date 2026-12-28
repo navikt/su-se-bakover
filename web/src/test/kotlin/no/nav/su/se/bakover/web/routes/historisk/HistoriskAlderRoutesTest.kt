@@ -171,7 +171,10 @@ internal class HistoriskAlderRoutesTest {
             fradrag = BigDecimal("1000"),
             fradragskoder = listOf("FTRM"),
         )
-        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(vedtakId.value)
+        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(
+            vedtakId.value,
+            fnr = fnr.value,
+        )
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
             on { hentHistoriskeAldersmånedsbeløp(vedtakId) } doReturn
                 HistoriskMånedsbeløpForVedtak(
@@ -207,7 +210,10 @@ internal class HistoriskAlderRoutesTest {
     @Test
     fun `ukjent historisk vedtak gir not found`() {
         val vedtakId = HistoriskVedtakId(9_999_999_999L)
-        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(vedtakId.value)
+        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(
+            vedtakId.value,
+            fnr = fnr.value,
+        )
         val personService = personServiceMedTilgang()
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
             on { hentHistoriskeAldersmånedsbeløp(vedtakId) } doReturn null
@@ -232,7 +238,7 @@ internal class HistoriskAlderRoutesTest {
             }
         }
 
-        verify(personService, never()).sjekkTilgangTilPerson(any(), any())
+        verify(personService, times(1)).sjekkTilgangTilPerson(any(), any())
     }
 
     @Test
