@@ -24,7 +24,6 @@ Backend for saksbehandling av supplerende stønad (SU). Frontend er
 | [Drift](docs/drift.md) | Kubernetes, metrikker, alerts og IBM MQ |
 | [Vedlikehold](docs/vedlikehold.md) | Dependabot og oppgradering av Gradle, Kotlin og Java |
 | [Historikk](docs/historikk.md) | utdatert oppsett  |
-| [Lokal utvikling](docs/lokal-utvikling.md) | Colima, git hooks, oppstart og lokal database |
 
 Moduldokumentasjon:
 
@@ -36,6 +35,7 @@ Moduldokumentasjon:
 Infotrygd revurdering:
 - [Innsiktsarbeid](docs/infotrygd-revurdering/historisk-import-og-revurdering.md)
 - [Migrert data fra infotrygd](docs/infotrygd-revurdering/migrert-data-fra-infotrygd.md)
+- [Q1-miljø og Oppdrag-proxy](docs/infotrygd-revurdering/q1-miljo-og-proxy-spesifikasjon.md)
 
 ## Statistikk
 
