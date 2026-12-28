@@ -54,9 +54,12 @@ Kodebasen er i overgang:
 saken og kontrollerer tilgang til person. Følg mønsteret i modulen du endrer; ikke
 omgå tilgangssjekken ved å kalle repoet direkte.
 
-### Avgrenset testmodus for historisk alderssak i Q1
-Rollekravet for Saksbehandler eller
-Attestant og CEF-audit gjelder.
+### Oppslag av historisk alderssak
+
+`/historisk/alderssak/finnes` og `/historisk/alderssak/vedtaksperioder` krever
+rollen `Saksbehandler` eller `Attestant`. Begge sjekker persontilgang i
+Persondataløsningen (PDL) med et token på vegne av brukeren før de leser den
+historiske projeksjonen. Oppslagene auditeres også når persontilgang avvises.
 
 ## Audit og logging
 
@@ -81,6 +84,8 @@ Kontroller den konkrete klienten og produksjonswiringen før en tokenflyt beskri
 - `common/infrastructure/.../web/Authorization.kt`
 - `tilgangstyring/application/.../TilgangstyringService.kt`
 - `web/.../services/AccessCheckProxy.kt`
+- `web/.../routes/historisk/HistoriskAlderRoutes.kt`
+- `client/.../person/PersonClient.kt`
 - `common/infrastructure/.../audit/CefAuditLogger.kt`
 - `.nais/dev-gcp.yaml`
 - `.nais/dev-gcp-q1.yaml`
