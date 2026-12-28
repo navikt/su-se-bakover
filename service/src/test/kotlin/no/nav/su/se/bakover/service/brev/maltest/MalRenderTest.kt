@@ -54,7 +54,9 @@ internal class MalRenderTest(private val klient: PdfByggerKlientImpl) {
                 DynamicTest.dynamicTest("E9 ${variant.navn}") { pdfTekst.hent() }
             }
             val e10 = eksempel.innsendtTekst?.let {
-                val pdfTekst = bestill { medInnsendtTekst(eksempel, sporingstekst) }
+                val pdfTekst = bestill {
+                    medInnsendtTekst(eksempel, eksempel.innsendtTekstformat.somInnsendtTekst(sporingstekst))
+                }
                 DynamicTest.dynamicTest("E10 innsendt tekst kommer gjennom renderingen") {
                     sporingslinjerFinnesI(pdfTekst.hent())
                 }

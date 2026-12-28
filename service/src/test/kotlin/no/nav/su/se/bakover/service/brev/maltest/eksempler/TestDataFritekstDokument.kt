@@ -8,7 +8,13 @@ val fritekstDokumentPdf = FritekstPdfInnhold(
     tittel = "Jeg er fritekst-dokumentets tittel",
     sakstype = Sakstype.UFØRE,
     saksbehandlerNavn = "Malenia, blade of Miquella",
-    fritekst = "Jeg er fritekst-dokumentets fritekst. Jeg er en fri tekst. Jeg føler meg fri, og har alltid vært fri. Det gir ikke mening at en fri tekst ikke er fri. Frihet er stolthet.",
+    fritekst = """
+        # Overskrift 1
+        ## Overskrift 2
+        Jeg er fritekst-dokumentets fritekst. Jeg er en fri tekst. Jeg føler meg fri, og har alltid vært fri. Det gir ikke mening at en fri tekst ikke er fri. Frihet er stolthet.
+        * punkt 1
+        * punkt 2
+    """.trimIndent(),
     personalia = PersonaliaPdfInnhold(
         fødselsnummer = "12345678901",
         fornavn = "Leeroy",

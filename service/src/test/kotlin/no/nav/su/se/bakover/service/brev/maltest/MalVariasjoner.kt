@@ -26,7 +26,8 @@ import kotlin.reflect.jvm.isAccessible
  * - Boolske felt og heltall slår av og på innhold (`false`/`true`, `0`/eksempelverdien).
  * - Enum-felt får tilfeldige verdier.
  * - Feltet i [MalEksempel.innsendtTekst] får tekst med avsnitt, linjeskift og spesialtegn. Er teksten
- *   [påkrevd][MalEksempel.innsendtTekstPåkrevd], blir den aldri tom eller blank.
+ *   [påkrevd][MalEksempel.innsendtTekstPåkrevd], blir den aldri tom eller blank. Leser malen
+ *   [Markdown][Tekstformat.MARKDOWN], får feltet også overskrifter, punktlister og fet skrift.
  * - Andre tekstfelt beholdes, fordi noen av dem har et format malen leser (for eksempel datoer).
  *
  * Felt som er `null` eller tomme lister i eksempelet, kan ikke få innhold. Slike grener må dekkes av et eget
@@ -89,11 +90,20 @@ private val innsendteTekster = listOf(
     "Lang tekst " + "ord ".repeat(400),
 )
 
+/** Markdown malen formaterer. Overskriftene har alltid tekst under seg, slik saksbehandler skriver dem. */
+private val markdowntekster = listOf(
+    "# Viktig informasjon\nTekst under hovedoverskriften",
+    "## Hva skjer videre\nTekst under underoverskriften",
+    "* Første punkt\n* Andre punkt",
+    "- Punkt med bindestrek\n- Neste punkt med bindestrek",
+    "Tekst med **fet** skrift",
+)
+
 private fun lagVariant(eksempel: MalEksempel<*>, profil: Profil, random: Random): PdfInnhold {
     val tekstfelt = eksempel.innsendtTekst?.name
     return byggPå(eksempel.innhold) { parameter, verdi ->
         if (tekstfelt != null && parameter.name == tekstfelt && verdi is String) {
-            innsendtTekst(profil, random, påkrevd = eksempel.innsendtTekstPåkrevd)
+            innsendtTekst(profil, random, påkrevd = eksempel.innsendtTekstPåkrevd, eksempel.innsendtTekstformat)
         } else {
             varierFelt(parameter, verdi, profil, random)
         }
@@ -171,8 +181,12 @@ private fun varierListe(liste: List<*>, profil: Profil, random: Random): List<An
     return List(antall) { indeks -> liste[indeks % liste.size]?.let { varier(it, profil, random) } }
 }
 
-private fun innsendtTekst(profil: Profil, random: Random, påkrevd: Boolean): String {
-    val tekster = if (påkrevd) innsendteTekster.filter { it.isNotBlank() } else innsendteTekster
+private fun innsendtTekst(profil: Profil, random: Random, påkrevd: Boolean, format: Tekstformat): String {
+    val alleTekster = when (format) {
+        Tekstformat.REN_TEKST -> innsendteTekster
+        Tekstformat.MARKDOWN -> innsendteTekster + markdowntekster
+    }
+    val tekster = if (påkrevd) alleTekster.filter { it.isNotBlank() } else alleTekster
     return when (profil) {
         Profil.TOM -> tekster.minBy { it.length }
         Profil.FULL -> tekster.filter { it.isNotBlank() }.joinToString("\n\n")
