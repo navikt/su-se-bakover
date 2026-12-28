@@ -4,6 +4,7 @@ import no.nav.su.se.bakover.common.UUID30
 import no.nav.su.se.bakover.common.domain.Saksnummer
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
 import no.nav.su.se.bakover.common.persistence.SessionFactory
+import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskOpphørKvittering
 import no.nav.su.se.bakover.domain.sak.SakService
 import no.nav.su.se.bakover.hendelse.domain.HendelseRepo
 import no.nav.su.se.bakover.hendelse.domain.HendelsekonsumenterRepo
@@ -34,6 +35,7 @@ data class UtbetalingskvitteringKomponenter private constructor(
             utbetalingService: UtbetalingService,
             ferdigstillVedtakService: FerdigstillVedtakService,
             xmlMapperForUtbetalingskvittering: (String) -> Triple<Saksnummer, UUID30, Kvittering.Utbetalingsstatus>,
+            historiskOpphør: HistoriskOpphørKvittering,
         ): UtbetalingskvitteringKomponenter {
             val utbetalingKvitteringRepo = UtbetalingKvitteringPostgresRepo(
                 hendelseRepo = hendelseRepo,
@@ -49,6 +51,7 @@ data class UtbetalingskvitteringKomponenter private constructor(
                     clock = clock,
                     sessionFactory = sessionFactory,
                     utbetalingService = utbetalingService,
+                    historiskOpphør = historiskOpphør,
                 )
             val råKvitteringService = RåKvitteringService(
                 utbetalingKvitteringRepo = utbetalingKvitteringRepo,
@@ -60,6 +63,7 @@ data class UtbetalingskvitteringKomponenter private constructor(
                 sakService = sakService,
                 sessionFactory = sessionFactory,
                 hendelsekonsumenterRepo = hendelsekonsumenterRepo,
+                historiskOpphør = historiskOpphør,
             )
             return UtbetalingskvitteringKomponenter(
                 utbetalingKvitteringRepo = utbetalingKvitteringRepo,

@@ -103,6 +103,11 @@ internal class InputValidatorTest {
         }
 
         @Test
+        fun `markdown med overskrift og fet skrift er tillatt`() {
+            valider("# Overskrift\n\n**Fet tekst**") shouldBe null
+        }
+
+        @Test
         fun `vanlig bindestrek er tillatt`() {
             valider("ord-ord") shouldBe null
         }

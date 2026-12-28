@@ -29,6 +29,7 @@ import no.nav.su.se.bakover.domain.brev.command.SøknadsbehandlingBrevCommand
 import no.nav.su.se.bakover.domain.fritekst.Fritekst
 import no.nav.su.se.bakover.domain.fritekst.FritekstService
 import no.nav.su.se.bakover.domain.fritekst.FritekstType
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.mottaker.MottakerFnrDomain
 import no.nav.su.se.bakover.domain.mottaker.MottakerService
 import no.nav.su.se.bakover.domain.mottaker.ReferanseTypeMottaker
@@ -95,6 +96,7 @@ import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import person.domain.KunneIkkeHentePerson
 import person.domain.Person
@@ -104,6 +106,7 @@ import økonomi.domain.simulering.SimuleringFeilet
 import økonomi.domain.utbetaling.Utbetaling
 import økonomi.domain.utbetaling.UtbetalingFeilet
 import økonomi.domain.utbetaling.UtbetalingKlargjortForOversendelse
+import økonomi.domain.utbetaling.Utbetalinger
 import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.time.Clock
 import java.time.LocalDate
@@ -223,6 +226,35 @@ internal class SøknadsbehandlingServiceIverksettTest {
                     SimuleringFeilet.TekniskFeil,
                 ),
             ).left()
+        }
+
+        @Test
+        fun `innvilgelse kan ikke iverksettes mens historisk opphør venter på kvittering`() {
+            val (sak, behandling) = søknadsbehandlingTilAttesteringInnvilget()
+            val kvitteringsfeil = Utbetalinger.Kvitteringsfeil.AvventerKvittering
+            val mocks = ServiceAndMocks(
+                sakOgSøknadsbehandling = sak to behandling,
+                fritekstService = mock {
+                    on { hentFritekst(any(), any(), anyOrNull()) } doReturn Fritekst(
+                        referanseId = behandling.id.value,
+                        type = FritekstType.VEDTAKSBREV_SØKNADSBEHANDLING,
+                        fritekst = "",
+                    ).right()
+                },
+                historiskOpphørForKvitteringskontroll = mock {
+                    on { hentSisteOpphørslinjeMedOkKvittering(sak.id) } doReturn kvitteringsfeil.left()
+                },
+            )
+
+            mocks.service.iverksett(
+                IverksettSøknadsbehandlingCommand(
+                    behandling.id,
+                    Attestering.Iverksatt(attestant, fixedTidspunkt),
+                ),
+            ) shouldBe KunneIkkeIverksetteSøknadsbehandling.KontrollsimuleringFeilet(
+                KontrollsimuleringFeilet.KunneIkkeSimulere(SimuleringFeilet.Utbetalingskvittering(kvitteringsfeil)),
+            ).left()
+            verifyNoInteractions(mocks.utbetalingService, mocks.vedtakService)
         }
 
         @Test
@@ -1270,6 +1302,7 @@ private data class ServiceAndMocks(
     val personService: PersonService = mock {
         on { hentPerson(any(), any()) } doReturn personMedAdresse().right()
     },
+    val historiskOpphørForKvitteringskontroll: HistoriskInfotrygdRevurderingRepo? = null,
 ) {
 
     val oppgaveV2Service = mock<OppgaveV2Service> {
@@ -1295,6 +1328,7 @@ private data class ServiceAndMocks(
         vedtaksnotatJournalføringService = vedtaksnotatJournalføringService,
         personService = personService,
         oppgaveV2Service = oppgaveV2Service,
+        historiskOpphørForKvitteringskontroll = historiskOpphørForKvitteringskontroll,
     )
 
     fun allMocks(): Array<Any> {

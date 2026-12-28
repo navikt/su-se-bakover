@@ -1,5 +1,7 @@
 package no.nav.su.se.bakover.database.historisk
 
+import arrow.core.left
+import arrow.core.right
 import dokument.domain.Brevtype
 import dokument.domain.Dokument
 import io.kotest.assertions.arrow.core.shouldBeLeft
@@ -15,6 +17,7 @@ import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.common.tid.periode.februar
 import no.nav.su.se.bakover.common.tid.periode.januar
+import no.nav.su.se.bakover.common.tid.periode.mars
 import no.nav.su.se.bakover.domain.historisk.InfotrygdTabeller
 import no.nav.su.se.bakover.domain.historisk.NyHistoriskTabellimport
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadId
@@ -27,6 +30,7 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBereg
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManueltOpphør
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
@@ -36,15 +40,23 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedta
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.beregnRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskInfotrygdSimulering
+import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
+import no.nav.su.se.bakover.test.TikkendeKlokke
 import no.nav.su.se.bakover.test.dokumentUtenMetadataInformasjonViktig
 import no.nav.su.se.bakover.test.generer
+import no.nav.su.se.bakover.test.hendelse.defaultHendelseMetadata
+import no.nav.su.se.bakover.test.hendelse.jmsHendelseMetadata
 import no.nav.su.se.bakover.test.historisk.HistoriskInfotrygdOppdragTestdata
 import no.nav.su.se.bakover.test.persistence.DbExtension
 import no.nav.su.se.bakover.test.persistence.TestDataHelper
+import no.nav.su.se.bakover.test.utbetaling.kvittering.råUtbetalingskvitteringhendelse
+import no.nav.su.se.bakover.test.utbetaling.kvittering.utbetalingskvitteringPåSakHendelse
+import no.nav.su.se.bakover.test.utbetaling.oversendtUtbetalingMedKvittering
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.postgresql.util.PSQLException
 import satser.domain.supplerendestønad.SatsFactoryForSupplerendeStønad
@@ -52,6 +64,9 @@ import vilkår.common.domain.Opphørsgrunn
 import vilkår.inntekt.domain.grunnlag.FradragForMåned
 import vilkår.inntekt.domain.grunnlag.FradragTilhører
 import vilkår.inntekt.domain.grunnlag.Fradragstype
+import økonomi.domain.kvittering.Kvittering
+import økonomi.domain.utbetaling.Utbetalinger
+import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -209,7 +224,11 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
 
         val hentet = requireNotNull(repo.hent(medSimulering.id))
         hentet shouldBe medSimulering
-        repo.hentForSak(sakId) shouldBe listOf(medSimulering)
+        repo.hentForSak(sakId).single().also {
+            it.id shouldBe medSimulering.id
+            it.status shouldBe medSimulering.status
+            it.vedtak shouldBe null
+        }
 
         val klarTilAttestering = hentet.oppdaterVedtaksbrev(
             HistoriskInfotrygdVedtaksbrevvalg.IKKE_SEND,
@@ -277,18 +296,24 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         repo.lagre(utenSimulering)
 
         repo.hent(utenSimulering.id) shouldBe utenSimulering
-        repo.hentForSak(sakId) shouldBe listOf(utenSimulering)
+        repo.hentForSak(sakId).single().id shouldBe utenSimulering.id
         repo.hent(utenSimulering.id)?.simulering shouldBe null
     }
 
-    @Test
-    fun `henter iverksatte månedsresultater for sak og periode`() {
+    @ParameterizedTest
+    @CsvSource("false,false,false", "false,true,false", "true,true,false", "false,false,true")
+    fun `henter iverksatte månedsresultater for sak og periode`(
+        rentOpphør: Boolean,
+        harOpphørsmelding: Boolean,
+        harPåfølgendeUtbetaling: Boolean,
+    ) {
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
+        val fnr = Fnr.generer()
         helper.sakRepo.opprettSak(
             SakInfoNy(
                 sakId = sakId,
-                fnr = Fnr.generer(),
+                fnr = fnr,
                 type = Sakstype.ALDER,
             ),
         )
@@ -296,6 +321,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val tjuetjue = 2020
         val januar = januar(tjuetjue)
+        val februar = februar(tjuetjue)
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
             projeksjonId = projeksjonId,
@@ -311,6 +337,8 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             ),
         ).shouldBeRight()
         repo.opprett(revurdering).shouldBeRight()
+        val førsteOpphørslinje = UUID30.randomUUID()
+        val sisteOpphørslinje = UUID30.randomUUID()
         val vedtak = HistoriskInfotrygdRevurderingsvedtak(
             id = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID()),
             revurderingId = revurdering.id,
@@ -318,21 +346,39 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             utbetalingId = UUID30.fromString("7979ab18-578a-4877-b5ce-03aa9c"),
             iverksatt = opprettet.plusUnits(1),
             attestant = NavIdentBruker.Attestant("A123456"),
-            beregning = HistoriskInfotrygdBeregning(
-                månedsresultater = linkedMapOf(
-                    januar to HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
-                        måned = januar,
-                        opprinneligStønadId = stønadId,
-                        opprinneligVedtakId = vedtakId,
-                        oppdragId = "oppdrag-1",
-                        bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG,
-                        sats = BigDecimal(10_000),
-                        fradrag = emptyList(),
-                        benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE
-                            .benyttRegelspesifisering("Test"),
+            beregning = if (rentOpphør) {
+                HistoriskInfotrygdOppdragTestdata.beregning(periode = januar, opphør = true)
+            } else {
+                HistoriskInfotrygdBeregning(
+                    månedsresultater = linkedMapOf(
+                        januar to HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
+                            måned = januar,
+                            opprinneligStønadId = stønadId,
+                            opprinneligVedtakId = vedtakId,
+                            oppdragId = "oppdrag-1",
+                            bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.ENSLIG,
+                            sats = BigDecimal(10_000),
+                            fradrag = emptyList(),
+                            benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE
+                                .benyttRegelspesifisering("Test"),
+                        ),
                     ),
-                ),
-            ),
+                )
+            },
+            opphørsmelding = if (harOpphørsmelding) {
+                Utbetalingsrequest(
+                    """
+                    <Oppdrag>
+                        <oppdrag-110>
+                            <oppdrags-linje-150><delytelseId>$førsteOpphørslinje</delytelseId></oppdrags-linje-150>
+                            <oppdrags-linje-150><delytelseId>$sisteOpphørslinje</delytelseId></oppdrags-linje-150>
+                        </oppdrag-110>
+                    </Oppdrag>
+                    """.trimIndent(),
+                )
+            } else {
+                null
+            },
         )
 
         val tilAttestering = revurdering.copy(status = HistoriskInfotrygdRevurderingStatus.TIL_ATTESTERING)
@@ -362,16 +408,59 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         }
         kastet shouldBe avbrudd
         repo.hent(revurdering.id) shouldBe tilAttestering
+        repo.hentForSak(sakId).single().vedtak shouldBe null
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe false
+        repo.finnesOpphørsmeldingForSak(sakId) shouldBe false
 
         helper.sessionFactory.withTransactionContext { tx ->
             repo.låsSakForIverksettelse(sakId, tx)
             repo.lagreIverksettelse(iverksatt, tilAttestering.status, iverksatt.oppdatert, tx) shouldBe false
             repo.lagreIverksettelse(iverksatt, tilAttestering.status, tilAttestering.oppdatert, tx) shouldBe true
             repo.lagreVedtak(vedtak, tx)
+            repo.finnesOpphørsmeldingForSak(sakId, tx) shouldBe harOpphørsmelding
         }
         repo.hent(revurdering.id) shouldBe iverksatt
+        repo.hentForSak(sakId).single().vedtak shouldBe HistoriskInfotrygdRevurderingOversiktsrad.Vedtaksreferanse(
+            id = vedtak.id,
+            iverksatt = vedtak.iverksatt,
+            beregningsutfall = if (rentOpphør) {
+                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.OPPHØR
+            } else {
+                HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall.YTELSE
+            },
+        )
         repo.finnesVedtakForRevurdering(revurdering.id) shouldBe true
+        repo.finnesOpphørsmelding(sakId, vedtak.utbetalingId) shouldBe harOpphørsmelding
+        repo.hentUkvitterteOpphørsmeldingerForLokalKvittering() shouldBe listOfNotNull(vedtak.opphørsmelding?.value)
+        val forventetFørKvittering = if (rentOpphør) Utbetalinger.Kvitteringsfeil.AvventerKvittering.left() else null.right()
+        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetFørKvittering
+
+        fun lagreKvittering(status: Kvittering.Utbetalingsstatus, versjon: Hendelsesversjon) {
+            val råKvittering = råUtbetalingskvitteringhendelse(utbetalingId = vedtak.utbetalingId)
+            helper.utbetalingskvitteringrepo.lagreRåKvitteringHendelse(råKvittering, jmsHendelseMetadata())
+            val kvittering = utbetalingskvitteringPåSakHendelse(
+                sakId = sakId,
+                utbetalingId = vedtak.utbetalingId,
+                tidligereHendelseId = råKvittering.hendelseId,
+                originalKvittering = råKvittering.originalKvittering,
+                utbetalingsstatus = status,
+                versjon = versjon,
+            )
+            helper.utbetalingskvitteringrepo.lagreUtbetalingskvitteringPåSakHendelse(kvittering, defaultHendelseMetadata())
+        }
+
+        val forventetOpphørslinje = sisteOpphørslinje.takeIf { rentOpphør }.right()
+        var versjon = Hendelsesversjon.ny()
+        lagreKvittering(Kvittering.Utbetalingsstatus.OK, versjon++)
+        repo.hentUkvitterteOpphørsmeldingerForLokalKvittering() shouldBe emptyList()
+        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetOpphørslinje
+
+        lagreKvittering(Kvittering.Utbetalingsstatus.OK_MED_VARSEL, versjon++)
+        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetOpphørslinje
+
+        lagreKvittering(Kvittering.Utbetalingsstatus.FEIL, versjon)
+        val forventetEtterFeil = if (rentOpphør) Utbetalinger.Kvitteringsfeil.Feilkvittering.left() else null.right()
+        repo.hentSisteOpphørslinjeMedOkKvittering(sakId) shouldBe forventetEtterFeil
 
         helper.sessionFactory.withTransactionContext { tx ->
             repo.hentLåstForUtbetaling(vedtak.utbetalingId, tx) shouldBe iverksatt
@@ -380,7 +469,64 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
 
         repo.hentIverksatteMånedsresultater(sakId, januar) shouldBe
             listOf(vedtak.tilIverksatteMånedsresultater())
-        repo.hentIverksatteMånedsresultater(sakId, februar(tjuetjue)) shouldBe emptyList()
+        repo.hentIverksatteMånedsresultater(sakId, februar) shouldBe emptyList()
+
+        fun nyRevurdering(valgtPeriode: Periode) = HistoriskInfotrygdRevurdering.opprett(
+            sakId = sakId,
+            projeksjonId = projeksjonId,
+            periode = valgtPeriode,
+            saksbehandler = saksbehandler,
+            tidspunkt = opprettet,
+            gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
+                projeksjonId = projeksjonId,
+                periode = valgtPeriode,
+                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(projeksjonId, it) },
+            ),
+        ).shouldBeRight()
+
+        val konflikt = KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak(januar)
+        val delvisOverlapp = Periode.create(januar.fraOgMed, februar.tilOgMed)
+        repo.opprett(nyRevurdering(januar)).shouldBeLeft() shouldBe konflikt
+        repo.opprett(nyRevurdering(delvisOverlapp)).shouldBeLeft() shouldBe konflikt
+        repo.hentForSak(sakId).map { it.id } shouldBe listOf(revurdering.id)
+        repo.opprett(nyRevurdering(februar)).shouldBeRight()
+
+        val uknyttetKvittering = råUtbetalingskvitteringhendelse(utbetalingId = vedtak.utbetalingId)
+        helper.utbetalingskvitteringrepo.lagreRåKvitteringHendelse(uknyttetKvittering, jmsHendelseMetadata())
+
+        val clock = TikkendeKlokke()
+        val historiskUtbetaling = oversendtUtbetalingMedKvittering(
+            id = vedtak.utbetalingId,
+            periode = januar,
+            fnr = fnr,
+            sakId = sakId,
+            clock = clock,
+        ).takeUnless { rentOpphør }
+        historiskUtbetaling?.let { helper.utbetalingRepo.opprettUtbetaling(it) }
+        val påfølgendeUtbetaling = if (harPåfølgendeUtbetaling) {
+            oversendtUtbetalingMedKvittering(
+                periode = februar,
+                fnr = fnr,
+                sakId = sakId,
+                clock = clock,
+                eksisterendeUtbetalinger = Utbetalinger(listOf(requireNotNull(historiskUtbetaling))),
+            ).also { helper.utbetalingRepo.opprettUtbetaling(it) }
+        } else {
+            null
+        }
+
+        repo.nullstillForLokalSeed() shouldBe (påfølgendeUtbetaling == null)
+
+        if (påfølgendeUtbetaling != null) {
+            repo.hent(revurdering.id) shouldBe iverksatt
+            helper.utbetalingRepo.hentOversendteUtbetalinger(sakId).map { it.id } shouldBe
+                listOf(vedtak.utbetalingId, påfølgendeUtbetaling.id)
+            return
+        }
+        repo.hentForSak(sakId) shouldBe emptyList()
+        helper.utbetalingRepo.hentOversendteUtbetalinger(sakId).toList() shouldBe emptyList()
+        helper.utbetalingskvitteringrepo.hentUtbetalingskvitteringerPåSakHendelser(sakId).toList() shouldBe emptyList()
+        helper.utbetalingskvitteringrepo.hentRåUtbetalingskvitteringhendelse(uknyttetKvittering.hendelseId) shouldBe null
     }
 
     @ParameterizedTest
@@ -529,9 +675,100 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         }.sqlState shouldBe fremmednøkkelbrudd
         dokumentRepo.hentDokument(dokumentUtenBehandling.id) shouldBe null
 
-        repo.slettAlleForLokalSeed()
+        repo.nullstillForLokalSeed() shouldBe true
         dokumentRepo.hentForSak(sakId) shouldBe emptyList()
         repo.hent(revurdering.id) shouldBe null
+    }
+
+    @Test
+    fun `oppsummerer vedtak om ytelse og opphør uten brev fra lagrede resultater`() {
+        val helper = TestDataHelper(dataSource)
+        val sakId = UUID.randomUUID()
+        helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = Fnr.generer(), type = Sakstype.ALDER))
+        val projeksjonId = fullførtProjeksjon(helper)
+        val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
+        val attestant = NavIdentBruker.Attestant("A123456")
+        val attestering = HistoriskInfotrygdAttestering.Godkjent(attestant, opprettet.plusUnits(1))
+        val iverksatt = attestering.tidspunkt.plusUnits(1)
+        val lagretBeløp = BigDecimal(8_000)
+
+        fun opprettBehandling(valgtPeriode: Periode) = HistoriskInfotrygdRevurdering.opprett(
+            sakId = sakId,
+            projeksjonId = projeksjonId,
+            periode = valgtPeriode,
+            saksbehandler = saksbehandler,
+            tidspunkt = opprettet,
+            gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
+                projeksjonId = projeksjonId,
+                periode = valgtPeriode,
+                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(projeksjonId, it) },
+            ),
+        ).shouldBeRight().let { repo.opprett(it).shouldBeRight() }
+
+        fun lagreVedtak(
+            behandling: HistoriskInfotrygdRevurdering,
+            beregning: HistoriskInfotrygdBeregning,
+            tidspunkt: Tidspunkt,
+        ): HistoriskInfotrygdRevurderingsvedtak {
+            val vedtak = HistoriskInfotrygdRevurderingsvedtak(
+                id = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID()),
+                revurderingId = behandling.id,
+                sakId = sakId,
+                utbetalingId = UUID30.randomUUID(),
+                iverksatt = tidspunkt,
+                attestant = attestant,
+                beregning = beregning,
+            )
+            helper.sessionFactory.withTransactionContext { tx ->
+                repo.lagreIverksettelse(
+                    iverksatt = behandling.copy(
+                        status = HistoriskInfotrygdRevurderingStatus.IVERKSATT,
+                        oppdatert = tidspunkt,
+                        attesteringer = listOf(attestering),
+                    ),
+                    forventetStatus = behandling.status,
+                    forventetOppdatert = behandling.oppdatert,
+                    transaksjon = tx,
+                ) shouldBe true
+                repo.lagreVedtak(vedtak, tx)
+                repo.finnesVedtaksbrev(behandling.id, tx) shouldBe false
+            }
+            return vedtak
+        }
+
+        val eldreBehandling = opprettBehandling(periode)
+        val beregning = HistoriskInfotrygdOppdragTestdata.beregning(periode = periode)
+        val eldreBeregning = beregning.copy(
+            månedsresultater = beregning.månedsresultater.mapValues { (måned, resultat) ->
+                if (måned == januar) {
+                    (resultat as HistoriskInfotrygdRevurdertMånedsresultat.Ytelse).copy(
+                        benyttetRegel = Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE
+                            .benyttRegelspesifisering(lagretBeløp.toPlainString()),
+                    )
+                } else {
+                    resultat
+                }
+            },
+        )
+        val eldreVedtak = lagreVedtak(eldreBehandling, eldreBeregning, iverksatt)
+        val eldreOppsummering = requireNotNull(repo.hentVedtaksoppsummering(eldreVedtak.id))
+        eldreOppsummering.revurderingId shouldBe eldreBehandling.id
+        eldreOppsummering.sakId shouldBe sakId
+        eldreOppsummering.saksbehandler shouldBe saksbehandler
+        eldreOppsummering.attestering shouldBe attestering
+        eldreOppsummering.iverksatt shouldBe iverksatt
+        eldreOppsummering.måneder.map { it.måned } shouldBe listOf(januar, februar)
+        eldreOppsummering.måneder.map { it.vedtattStønad } shouldBe listOf(lagretBeløp, null)
+
+        val opphørsperiode = mars(år)
+        val nyereBehandling = opprettBehandling(opphørsperiode)
+        repo.hentVedtaksoppsummering(HistoriskInfotrygdRevurderingsvedtakId(nyereBehandling.id.value)) shouldBe null
+        val opphørsberegning = HistoriskInfotrygdOppdragTestdata.beregning(periode = opphørsperiode, opphør = true)
+        val nyereVedtak = lagreVedtak(nyereBehandling, opphørsberegning, iverksatt.plusUnits(1))
+        val nyereOppsummering = requireNotNull(repo.hentVedtaksoppsummering(nyereVedtak.id))
+        nyereOppsummering.måneder.first().vedtattStønad shouldBe BigDecimal.ZERO
+        nyereOppsummering.måneder.first().opphørsgrunn shouldBe Opphørsgrunn.MANGLENDE_DOKUMENTASJON
+        repo.hentVedtaksoppsummering(eldreVedtak.id) shouldBe eldreOppsummering
     }
 
     private fun fullførtProjeksjon(helper: TestDataHelper): UUID {

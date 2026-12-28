@@ -468,6 +468,7 @@ sealed interface KunneIkkeOppretteHistoriskInfotrygdRevurdering {
     data object FeilProjeksjon : KunneIkkeOppretteHistoriskInfotrygdRevurdering
     data object BlandedeKildetyper : KunneIkkeOppretteHistoriskInfotrygdRevurdering
     data class ManglerGjeldendeData(val måned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurdering
+    data class OverlapperIverksattHistoriskVedtak(val måned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurdering
     data class OverlapperÅpenBehandling(
         val eksisterendeRevurderingId: HistoriskInfotrygdRevurderingId,
         val sakId: UUID,

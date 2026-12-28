@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonInclude
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifisering
+import no.nav.su.se.bakover.common.domain.regelspesifisering.Regelspesifiseringer
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
@@ -13,9 +14,11 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdForhåndsvarsel
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksoppsummering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskVedtakSomRevurderes
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskeVedtakSomRevurderesMånedsvis
 import vilkår.common.domain.Opphørsgrunn
@@ -115,6 +118,10 @@ internal data class HistoriskInfotrygdBeregningDbJson(
         },
     )
 
+    fun tilVedtaksoppsummering() = månedsresultater
+        .map { it.tilVedtaksoppsummering() }
+        .sortedBy { it.måned }
+
     fun serialize(): String = serialize(this)
 
     companion object {
@@ -143,38 +150,64 @@ internal data class HistoriskInfotrygdRevurdertMånedsresultatDbJson(
     val manueltOpphør: Boolean? = null,
     val epsFribeløp: BigDecimal? = null,
 ) {
+    private val domenemåned get() = Måned.fra(YearMonth.parse(måned))
+    private val beregningsutfall get() = Beregningsutfall.valueOf(type)
+    private val domenebosituasjon get() = bosituasjon?.let(HistoriskInfotrygdRevurderingsbosituasjon::valueOf)
+    private val domeneopphørsgrunn get() = opphørsgrunn?.let(Opphørsgrunn::valueOf)
+
+    private fun fradragFor(måned: Måned) = fradrag?.map { it.toDomain(måned) }
+
+    fun tilVedtaksoppsummering(): HistoriskInfotrygdVedtaksoppsummering.Månedsresultat {
+        val måned = domenemåned
+        val resultat = beregningsutfall
+        val vedtattStønad = when (resultat) {
+            Beregningsutfall.YTELSE -> (benyttetRegel as? Regelspesifisering.Beregning)
+                ?.takeIf { it.kode == Regelspesifiseringer.REGEL_HISTORISK_INFOTRYGD_YTELSE.kode }
+                ?.verdi
+                ?.toBigDecimalOrNull()
+            Beregningsutfall.OPPHØR -> BigDecimal.ZERO
+        }
+        return HistoriskInfotrygdVedtaksoppsummering.Månedsresultat(
+            måned = måned,
+            resultat = resultat,
+            bosituasjon = domenebosituasjon,
+            sats = sats,
+            fradrag = fradragFor(måned),
+            vedtattStønad = vedtattStønad,
+            opphørsgrunn = domeneopphørsgrunn,
+        )
+    }
+
     fun toDomain(): HistoriskInfotrygdRevurdertMånedsresultat {
-        val måned = Måned.fra(YearMonth.parse(måned))
-        return when (type) {
-            "YTELSE" -> HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
+        val måned = domenemåned
+        val bosituasjon = requireNotNull(domenebosituasjon)
+        return when (beregningsutfall) {
+            Beregningsutfall.YTELSE -> HistoriskInfotrygdRevurdertMånedsresultat.Ytelse(
                 måned = måned,
                 opprinneligStønadId = HistoriskStønadId(opprinneligStønadId),
                 opprinneligVedtakId = HistoriskVedtakId(opprinneligVedtakId),
                 oppdragId = oppdragId,
-                bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.valueOf(requireNotNull(bosituasjon)),
+                bosituasjon = bosituasjon,
                 sats = requireNotNull(sats),
                 epsFribeløp = epsFribeløp
-                    ?: HistoriskInfotrygdRevurderingsbosituasjon.valueOf(requireNotNull(bosituasjon))
-                        .standardFribeløpForEldreResultat(requireNotNull(sats)),
-                fradrag = requireNotNull(fradrag).map { it.toDomain(måned) },
+                    ?: bosituasjon.standardFribeløpForEldreResultat(requireNotNull(sats)),
+                fradrag = requireNotNull(fradragFor(måned)),
                 benyttetRegel = benyttetRegel,
             )
-            "OPPHØR" -> HistoriskInfotrygdRevurdertMånedsresultat.Opphør(
+            Beregningsutfall.OPPHØR -> HistoriskInfotrygdRevurdertMånedsresultat.Opphør(
                 måned = måned,
                 opprinneligStønadId = HistoriskStønadId(opprinneligStønadId),
                 opprinneligVedtakId = HistoriskVedtakId(opprinneligVedtakId),
                 oppdragId = oppdragId,
-                bosituasjon = HistoriskInfotrygdRevurderingsbosituasjon.valueOf(requireNotNull(bosituasjon)),
+                bosituasjon = bosituasjon,
                 sats = requireNotNull(sats),
                 epsFribeløp = epsFribeløp
-                    ?: HistoriskInfotrygdRevurderingsbosituasjon.valueOf(requireNotNull(bosituasjon))
-                        .standardFribeløpForEldreResultat(requireNotNull(sats)),
-                fradrag = requireNotNull(fradrag).map { it.toDomain(måned) },
-                opphørsgrunn = Opphørsgrunn.valueOf(requireNotNull(opphørsgrunn)),
+                    ?: bosituasjon.standardFribeløpForEldreResultat(requireNotNull(sats)),
+                fradrag = requireNotNull(fradragFor(måned)),
+                opphørsgrunn = requireNotNull(domeneopphørsgrunn),
                 manueltOpphør = requireNotNull(manueltOpphør),
                 benyttetRegel = benyttetRegel,
             )
-            else -> error("Ukjent historisk beregningsresultat: $type")
         }
     }
 }

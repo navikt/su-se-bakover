@@ -406,7 +406,7 @@ class SimuleringStub(
  *
  * Se også: SimuleringTestData - Stoppnivå.Periode.ordinær(...)
  */
-private fun createOrdinær(
+internal fun createOrdinær(
     fraOgMed: LocalDate,
     tilOgMed: LocalDate,
     beløp: Int,

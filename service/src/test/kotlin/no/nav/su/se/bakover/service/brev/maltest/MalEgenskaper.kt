@@ -75,7 +75,7 @@ internal val malEgenskaper: List<MalEgenskap> = listOf(
     // Sporer data, ikke ordlyd: det saksbehandleren skrev, skal stå i brevet i samme rekkefølge og like mange ganger.
     MalEgenskap("E7 innsendt tekst kommer fram i rekkefølge") sjekk@{ eksempel, innhold ->
         val innsendt = eksempel.innsendtTekstI(innhold) ?: return@sjekk
-        val linjer = innsendt.lines().map(::normaliser).filter { it.isNotEmpty() }
+        val linjer = innsendt.lines().map { normaliser(eksempel.innsendtTekstformat.synligLinje(it)) }.filter { it.isNotEmpty() }
         val tekst = bestillingFor(innhold).tekst()
         var fra = 0
         linjer.forEach { linje ->

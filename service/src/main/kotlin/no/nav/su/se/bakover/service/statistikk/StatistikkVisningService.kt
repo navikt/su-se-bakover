@@ -247,6 +247,7 @@ enum class SakStatistikkKategori {
     STANS,
     GJENOPPTAK,
     TILBAKEKREVING,
+    REGULERING,
 }
 
 data class SakStatistikkOppsummering(
@@ -1125,7 +1126,7 @@ private fun SakStatistikkVisningsrad.tilKategori(): SakStatistikkKategori {
             revurderingstype?.endsWith("_GJENOPPTAK") == true -> SakStatistikkKategori.GJENOPPTAK
             else -> SakStatistikkKategori.REVURDERING
         }
-
+        Behandlingstype.REGULERING.name -> SakStatistikkKategori.REGULERING
         else -> throw IllegalStateException("Ukjent behandlingstype i sakstatistikk: $behandlingType")
     }
 }
