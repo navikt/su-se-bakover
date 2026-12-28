@@ -5,9 +5,7 @@ set relatert_behandling_id = coalesce(
          behandling_vedtak.revurderingid,
          behandling_vedtak.reguleringid,
          behandling_vedtak.klageid
-     ),
-    id_sekvens = DEFAULT,
-    teknisk_tid = now()
+     )
 FROM klage
 JOIN behandling_vedtak
     ON behandling_vedtak.vedtakid = klage.vedtakid
@@ -27,9 +25,7 @@ WHERE klage.id = statistikk.behandling_id
 -- Korriger klager knyttet til tilbakekreving
 UPDATE sak_statistikk AS statistikk
 SET relatert_behandling_id =
-        (hendelse.data ->> 'behandlingsId')::uuid,
-    id_sekvens = DEFAULT,
-    teknisk_tid = now()
+        (hendelse.data ->> 'behandlingsId')::uuid
 FROM klage
 JOIN hendelse
     ON hendelse.type = 'IVERKSATT_TILBAKEKREVINGSBEHANDLING'
