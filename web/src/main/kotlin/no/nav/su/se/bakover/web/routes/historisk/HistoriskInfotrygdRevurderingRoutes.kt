@@ -16,10 +16,10 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson
 import no.nav.su.se.bakover.common.infrastructure.PeriodeJson.Companion.toJson
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Feilresponser
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
@@ -48,7 +48,6 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedta
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.brev.KunneIkkeLageHistoriskInfotrygdVedtaksbrevkommando
 import no.nav.su.se.bakover.domain.historisk.revurdering.utbetaling.HistoriskSimuleringsrespons
-import no.nav.su.se.bakover.service.historisk.SupstonadHistoriskService
 import no.nav.su.se.bakover.service.historisk.revurdering.BeregnHistoriskInfotrygdRevurderingCommand
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdBeregningResultat
 import no.nav.su.se.bakover.service.historisk.revurdering.HistoriskInfotrygdRevurderingService
@@ -312,20 +311,10 @@ internal data class OverlappendeHistoriskInfotrygdRevurderingResponse(
 
 internal fun Route.historiskInfotrygdRevurderingRoutes(
     service: HistoriskInfotrygdRevurderingService,
-    supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    miljø: ApplicationConfig.RuntimeEnvironment,
     iverksettelseAktiv: Boolean = false,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
-
-    fun sjekkTilgangTilHistoriskRevurdering(fnr: Fnr) =
-        sjekkTilgangTilHistoriskPerson(
-            fnr = fnr,
-            supstonadHistoriskService = supstonadHistoriskService,
-            personService = personService,
-            miljø = miljø,
-        )
 
     get("$HISTORISK_ALDERSSAK_PATH/vedtak/{vedtakId}/oppsummering") {
         authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
@@ -333,7 +322,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, vedtak) = service.hentVedtaksoppsummeringMedSakInfo(HistoriskInfotrygdRevurderingsvedtakId(id))
                     ?: return@withVedtakId call.svar(Feilresponser.fantIkkeVedtak)
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, vedtak.revurderingId.value)
                         call.svar(it.tilResultat())
@@ -352,9 +341,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             authorize(Brukerrolle.Saksbehandler) {
                 call.withValidertBody<OpprettHistoriskInfotrygdRevurderingRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(
-                            fnr = body.fnr,
-                        )
+                        personService.sjekkTilgangTilPerson(body.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(body.fnr, AuditLogEvent.Action.SEARCH, null)
                                 kunneIkkeHentePerson.tilResultat()
@@ -393,9 +380,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
             authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
                 call.withValidertBody<HistoriskInfotrygdRevurderingOversiktRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(
-                            fnr = body.fnr,
-                        )
+                        personService.sjekkTilgangTilPerson(body.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(body.fnr, AuditLogEvent.Action.SEARCH, null)
                                 kunneIkkeHentePerson.tilResultat()
@@ -422,7 +407,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, revurdering) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                         call.svar(it.tilResultat())
@@ -444,7 +429,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
 
                 call.withValidertBody<OppdaterHistoriskInfotrygdVedtaksbrevRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr)
+                        personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
                                 kunneIkkeHentePerson.tilResultat()
@@ -482,7 +467,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, revurdering) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                         call.svar(it.tilResultat())
@@ -509,7 +494,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, eksisterende) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
                 either {
-                    sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).mapLeft {
+                    personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).mapLeft {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
                         it.tilResultat()
                     }.bind()
@@ -531,7 +516,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, eksisterende) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
                         call.svar(it.tilResultat())
@@ -556,7 +541,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, revurdering) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                         call.svar(it.tilResultat())
@@ -594,7 +579,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                             }
                             .bind()
 
-                        sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr)
+                        personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
                                 kunneIkkeHentePerson.tilResultat()
@@ -633,7 +618,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 call.withValidertBody<HistoriskInfotrygdForhåndsvarselRequest>(log) { body ->
                     // Svaret ved suksess er en PDF og ikke et Resultat, derfor fold i stedet for merge.
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr)
+                        personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                                 kunneIkkeHentePerson.tilResultat()
@@ -669,7 +654,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
 
                 call.withValidertBody<HistoriskInfotrygdForhåndsvarselRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr)
+                        personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                                 kunneIkkeHentePerson.tilResultat()
@@ -700,7 +685,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, revurdering) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                         call.svar(it.tilResultat())
@@ -729,7 +714,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
 
                 call.withValidertBody<BegrunnelseRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr)
+                        personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
                                 kunneIkkeHentePerson.tilResultat()
@@ -762,7 +747,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
 
                 call.withValidertBody<BegrunnelseRequest>(log) { body ->
                     either {
-                        sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr)
+                        personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, eksisterende.id.value)
                                 kunneIkkeHentePerson.tilResultat()
@@ -793,7 +778,7 @@ internal fun Route.historiskInfotrygdRevurderingRoutes(
                 val (sakInfo, revurdering) = service.hentMedSakInfo(id)
                     ?: return@authorize call.svar(fantIkkeRevurdering())
 
-                sjekkTilgangTilHistoriskRevurdering(sakInfo.fnr).fold(
+                personService.sjekkTilgangTilPerson(sakInfo.fnr, Sakstype.ALDER).fold(
                     ifLeft = {
                         call.audit(sakInfo.fnr, AuditLogEvent.Action.SEARCH, revurdering.id.value)
                         call.svar(it.tilResultat())
