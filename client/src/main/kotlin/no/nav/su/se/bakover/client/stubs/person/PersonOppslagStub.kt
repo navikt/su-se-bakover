@@ -73,7 +73,7 @@ data class PersonOppslagStub(
     )
 
     override fun person(fnr: Fnr, sakstype: Sakstype): Either<KunneIkkeHentePerson, Person> {
-        val resultat: Either<KunneIkkeHentePerson, Person> = if (fnr.toString() == ApplicationConfig.fnrKode6()) {
+        val resultat: Either<KunneIkkeHentePerson, Person> = if (fnr.toString() == ApplicationConfig.fnrKode6()) { // Note er bare for lokal utvikling vel
             KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
         } else {
             nyTestPerson(fnr, sakstype).right()

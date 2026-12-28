@@ -40,25 +40,24 @@ Ved spørringer på tvers av clustere brukes labelen `k8s_cluster_name`.
 
 Bruk NAIS Console for oversikt over alerts.
 
-### Kubectl commands
+### Administrere alarmer
 
-* View alerts: `kubectl --namespace=supstonad get alerts`
-* Describe alert: `kubectl --namespace=supstonad describe alert su-se-bakover`
-* Delete alert: `kubectl --namespace=supstonad delete alert su-se-bakover`
-* Deploy new alert: Just run the `alerts-deploy.yml` GitHub actions workflow
+* List alarmer: `kubectl --namespace=supstonad get alerts`
+* Vis detaljer: `kubectl --namespace=supstonad describe alert su-se-bakover`
+* Slett alarm: `kubectl --namespace=supstonad delete alert su-se-bakover`
+* Rull ut endringer i `alerts.yml` manuelt med `.github/workflows/alerts-deploy-gcp.yml`.
+  Denne workflowen ruller ut til både `dev-gcp` og `prod-gcp`.
 
-## IBM MQ (oppdrag/utbetaling/simulering)
+## IBM MQ for utbetaling og avstemming
 
-Dersom man ønsker å inspisere meldingene i preprod-miljøet:
+Velg testmiljø før du inspiserer meldinger. Vertsnavn, køer, kanal og købehandler står
+i manifestet: `.nais/dev-gcp.yaml` for ordinært utviklingsmiljø (Q2) og
+`.nais/dev-gcp-q1.yaml` for Q1. Simulering går via Oppdrag-proxyen, ikke via IBM MQ.
 
-* Via VmWare (utvikler image): http://a34drvw006.devillo.no:8000/ navn på hostname/lø ligger i `.nais/dev.yaml`.
+I testmiljøene kan du bruke https://github.com/jmstoolbox/jmstoolbox for å
+administrere meldinger, for eksempel flytte dem fra backoff-køen til hovedkøen.
 
-I preprod: Dersom man ønsker å slette/endre/legge til meldinger eller flytte fra backoff til hovedkø, kan man
-bruke https://github.com/jmstoolbox/jmstoolbox
-
-* Finn hostname/kø i `.nais/dev.yaml`.
-* Ping hostname for å få IP `10.53.17.118`
-* Finn username/password i vault: https://vault.adeo.no/ui/vault/secrets/serviceuser/show/dev/srvsupstonad
-* Legg inn channel: `Q2_SU_SE_BAKOVER`
-* Legg inn queueManager `MQLS02`
-* Finn en passende Ibm mq jar: https://github.com/jmstoolbox/jmstoolbox/wiki/2.1-Setup-for-IBM-MQ
+* Bruk vertsnavnet og kønavnet fra manifestet for miljøet du skal jobbe i.
+* Hent brukernavn og passord fra Vault: https://vault.adeo.no/ui/vault/secrets/serviceuser/show/dev/srvsupstonad
+* Bruk `MQ_CHANNEL` og `MQ_QUEUE_MANAGER` fra samme manifest.
+* Finn riktig IBM MQ-driver: https://github.com/jmstoolbox/jmstoolbox/wiki/2.1-Setup-for-IBM-MQ

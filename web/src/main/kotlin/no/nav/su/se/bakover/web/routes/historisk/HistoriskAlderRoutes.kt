@@ -1,9 +1,7 @@
 package no.nav.su.se.bakover.web.routes.historisk
 
-import arrow.core.Either
 import arrow.core.merge
 import arrow.core.raise.either
-import arrow.core.right
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
@@ -11,7 +9,6 @@ import io.ktor.server.routing.route
 import no.nav.su.se.bakover.common.audit.AuditLogEvent
 import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.infrastructure.web.Resultat
 import no.nav.su.se.bakover.common.infrastructure.web.audit
 import no.nav.su.se.bakover.common.infrastructure.web.authorize
@@ -26,7 +23,6 @@ import no.nav.su.se.bakover.service.historisk.SupstonadHistoriskService
 import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.person.tilResultat
 import org.slf4j.LoggerFactory
-import person.domain.KunneIkkeHentePerson
 import person.domain.PersonService
 
 internal const val HISTORISK_ALDERSSAK_PATH = "/historisk/alderssak"
@@ -37,12 +33,12 @@ internal data class HarHistoriskAlderssakResponse(
 
 internal data class HentHistoriskeAldersmånedsbeløpRequest(
     val vedtakId: Long,
+    val fnr: String,
 )
 
 internal fun Route.historiskAlderRoutes(
     supstonadHistoriskService: SupstonadHistoriskService,
     personService: PersonService,
-    miljø: ApplicationConfig.RuntimeEnvironment,
 ) {
     val log = LoggerFactory.getLogger(this::class.java)
 
@@ -52,12 +48,7 @@ internal fun Route.historiskAlderRoutes(
                 call.withValidertBody<FnrWrapper>(log) { body ->
                     val fnr = body.fnr
                     either {
-                        sjekkTilgangTilHistoriskPerson(
-                            fnr = fnr,
-                            supstonadHistoriskService = supstonadHistoriskService,
-                            personService = personService,
-                            miljø = miljø,
-                        )
+                        personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
                                 kunneIkkeHentePerson.tilResultat()
@@ -91,12 +82,7 @@ internal fun Route.historiskAlderRoutes(
                 call.withValidertBody<FnrWrapper>(log) { body ->
                     val fnr = body.fnr
                     either {
-                        sjekkTilgangTilHistoriskPerson(
-                            fnr = fnr,
-                            supstonadHistoriskService = supstonadHistoriskService,
-                            personService = personService,
-                            miljø = miljø,
-                        )
+                        personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
                                 kunneIkkeHentePerson.tilResultat()
@@ -125,31 +111,23 @@ internal fun Route.historiskAlderRoutes(
         post("/manedsbelop") {
             authorize(Brukerrolle.Saksbehandler, Brukerrolle.Attestant) {
                 call.withBody<HentHistoriskeAldersmånedsbeløpRequest> { body ->
-                    val vedtakId = HistoriskVedtakId(body.vedtakId)
-                    val oppslag = supstonadHistoriskService.hentHistoriskeAldersmånedsbeløp(vedtakId)
-                        ?: return@withBody call.svar(
-                            HttpStatusCode.NotFound.errorJson(
-                                "Fant ikke historisk aldersvedtak",
-                                "historisk_aldersvedtak_ikke_funnet",
-                            ),
-                        )
-
-                    call.svar(
-                        Resultat.json(
-                            HttpStatusCode.OK,
-                            serialize(oppslag.månedsbeløp),
-                        ),
-                    )
-
-                    /* TODO: må sjekke dette via raskt oppslag via vedtak personident mot stonad tabell før man henter data
-                    sjekkTilgangTilHistoriskPerson kan brukes men må fikse oppslaget først
-                    personService.sjekkTilgangTilPerson(oppslag.personident, Sakstype.ALDER).fold(
-                        ifLeft = {
-                            call.audit(oppslag.personident, AuditLogEvent.Action.SEARCH, null)
+                    val fnr = Fnr(body.fnr)
+                    personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER).fold(
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
                             call.svar(it.tilResultat())
                         },
-                        ifRight = {
-                            call.audit(oppslag.personident, AuditLogEvent.Action.ACCESS, null)
+                        {
+                            call.audit(fnr, AuditLogEvent.Action.ACCESS, null)
+                            val vedtakId = HistoriskVedtakId(body.vedtakId)
+                            val oppslag = supstonadHistoriskService.hentHistoriskeAldersmånedsbeløp(vedtakId)
+                                ?: return@withBody call.svar(
+                                    HttpStatusCode.NotFound.errorJson(
+                                        "Fant ikke historisk aldersvedtak",
+                                        "historisk_aldersvedtak_ikke_funnet",
+                                    ),
+                                )
+
                             call.svar(
                                 Resultat.json(
                                     HttpStatusCode.OK,
@@ -158,24 +136,8 @@ internal fun Route.historiskAlderRoutes(
                             )
                         },
                     )
-
-                     */
                 }
             }
         }
     }
-}
-
-// TODOS cross use. check it.
-internal fun sjekkTilgangTilHistoriskPerson(
-    fnr: Fnr,
-    supstonadHistoriskService: SupstonadHistoriskService,
-    personService: PersonService,
-    miljø: ApplicationConfig.RuntimeEnvironment,
-): Either<KunneIkkeHentePerson, Unit> = if (
-    supstonadHistoriskService.harHistoriskAlderssak(fnr.value) && miljø.erDevEllerLokalt()
-) {
-    Unit.right()
-} else {
-    personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
 }

@@ -186,8 +186,6 @@ spec:
       value: "a1b518e2-3947-478d-8929-e5d685c47cac"
     - name: HISTORISK_IVERKSETTELSE_AKTIV
       value: "true"
-    - name: HISTORISK_ALDER_TESTMODUS
-      value: "true"
     - name: DATABASE_NAME
       value: "supstonad-db-15-dev-q1"
     - name: DOKARKIV_URL

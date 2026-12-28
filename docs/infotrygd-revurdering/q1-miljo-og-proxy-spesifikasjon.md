@@ -1,27 +1,20 @@
 # Q1-miljø og egen Oppdrag-proxy
 
-Status per 13. november 2026: Spesifikasjon for miljøoppsett og tilgangsbestillinger.
-Eksisterende konfigurasjon og Git-historikk er kontrollert. Foreslåtte endringer er
-ikke implementert eller deployet, og kjørende tjenester er ikke kontrollert.
+`su-se-bakover-q1` er testmiljøet for historisk Infotrygd. Det har egen database
+og er konfigurert mot Oppdrag og Persondataløsningen (PDL) i Q1.
+Oppsettet nedenfor er kontrollert mot manifestene. En oppføring i et manifest
+bekrefter ikke at konfigurasjonen er rullet ut eller at et kall fungerer.
+
+Historisk iverksettelse er aktivert i Q1 med `HISTORISK_IVERKSETTELSE_AKTIV`.
+[Utbetalingsspesifikasjonen](historisk-utbetaling-spesifikasjon.md#utprøving-i-q1)
+beskriver hva som er prøvd, og hva som gjenstår før produksjon.
 
 ## Mål og avgrensning
 
-Historisk Infotrygd skal testes i eksisterende `su-se-bakover-q1`, med egen
-database, økonomi q1 og persondata fra PDL q1. Felles testtjenester gjenbrukes.
-Vi oppretter ikke egne instanser av skjerming, kodeverk, kontaktregister eller
-PDF-generator.
-
-Første miljøleveranse omfatter import, oppslag, revurdering, simulering, utbetaling
-og brev. Tilbakekrevingsbehandling er utenfor første leveranse. Pensjon, AAP,
-skatteoppslag og klage inngår ikke. Direkte adresseoppslag gjennom Regoppslag
-bestilles ikke nå. Behovet må vurderes dersom frontend bruker adressesjekken.
-Dokdistfordeling bruker selv Regoppslag internt; denne avhengigheten beholdes hos
-tjenesteeieren.
-
-Dette dokumentet åpner ikke historisk iverksettelse. Sperren i dagens route skal
-beholdes til den faktiske utbetalingsflyten er klar. Meldingsinnhold og
-iverksettelse beskrives i
-[historisk-utbetaling-spesifikasjon.md](historisk-utbetaling-spesifikasjon.md).
+Utprøvingen omfatter import, oppslag, revurdering, simulering, utbetaling og brev.
+Tilbakekrevingsbehandling, pensjon, arbeidsavklaringspenger, skatteoppslag og klage
+ligger utenfor. Q1 gjenbruker felles testtjenester for blant annet skjerming,
+kodeverk, kontaktregister og PDF-generering.
 
 ## Bekreftet historikk for økonomi
 
@@ -65,7 +58,7 @@ https://github.com/navikt/su-se-bakover/commit/f3aec49c6d3d89d73b802939914c852ad
 
 https://github.com/navikt/su-se-bakover/commit/6de67e0ea1b98624804f131245e315d1826e3880
 
-## Foreslått q1-proxy
+## Oppdrag-proxy i Q1
 
 Vi bruker samme proxykode og image-format, men en separat Nais-applikasjon med
 egen identitet og konfigurasjon. Det trengs ikke en fork av proxyproduktet eller
@@ -89,29 +82,20 @@ Oppdrag q2, uendret
 
 ### Identitet og konfigurasjon
 
-Verdiene i denne tabellen er forslag til den nye applikasjonen, ikke eksisterende
-ressurser:
-
-| Felt | Foreslått verdi |
+| Felt | Konfigurert verdi |
 | --- | --- |
 | Repository | `navikt/supstonad-proxy-fss` |
 | Nais-applikasjon | `supstonad-proxy-q1` |
 | Cluster og namespace | `dev-fss`, `supstonad` |
-| Nytt manifest | `.nais/dev-q1.yaml` |
-| Ny ingress | `https://supstonad-proxy-q1.dev-fss-pub.nais.io` |
+| Manifest | `.nais/dev-q1.yaml` |
+| Ingress | `https://supstonad-proxy-q1.dev-fss-pub.nais.io` |
 | Backendens `SUPSTONAD_PROXY_CLIENT_ID` | `api://dev-fss.supstonad.supstonad-proxy-q1` |
 | `SIMULERING_OPPDRAG_URL` | `https://cics-q1.adeo.no/oppdrag/simulerFpServiceWSBinding` |
 | `TILBAKEKREVING_URL` | `https://cics-q1.adeo.no/oppdrag/K231CW80` |
 
-Det nye manifestet bygger på eksisterende `.nais/dev.yaml`. Behold etablerte
-helseendepunkter, logging, tenant, gruppeclaims og montering av eksisterende
-testservicebruker. Ikke kopier hemmelige verdier til manifestet.
-
-Bare `su-se-bakover-q1` i `supstonad` på `dev-gcp` skal legges til som innkommende
-applikasjon i q1-manifestet. Ikke bruk jokertegn eller tillat hele namespacet.
-Proxyen skal validere token mot sin egen, Nais-genererte client-ID. Dagens
-`application.conf` leser allerede denne fra `AZURE_APP_CLIENT_ID`.
-Backendens rolle- og persontilgang skal fortsatt kontrolleres før økonomikallet.
+Q1-proxyens manifest gir `su-se-bakover-q1` i `supstonad` på `dev-gcp` inngående
+tilgang. Proxyen validerer token mot sin egen klient-ID, som
+`application.conf` leser fra `AZURE_APP_CLIENT_ID`.
 
 `Config.kt` krever `TILBAKEKREVING_URL` ved oppstart selv om første leveranse bare
 tester simulering. Den må derfor peke på q1, aldri q2. At verdien er satt,
@@ -119,31 +103,26 @@ betyr ikke at tilbakekrevingsbehandling er ferdig eller godkjent for testing.
 Eksisterende proxy eksponerer også tilbakekrevingsfunksjoner; en eventuell
 ytterligere ruteavgrensning må besluttes eksplisitt og er ikke implementert her.
 
-### Deployment
+### Utrulling
 
-Legg til en egen, manuelt startet q1-workflow, foreslått navn
-`.github/workflows/deploy-proxy-q1.yml`. Gjenbruk bygg-, image- og deploymønsteret
-fra `deploy-proxy.yml`, men deploy bare `.nais/dev-q1.yaml` til `dev-fss`.
-
-Ikke endre målmiljøet eller standardoppførselen i eksisterende dev- eller
-produksjonsworkflow. Q1 og q2 skal kunne deployes uavhengig. En felles image-versjon
-kan brukes når samme kode er ønsket i begge miljøer.
+Proxy-repoet har en egen workflow, `.github/workflows/deploy-proxy-q1.yml`, som
+ruller ut `.nais/dev-q1.yaml` til `dev-fss` uavhengig av den ordinære proxyen.
 
 Kilde for dagens konfigurasjon og deploymønster:
 
-https://github.com/navikt/supstonad-proxy-fss/blob/main/.nais/dev.yaml
+https://github.com/navikt/supstonad-proxy-fss/blob/main/.nais/dev-q1.yaml
 
-https://github.com/navikt/supstonad-proxy-fss/blob/main/.github/workflows/deploy-proxy.yml
+https://github.com/navikt/supstonad-proxy-fss/blob/main/.github/workflows/deploy-proxy-q1.yml
 
 https://github.com/navikt/supstonad-proxy-fss/blob/main/server/src/main/kotlin/Config.kt
 
 https://github.com/navikt/supstonad-proxy-fss/blob/main/server/src/main/resources/application.conf
 
-## Endringer i backendens q1-manifest
+## Backendens Q1-manifest
 
-Bare `.nais/dev-gcp-q1.yaml` skal endres som del av miljøkoblingen:
+Disse koblingene står i `.nais/dev-gcp-q1.yaml`:
 
-| Konfigurasjon | Planlagt q1-mål |
+| Konfigurasjon | Konfigurert mål |
 | --- | --- |
 | `SUPSTONAD_PROXY_URL` | `https://supstonad-proxy-q1.dev-fss-pub.nais.io` |
 | `SUPSTONAD_PROXY_CLIENT_ID` | `api://dev-fss.supstonad.supstonad-proxy-q1` |
@@ -156,21 +135,20 @@ Bare `.nais/dev-gcp-q1.yaml` skal endres som del av miljøkoblingen:
 | `DOKDIST_URL` | `https://dokdistfordeling-q1.dev-fss-pub.nais.io` |
 | `DOKDIST_CLIENT_ID` | `api://dev-fss.teamdokumenthandtering.dokdistfordeling-q1` |
 | `KODEVERK_URL` | `http://kodeverk-api.team-rocket` |
+| `REGOPPSLAG_URL` | `https://regoppslag-q1.intern.dev.nav.no` |
 
-Dokarkiv og SAF bruker ingress uten q1-suffiks for q1. Dette er kontrollert mot
-deres `q1-config.json`; ikke utled miljøet fra vertsnavnet alene. Dagens
-`KODEVERK_URL` i q1 peker på den offentlige kodeverkadressen. Bruk felles
-dev-tjeneste som allerede er konfigurert i ordinært dev-oppsett.
+Dokarkiv og dokumentoppslaget i SAF bruker Q1 selv om vertsnavnene
+mangler Q1-suffiks. Sjekk tjenestens konfigurasjon og klient-ID, ikke bare
+vertsnavnet. Kodeverk bruker samme tjeneste som ordinært utviklingsmiljø.
 
-Oppdater relevante `accessPolicy.outbound.rules` og `external`-verter i samme
-endring. Behold q1-innstillingene for IBM MQ fra tabellen over. Ikke fall tilbake
-til q2 dersom q1 ikke svarer.
+Ved endring av en integrasjon må utgående applikasjonsregler og tillatte
+vertsnavn følge samme miljø. Ikke bruk Q2 som reserve for Q1-integrasjoner.
 
-Ikke fjern annen oppstartskonfigurasjon automatisk fordi en funksjon er utenfor
-scopet. Klientbygging og bakgrunnsjobber må kontrolleres før eksisterende
-konfigurasjon, rettigheter eller jobber eventuelt fjernes.
+Selv om en funksjon ligger utenfor utprøvingen, kan klienter eller
+bakgrunnsjobber trenge konfigurasjonen. Sjekk det før du fjerner innstillinger
+eller tilganger.
 
-## Tilgangsbestillinger og bidragsmåte
+## Tilganger hos tjenesteeierne
 
 Alle nye forespørsler skal gjelde bare denne kalleren og bare test:
 
@@ -184,16 +162,23 @@ Eksisterende tillatelser til `su-se-bakover` skal beholdes. Vi ber ikke om
 produksjonstilgang eller utvidede personrettigheter som en del av miljøoppsettet.
 Rolle- og persontilgang gjelder fortsatt.
 
-| Tjeneste | Mål og mekanisme | Forespørsel |
+Tabellen beskriver hvordan tilganger sjekkes eller bestilles ved behov. Den er
+ikke en liste over utestående bestillinger.
+
+| Tjeneste | Mål og mekanisme | Status eller fremgangsmåte |
 | --- | --- | --- |
-| PDL | `pdl-api-q1`, applikasjonstoken og token på vegne av saksbehandler | Kalleren mangler i q1-manifestet. README viser til konsumentdokumentasjonen og `#pdl`, men beskriver ikke en egen PR-prosess. Bekreft bestillingsmåte og nødvendige rettigheter. Alder bruker behandlingsnummer `B237` i dagens klient. |
+| PDL | `pdl-api-q1`, applikasjonstoken og token på vegne av saksbehandler | Q1-manifestet hos PDL har en inngående regel for `su-se-bakover-q1`. Bekreft at oppslag fungerer med begge tokentypene i testmiljøet. Aldersoppslag bruker behandlingsnummer `B237`. |
 | Dokarkiv | `dokarkiv-q1`, applikasjonstoken | README ber andre team lage PR i miljøets konfigurasjonsfil. Legg til kalleren i `AZURE_IAC_RULES` i `nais/q1-config.json`. Ikke endre REST-STS-listen for Entra-kall. |
 | SAF | `saf-q1`, applikasjonstoken og token på vegne av saksbehandler | README ber om PR med nytt innslag i `AZURE_IAC_RULES` i `nais/q1-config.json`. Avklar nødvendige temaroller; ikke kopier brede roller fra andre konsumenter. |
 | Dokdistfordeling | `dokdistfordeling-q1`, applikasjonstoken | README ber om issue for henvendelser. Be om preautorisering av kalleren i q1. Q1-konfigurasjonen bruker `ENTRA_ID_PREAUTH`. |
-| Skjerming | Felles `skjermede-personer-pip` i dev-gcp | Kalleren mangler i nettverks-/applikasjonslisten. README viser til egen dokumentasjon, men angir ikke om forespørselen skal være issue eller PR. |
-| Kodeverk | Felles `kodeverk-api` i dev-gcp | Kalleren mangler i listen. README og issue-oppsett viser til Team Rocket og felles kodeverk. Ingen eksplisitt regel om PR for tilgang er funnet. |
+| Skjerming | Felles `skjermede-personer-pip` i dev-gcp | Avklar eventuell tilgang med tjenesteeier. |
+| Kodeverk | Felles `kodeverk-api` i dev-gcp | Avklar eventuell tilgang med Team Rocket. |
 | Kontaktregister | Felles `digdir-krr-proxy` i dev-gcp | README ber uttrykkelig om issue med malen `pre-authorize-applikasjon.md`, caller-identitet og lenke til behandlingskatalogen. |
 | Microsoft Graph | Eksisterende Graph-tjeneste, applikasjonstoken | Kontroller q1-appens nødvendige rettigheter for navneoppslag til brev. Dette er ikke et nytt q1/q2-miljø eller en vanlig Nais-allowlist. |
+
+Kilde for inngående tilgang til PDL:
+
+https://github.com/navikt/pdl/blob/f4b9b154df22629582c32f77c1f9ab24218a7d09/.nais/dev-fss/apps/api-q1.yaml#L581-L583
 
 Oppdrag-proxyen er vår egen applikasjon og håndteres i teamet uten eksterne
 tilgangsforespørsler. Proxyoppsettet er beskrevet over.
@@ -210,16 +195,8 @@ tabellroller. Den trenger ingen ny caller-oppføring ut fra dagens manifest.
 Oppgave tas bare med hvis den valgte historiske arbeidsflyten faktisk bruker
 oppgavefunksjoner.
 
-En fork er en kopi av et repository under en annen eier. Den er bare nødvendig
-for å sende en kode-PR hvis man ikke kan pushe en branch til originalrepoet og
-repositoryet tillater forks. Et issue krever verken fork eller kodeendring.
-Følg tjenesteeierens bestillingsmåte fremfor å opprette både issue og PR uten behov.
-
-De sju eksterne tjenesterepoene i tabellen over har issues aktivert ved kontroll
-13. november 2026. Dette bekrefter ikke at den enkelte bruker eller
-automatiseringsklient får opprette issues. PDL, skjerming, kodeverk og
-kontaktregisteret er private repoer. Deres fork-policy er ikke verifisert;
-lesetilgang alene er ikke belegg for at en fork kan opprettes.
+Følg bestillingsmåten til tjenesteeieren. Ikke opprett både en sak og en pull
+request for samme tilgang hvis én av delene er nok.
 
 Kontaktregisterets eksisterende SU-forespørsel inneholder formålslenken som kan
 brukes som utgangspunkt. Den gir ikke automatisk tilgang til q1-appen:
@@ -246,23 +223,14 @@ https://github.com/navikt/skjerming/blob/main/README.md
 
 https://github.com/navikt/felleskodeverk/blob/main/README.md
 
-## Rekkefølge og godkjenning
+## Kontroll etter utrulling
 
-1. Send nødvendige tilgangsforespørsler etter tjenesteeiernes rutiner. Bestilling
-   og godkjent PR er ikke det samme som ferdig deployet tilgang.
-2. Deploy q1-proxyen uten å endre eksisterende proxy. Bekreft faktisk målmiljø,
-   q1-audience, servicebrukerens rettigheter og de to helseendepunktene.
-3. Koble backend q1 til den nye proxyen og q1-tjenestene når mottakertilgangene er
-   deployet. Kontroller at frontend fortsatt bare bruker backend q1.
-4. Bruk testpersoner med sammenhengende data i historikk, PDL q1 og Oppdrag q1.
-   Historisk testmodus erstatter ikke persondataene som brev og økonomi trenger.
-5. Test simulering først. Faktisk utbetaling skal ikke testes før den historiske
-   iverksettelsesflyten er ferdig og godkjent.
-6. Før reduksjoner prøves, avklar hvor eventuelle kravgrunnlag blir sendt og hvem
-   som følger dem opp. Utsatt tilbakekrevingsbehandling betyr ikke at slike
-   meldinger kan ignoreres.
+Bruk testpersoner med sammenhengende data i historikk, PDL Q1 og Oppdrag Q1.
+Kontroller at frontend bruker Q1-backenden. Test simulering før iverksettelse.
+Før reduksjoner prøves, avklar hvor eventuelle kravgrunnlag sendes og hvem som
+følger dem opp.
 
-Følgende skal kontrolleres av operatøren etter deployment:
+Kontroller følgende når en endring berører flyten:
 
 - Q1-proxyen er klar, og faktisk simulering går til Oppdrag q1.
 - Ordinær proxy og q2-simulering er uendret.
@@ -271,8 +239,8 @@ Følgende skal kontrolleres av operatøren etter deployment:
 - PDF-generering og oppslag av saksbehandlernavn fungerer.
 - Et testbrev journalføres og kan leses i q1-dokumentmiljøet.
 - Distribusjon bruker samme q1-journalpost og avtalt testmottaker.
-- Når utbetaling er implementert, sendes oppdraget til q1 og riktig kvittering
-  knyttes til riktig utbetaling i q1-databasen.
+- Ved utbetaling i Q1 går oppdraget til Oppdrag Q1, og kvitteringen knyttes til
+  riktig utbetaling i Q1-databasen.
 
 Følg applikasjonenes egne etiketter i logger, metrikker og alarmer. Overvåk
 autentiseringsfeil, tekniske simuleringsfeil, feilede kvitteringer og dokumentjobber

@@ -54,16 +54,12 @@ Kodebasen er i overgang:
 saken og kontrollerer tilgang til person. Følg mønsteret i modulen du endrer; ikke
 omgå tilgangssjekken ved å kalle repoet direkte.
 
-### Avgrenset testmodus for historisk alderssak i Q1
+### Oppslag av historisk alderssak
 
-`su-se-bakover-q1` kan aktivere `HISTORISK_ALDER_TESTMODUS`. Modusen gjelder bare
-ruter under `/historisk/alderssak` og hopper bare over PDL-sjekken når personen
-finnes i siste fullførte historiske projeksjon. Rollekravet for Saksbehandler eller
-Attestant og CEF-audit gjelder fortsatt.
-
-Konfigurasjonen avviser testmodusen utenfor appen `su-se-bakover-q1` i `dev-gcp`.
-Q1 bruker fortsatt ordinær import av rådata og den ekte Infotrygd-konverteringen;
-testmodusen endrer bare persontilgangskontrollen etter konverteringen.
+`/historisk/alderssak/finnes` og `/historisk/alderssak/vedtaksperioder` krever
+rollen `Saksbehandler` eller `Attestant`. Begge sjekker persontilgang i
+Persondataløsningen (PDL) med et token på vegne av brukeren før de leser den
+historiske projeksjonen. Oppslagene auditeres også når persontilgang avvises.
 
 ## Audit og logging
 
@@ -88,6 +84,8 @@ Kontroller den konkrete klienten og produksjonswiringen før en tokenflyt beskri
 - `common/infrastructure/.../web/Authorization.kt`
 - `tilgangstyring/application/.../TilgangstyringService.kt`
 - `web/.../services/AccessCheckProxy.kt`
+- `web/.../routes/historisk/HistoriskAlderRoutes.kt`
+- `client/.../person/PersonClient.kt`
 - `common/infrastructure/.../audit/CefAuditLogger.kt`
 - `.nais/dev-gcp.yaml`
 - `.nais/dev-gcp-q1.yaml`
