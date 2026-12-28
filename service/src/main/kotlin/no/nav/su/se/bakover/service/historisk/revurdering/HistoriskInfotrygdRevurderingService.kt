@@ -38,12 +38,14 @@ import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdManue
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdMånedskilde
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsbosituasjon
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdertMånedsresultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksoppsummering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeBeregneHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeSimulereHistoriskInfotrygdRevurdering
@@ -105,7 +107,6 @@ class HistoriskInfotrygdRevurderingService(
                 .PeriodenGårForbiSisteHistoriskeMåned(sisteHistoriskeMåned)
                 .left()
         }
-        // TODO: må sjekek hele flyten her om det er opprett revurdering på revurdeirng av vedtak fra infotrygd
         val eksisterendeSak = sakRepo.hentSakInfoForIdent(command.fnr, Sakstype.ALDER)
         val førsteInnvilgedeMånedISUAPP = eksisterendeSak?.let {
             vedtakServiceForInfotrygd.hentFørsteInnvilgedeMånedFraSuAppVedtakForSak(it.sakId)
@@ -149,30 +150,16 @@ class HistoriskInfotrygdRevurderingService(
             }
         }
         val sak = eksisterendeSak ?: hentEllerOpprettAlderssak(command.fnr)
-        val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(
-            original = original,
-            iverksatteMånedsresultater = revurderingRepo.hentIverksatteMånedsresultater(sak.sakId, command.periode),
-        )
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sak.sakId,
             projeksjonId = projeksjonId,
             periode = command.periode,
             saksbehandler = command.saksbehandler,
             tidspunkt = Tidspunkt.now(clock),
-            gjeldendeVedtaksdata = gjeldende,
-        ).fold(
-            ifLeft = {
-                return when (it) {
-                    KunneIkkeOppretteHistoriskInfotrygdRevurdering.BlandedeKildetyper ->
-                        KunneIkkeOppretteHistoriskInfotrygdRevurderingService.BlandedeKildetyper
-                    KunneIkkeOppretteHistoriskInfotrygdRevurdering.FeilProjeksjon,
-                    is KunneIkkeOppretteHistoriskInfotrygdRevurdering.ManglerGjeldendeData,
-                    is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperÅpenBehandling,
-                    -> KunneIkkeOppretteHistoriskInfotrygdRevurderingService.UgyldigHistoriskGrunnlag(it.toString())
-                }.left()
-            },
-            ifRight = { it },
-        )
+            gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(original, emptyList()),
+        ).getOrElse {
+            return KunneIkkeOppretteHistoriskInfotrygdRevurderingService.UgyldigHistoriskGrunnlag(it.toString()).left()
+        }
 
         return revurderingRepo.opprett(revurdering).mapLeft {
             KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet(it)
@@ -181,7 +168,7 @@ class HistoriskInfotrygdRevurderingService(
 
     fun hent(id: HistoriskInfotrygdRevurderingId) = revurderingRepo.hent(id)
 
-    fun hentForPerson(fnr: Fnr): List<HistoriskInfotrygdRevurdering> =
+    fun hentForPerson(fnr: Fnr): List<HistoriskInfotrygdRevurderingOversiktsrad> =
         sakRepo.hentSakInfoForIdent(fnr, Sakstype.ALDER)
             ?.let { revurderingRepo.hentForSak(it.sakId) }
             ?: emptyList()
@@ -192,6 +179,14 @@ class HistoriskInfotrygdRevurderingService(
         val revurdering = revurderingRepo.hent(id) ?: return null
         val sakInfo = sakRepo.hentSakInfo(revurdering.sakId) ?: return null
         return sakInfo to revurdering
+    }
+
+    fun hentVedtaksoppsummeringMedSakInfo(
+        id: HistoriskInfotrygdRevurderingsvedtakId,
+    ): Pair<SakInfo, HistoriskInfotrygdVedtaksoppsummering>? {
+        val vedtak = revurderingRepo.hentVedtaksoppsummering(id) ?: return null
+        val sakInfo = sakRepo.hentSakInfo(vedtak.sakId) ?: return null
+        return sakInfo to vedtak
     }
 
     fun hentMånedsgrunnlag(
@@ -996,7 +991,6 @@ data class OpprettHistoriskInfotrygdRevurderingCommand(
 )
 
 sealed interface KunneIkkeOppretteHistoriskInfotrygdRevurderingService {
-    data object BlandedeKildetyper : KunneIkkeOppretteHistoriskInfotrygdRevurderingService
     data object FantIngenFullførtHistoriskProjeksjon : KunneIkkeOppretteHistoriskInfotrygdRevurderingService
     data class PeriodenGårForbiSisteHistoriskeMåned(val sisteMåned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurderingService
     data class MånedManglerHistoriskVedtak(val måned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurderingService

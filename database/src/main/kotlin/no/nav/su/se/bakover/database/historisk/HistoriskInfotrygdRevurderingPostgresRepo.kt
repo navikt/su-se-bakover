@@ -5,6 +5,7 @@ import arrow.core.left
 import arrow.core.right
 import kotliquery.Row
 import no.nav.su.se.bakover.common.UUID30
+import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionContext.Companion.withSession
@@ -20,16 +21,19 @@ import no.nav.su.se.bakover.common.infrastructure.persistence.uuid30
 import no.nav.su.se.bakover.common.persistence.TransactionContext
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.common.tid.Tidspunkt
+import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdBeregning
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurdering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingId
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingOversiktsrad
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingRepo
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingStatus
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtak
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdRevurderingsvedtakId
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksbrevvalg
+import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdVedtaksoppsummering
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskeVedtakSomRevurderesMånedsvis
 import no.nav.su.se.bakover.domain.historisk.revurdering.IverksatteMånedsresultater
 import no.nav.su.se.bakover.domain.historisk.revurdering.KunneIkkeOppretteHistoriskInfotrygdRevurdering
@@ -41,54 +45,119 @@ import no.nav.su.se.bakover.hendelse.domain.Hendelsestype
 import no.nav.su.se.bakover.hendelse.domain.Hendelsesversjon
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.HendelsePostgresRepo
 import no.nav.su.se.bakover.hendelse.infrastructure.persistence.toDbJson
+import org.slf4j.LoggerFactory
 import økonomi.domain.kvittering.Kvittering
 import økonomi.domain.utbetaling.Utbetalinger
+import java.time.YearMonth
 import java.util.UUID
 
 private val opphørsmeldingstype = Hendelsestype("HISTORISK_INFOTRYGD_OPPHØRSMELDING")
+private const val KVITTERINGSTYPE = "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK"
 
 class HistoriskInfotrygdRevurderingPostgresRepo(
     private val sessionFactory: PostgresSessionFactory,
     private val dbMetrics: DbMetrics,
 ) : HistoriskInfotrygdRevurderingRepo {
     private val hendelseRepo = HendelsePostgresRepo(sessionFactory, dbMetrics)
+    private val log = LoggerFactory.getLogger(this::class.java)
 
-    /**
-     * Brukes bare av lokal seed, som erstatter hele det historiske datasettet ved oppstart.
-     * Produksjonsflyten skal aldri slette behandlinger når en import slettes.
-     */
-    fun slettAlleForLokalSeed() {
-        dbMetrics.timeQuery("slettHistoriskeInfotrygdRevurderingerForLokalSeed") {
+    // Brukes bare ved lokal oppstart.
+    fun nullstillForLokalSeed(): Boolean =
+        dbMetrics.timeQuery("nullstillHistoriskInfotrygdForLokalSeed") {
             sessionFactory.withTransaction { tx ->
+                val harOrdinærUtbetaling = """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM historisk_infotrygd_revurderingsvedtak v
+                        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                        JOIN utbetaling u ON u.sakId = r.sak_id
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM historisk_infotrygd_revurderingsvedtak
+                            WHERE utbetaling_id = u.id
+                        )
+                    ) AS har_ordinær_utbetaling
+                """.trimIndent().hent(emptyMap(), tx) { it.boolean("har_ordinær_utbetaling") }
+                if (harOrdinærUtbetaling != false) {
+                    log.warn("Hopper over lokal nullstilling av Infotrygd-testdata for å bevare ordinære utbetalinger.")
+                    return@withTransaction false
+                }
+
+                """
+                    WITH historiske_utbetalinger AS (
+                        SELECT v.id, v.utbetaling_id, r.sak_id
+                        FROM historisk_infotrygd_revurderingsvedtak v
+                        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                    ), sakskvitteringer AS (
+                        SELECT h.hendelseId, h.tidligereHendelseId
+                        FROM hendelse h
+                        JOIN historiske_utbetalinger u ON u.sak_id = h.sakId AND u.utbetaling_id = h.data ->> 'utbetalingId'
+                        WHERE h.type = :kvitteringstype
+                    ), slettede_hendelser AS (
+                        DELETE FROM hendelse h
+                        WHERE h.hendelseId IN (SELECT hendelseId FROM sakskvitteringer)
+                           OR (h.type = :ra_kvitteringstype AND (
+                               h.hendelseId IN (SELECT tidligereHendelseId FROM sakskvitteringer)
+                               OR EXISTS (
+                                   SELECT 1 FROM historiske_utbetalinger u
+                                   WHERE strpos(h.data ->> 'originalKvittering', '<henvisning>' || u.utbetaling_id || '</henvisning>') > 0
+                               )
+                           ))
+                           OR (h.type = :meldingstype AND h.entitetId IN (SELECT id FROM historiske_utbetalinger))
+                        RETURNING h.hendelseId
+                    )
+                    DELETE FROM hendelse_konsument
+                    WHERE hendelseId IN (SELECT hendelseId FROM slettede_hendelser)
+                """.trimIndent().oppdatering(
+                    mapOf(
+                        "kvitteringstype" to KVITTERINGSTYPE,
+                        "ra_kvitteringstype" to "MOTTATT_UTBETALINGSKVITTERING",
+                        "meldingstype" to opphørsmeldingstype.toString(),
+                    ),
+                    tx,
+                )
                 """
                     DELETE FROM dokument_distribusjon
-                    WHERE dokumentId IN (
-                        SELECT id FROM dokument WHERE historisk_revurdering_id IS NOT NULL
-                    )
+                    WHERE dokumentId IN (SELECT id FROM dokument WHERE historisk_revurdering_id IS NOT NULL)
                 """.trimIndent().oppdatering(emptyMap(), tx)
+                "DELETE FROM dokument WHERE historisk_revurdering_id IS NOT NULL".oppdatering(emptyMap(), tx)
+                "DELETE FROM mottaker WHERE referanse_type = 'HISTORISK_INFOTRYGD_REVURDERING'".oppdatering(emptyMap(), tx)
                 """
-                    DELETE FROM dokument WHERE historisk_revurdering_id IS NOT NULL
+                    DELETE FROM utbetaling u
+                    USING historisk_infotrygd_revurderingsvedtak v
+                    WHERE u.id = v.utbetaling_id
                 """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM mottaker WHERE referanse_type = 'HISTORISK_INFOTRYGD_REVURDERING'
-                """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM hendelse h USING historisk_infotrygd_revurderingsvedtak v
-                    WHERE h.entitetId = v.id AND h.type = :type
-                """.trimIndent().oppdatering(mapOf("type" to opphørsmeldingstype.toString()), tx)
                 """
                     DELETE FROM historisk_infotrygd_revurderingsvedtak
-                    WHERE revurdering_id IN (
-                        SELECT id FROM historisk_infotrygd_revurdering
-                    )
+                    WHERE revurdering_id IN (SELECT id FROM historisk_infotrygd_revurdering)
                 """.trimIndent().oppdatering(emptyMap(), tx)
-                """
-                    DELETE FROM historisk_infotrygd_revurdering
-                    WHERE id IS NOT NULL
-                """.trimIndent().oppdatering(emptyMap(), tx)
+                "DELETE FROM historisk_infotrygd_revurdering WHERE id IS NOT NULL".oppdatering(emptyMap(), tx)
+                "DELETE FROM historisk_import WHERE id IS NOT NULL".oppdatering(emptyMap(), tx)
+                true
             }
         }
-    }
+
+    fun hentUkvitterteOpphørsmeldingerForLokalKvittering(): List<String> =
+        sessionFactory.withSession { session ->
+            """
+                SELECT melding.data ->> 'melding' AS melding
+                FROM historisk_infotrygd_revurderingsvedtak v
+                JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                JOIN hendelse melding ON melding.entitetId = v.id AND melding.type = :meldingstype
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM hendelse kvittering
+                    WHERE kvittering.sakId = r.sak_id
+                      AND kvittering.type = :kvitteringstype
+                      AND kvittering.data ->> 'utbetalingId' = v.utbetaling_id
+                )
+                ORDER BY v.iverksatt, v.id
+            """.trimIndent().hentListe(
+                mapOf(
+                    "meldingstype" to opphørsmeldingstype.toString(),
+                    "kvitteringstype" to KVITTERINGSTYPE,
+                ),
+                session,
+            ) { it.string("melding") }
+        }
 
     override fun opprett(
         revurdering: HistoriskInfotrygdRevurdering,
@@ -96,6 +165,10 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         dbMetrics.timeQuery("opprettHistoriskInfotrygdRevurdering") {
             sessionFactory.withTransaction { tx ->
                 låsSak(revurdering.sakId, tx)
+                finnFørsteMånedMedIverksattHistoriskVedtak(revurdering, tx)?.let { måned ->
+                    return@withTransaction KunneIkkeOppretteHistoriskInfotrygdRevurdering
+                        .OverlapperIverksattHistoriskVedtak(måned).left()
+                }
                 finnOverlappendeÅpenBehandling(revurdering, tx)?.let { eksisterende ->
                     return@withTransaction KunneIkkeOppretteHistoriskInfotrygdRevurdering
                         .OverlapperÅpenBehandling(
@@ -166,24 +239,77 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             }
         }
 
-    override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurdering> =
+    override fun hentForSak(sakId: UUID): List<HistoriskInfotrygdRevurderingOversiktsrad> =
         dbMetrics.timeQuery("hentHistoriskeInfotrygdRevurderingerForSak") {
             sessionFactory.withSession { session ->
                 """
-                    SELECT *
-                    FROM historisk_infotrygd_revurdering
-                    WHERE sak_id = :sak_id
-                    ORDER BY opprettet DESC, id
+                    SELECT r.id, r.sak_id, r.fra_og_med, r.til_og_med, r.status, r.saksbehandler,
+                           r.begrunnelse, r.opprettet, r.oppdatert, v.id AS vedtak_id, v.iverksatt,
+                           v.beregning #>> '{månedsresultater,0,type}' AS beregningsutfall
+                    FROM historisk_infotrygd_revurdering r
+                    LEFT JOIN historisk_infotrygd_revurderingsvedtak v ON v.revurdering_id = r.id
+                    WHERE r.sak_id = :sak_id
+                    ORDER BY r.opprettet DESC, r.id
                 """.trimIndent().hentListe(
                     mapOf("sak_id" to sakId),
                     session,
-                ) { it.tilBehandlingRad().toDomain() }
+                ) { row ->
+                    val status = HistoriskInfotrygdRevurderingStatus.valueOf(row.string("status"))
+                    HistoriskInfotrygdRevurderingOversiktsrad(
+                        id = HistoriskInfotrygdRevurderingId(row.uuid("id")),
+                        sakId = row.uuid("sak_id"),
+                        periode = Periode.create(row.localDate("fra_og_med"), row.localDate("til_og_med")),
+                        status = status,
+                        saksbehandler = NavIdentBruker.Saksbehandler(row.string("saksbehandler")),
+                        avslutningsbegrunnelse = row.stringOrNull("begrunnelse")
+                            .takeIf { status == HistoriskInfotrygdRevurderingStatus.AVSLUTTET },
+                        opprettet = row.tidspunkt("opprettet"),
+                        oppdatert = row.tidspunkt("oppdatert"),
+                        vedtak = row.uuidOrNull("vedtak_id")?.let { vedtakId ->
+                            HistoriskInfotrygdRevurderingOversiktsrad.Vedtaksreferanse(
+                                id = HistoriskInfotrygdRevurderingsvedtakId(vedtakId),
+                                iverksatt = row.tidspunkt("iverksatt"),
+                                beregningsutfall = HistoriskInfotrygdRevurderingOversiktsrad.Beregningsutfall
+                                    .valueOf(row.string("beregningsutfall")),
+                            )
+                        },
+                    )
+                }
             }
         }
 
     override fun låsSakForIverksettelse(sakId: UUID, transaksjon: TransactionContext) {
         transaksjon.withTransaction { tx -> låsSak(sakId, tx) }
     }
+
+    override fun hentVedtaksoppsummering(id: HistoriskInfotrygdRevurderingsvedtakId): HistoriskInfotrygdVedtaksoppsummering? =
+        dbMetrics.timeQuery("hentHistoriskInfotrygdVedtaksoppsummering") {
+            sessionFactory.withSession { session ->
+                """
+                    SELECT v.revurdering_id, v.iverksatt, v.attestant, v.beregning,
+                           r.sak_id, r.saksbehandler, r.attesteringer
+                    FROM historisk_infotrygd_revurderingsvedtak v
+                    JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+                    WHERE v.id = :id
+                """.trimIndent().hent(mapOf("id" to id.value), session) { row ->
+                    val attestant = NavIdentBruker.Attestant(row.string("attestant"))
+                    val attestering = row.string("attesteringer").deserializeAttesteringer().lastOrNull()
+                    check(attestering is HistoriskInfotrygdAttestering.Godkjent && attestering.attestant == attestant) {
+                        "Historisk vedtak mangler en godkjent attestering fra vedtakets attestant"
+                    }
+                    HistoriskInfotrygdVedtaksoppsummering(
+                        id = id,
+                        revurderingId = HistoriskInfotrygdRevurderingId(row.uuid("revurdering_id")),
+                        sakId = row.uuid("sak_id"),
+                        iverksatt = row.tidspunkt("iverksatt"),
+                        saksbehandler = NavIdentBruker.Saksbehandler(row.string("saksbehandler")),
+                        attestering = attestering,
+                        måneder = deserialize<HistoriskInfotrygdBeregningDbJson>(row.string("beregning"))
+                            .tilVedtaksoppsummering(),
+                    )
+                }
+            }
+        }
 
     override fun lagreIverksettelse(
         iverksatt: HistoriskInfotrygdRevurdering,
@@ -276,7 +402,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         """.trimIndent().hent(
             mapOf(
                 "sak_id" to sakId,
-                "kvitteringstype" to "KNYTTET_UTBETALINGSKVITTERING_TIL_SAK",
+                "kvitteringstype" to KVITTERINGSTYPE,
                 "utbetaling_id" to utbetalingId.toString(),
             ),
             session,
@@ -484,6 +610,27 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
         """.trimIndent().hent(mapOf("sak_id" to sakId), session) { it.uuid("id") }
         check(låstSakId == sakId) { "Fant ikke sak som skulle låses" }
     }
+
+    private fun finnFørsteMånedMedIverksattHistoriskVedtak(
+        revurdering: HistoriskInfotrygdRevurdering,
+        session: Session,
+    ): Måned? = """
+        SELECT GREATEST(r.fra_og_med, :fra_og_med) AS overlapp_fra
+        FROM historisk_infotrygd_revurderingsvedtak v
+        JOIN historisk_infotrygd_revurdering r ON r.id = v.revurdering_id
+        WHERE r.sak_id = :sak_id
+          AND r.fra_og_med <= :til_og_med
+          AND r.til_og_med >= :fra_og_med
+        ORDER BY overlapp_fra
+        LIMIT 1
+    """.trimIndent().hent(
+        mapOf(
+            "sak_id" to revurdering.sakId,
+            "fra_og_med" to revurdering.periode.fraOgMed,
+            "til_og_med" to revurdering.periode.tilOgMed,
+        ),
+        session,
+    ) { Måned.fra(YearMonth.from(it.localDate("overlapp_fra"))) }
 
     private fun finnOverlappendeÅpenBehandling(
         revurdering: HistoriskInfotrygdRevurdering,

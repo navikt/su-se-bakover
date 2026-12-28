@@ -22,8 +22,8 @@ må hentes før første korrigering.
 
 ## Faglig status for historisk revurdering
 
-Statusen beskriver løsningen per 20. oktober 2026. «Implementert» betyr at flyten finnes i kode. «Planlagt»
-beskriver avtalt oppførsel som ikke er ferdig koblet sammen. Spørsmålene nederst er ikke beslutninger.
+Fagbeskrivelsen omfatter også planlagt oppførsel. Se «Hvor langt vi har kommet» for hva som finnes i kode.
+Spørsmålene nederst er ikke beslutninger.
 
 ### Slik skal løsningen fungere for fag
 
@@ -202,17 +202,20 @@ Ferdig eller koblet inn:
 - sperre mot videre endringer når revurderingsperioden starter før 2015, med unntak for avslutning
 - forhåndsvarsel med valg, PDF-utkast, sending og utdateringsstatus
 - historisk simulering med egen resultatmodell og lagring, avgrenset til utprøving i Q1
-- attestering med et foreløpig avslått krav om gyldig simulering; iverksettelse er fortsatt sperret
+- krav om gyldig simulering før attestering
+- iverksettelse i Q1 for etterbetaling, reduksjon med fortsatt ytelse og rent opphør innenfor
+  avgrensningene i utbetalingsspesifikasjonen. Iverksettelse er sperret i produksjon
 - tidligere iverksatte historiske revurderinger lagt over originaltidslinjen
+- sperre ved opprettelse hvis minst én valgt måned på samme sak allerede har et iverksatt
+  historisk revurderingsvedtak
 - historisk revurderingsvedtak med egen tabell, månedsresultater og unik kobling til `utbetalingId`
+- ny kontroll av vedtaksgrunnlaget før iverksettelse
 - egen brevkommando for historisk vedtaksbrev, uten endringer i ordinær brevflyt
-- eksplisitt sperre mot iverksettelse mens kontrakten med Oppdragssystemet er uavklart
 
 Gjenstår:
 
-- utprøving mot Oppdragssystemet, frontend-støtte for simulering og deretter aktivering av simuleringskravet
-- opprettelse av historisk revurderingsvedtak i den faktiske iverksettelsesflyten
-- kontroll mot endret vedtaksgrunnlag i den faktiske iverksettelsesflyten
+- videre utprøving mot Oppdrag og åpning av iverksettelse i produksjon
+- støtte for å revurdere et historisk revurderingsvedtak fra SU-appen og korrigere vårt eget oppdrag
 - oppslag fra `utbetalingId` til historisk vedtak, som trengs når kravgrunnlag skal kobles til Infotrygd-kanalen
 - sperre i ordinær revurdering som avviser måneder som tilhører Infotrygd-kanalen
 - route-tester og komplette tester av beregningsregeltreet
@@ -231,14 +234,27 @@ POST /historisk/alderssak/revurderinger/{revurderingId}/beregning
 POST /historisk/alderssak/revurderinger/{revurderingId}/forhandsvarsel/utkast
 POST /historisk/alderssak/revurderinger/{revurderingId}/forhandsvarsel/send
 POST /historisk/alderssak/revurderinger/{revurderingId}/forhandsvarsel/ikke-send
+POST /historisk/alderssak/revurderinger/{revurderingId}/simuler
 POST /historisk/alderssak/revurderinger/{revurderingId}/send-til-attestering
-POST /historisk/alderssak/revurderinger/{revurderingId}/attester
+POST /historisk/alderssak/revurderinger/{revurderingId}/iverksett
 POST /historisk/alderssak/revurderinger/{revurderingId}/underkjenn
 POST /historisk/alderssak/revurderinger/{revurderingId}/avslutt
+GET  /historisk/alderssak/vedtak/{vedtakId}/oppsummering
 ```
 
-Opprettelse returnerer HTTP 409 med `eksisterendeRevurderingId` og `sakId` når perioden overlapper en åpen
-behandling. Behandlingsresponsen inneholder forhåndsvarselets status og utdatering samt maskinlesbare
+Opprettelse returnerer HTTP 409 i disse tilfellene:
+
+- Perioden overlapper en åpen behandling. Responsen har `eksisterendeRevurderingId` og `sakId`.
+- Minst én valgt måned har allerede et iverksatt historisk revurderingsvedtak på samme sak. Responsen har
+  koden `historisk_infotrygd_revurdering_overlapper_iverksatt_vedtak`. `message` oppgir den første
+  overlappende måneden, og backend avviser hele perioden.
+
+Frontend kan bruke `periode` fra radene med `vedtak` i `/revurderinger/oversikt` til å sperre valg av
+månedene som er overtatt. Infotrygd-vedtakene vises fortsatt som historikk. `vedtak.id` kan brukes til å
+vise oppsummeringen av vedtaket fra SU-appen. Frontend skal ikke tilby en ny revurdering av det vedtaket
+før flyten støttes.
+
+Behandlingsresponsen inneholder forhåndsvarselets status og utdatering samt maskinlesbare
 sperregrunner for attestering. Månedsgrunnlaget inneholder varselflagg for mulig historisk forsørgingstillegg.
 
 Opprettelse returnerer HTTP 422 med `message` og `code` ved disse feilene:
@@ -274,10 +290,11 @@ Utkast og sending krever fortsatt fritekst til selve brevet.
 
 Ulagrede skjemaendringer finnes bare i frontend og er ikke del av denne responsen.
 Tidligere fradrag vises som vedtaksgrunnlag; de kopieres ikke automatisk til en ny beregning.
-En historisk revurdering av et tidligere historisk revurderingsvedtak bruker samme behandlingsflyt.
 På sakens tidslinje kan noen måneder fortsatt ha Infotrygd som kilde, mens andre er overtatt av historiske
-revurderingsvedtak fra SU-appen. Den valgte perioden i én revurdering skal likevel bare ha én gjeldende
-kildetype. Kilden endres først når revurderingen er iverksatt, ikke ved beregning eller simulering.
+revurderingsvedtak fra SU-appen. Kilden endres først når revurderingen er iverksatt, ikke ved beregning
+eller simulering. I dagens løsning kan saksbehandler bare opprette revurdering for måneder med Infotrygd
+som kilde. Når vi støtter revurdering av vedtak vi selv har fattet, skal den fortsatt bruke den historiske
+behandlingsflyten, men korrigere vårt eget oppdrag uten et nytt Infotrygd-opphør.
 
 Hver måned har `måned` på formatet `YYYY-MM`, for eksempel `2014-02`. Sammenligning og kobling mellom
 vedtaksgrunnlag, lagret beregning og skjema må bruke hele verdien, ikke bare månedsnummeret.

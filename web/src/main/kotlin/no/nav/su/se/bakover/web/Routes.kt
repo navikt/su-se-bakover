@@ -97,8 +97,11 @@ internal fun Application.setupKtorRoutes(
                         supstonadHistoriskService = accessProtectedServices.supstonadHistoriskService,
                         personService = accessProtectedServices.person,
                         miljø = applicationConfig.runtimeEnvironment,
-                        iverksettelseAktiv = applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Dev &&
-                            applicationConfig.oppdrag.utbetaling.historiskIverksettelseAktiv,
+                        iverksettelseAktiv = applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local ||
+                            (
+                                applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Dev &&
+                                    applicationConfig.oppdrag.utbetaling.historiskIverksettelseAktiv
+                                ),
                     )
                     søknadRoutes(
                         søknadService = accessProtectedServices.søknad,

@@ -20,6 +20,8 @@ import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig.NaisC
 import no.nav.su.se.bakover.common.infrastructure.jms.JmsConfig
 import no.nav.su.se.bakover.common.infrastructure.job.RunCheckFactory
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
+import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionFactory
+import no.nav.su.se.bakover.database.historisk.HistoriskInfotrygdRevurderingPostgresRepo
 import no.nav.su.se.bakover.dokument.infrastructure.Dokumentkomponenter
 import no.nav.su.se.bakover.domain.DatabaseRepos
 import no.nav.su.se.bakover.institusjonsopphold.application.service.EksternInstitusjonsoppholdKonsument
@@ -131,6 +133,14 @@ fun startJobberOgConsumers(
         runtimeEnvironment = applicationConfig.runtimeEnvironment,
         utbetalingRepo = databaseRepos.utbetaling,
         clock = clock,
+        hentUkvitterteHistoriskeOpphør = if (applicationConfig.runtimeEnvironment == ApplicationConfig.RuntimeEnvironment.Local) {
+            HistoriskInfotrygdRevurderingPostgresRepo(
+                sessionFactory = databaseRepos.sessionFactory as PostgresSessionFactory,
+                dbMetrics = dbMetrics,
+            )::hentUkvitterteOpphørsmeldingerForLokalKvittering
+        } else {
+            { emptyList() }
+        },
     )
 
     return when (applicationConfig.runtimeEnvironment) {

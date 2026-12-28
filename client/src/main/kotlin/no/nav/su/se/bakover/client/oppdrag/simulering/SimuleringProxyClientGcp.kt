@@ -11,6 +11,7 @@ import io.ktor.http.HttpHeaders
 import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.byggHistoriskMeldingMedFortsattYtelse
 import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.byggHistoriskOpphørsmelding
 import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.byggMeldingskandidat
+import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.tilBetalingsmelding
 import no.nav.su.se.bakover.client.oppdrag.simulering.historisk.tilHistoriskRespons
 import no.nav.su.se.bakover.client.oppdrag.utbetaling.UtbetalingRequest
 import no.nav.su.se.bakover.common.auth.AzureAd
@@ -34,7 +35,6 @@ import økonomi.domain.simulering.Simulering
 import økonomi.domain.simulering.SimuleringClient
 import økonomi.domain.simulering.SimuleringFeilet
 import økonomi.domain.utbetaling.Utbetaling
-import økonomi.domain.utbetaling.Utbetalingsrequest
 import java.time.Clock
 
 private fun mapError(code: SimuleringErrorCode): SimuleringFeilet =
@@ -164,9 +164,6 @@ class SimuleringProxyClientGcp(
                     }
                 }.mapLeft { KunneIkkeSimulereHistoriskUtbetaling.Klientfeil(it) }
             }
-
-    private fun UtbetalingRequest.OppdragRequest.tilBetalingsmelding(): Utbetalingsrequest =
-        Utbetalingsrequest(xmlMapper.writeValueAsString(UtbetalingRequest(copy(kodeAksjon = UtbetalingRequest.KodeAksjon.UTBETALING))))
 
     internal fun simulerHistoriskUtbetaling(
         request: UtbetalingRequest.OppdragRequest,

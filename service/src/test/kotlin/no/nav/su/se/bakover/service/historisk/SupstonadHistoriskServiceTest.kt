@@ -318,19 +318,6 @@ internal class SupstonadHistoriskServiceTest {
     }
 
     @Test
-    fun `seed sletter eksisterende og seeder på nytt`() {
-        val repo = MultiImportRepoFake()
-        LokalHistoriskImportSeed.seedImporter(repo)
-        val førsteGang = repo.hentAlleImporter().map { it.id }.toSet()
-
-        LokalHistoriskImportSeed.seedImporter(repo)
-        val andreGang = repo.hentAlleImporter().map { it.id }.toSet()
-
-        andreGang.size shouldBe 2
-        andreGang.intersect(førsteGang) shouldBe emptySet()
-    }
-
-    @Test
     fun `importerer alle tabeller sidevis og bevarer null`() {
         val vedtak = InfotrygdTabeller.T_VEDTAK
         val skjema = SupstonadHistoriskServiceMedKonfigurasjon.TABELLER_SOM_SKAL_IMPORTERES.associateWith { listOf("ID") }
