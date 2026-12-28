@@ -1,9 +1,7 @@
 package no.nav.su.se.bakover.web.routes.historisk
 
-import arrow.core.Either
 import arrow.core.merge
 import arrow.core.raise.either
-import arrow.core.right
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
@@ -18,7 +16,6 @@ import no.nav.su.se.bakover.common.infrastructure.web.authorize
 import no.nav.su.se.bakover.common.infrastructure.web.errorJson
 import no.nav.su.se.bakover.common.infrastructure.web.svar
 import no.nav.su.se.bakover.common.infrastructure.web.withBody
-import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.søknad.søknadinnhold.FnrWrapper
@@ -26,7 +23,6 @@ import no.nav.su.se.bakover.service.historisk.SupstonadHistoriskService
 import no.nav.su.se.bakover.web.inputvalidation.withValidertBody
 import no.nav.su.se.bakover.web.routes.person.tilResultat
 import org.slf4j.LoggerFactory
-import person.domain.KunneIkkeHentePerson
 import person.domain.PersonService
 
 internal const val HISTORISK_ALDERSSAK_PATH = "/historisk/alderssak"
@@ -52,12 +48,7 @@ internal fun Route.historiskAlderRoutes(
                 call.withValidertBody<FnrWrapper>(log) { body ->
                     val fnr = body.fnr
                     either {
-                        sjekkTilgangTilHistoriskPerson(
-                            fnr = fnr,
-                            supstonadHistoriskService = supstonadHistoriskService,
-                            personService = personService,
-                            miljø = miljø,
-                        )
+                        personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
                                 kunneIkkeHentePerson.tilResultat()
@@ -91,12 +82,7 @@ internal fun Route.historiskAlderRoutes(
                 call.withValidertBody<FnrWrapper>(log) { body ->
                     val fnr = body.fnr
                     either {
-                        sjekkTilgangTilHistoriskPerson(
-                            fnr = fnr,
-                            supstonadHistoriskService = supstonadHistoriskService,
-                            personService = personService,
-                            miljø = miljø,
-                        )
+                        personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
                             .mapLeft { kunneIkkeHentePerson ->
                                 call.audit(fnr, AuditLogEvent.Action.SEARCH, null)
                                 kunneIkkeHentePerson.tilResultat()
@@ -164,18 +150,4 @@ internal fun Route.historiskAlderRoutes(
             }
         }
     }
-}
-
-// TODOS cross use. check it.
-internal fun sjekkTilgangTilHistoriskPerson(
-    fnr: Fnr,
-    supstonadHistoriskService: SupstonadHistoriskService,
-    personService: PersonService,
-    miljø: ApplicationConfig.RuntimeEnvironment,
-): Either<KunneIkkeHentePerson, Unit> = if (
-    supstonadHistoriskService.harHistoriskAlderssak(fnr.value) && miljø.erDevEllerLokalt()
-) {
-    Unit.right()
-} else {
-    personService.sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
 }
