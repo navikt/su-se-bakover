@@ -186,7 +186,7 @@ Rolle- og persontilgang gjelder fortsatt.
 
 | Tjeneste | Mål og mekanisme | Forespørsel |
 | --- | --- | --- |
-| PDL | `pdl-api-q1`, applikasjonstoken og token på vegne av saksbehandler | Kalleren mangler i q1-manifestet. README viser til konsumentdokumentasjonen og `#pdl`, men beskriver ikke en egen PR-prosess. Bekreft bestillingsmåte og nødvendige rettigheter. Alder bruker behandlingsnummer `B237` i dagens klient. |
+| PDL | `pdl-api-q1`, applikasjonstoken og token på vegne av saksbehandler | README viser til konsumentdokumentasjonen og `#pdl`, men beskriver ikke en egen PR-prosess. Bekreft bestillingsmåte og nødvendige rettigheter. Alder bruker behandlingsnummer `B237` i dagens klient. |
 | Dokarkiv | `dokarkiv-q1`, applikasjonstoken | README ber andre team lage PR i miljøets konfigurasjonsfil. Legg til kalleren i `AZURE_IAC_RULES` i `nais/q1-config.json`. Ikke endre REST-STS-listen for Entra-kall. |
 | SAF | `saf-q1`, applikasjonstoken og token på vegne av saksbehandler | README ber om PR med nytt innslag i `AZURE_IAC_RULES` i `nais/q1-config.json`. Avklar nødvendige temaroller; ikke kopier brede roller fra andre konsumenter. |
 | Dokdistfordeling | `dokdistfordeling-q1`, applikasjonstoken | README ber om issue for henvendelser. Be om preautorisering av kalleren i q1. Q1-konfigurasjonen bruker `ENTRA_ID_PREAUTH`. |
