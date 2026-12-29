@@ -64,8 +64,9 @@ internal class PersonClient(
 
     override fun bostedsadresseMedMetadataForSystembruker(
         fnr: Fnr,
+        sakstype: Sakstype,
     ): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata> {
-        return pdlClient.bostedsadresseMedMetadataForSystembruker(fnr).map { data ->
+        return pdlClient.bostedsadresseMedMetadataForSystembruker(fnr, sakstype).map { data ->
             AdresseopplysningerMedMetadata(
                 bostedsadresser = data.bostedsadresser.map { adresse ->
                     adresse.toDomainAdresseopplysning()

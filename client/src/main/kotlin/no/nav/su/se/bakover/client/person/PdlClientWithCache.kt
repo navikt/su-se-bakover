@@ -73,8 +73,9 @@ internal class PdlClientWithCache(
     // Unngår cache oppslag her da vi agerer på hendelse og må ha friske data
     fun bostedsadresseMedMetadataForSystembruker(
         fnr: Fnr,
+        sakstype: Sakstype,
     ): Either<KunneIkkeHentePerson, PdlBostedsadresseMedMetadata> {
-        return pdlClient.bostedsadresseMedMetadataForSystembruker(fnr)
+        return pdlClient.bostedsadresseMedMetadataForSystembruker(fnr, sakstype)
     }
 
     fun aktørIdMedSystembruker(fnr: Fnr, sakstype: Sakstype): Either<KunneIkkeHentePerson, AktørId> {

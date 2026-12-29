@@ -31,6 +31,7 @@ import no.nav.su.se.bakover.test.fixedTidspunkt
 import no.nav.su.se.bakover.test.generer
 import no.nav.su.se.bakover.test.nyPersonhendelseIkkeKnyttetTilSak
 import no.nav.su.se.bakover.test.nyPersonhendelseKnyttetTilSak
+import no.nav.su.se.bakover.test.nySakAlder
 import no.nav.su.se.bakover.test.oppgave.nyOppgaveHttpKallResponse
 import no.nav.su.se.bakover.test.oppgave.oppgaveId
 import no.nav.su.se.bakover.test.person
@@ -87,7 +88,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = mock(),
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = vedtakServiceMock,
             oppgaveV2Service = oppgaveServiceMock,
@@ -141,7 +142,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = vedtakServiceMock,
             oppgaveV2Service = oppgaveServiceMock,
@@ -184,7 +185,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             oppgaveV2Service = oppgaveServiceMock,
             clock = fixedClock,
@@ -229,7 +230,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = vedtakServiceMock,
             oppgaveV2Service = oppgaveServiceMock,
@@ -285,7 +286,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = mock(),
             oppgaveV2Service = OppgaveV2ServiceImpl(oppgaveV2ClientMock),
@@ -329,7 +330,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = mock(),
             oppgaveV2Service = oppgaveServiceMock,
@@ -387,7 +388,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = mock(),
             oppgaveV2Service = oppgaveServiceMock,
@@ -418,7 +419,7 @@ internal class PersonhendelseServiceImplTest {
 
     @Test
     internal fun `henter pdl treffadresse ved oppgaveopprettelse for bostedsadresse`() {
-        val sak = nySakMedjournalførtSøknadOgOppgave().first
+        val sak = nySakAlder().first
         val hendelseId = UUID.randomUUID().toString()
         val bostedsadresse = lagAdressePersonhendelseTilknyttetSak(
             endringstype = Personhendelse.Endringstype.OPPRETTET,
@@ -448,7 +449,7 @@ internal class PersonhendelseServiceImplTest {
             on { hentPersonhendelserKlareForOppgave() } doReturn listOf(bostedsadresse)
         }
         val personOppslagMock = mock<PersonOppslag> {
-            on { bostedsadresseMedMetadataForSystembruker(sak.fnr) } doReturn adresseopplysninger(
+            on { bostedsadresseMedMetadataForSystembruker(sak.fnr, sak.type) } doReturn adresseopplysninger(
                 bosted = listOf(
                     Adresseforekomst(
                         historisk = false,
@@ -485,7 +486,7 @@ internal class PersonhendelseServiceImplTest {
         verify(sakRepoMock).hentSak(argThat<UUID> { it shouldBe sak.id })
         verify(personhendelseRepoMock).hentPersonhendelserUtenPdlVurdering()
         verify(personhendelseRepoMock).hentPersonhendelserKlareForOppgave()
-        verify(personOppslagMock).bostedsadresseMedMetadataForSystembruker(sak.fnr)
+        verify(personOppslagMock).bostedsadresseMedMetadataForSystembruker(sak.fnr, sak.type)
         verify(personhendelseRepoMock).lagre(
             argThat<List<Personhendelse.TilknyttetSak.SendtTilOppgave>> {
                 it shouldBe listOf(bostedsadresse.tilSendtTilOppgave(oppgaveId))
@@ -522,7 +523,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             oppgaveV2Service = oppgaveServiceMock,
             vedtakService = vedtakServiceMock,
@@ -625,7 +626,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
             },
             vedtakService = vedtakServiceMock,
             oppgaveV2Service = oppgaveServiceMock,
@@ -915,7 +916,17 @@ internal class PersonhendelseServiceImplTest {
             on { hentPersonhendelserUtenPdlVurdering() } doReturn ikkeVurderte
             on { hentPersonhendelserKlareForOppgave() } doReturn emptyList()
         }
-        val sakRepoMock = mock<SakRepo>()
+        val saker = listOf(
+            bostedOpprettetHistorisk,
+            bostedKorrigertKosmetisk,
+            bostedKorrigertReell,
+            bostedKorrigertFallback,
+            bostedAnnullert,
+        ).map { it.lagSakInfo(Sakstype.UFØRE) }
+        val saksIder = saker.map { it.sakId }
+        val sakRepoMock = mock<SakRepo> {
+            on { hentSakInfoBulk(saksIder) } doReturn saker
+        }
         val oppgaveServiceMock = mock<OppgaveV2Service>()
         val vedtakServiceMock = mock<VedtakService>()
         val adresseopplysningerPerFnr = mapOf(
@@ -1010,7 +1021,7 @@ internal class PersonhendelseServiceImplTest {
             sakRepo = sakRepoMock,
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(any()) } doAnswer {
+                on { bostedsadresseMedMetadataForSystembruker(any(), any()) } doAnswer {
                     val fnr = it.getArgument<Fnr>(0)
                     adresseopplysningerPerFnr[fnr] ?: KunneIkkeHentePerson.FantIkkePerson.left()
                 }
@@ -1051,6 +1062,7 @@ internal class PersonhendelseServiceImplTest {
 
         verify(personhendelseRepoMock).hentPersonhendelserUtenPdlVurdering()
         verify(personhendelseRepoMock).hentPersonhendelserKlareForOppgave()
+        verify(sakRepoMock).hentSakInfoBulk(saksIder)
         verifyNoMoreInteractions(
             personhendelseRepoMock,
             sakRepoMock,
@@ -1072,10 +1084,14 @@ internal class PersonhendelseServiceImplTest {
             on { hentPersonhendelserUtenPdlVurdering() } doReturn listOf(bostedOpprettet)
             on { hentPersonhendelserKlareForOppgave() } doReturn emptyList()
         }
+        val sak = bostedOpprettet.lagSakInfo(Sakstype.ALDER)
+        val saksIder = listOf(sak.sakId)
         val personOppslag = mock<PersonOppslag> {
-            on { bostedsadresseMedMetadataForSystembruker(any()) } doReturn KunneIkkeHentePerson.Ukjent.left()
+            on { bostedsadresseMedMetadataForSystembruker(fnr, sak.type) } doReturn KunneIkkeHentePerson.Ukjent.left()
         }
-        val sakRepoMock = mock<SakRepo>()
+        val sakRepoMock = mock<SakRepo> {
+            on { hentSakInfoBulk(saksIder) } doReturn listOf(sak)
+        }
         val oppgaveServiceMock = mock<OppgaveV2Service>()
         val vedtakServiceMock = mock<VedtakService>()
 
@@ -1093,7 +1109,8 @@ internal class PersonhendelseServiceImplTest {
         verify(personhendelseRepoMock).hentPersonhendelserUtenPdlVurdering()
         verify(personhendelseRepoMock).hentPersonhendelserKlareForOppgave()
         verify(personhendelseRepoMock, times(0)).oppdaterPdlVurdering(any())
-        verify(personOppslag).bostedsadresseMedMetadataForSystembruker(fnr)
+        verify(personOppslag).bostedsadresseMedMetadataForSystembruker(fnr, sak.type)
+        verify(sakRepoMock).hentSakInfoBulk(saksIder)
         verifyNoMoreInteractions(
             personhendelseRepoMock,
             personOppslag,
@@ -1141,11 +1158,15 @@ internal class PersonhendelseServiceImplTest {
             on { hentPersonhendelserKlareForOppgave() } doReturn emptyList()
         }
 
+        val sakstype = Sakstype.UFØRE
+        val saker = listOf(opphortGjeldende, opphortHistoriskEtter2020, opphortHistoriskFoerEllerLik2020).map { it.lagSakInfo(sakstype) }
         val personhendelseService = PersonhendelseServiceImpl(
-            sakRepo = mock(),
+            sakRepo = mock {
+                on { hentSakInfoBulk(saker.map { it.sakId }) } doReturn saker
+            },
             personhendelseRepo = personhendelseRepoMock,
             personOppslag = mock<PersonOppslag> {
-                on { bostedsadresseMedMetadataForSystembruker(fnrOpphortGjeldende) } doReturn adresseopplysninger(
+                on { bostedsadresseMedMetadataForSystembruker(fnrOpphortGjeldende, sakstype) } doReturn adresseopplysninger(
                     bosted = listOf(
                         Adresseforekomst(
                             historisk = false,
@@ -1156,7 +1177,7 @@ internal class PersonhendelseServiceImplTest {
                     ),
                 ).right()
 
-                on { bostedsadresseMedMetadataForSystembruker(fnrOpphortHistoriskEtter2020) } doReturn adresseopplysninger(
+                on { bostedsadresseMedMetadataForSystembruker(fnrOpphortHistoriskEtter2020, sakstype) } doReturn adresseopplysninger(
                     bosted = listOf(
                         Adresseforekomst(
                             historisk = true,
@@ -1175,7 +1196,7 @@ internal class PersonhendelseServiceImplTest {
                     ),
                 ).right()
 
-                on { bostedsadresseMedMetadataForSystembruker(fnrOpphortHistoriskFoerEllerLik2020) } doReturn adresseopplysninger(
+                on { bostedsadresseMedMetadataForSystembruker(fnrOpphortHistoriskFoerEllerLik2020, sakstype) } doReturn adresseopplysninger(
                     bosted = listOf(
                         Adresseforekomst(
                             historisk = true,
@@ -1410,6 +1431,9 @@ internal class PersonhendelseServiceImplTest {
             opprettet = fixedTidspunkt,
             gjelderEps = false,
         )
+
+    private fun Personhendelse.TilknyttetSak.lagSakInfo(sakstype: Sakstype) =
+        SakInfo(sakId, saksnummer, Fnr(metadata.personidenter.first()), sakstype)
 
     private fun lagAdressePersonhendelseTilknyttetSak(
         endringstype: Personhendelse.Endringstype,
