@@ -298,8 +298,8 @@ Det bygges ikke nye linjer for senere måneder.
 
 ### Endepunkt og svar
 
-`POST /historisk/alderssak/revurderinger/{revurderingId}/simuler` krever saksbehandlerrolle og
-samme persontilgang som øvrige historiske ruter, inkludert eksisterende avgrensning for Q1-testmodus.
+`POST /historisk/alderssak/revurderinger/{revurderingId}/simuler` krever saksbehandlerrolle
+og sjekker persontilgang i Persondataløsningen (PDL) før simulering.
 Vellykket lagring auditeres som endring. Avvist persontilgang og klient-/domenefeil følger eksisterende
 auditmønster.
 

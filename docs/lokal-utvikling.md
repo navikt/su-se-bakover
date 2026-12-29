@@ -73,8 +73,8 @@ Den ekte klienten lokalt er et godkjent avvik fra Kotlin-instruksjonene: `lokal-
 
 Lokal database startes med `docker compose up`
 
-Hvis man ønsker å resette hele databasen og starte fra scratch er det enkleste å slette volumet ved å
-kjøre `./resetdb.sh`
+Kjør `./local-db-scripts/resetdb.sh` fra roten av repoet for å nullstille den lokale
+databasen. Skriptet sletter databasevolumet og starter containerne på nytt.
 
 Ved lokal oppstart erstatter backend historiske importer og revurderinger med Infotrygd-testdata.
 Den fjerner også tilhørende vedtak, utbetalinger og kvitteringer. Hvis en sak med historisk

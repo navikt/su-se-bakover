@@ -12,7 +12,6 @@ import no.nav.su.se.bakover.common.brukerrolle.Brukerrolle
 import no.nav.su.se.bakover.common.deserialize
 import no.nav.su.se.bakover.common.deserializeList
 import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.infrastructure.config.ApplicationConfig
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskBehandlingstype
@@ -76,7 +75,7 @@ internal class HistoriskAlderRoutesTest {
             }
 
             verify(personService).sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
-            verify(supstonadHistoriskService, times(2)).harHistoriskAlderssak(fnr.value)
+            verify(supstonadHistoriskService, times(1)).harHistoriskAlderssak(fnr.value)
         }
     }
 
@@ -172,7 +171,10 @@ internal class HistoriskAlderRoutesTest {
             fradrag = BigDecimal("1000"),
             fradragskoder = listOf("FTRM"),
         )
-        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(vedtakId.value)
+        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(
+            vedtakId.value,
+            fnr = fnr.value,
+        )
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
             on { hentHistoriskeAldersmånedsbeløp(vedtakId) } doReturn
                 HistoriskMånedsbeløpForVedtak(
@@ -208,7 +210,10 @@ internal class HistoriskAlderRoutesTest {
     @Test
     fun `ukjent historisk vedtak gir not found`() {
         val vedtakId = HistoriskVedtakId(9_999_999_999L)
-        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(vedtakId.value)
+        val månedsbeløpRequest = HentHistoriskeAldersmånedsbeløpRequest(
+            vedtakId.value,
+            fnr = fnr.value,
+        )
         val personService = personServiceMedTilgang()
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
             on { hentHistoriskeAldersmånedsbeløp(vedtakId) } doReturn null
@@ -233,7 +238,7 @@ internal class HistoriskAlderRoutesTest {
             }
         }
 
-        verify(personService, never()).sjekkTilgangTilPerson(any(), any())
+        verify(personService, times(1)).sjekkTilgangTilPerson(any(), any())
     }
 
     @Test
@@ -263,47 +268,6 @@ internal class HistoriskAlderRoutesTest {
         }
 
         verify(supstonadHistoriskService, never()).hentHistoriskeAldersvedtaksperioder(any())
-    }
-
-    @Test
-    fun `Q1-testmodus bruker ferdig historisk projeksjon uten PDL-oppslag`() {
-        val personService = mock<PersonService> {
-            on { sjekkTilgangTilPerson(any(), any()) } doReturn KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
-        }
-        val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { harHistoriskAlderssak(fnr.value) } doReturn true
-        }
-
-        val resultat = sjekkTilgangTilHistoriskPerson(
-            fnr = fnr,
-            supstonadHistoriskService = supstonadHistoriskService,
-            personService = personService,
-            miljø = ApplicationConfig.RuntimeEnvironment.Dev,
-        )
-
-        resultat shouldBe Unit.right()
-        verify(personService, never()).sjekkTilgangTilPerson(any(), any())
-        verify(supstonadHistoriskService).harHistoriskAlderssak(fnr.value)
-    }
-
-    @Test
-    fun `deaktivert Q1-testmodus krever personsjekk mot PDL for historiske aldersdata`() {
-        val personService = mock<PersonService> {
-            on { sjekkTilgangTilPerson(any(), any()) } doReturn KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
-        }
-        val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { harHistoriskAlderssak(fnr.value) } doReturn true
-        }
-
-        val resultat = sjekkTilgangTilHistoriskPerson(
-            fnr = fnr,
-            supstonadHistoriskService = supstonadHistoriskService,
-            personService = personService,
-            miljø = ApplicationConfig.RuntimeEnvironment.Prod,
-        )
-
-        resultat shouldBe KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
-        verify(personService).sjekkTilgangTilPerson(fnr, Sakstype.ALDER)
     }
 
     @Test
