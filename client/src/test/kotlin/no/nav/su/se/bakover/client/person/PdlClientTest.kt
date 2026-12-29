@@ -71,6 +71,29 @@ internal class PdlClientTest {
     )
 
     @Test
+    fun `oppslag av bostedsadressehistorikk bruker behandlingsnummer for alderssak`() {
+        startedWireMockServerWithCorrelationId {
+            val token = tokenOppslag.getSystemToken("pdlClientId")
+            stubFor(
+                wiremockBuilderSystembruker("Bearer $token")
+                    .withHeader("behandlingsnummer", WireMock.equalTo(Behandlingsnummer.ALDER.value))
+                    .willReturn(WireMock.okJson("""{"data":{"hentPerson":{"bostedsadresse":[]}}}""")),
+            )
+            val client = PdlClient(
+                PdlClientConfig(
+                    vars = ApplicationConfig.ClientsConfig.PdlConfig(baseUrl(), "pdlClientId"),
+                    azureAd = tokenOppslag,
+                ),
+            )
+
+            client.bostedsadresseMedMetadataForSystembruker(
+                fnr = expectedPdlDataTemplate.ident.fnr,
+                sakstype = Sakstype.ALDER,
+            ) shouldBe PdlBostedsadresseMedMetadata(bostedsadresser = emptyList()).right()
+        }
+    }
+
+    @Test
     fun `hent aktørid inneholder errors`() {
         startedWireMockServerWithCorrelationId {
             val errorResponse = PdlResponse(

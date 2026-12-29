@@ -5,6 +5,7 @@ import arrow.core.NonEmptyList
 import arrow.core.left
 import arrow.core.right
 import no.nav.su.se.bakover.common.domain.extensions.toNonEmptyList
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.ident.NavIdentBruker
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.serialize
@@ -296,7 +297,7 @@ class PersonhendelseServiceImpl(
         personhendelser: NonEmptyList<Personhendelse.TilknyttetSak.IkkeSendtTilOppgave>,
     ) {
         val personhendelseIder = personhendelser.map { it.id }
-        val personhendelserMedPdlTreffadresse = leggTilPdlTreffadresseVedOppgaveopprettelse(personhendelser)
+        val personhendelserMedPdlTreffadresse = leggTilPdlTreffadresseVedOppgaveopprettelse(personhendelser, sak.type)
 
         oppgaveV2Service.opprettOppgaveMedSystembruker(
             saksnummer = sak.saksnummer,
@@ -325,7 +326,16 @@ class PersonhendelseServiceImpl(
         val personhendelser = personhendelseRepo.hentPersonhendelserUtenPdlVurdering()
         if (personhendelser.isEmpty()) return
 
-        val vurderinger = personhendelser.mapNotNull { vurderPersonhendelseMotPdl(it) }
+        val saksIderForBostedsadresse = personhendelser
+            .filter { it.hendelse is Personhendelse.Hendelse.Bostedsadresse }
+            .map { it.sakId }
+            .distinct()
+        val saker = if (saksIderForBostedsadresse.isEmpty()) {
+            emptyMap()
+        } else {
+            sakRepo.hentSakInfoBulk(saksIderForBostedsadresse).associateBy { it.sakId }
+        }
+        val vurderinger = personhendelser.mapNotNull { vurderPersonhendelseMotPdl(it, saker[it.sakId]?.type) }
         if (vurderinger.isNotEmpty()) {
             personhendelseRepo.oppdaterPdlVurdering(vurderinger)
         }
@@ -333,9 +343,17 @@ class PersonhendelseServiceImpl(
 
     private fun vurderPersonhendelseMotPdl(
         personhendelse: Personhendelse.TilknyttetSak.IkkeSendtTilOppgave,
+        sakstype: Sakstype?,
     ): PersonhendelseRepo.PdlVurdering? {
         return when (personhendelse.hendelse) {
-            is Personhendelse.Hendelse.Bostedsadresse -> vurderBostedsadressehendelseMotPdl(personhendelse)
+            is Personhendelse.Hendelse.Bostedsadresse -> {
+                if (sakstype == null) {
+                    log.error("Fant ikke sakstype for bostedsadressehendelse {}. Lar hendelsen stå uvurdert.", personhendelse.id)
+                    return null
+                }
+                vurderBostedsadressehendelseMotPdl(personhendelse, sakstype)
+            }
+
             is Personhendelse.Hendelse.Kontaktadresse -> vurderingUtenPdlOppslag(
                 personhendelse = personhendelse,
                 hendelsestype = "Kontaktadresse",
@@ -364,6 +382,7 @@ class PersonhendelseServiceImpl(
      */
     private fun vurderBostedsadressehendelseMotPdl(
         personhendelse: Personhendelse.TilknyttetSak.IkkeSendtTilOppgave,
+        sakstype: Sakstype,
     ): PersonhendelseRepo.PdlVurdering? {
         val fnr = personhendelse.metadata.personidenter.firstNotNullOfOrNull { Fnr.tryCreate(it) }
         if (fnr == null) {
@@ -373,7 +392,7 @@ class PersonhendelseServiceImpl(
             )
         }
 
-        return personOppslag.bostedsadresseMedMetadataForSystembruker(fnr).fold(
+        return personOppslag.bostedsadresseMedMetadataForSystembruker(fnr, sakstype).fold(
             ifLeft = { feil ->
                 when (feil) {
                     KunneIkkeHentePerson.FantIkkePerson -> {
@@ -582,6 +601,7 @@ class PersonhendelseServiceImpl(
 
     private fun leggTilPdlTreffadresseVedOppgaveopprettelse(
         personhendelser: NonEmptyList<Personhendelse.TilknyttetSak.IkkeSendtTilOppgave>,
+        sakstype: Sakstype,
     ): NonEmptyList<Personhendelse.TilknyttetSak.IkkeSendtTilOppgave> {
         val opplysningerPerFnr = mutableMapOf<Fnr, Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata>>()
         return personhendelser.map { personhendelse ->
@@ -592,7 +612,9 @@ class PersonhendelseServiceImpl(
             val fnr = personhendelse.metadata.personidenter.firstNotNullOfOrNull { Fnr.tryCreate(it) }
                 ?: return@map personhendelse
 
-            val opplysninger = opplysningerPerFnr.getOrPut(fnr) { personOppslag.bostedsadresseMedMetadataForSystembruker(fnr) }
+            val opplysninger = opplysningerPerFnr.getOrPut(fnr) {
+                personOppslag.bostedsadresseMedMetadataForSystembruker(fnr, sakstype)
+            }
             opplysninger.fold(
                 ifLeft = { feil ->
                     log.warn(

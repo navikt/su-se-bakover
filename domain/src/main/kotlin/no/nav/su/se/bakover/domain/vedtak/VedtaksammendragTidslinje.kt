@@ -1,8 +1,6 @@
 package no.nav.su.se.bakover.domain.vedtak
 
 import no.nav.su.se.bakover.common.domain.sak.SakInfo
-import no.nav.su.se.bakover.common.domain.sak.Sakstype
-import no.nav.su.se.bakover.common.domain.whenever
 import no.nav.su.se.bakover.common.tid.periode.Måned
 
 /**
@@ -41,16 +39,12 @@ data class VedtaksammendragTidslinje(
 
     fun minstEnInnvilget(): Boolean = this.vedtaksammendrag.any { it.erInnvilget() }
 
-    fun sakInfo(): SakInfo? = this.whenever(
-        isEmpty = { null },
-        isNotEmpty = {
-            SakInfo(
-                sakId = vedtaksammendrag.first().sakId,
-                saksnummer = vedtaksammendrag.first().saksnummer,
-                fnr = this.first().fødselsnummer,
-                // TODO - ALDER
-                type = Sakstype.UFØRE,
-            )
-        },
-    )
+    fun sakInfo(): SakInfo? = vedtaksammendrag.firstOrNull()?.let {
+        SakInfo(
+            sakId = it.sakId,
+            saksnummer = it.saksnummer,
+            fnr = it.fødselsnummer,
+            type = it.sakstype,
+        )
+    }
 }

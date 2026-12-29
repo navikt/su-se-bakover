@@ -71,6 +71,7 @@ data class VedtaksammendragForSak(
                 vedtakstype = periodeSomGjelderForDenne.vedtakstype,
                 sakId = sakId,
                 saksnummer = saksnummer,
+                sakstype = periodeSomGjelderForDenne.sakstype,
             )
         }.let {
             VedtaksammendragTidslinje(it.sortedBy { it.måned })
@@ -81,8 +82,7 @@ data class VedtaksammendragForSak(
         sakId = sakId,
         saksnummer = saksnummer,
         fnr = fødselsnummer,
-        // TOOD - ALDER
-        type = Sakstype.UFØRE,
+        type = vedtak.first().sakstype,
     )
 }
 
