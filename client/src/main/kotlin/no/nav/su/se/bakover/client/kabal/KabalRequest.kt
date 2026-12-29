@@ -18,6 +18,7 @@ import java.time.LocalDate
  * @param fagsak Fagsak brukt tl journalføring. Dersom denne er tom, journalfører vi på en generell sak.
  * @param kildeReferanse Id som er intern for kildesytemet (f.eks. K9) så vedtak fra oss knyttes riktig i kilde. Her bruker vi vår interne/eksterne klageid (uuid).
  * @param dvhReferanse Id som rapporteres på til DVH, bruker kildeReferanse dersom denne ikke er satt. Her bruker vi vår interne/eksterne klageid (uuid).
+ * @param ytelse Kabals ytelseskode for klagens sakstype.
  * @param hjemler Enum. Liste med hjemler. Disse vises i Kabal.
  * @param tilknyttedeJournalposter Relevante journalposter til klagen. Denne kan være tom. Disse vises i Kabal.
  * @param brukersHenvendelseMottattNavDato Dato for når klagen ble mottatt NAV.
@@ -28,6 +29,7 @@ internal data class KabalRequest(
     val fagsak: Fagsak,
     val kildeReferanse: String,
     val dvhReferanse: String,
+    val ytelse: Ytelse,
     val hjemler: List<Hjemmel>,
     val tilknyttedeJournalposter: List<TilknyttedeJournalposter>,
     val brukersHenvendelseMottattNavDato: LocalDate,
@@ -45,9 +47,10 @@ internal data class KabalRequest(
     @JsonInclude
     val kilde: String = "SUPSTONAD"
 
-    /** Enum. Ytelseskode */
-    @JsonInclude
-    val ytelse: String = "SUP_UFF"
+    enum class Ytelse {
+        SUP_PEN,
+        SUP_UFF,
+    }
 
     data class Klager(val id: PartId)
 
