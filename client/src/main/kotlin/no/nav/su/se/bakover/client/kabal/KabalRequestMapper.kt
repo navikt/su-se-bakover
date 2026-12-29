@@ -1,6 +1,7 @@
 package no.nav.su.se.bakover.client.kabal
 
 import no.nav.su.se.bakover.client.kabal.KabalRequest.Hjemmel.Companion.toKabalHjemler
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.journal.JournalpostId
 import no.nav.su.se.bakover.domain.klage.OversendtKlage
 
@@ -19,6 +20,10 @@ internal data object KabalRequestMapper {
             fagsak = KabalRequest.Fagsak(klage.saksnummer.toString()),
             kildeReferanse = klage.id.toString(),
             dvhReferanse = klage.id.toString(),
+            ytelse = when (klage.sakstype) {
+                Sakstype.ALDER -> KabalRequest.Ytelse.SUP_PEN
+                Sakstype.UFØRE -> KabalRequest.Ytelse.SUP_UFF
+            },
             hjemler = klage.vurderinger.vedtaksvurdering.hjemler.toKabalHjemler(),
             tilknyttedeJournalposter = buildList {
                 add(

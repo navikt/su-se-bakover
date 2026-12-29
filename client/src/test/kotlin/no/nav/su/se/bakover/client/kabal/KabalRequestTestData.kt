@@ -16,6 +16,7 @@ internal data object KabalRequestTestData {
         fagsak = KabalRequest.Fagsak(fagsakId = "2021"),
         kildeReferanse = "klageId",
         dvhReferanse = "dvhReferanse",
+        ytelse = KabalRequest.Ytelse.SUP_UFF,
         hjemler = listOf(
             KabalRequest.Hjemmel.LOV_OM_SUPPLERENDE_STØNAD_PARAGRAF_3,
             KabalRequest.Hjemmel.LOV_OM_SUPPLERENDE_STØNAD_PARAGRAF_4,
