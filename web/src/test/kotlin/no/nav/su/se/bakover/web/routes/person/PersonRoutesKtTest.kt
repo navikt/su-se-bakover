@@ -204,7 +204,7 @@ internal class PersonRoutesKtTest {
                     override fun person(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSystembrukerUtenCache(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
-                    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr) = throw RuntimeException("Skal ikke kalles på")
+                    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSkjermingOgKontaktinfo(fnr: Fnr, sakstype: Sakstype) =
                         KunneIkkeHentePerson.Ukjent.left()
                     override fun aktørIdMedSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
@@ -247,7 +247,7 @@ internal class PersonRoutesKtTest {
                     override fun person(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSystembrukerUtenCache(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
-                    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr) = throw RuntimeException("Skal ikke kalles på")
+                    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSkjermingOgKontaktinfo(fnr: Fnr, sakstype: Sakstype) =
                         KunneIkkeHentePerson.FantIkkePerson.left()
                     override fun aktørIdMedSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
@@ -290,7 +290,7 @@ internal class PersonRoutesKtTest {
                     override fun person(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSystembrukerUtenCache(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
-                    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr) = throw RuntimeException("Skal ikke kalles på")
+                    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")
                     override fun personMedSkjermingOgKontaktinfo(fnr: Fnr, sakstype: Sakstype) =
                         KunneIkkeHentePerson.IkkeTilgangTilPerson.left()
                     override fun aktørIdMedSystembruker(fnr: Fnr, sakstype: Sakstype) = throw RuntimeException("Skal ikke kalles på")

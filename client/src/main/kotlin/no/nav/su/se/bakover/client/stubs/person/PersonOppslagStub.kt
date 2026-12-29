@@ -87,7 +87,10 @@ data class PersonOppslagStub(
     override fun personMedSystembrukerUtenCache(fnr: Fnr, sakstype: Sakstype): Either<KunneIkkeHentePerson, Person> =
         nyTestPerson(fnr, sakstype).right()
 
-    override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata> =
+    override fun bostedsadresseMedMetadataForSystembruker(
+        fnr: Fnr,
+        sakstype: Sakstype,
+    ): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata> =
         KunneIkkeHentePerson.Ukjent.left()
 
     override fun personMedSkjermingOgKontaktinfo(

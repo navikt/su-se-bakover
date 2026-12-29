@@ -100,7 +100,10 @@ class RoutesTest {
                             override fun personMedSystembrukerUtenCache(fnr: Fnr, sakstype: Sakstype): Either<KunneIkkeHentePerson, Person> =
                                 throw RuntimeException("thrown exception")
 
-                            override fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata> =
+                            override fun bostedsadresseMedMetadataForSystembruker(
+                                fnr: Fnr,
+                                sakstype: Sakstype,
+                            ): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata> =
                                 throw RuntimeException("thrown exception")
 
                             override fun personMedSkjermingOgKontaktinfo(

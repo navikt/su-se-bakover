@@ -1,6 +1,7 @@
 package no.nav.su.se.bakover.domain.vedtak
 
 import no.nav.su.se.bakover.common.domain.Saksnummer
+import no.nav.su.se.bakover.common.domain.sak.Sakstype
 import no.nav.su.se.bakover.common.person.Fnr
 import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Måned
@@ -13,6 +14,7 @@ data class VedtaksammendragForMåned(
     val vedtakstype: Vedtakstype,
     val sakId: UUID,
     val saksnummer: Saksnummer,
+    val sakstype: Sakstype,
 ) {
     fun erOpphørt(): Boolean = vedtakstype == Vedtakstype.REVURDERING_OPPHØR
     fun erInnvilget(): Boolean =

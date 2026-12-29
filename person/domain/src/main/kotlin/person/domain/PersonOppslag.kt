@@ -14,7 +14,10 @@ interface PersonOppslag {
      * (f.eks. folkeregisteridentifikator-endring) og må ha friske data fra PDL.
      */
     fun personMedSystembrukerUtenCache(fnr: Fnr, sakstype: Sakstype): Either<KunneIkkeHentePerson, Person>
-    fun bostedsadresseMedMetadataForSystembruker(fnr: Fnr): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata>
+    fun bostedsadresseMedMetadataForSystembruker(
+        fnr: Fnr,
+        sakstype: Sakstype,
+    ): Either<KunneIkkeHentePerson, AdresseopplysningerMedMetadata>
     fun personMedSkjermingOgKontaktinfo(
         fnr: Fnr,
         sakstype: Sakstype,

@@ -79,11 +79,13 @@ internal class PdlClient(
 
     fun bostedsadresseMedMetadataForSystembruker(
         fnr: Fnr,
+        sakstype: Sakstype,
     ): Either<KunneIkkeHentePerson, PdlBostedsadresseMedMetadata> {
         return kallPDLMedSystembruker<BostedsadresseResponseData>(
             fnr = fnr,
             query = hentBostedsadresseMedMetadataQuery,
             historikk = true,
+            sakstype = sakstype,
         ).map { response ->
             val person = response.hentPerson ?: return FantIkkePerson.left()
             PdlBostedsadresseMedMetadata(
@@ -328,7 +330,7 @@ internal class PdlClient(
         fnr: Fnr,
         query: String,
         historikk: Boolean = false,
-        sakstype: Sakstype = Sakstype.UFØRE,
+        sakstype: Sakstype,
     ): Either<KunneIkkeHentePerson, T> {
         val pdlRequest = PdlRequest(query, Variables(ident = fnr.toString(), historikk = historikk))
         val token = config.azureAd.getSystemToken(config.vars.clientId)

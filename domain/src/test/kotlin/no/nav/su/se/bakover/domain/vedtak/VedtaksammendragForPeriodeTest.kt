@@ -30,6 +30,16 @@ import java.util.UUID
 
 class VedtaksammendragForPeriodeTest {
 
+    @Test
+    fun `aldersvedtak beholder sakstypen i saksinfo og tidslinje`() {
+        val sakstype = Sakstype.ALDER
+        val vedtak = vedtaksammendragForSakVedtak(sakstype = sakstype)
+        val sammendrag = vedtaksammendragForSak(listeAvVedtak = arrayOf(vedtak))
+
+        sammendrag.sakInfo().type shouldBe sakstype
+        sammendrag.tidslinje().sakInfo()?.type shouldBe sakstype
+    }
+
     @Nested
     inner class tilInnvilgetForMåned {
 
