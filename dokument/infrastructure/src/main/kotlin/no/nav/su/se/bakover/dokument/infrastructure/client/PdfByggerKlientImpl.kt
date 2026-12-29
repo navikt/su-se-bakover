@@ -11,6 +11,7 @@ import dokument.domain.PensjonPdfByggerKlient
 import dokument.domain.generer.bygger.PdfBestilling
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import no.nav.su.se.bakover.common.CORRELATION_ID_HEADER
 import no.nav.su.se.bakover.common.auth.AzureAd
 import no.nav.su.se.bakover.common.domain.PdfA
@@ -39,8 +40,9 @@ class PdfByggerKlientImpl(
 
         val korrelasjonsId = getOrCreateCorrelationIdFromThreadLocal().toString()
         return Either.catch {
-            val (_, response, result) = "$baseUrl/$sti".httpPost()
-                .authentication().bearer(azureAd.getSystemToken(clientId))
+            val token = azureAd.getSystemToken(clientId)
+            fun sendBestilling() = "$baseUrl/$sti".httpPost()
+                .authentication().bearer(token)
                 .header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 .header(HttpHeaders.Accept, ContentType.Application.Json.toString())
                 .header("X-Request-ID", korrelasjonsId)
@@ -48,6 +50,23 @@ class PdfByggerKlientImpl(
                 .header(CORRELATION_ID_HEADER, korrelasjonsId)
                 .timeout(timeout.toMillis().toInt())
                 .body(request).responseString()
+
+            val førsteForsøk = sendBestilling()
+            val status = førsteForsøk.second.statusCode
+            val prøvPåNytt = førsteForsøk.third.fold(
+                { false },
+                { feil ->
+                    !Thread.currentThread().isInterrupted &&
+                        feil.exception !is InterruptedException &&
+                        (status == -1 || status in retryStatuser)
+                },
+            )
+            val (_, response, result) = if (prøvPåNytt) {
+                log.warn("Kall mot pdf-bygger feilet på /{} (status {}). Prøver én gang til.", sti, status)
+                sendBestilling()
+            } else {
+                førsteForsøk
+            }
 
             result.fold(
                 {
@@ -67,5 +86,14 @@ class PdfByggerKlientImpl(
             sikkerLogg.error("Kall mot pdf-bygger feilet på /$sti", it)
             PdfByggerKlientFeil.left()
         }
+    }
+
+    private companion object {
+        val retryStatuser = setOf(
+            HttpStatusCode.InternalServerError.value,
+            HttpStatusCode.BadGateway.value,
+            HttpStatusCode.ServiceUnavailable.value,
+            HttpStatusCode.GatewayTimeout.value,
+        )
     }
 }

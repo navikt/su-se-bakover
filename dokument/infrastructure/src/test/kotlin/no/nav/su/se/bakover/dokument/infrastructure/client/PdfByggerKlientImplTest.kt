@@ -3,9 +3,11 @@ package no.nav.su.se.bakover.dokument.infrastructure.client
 import arrow.core.left
 import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.http.Fault
+import com.github.tomakehurst.wiremock.stubbing.Scenario
 import dokument.domain.PdfByggerKlientFeil
 import dokument.domain.generer.bygger.LagPdfBestilling
 import io.kotest.matchers.shouldBe
+import io.ktor.http.HttpStatusCode
 import no.nav.brev.brevbaker.markup.dsl.paragraph
 import no.nav.su.se.bakover.common.auth.AzureAd
 import no.nav.su.se.bakover.common.serialize
@@ -56,15 +58,44 @@ internal class PdfByggerKlientImplTest {
     }
 
     @Test
-    fun `utilgjengelig tjeneste returneres som typet feil`() {
+    fun `prøver samme bestilling på nytt når tjenesten er midlertidig utilgjengelig`() {
         startedWireMockServerWithCorrelationId {
+            val pdfBytes = "pdf".toByteArray()
+            val scenario = "PDF-bygger blir tilgjengelig"
+            val tilgjengelig = "Tilgjengelig"
+            val url = WireMock.urlPathEqualTo(sti)
             stubFor(
-                WireMock.post(WireMock.urlPathEqualTo(sti))
-                    .willReturn(WireMock.aResponse().withStatus(503)),
+                WireMock.post(url).inScenario(scenario)
+                    .whenScenarioStateIs(Scenario.STARTED)
+                    .willSetStateTo(tilgjengelig)
+                    .willReturn(WireMock.aResponse().withStatus(HttpStatusCode.ServiceUnavailable.value)),
+            )
+            stubFor(
+                WireMock.post(url).inScenario(scenario)
+                    .whenScenarioStateIs(tilgjengelig)
+                    .willReturn(WireMock.okJson(serialize(PdfResponse(pdfBytes)))),
+            )
+            val klient = PdfByggerKlientImpl(baseUrl(), azureAd, clientId)
+
+            klient.lagPdf(bestilling).getOrFail().getContent().toList() shouldBe pdfBytes.toList()
+            verify(2, WireMock.postRequestedFor(url).withRequestBody(WireMock.equalToJson(serialize(bestilling.request))))
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `returnerer typet feil og prøver bare midlertidige HTTP-feil på nytt`(midlertidig: Boolean) {
+        startedWireMockServerWithCorrelationId {
+            val status = if (midlertidig) HttpStatusCode.ServiceUnavailable else HttpStatusCode.BadRequest
+            val url = WireMock.urlPathEqualTo(sti)
+            stubFor(
+                WireMock.post(url)
+                    .willReturn(WireMock.aResponse().withStatus(status.value)),
             )
             val klient = PdfByggerKlientImpl(baseUrl(), azureAd, clientId)
 
             klient.lagPdf(bestilling) shouldBe PdfByggerKlientFeil.left()
+            verify(if (midlertidig) 2 else 1, WireMock.postRequestedFor(url))
         }
     }
 
