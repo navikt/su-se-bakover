@@ -63,6 +63,24 @@ internal class SupstonadHistoriskServiceTestImpl(
 internal class SupstonadHistoriskServiceTest {
 
     @Test
+    fun `oppstartsopprydding kan bare markere konverteringer eldre enn én time som feilet`() {
+        val projeksjonRepo = mock<HistoriskAlderProjeksjonRepo>()
+        val service = SupstonadHistoriskServiceTestImpl(
+            supstonadHistoriskClient = mock(),
+            historiskImportRepo = mock(),
+            historiskAlderProjeksjonRepo = projeksjonRepo,
+        )
+        val oppstart = Tidspunkt.parse("2026-01-01T00:30:00Z")
+
+        service.ryddOppPågåendeProjeksjonVedOppstart(oppstart)
+
+        verify(projeksjonRepo).markerPågåendeProjeksjonFeilet(
+            eldreEnn = eq(Tidspunkt.parse("2025-12-31T23:30:00Z")),
+            beskrivelse = any(),
+        )
+    }
+
+    @Test
     fun `leser sider sekvensielt og fordeler dem mellom workers`() {
         runBlocking {
             val importId = UUID.fromString("a1b2c3d4-0000-0000-0000-000000000003")

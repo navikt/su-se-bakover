@@ -494,6 +494,10 @@ GET /drift/supstonadhistorisk/import/{importId}/konvertering
 Objektet viser status (`PÅGÅR`, `FULLFØRT` eller `FEILET`), antall lagrede stønader, avvik, forbehold,
 tidspunkter og eventuell feilbeskrivelse. Antallet oppdateres i samme transaksjon som hver batch.
 
+Hvis en pod er leder ved oppstart, markerer den en konvertering som `FEILET` dersom den fortsatt
+står som `PÅGÅR` og startet for mer enn én time siden. Poden sjekker bare ved oppstart. Den sjekker
+ikke igjen når timen har gått eller når en pod som allerede kjører, blir leder.
+
 Før du starter en ny konvertering, må du slette den eksisterende projeksjonen i driftsbildet eller med:
 
 ```text

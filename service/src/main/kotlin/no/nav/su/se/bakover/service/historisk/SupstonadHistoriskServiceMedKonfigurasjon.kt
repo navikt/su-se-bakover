@@ -41,6 +41,7 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtaksperiode
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.SlettHistoriskAlderProjeksjonResultat
 import org.slf4j.LoggerFactory
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.TimeSource
@@ -762,8 +763,8 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
 
     override fun ryddOppPågåendeProjeksjonVedOppstart(oppstart: Tidspunkt) {
         historiskAlderProjeksjonRepo.markerPågåendeProjeksjonFeilet(
-            oppstart,
-            "Applikasjonen startet på nytt mens konverteringen pågikk",
+            eldreEnn = oppstart.minus(1, ChronoUnit.HOURS),
+            beskrivelse = "Konverteringen hadde stått som pågående i over én time ved oppstart",
         )
     }
 
