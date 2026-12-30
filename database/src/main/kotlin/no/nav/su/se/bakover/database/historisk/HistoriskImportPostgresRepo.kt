@@ -311,8 +311,18 @@ class HistoriskImportPostgresRepo(
                 } ?: return@withTransaction null
 
                 if (importstatus == HistoriskImport.Status.PÅGÅR) {
-                    return@withTransaction importstatus to emptyList<Pair<String, Long>>()
+                    return@withTransaction SlettImportResultat.PÅGÅR to emptyList<Pair<String, Long>>()
                 }
+
+                val harProjeksjon = """
+                    SELECT 1 FROM historisk_alder_projeksjon WHERE import_id = :id
+                """.trimIndent().hent(mapOf("id" to importId), tx) { true } ?: false
+                if (harProjeksjon) {
+                    return@withTransaction SlettImportResultat.HAR_PROJEKSJON to emptyList<Pair<String, Long>>()
+                }
+                """
+                    UPDATE historisk_import SET slettes = true WHERE id = :id
+                """.trimIndent().oppdatering(mapOf("id" to importId), tx)
 
                 val tabeller = """
                     SELECT tabellnavn, importert_antall
@@ -321,12 +331,10 @@ class HistoriskImportPostgresRepo(
                 """.trimIndent().hentListe(mapOf("id" to importId), tx) {
                     it.string("tabellnavn") to it.long("importert_antall")
                 }
-                importstatus to tabeller
+                null to tabeller
             } ?: return@timeQuery SlettImportResultat.IKKE_FUNNET
 
-            if (import.first == HistoriskImport.Status.PÅGÅR) {
-                return@timeQuery SlettImportResultat.PÅGÅR
-            }
+            import.first?.let { return@timeQuery it }
 
             val totaltAntallRådataRader = import.second.sumOf { it.second }
             val tabellnavn = import.second.map { it.first }
@@ -379,12 +387,9 @@ class HistoriskImportPostgresRepo(
             }
 
             sessionFactory.withTransaction { tx ->
-                val slettedeRader = """
+                """
                     DELETE FROM historisk_import WHERE id = :id
                 """.trimIndent().oppdatering(mapOf("id" to importId), tx)
-                check(slettedeRader == 1) {
-                    "Historisk import $importId ble ikke slettet"
-                }
             }
             SlettImportResultat.SLETTET
         }

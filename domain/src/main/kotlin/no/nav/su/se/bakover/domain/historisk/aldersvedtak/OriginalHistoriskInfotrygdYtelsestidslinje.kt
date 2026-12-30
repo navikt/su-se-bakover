@@ -1,5 +1,6 @@
 package no.nav.su.se.bakover.domain.historisk.aldersvedtak
 
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Måned
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import java.math.BigDecimal
@@ -12,18 +13,20 @@ import java.util.UUID
  * Holdes adskilt fra [HistoriskAlderProjeksjonRepo], som eier import og projeksjon.
  */
 interface HistoriskInfotrygdTidslinjeRepo {
-    fun hentSisteFullførteProjeksjonIdForPerson(personident: String): UUID?
+    fun hentFullførtProjeksjonForPerson(personident: String): FullførtHistoriskAlderProjeksjon?
 
     /**
-     * Henter vedtakene i én fullført, ordinær projeksjon som overlapper perioden, med stønadens avgrensning
-     * og vedtakets månedsbeløp. Projeksjonen låses til behandlingen, slik at en nyere import ikke endrer den.
+     * Henter vedtak som overlapper perioden fra den fullførte projeksjonen, med stønadens avgrensning
+     * og vedtakets månedsbeløp. En projeksjon som brukes av en revurdering, kan ikke slettes.
      */
     fun hentOriginalTidslinjegrunnlag(
-        projeksjonId: UUID,
+        importId: UUID,
         personident: String,
         periode: Periode,
     ): List<HistoriskInfotrygdTidslinjegrunnlag>
 }
+
+data class FullførtHistoriskAlderProjeksjon(val importId: UUID, val fullført: Tidspunkt)
 
 data class HistoriskInfotrygdTidslinjegrunnlag(
     val vedtak: HistoriskInfotrygdTidslinjevedtak,
@@ -64,7 +67,7 @@ data class HistoriskInfotrygdBeløpsperiode(
 )
 
 data class OriginalHistoriskInfotrygdYtelsestidslinje(
-    val projeksjonId: UUID,
+    val importId: UUID,
     val periode: Periode,
     val måneder: Map<Måned, HistoriskInfotrygdYtelseForMåned>,
 ) {
@@ -76,7 +79,7 @@ data class OriginalHistoriskInfotrygdYtelsestidslinje(
 
     companion object {
         fun bygg(
-            projeksjonId: UUID,
+            importId: UUID,
             periode: Periode,
             grunnlag: List<HistoriskInfotrygdTidslinjegrunnlag>,
         ): OriginalHistoriskInfotrygdYtelsestidslinje {
@@ -93,7 +96,7 @@ data class OriginalHistoriskInfotrygdYtelsestidslinje(
                     )
             }
             return OriginalHistoriskInfotrygdYtelsestidslinje(
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = periode,
                 måneder = måneder,
             )

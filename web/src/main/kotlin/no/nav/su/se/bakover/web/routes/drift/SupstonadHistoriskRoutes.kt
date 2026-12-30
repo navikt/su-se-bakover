@@ -136,6 +136,11 @@ internal fun Route.supstonadHistoriskRoutes(
                                         "Import $importId pågår og kan ikke slettes",
                                         "import_pågår",
                                     )
+                                KunneIkkeSletteImport.HarProjeksjon ->
+                                    HttpStatusCode.Conflict.errorJson(
+                                        "Importen brukes av projeksjonen. Slett projeksjonen før du sletter importen.",
+                                        "import_har_projeksjon",
+                                    )
                             },
                         )
                     },
@@ -144,7 +149,7 @@ internal fun Route.supstonadHistoriskRoutes(
             }
         }
 
-        get("{importId}/konverteringer") {
+        get("{importId}/konvertering") {
             authorize(Brukerrolle.Drift) {
                 val importId = call.parameters["importId"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
                     ?: return@authorize call.svar(
@@ -153,41 +158,36 @@ internal fun Route.supstonadHistoriskRoutes(
                 call.svar(
                     Resultat.json(
                         HttpStatusCode.OK,
-                        serialize(supstonadHistoriskService.hentAldersprojeksjoner(importId)),
+                        supstonadHistoriskService.hentAldersprojeksjon(importId)?.let { serialize(it) } ?: "null",
                     ),
                 )
             }
         }
 
-        delete("{importId}/konverteringer/{projeksjonId}") {
+        delete("{importId}/konvertering") {
             authorize(Brukerrolle.Drift) {
                 val importId = call.parameters["importId"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
                     ?: return@authorize call.svar(
                         HttpStatusCode.BadRequest.errorJson("Ugyldig importId", "ugyldig_import_id"),
                     )
-                val projeksjonId =
-                    call.parameters["projeksjonId"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                        ?: return@authorize call.svar(
-                            HttpStatusCode.BadRequest.errorJson("Ugyldig projeksjonId", "ugyldig_projeksjon_id"),
-                        )
-                supstonadHistoriskService.slettAldersprojeksjon(importId, projeksjonId).fold(
+                supstonadHistoriskService.slettAldersprojeksjon(importId).fold(
                     ifLeft = { feil ->
                         call.svar(
                             when (feil) {
                                 KunneIkkeSletteHistoriskAlderProjeksjon.IkkeFunnet ->
                                     HttpStatusCode.NotFound.errorJson(
-                                        "Fant ikke konvertering $projeksjonId for import $importId",
+                                        "Fant ikke konvertering for import $importId",
                                         "historisk_alderskonvertering_ikke_funnet",
                                     )
                                 KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonPågår ->
                                     HttpStatusCode.Conflict.errorJson(
-                                        "Konvertering $projeksjonId pågår og kan ikke slettes",
+                                        "Konverteringen pågår og kan ikke slettes",
                                         "historisk_alderskonvertering_pågår",
                                     )
-                                KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonslagerIkkeKonfigurert ->
-                                    HttpStatusCode.InternalServerError.errorJson(
-                                        "Historisk aldersprojeksjonslager er ikke konfigurert",
-                                        "historisk_aldersprojeksjonslager_ikke_konfigurert",
+                                KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonIBruk ->
+                                    HttpStatusCode.Conflict.errorJson(
+                                        "Projeksjonen brukes som grunnlag for en revurdering. Sletting må håndteres manuelt.",
+                                        "historisk_aldersprojeksjon_i_bruk",
                                     )
                             },
                         )
@@ -203,43 +203,38 @@ internal fun Route.supstonadHistoriskRoutes(
                     ?: return@authorize call.svar(
                         HttpStatusCode.BadRequest.errorJson("Ugyldig importId", "ugyldig_import_id"),
                     )
-                val maksAntallStønaderRaw = call.request.queryParameters["maksAntallStonader"]
-                val maksAntallStønader = maksAntallStønaderRaw?.toIntOrNull()
-                if (maksAntallStønaderRaw != null && (maksAntallStønader == null || maksAntallStønader <= 0)) {
+                if (!call.request.queryParameters.isEmpty()) {
                     return@authorize call.svar(
                         HttpStatusCode.BadRequest.errorJson(
-                            "maksAntallStonader må være et heltall større enn 0",
-                            "ugyldig_maks_antall_stonader",
+                            "Konvertering tar ikke imot parametere i URL-en",
+                            "konvertering_stotter_ikke_sporreparametere",
                         ),
                     )
                 }
-                log.info(
-                    "SupstonadHistoriskRoutes: konverterAldersstønader kalt for import {}, maksAntallStønader={}",
-                    importId,
-                    maksAntallStønader,
-                )
-                supstonadHistoriskService.opprettAldersprojeksjon(importId, maksAntallStønader).fold(
+                if (!leaderPodLookup.erLeaderPod()) {
+                    return@authorize call.svar(
+                        HttpStatusCode.ServiceUnavailable.errorJson("Denne poden kan ikke starte konvertering", "ikke_leader"),
+                    )
+                }
+                supstonadHistoriskService.opprettAldersprojeksjon(importId).fold(
                     ifLeft = { feil ->
                         val resultat = when (feil) {
-                            is KunneIkkeKonvertereHistoriskeData.UgyldigMaksAntallStønader ->
-                                HttpStatusCode.BadRequest.errorJson(
-                                    "maksAntallStonader må være et heltall større enn 0",
-                                    "ugyldig_maks_antall_stonader",
-                                )
                             is KunneIkkeKonvertereHistoriskeData.ImportIkkeFunnet ->
                                 HttpStatusCode.NotFound.errorJson(
                                     "Fant ikke import ${feil.importId}",
                                     "import_ikke_funnet",
                                 )
-                            is KunneIkkeKonvertereHistoriskeData.ProjeksjonPågår ->
+                            KunneIkkeKonvertereHistoriskeData.ProjeksjonFinnes ->
                                 HttpStatusCode.Conflict.errorJson(
-                                    "Historisk aldersprojeksjon ${feil.projeksjonId} pågår allerede",
-                                    "historisk_aldersprojeksjon_pågår",
+                                    "Det finnes allerede en projeksjon. Slett den før du starter en ny konvertering.",
+                                    "historisk_aldersprojeksjon_finnes",
                                 )
-                            KunneIkkeKonvertereHistoriskeData.LeserIkkeKonfigurert,
-                            KunneIkkeKonvertereHistoriskeData.ProjeksjonslagerIkkeKonfigurert,
-                            is KunneIkkeKonvertereHistoriskeData.UventetFeil,
-                            ->
+                            KunneIkkeKonvertereHistoriskeData.ImportIkkeKlar ->
+                                HttpStatusCode.Conflict.errorJson(
+                                    "Importen må være fullført og ikke under sletting.",
+                                    "historisk_import_ikke_klar",
+                                )
+                            is KunneIkkeKonvertereHistoriskeData.UventetFeil ->
                                 HttpStatusCode.InternalServerError.errorJson(
                                     "Kunne ikke starte historisk alderskonvertering",
                                     "historisk_alderskonvertering_kunne_ikke_startes",
@@ -247,28 +242,22 @@ internal fun Route.supstonadHistoriskRoutes(
                         }
                         call.svar(resultat)
                     },
-                    ifRight = { projeksjonId ->
+                    ifRight = { startet ->
                         val diagnosticContext = DiagnosticContext.capture()
                         CoroutineScope(Dispatchers.IO).launch {
                             diagnosticContext.useSuspending {
                                 supstonadHistoriskService
-                                    .konverterAldersstønader(projeksjonId, importId, maksAntallStønader)
+                                    .konverterAldersstønader(importId, startet)
                                     .onLeft {
                                         log.error(
-                                            "Historisk alderskonvertering {} feilet for import {}: {}",
-                                            projeksjonId,
+                                            "Historisk alderskonvertering feilet for import {}: {}",
                                             importId,
                                             it,
                                         )
                                     }
                             }
                         }
-                        call.svar(
-                            Resultat.json(
-                                HttpStatusCode.Accepted,
-                                """{"projeksjonId":"$projeksjonId"}""",
-                            ),
-                        )
+                        call.svar(Resultat.accepted())
                     },
                 )
             }

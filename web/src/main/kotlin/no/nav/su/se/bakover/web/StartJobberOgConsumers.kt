@@ -21,6 +21,7 @@ import no.nav.su.se.bakover.common.infrastructure.jms.JmsConfig
 import no.nav.su.se.bakover.common.infrastructure.job.RunCheckFactory
 import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionFactory
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.database.historisk.HistoriskInfotrygdRevurderingPostgresRepo
 import no.nav.su.se.bakover.dokument.infrastructure.Dokumentkomponenter
 import no.nav.su.se.bakover.domain.DatabaseRepos
@@ -93,6 +94,7 @@ fun startJobberOgConsumers(
 
     if (runCheckFactory.leaderPod().shouldRun()) {
         services.supstonadHistoriskService.ryddOppPågåendeImportVedOppstart()
+        services.supstonadHistoriskService.ryddOppPågåendeProjeksjonVedOppstart(Tidspunkt.now(clock))
     }
 
     val journalførDokumentService = JournalførDokumentService(

@@ -269,7 +269,7 @@ internal sealed interface HistoriskInfotrygdMånedsgrunnlagForMånedResponse {
 )
 internal sealed interface HistoriskInfotrygdYtelseskildeResponse {
     data class Infotrygd(
-        val projeksjonId: UUID,
+        val importId: UUID,
         val fradragskoder: List<String>,
     ) : HistoriskInfotrygdYtelseskildeResponse
 
@@ -288,7 +288,7 @@ internal sealed interface HistoriskInfotrygdYtelseskildeResponse {
     ),
 )
 internal sealed interface HistoriskInfotrygdVedtakskildeResponse {
-    data class Infotrygd(val projeksjonId: UUID) : HistoriskInfotrygdVedtakskildeResponse
+    data class Infotrygd(val importId: UUID) : HistoriskInfotrygdVedtakskildeResponse
     data class Suapp(val vedtakId: UUID) : HistoriskInfotrygdVedtakskildeResponse
 }
 
@@ -1039,7 +1039,7 @@ private fun HistoriskInfotrygdMånedsgrunnlagForMåned.toResponse() = when (this
             oppdragId = oppdragId,
             kilde = when (val kilde = kilde) {
                 is HistoriskInfotrygdMånedskilde.OriginalProjeksjon ->
-                    HistoriskInfotrygdVedtakskildeResponse.Infotrygd(kilde.projeksjonId)
+                    HistoriskInfotrygdVedtakskildeResponse.Infotrygd(kilde.importId)
                 is HistoriskInfotrygdMånedskilde.Revurderingsvedtak ->
                     HistoriskInfotrygdVedtakskildeResponse.Suapp(kilde.vedtakId.value)
             },
@@ -1052,7 +1052,7 @@ private fun HistoriskInfotrygdMånedsgrunnlagForMåned.Ytelse.ytelseskildeRespon
         require(grunnlag is HistoriskInfotrygdFradragsgrunnlag.OriginaleKoder) {
             "Infotrygd-grunnlag må ha originale fradragskoder"
         }
-        HistoriskInfotrygdYtelseskildeResponse.Infotrygd(kilde.projeksjonId, grunnlag.koder)
+        HistoriskInfotrygdYtelseskildeResponse.Infotrygd(kilde.importId, grunnlag.koder)
     }
     is HistoriskInfotrygdMånedskilde.Revurderingsvedtak -> {
         val grunnlag = fradragsgrunnlag
@@ -1251,6 +1251,12 @@ private fun KunneIkkeOppretteHistoriskInfotrygdRevurderingService.tilResultat():
         )
 
     is KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet -> when (val årsak = feil) {
+        KunneIkkeOppretteHistoriskInfotrygdRevurdering.ProjeksjonEndret ->
+            HttpStatusCode.Conflict.errorJson(
+                message = "Det historiske grunnlaget ble endret. Prøv å opprette revurderingen på nytt.",
+                code = "historisk_infotrygd_grunnlag_endret",
+            )
+
         is KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak ->
             HttpStatusCode.Conflict.errorJson(
                 message = "Det finnes allerede et iverksatt historisk revurderingsvedtak for ${årsak.måned}. " +

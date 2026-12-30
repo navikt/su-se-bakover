@@ -82,6 +82,7 @@ enum class SlettImportResultat {
     SLETTET,
     IKKE_FUNNET,
     PÅGÅR,
+    HAR_PROJEKSJON,
 }
 
 data class HistoriskImportOversikt(

@@ -127,7 +127,7 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
                 opprinneligStønadId = stønadId.value,
                 opprinneligVedtakId = opprinneligVedtakId.value,
                 oppdragId = oppdragId,
-                kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+                kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
             ),
             ytelse().copy(
                 måned = januar,
@@ -145,13 +145,13 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
                 opprinneligStønadId = stønadId.value,
                 opprinneligVedtakId = opprinneligVedtakId.value,
                 oppdragId = oppdragId,
-                kilde = HistoriskInfotrygdVedtakskildeResponse.Infotrygd(projeksjonId),
+                kilde = HistoriskInfotrygdVedtakskildeResponse.Infotrygd(importId),
             ),
             forventetYtelse().copy(
                 måned = januar.toString(),
                 samletFradrag = BigDecimal.ZERO,
                 ytelsesbeløp = sats,
-                kilde = HistoriskInfotrygdYtelseskildeResponse.Infotrygd(projeksjonId, emptyList()),
+                kilde = HistoriskInfotrygdYtelseskildeResponse.Infotrygd(importId, emptyList()),
             ),
         )
         deserialize<HistoriskInfotrygdMånedsgrunnlagResponse>(serialize(response)) shouldBe response
@@ -184,12 +184,12 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
     fun `lagret beregning på nåværende revurdering erstatter ikke tidligere fradragsgrunnlag`() {
         val måneder = listOf(ytelse(), ytelse().copy(måned = januar))
         val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             tidslinje = periode.måneder().associateWith { måned ->
                 GjeldendeHistoriskInfotrygdMånedsdata.Ytelse(
                     måned = måned,
-                    kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+                    kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
                     opprinneligStønadId = stønadId,
                     opprinneligVedtakId = opprinneligVedtakId,
                     oppdragId = oppdragId,
@@ -231,7 +231,7 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
         opprinneligStønadId = stønadId.value,
         opprinneligVedtakId = opprinneligVedtakId.value,
         oppdragId = oppdragId,
-        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
         sats = sats,
         samletFradrag = samletFradrag,
         fradragsgrunnlag = HistoriskInfotrygdFradragsgrunnlag.OriginaleKoder(fradragskoder),
@@ -247,7 +247,7 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
         opprinneligStønadId = stønadId.value,
         opprinneligVedtakId = opprinneligVedtakId.value,
         oppdragId = oppdragId,
-        kilde = HistoriskInfotrygdYtelseskildeResponse.Infotrygd(projeksjonId, fradragskoder),
+        kilde = HistoriskInfotrygdYtelseskildeResponse.Infotrygd(importId, fradragskoder),
         sats = sats,
         samletFradrag = samletFradrag,
         ytelsesbeløp = ytelsesbeløp,
@@ -259,7 +259,7 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
     private fun revurdering(beregning: HistoriskInfotrygdBeregning? = null) = HistoriskInfotrygdRevurdering(
         id = revurderingId,
         sakId = sakId,
-        projeksjonId = projeksjonId,
+        importId = importId,
         periode = periode,
         status = if (beregning == null) {
             HistoriskInfotrygdRevurderingStatus.OPPRETTET
@@ -286,7 +286,7 @@ internal class HistoriskInfotrygdMånedsgrunnlagResponseTest {
         val desember = desember(2019)
         val januar = januar(2020)
         val periode = Periode.create(desember.fraOgMed, januar.tilOgMed)
-        val projeksjonId: UUID = UUID.randomUUID()
+        val importId: UUID = UUID.randomUUID()
         val revurderingId = HistoriskInfotrygdRevurderingId.generer()
         val sakId: UUID = UUID.randomUUID()
         val tidligereVedtakId = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID())

@@ -1,11 +1,13 @@
 package no.nav.su.se.bakover.database.historisk
 
 import io.kotest.matchers.shouldBe
-import no.nav.su.se.bakover.common.infrastructure.persistence.hent
+import no.nav.su.se.bakover.common.infrastructure.persistence.insert
 import no.nav.su.se.bakover.common.tid.periode.Periode
 import no.nav.su.se.bakover.domain.historisk.HistoriskRådataSide
 import no.nav.su.se.bakover.domain.historisk.InfotrygdTabeller
 import no.nav.su.se.bakover.domain.historisk.NyHistoriskTabellimport
+import no.nav.su.se.bakover.domain.historisk.SlettImportResultat
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonFinnesException
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonStatus
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAldersberegning
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAldersstønad
@@ -41,6 +43,8 @@ import no.nav.su.se.bakover.test.persistence.TestDataHelper
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.postgresql.util.PSQLException
+import org.postgresql.util.PSQLState
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -62,7 +66,7 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
         importRepo.fullførImport(import.id)
 
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val projeksjonId = repo.startProjeksjon(import.id)
+        val startet = repo.startProjeksjon(import.id)
         val personident = "12345678910"
         val fraOgMed = LocalDate.of(2020, 7, 1)
         val tilOgMed = LocalDate.of(2020, 12, 31)
@@ -172,11 +176,11 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                 ),
             )
         repo.lagreBatch(
-            projeksjonId,
             import.id,
+            startet,
             stønader,
         )
-        repo.fullførProjeksjon(projeksjonId, stønader.size)
+        repo.fullførProjeksjon(import.id, startet, stønader.size)
 
         repo.harSak(personident) shouldBe true
         repo.harSak("10987654321") shouldBe false
@@ -216,7 +220,7 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
             ).also { importRepo.fullførImport(it.id) }
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val tidslinjeRepo = HistoriskInfotrygdTidslinjePostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val projeksjonId = repo.startProjeksjon(import.id)
+        val startet = repo.startProjeksjon(import.id)
         val personident = "12345678910"
         val år = 2013
         val fraOgMed = LocalDate.of(år, 2, 1)
@@ -246,12 +250,12 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                 ),
             )
         }
-        repo.lagreBatch(projeksjonId, import.id, listOf(stønad.copy(vedtak = listOf(vedtak))))
-        repo.fullførProjeksjon(projeksjonId, 1)
+        repo.lagreBatch(import.id, startet, listOf(stønad.copy(vedtak = listOf(vedtak))))
+        repo.fullførProjeksjon(import.id, startet, 1)
 
-        tidslinjeRepo.hentSisteFullførteProjeksjonIdForPerson(personident) shouldBe projeksjonId
+        tidslinjeRepo.hentFullførtProjeksjonForPerson(personident)?.importId shouldBe import.id
         tidslinjeRepo.hentOriginalTidslinjegrunnlag(
-            projeksjonId = projeksjonId,
+            importId = import.id,
             personident = personident,
             periode = Periode.create(fraOgMed, tilOgMed),
         ) shouldBe listOf(
@@ -296,19 +300,19 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                 ).also { importRepo.fullførImport(it.id) }
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
 
-        val projeksjonId = repo.startProjeksjon(import.id)
-        repo.lagreBatch(projeksjonId, import.id, listOf(stønad(20L, "12345678910")))
+        val startet = repo.startProjeksjon(import.id)
+        repo.lagreBatch(import.id, startet, listOf(stønad(20L, "12345678910")))
 
-        assertThrows<IllegalStateException> {
+        assertThrows<HistoriskAlderProjeksjonFinnesException> {
             repo.startProjeksjon(import.id)
         }
 
-        repo.fullførProjeksjon(projeksjonId, 1)
+        repo.fullførProjeksjon(import.id, startet, 1)
         repo.harSak("12345678910") shouldBe true
     }
 
     @Test
-    fun `ruller tilbake batch når projeksjonen ikke lenger pågår`() {
+    fun `en avbrutt konvertering kan slettes uten at gamle workers påvirker ny konvertering av samme import`() {
         val helper = TestDataHelper(dataSource)
         val importRepo = HistoriskImportPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val import =
@@ -317,155 +321,23 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                     listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID"))),
                 ).also { importRepo.fullførImport(it.id) }
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val projeksjonId = repo.startProjeksjon(import.id)
-        repo.markerFeilet(projeksjonId, "test")
+        val startet = repo.startProjeksjon(import.id)
+        val feilmelding = "Applikasjonen startet på nytt"
+        repo.markerPågåendeProjeksjonFeilet(startet.plusUnits(1), feilmelding)
+        repo.hentProjeksjon(import.id)?.feilbeskrivelse shouldBe feilmelding
+        repo.slettProjeksjon(import.id) shouldBe SlettHistoriskAlderProjeksjonResultat.SLETTET
+        val nyStart = repo.startProjeksjon(import.id)
 
         assertThrows<IllegalStateException> {
-            repo.lagreBatch(projeksjonId, import.id, listOf(stønad(20L, "12345678910")))
+            repo.lagreBatch(import.id, startet, listOf(stønad(20L, "12345678910")))
+        }
+        assertThrows<IllegalStateException> {
+            repo.fullførProjeksjon(import.id, startet, 0)
         }
 
-        helper.sessionFactory.withSession { session ->
-            """
-            SELECT COUNT(*)::text AS antall
-            FROM historisk_alder_stonad
-            WHERE projeksjon_id = :projeksjon_id
-            """.trimIndent().hent(mapOf("projeksjon_id" to projeksjonId), session) {
-                it.string("antall")
-            }
-        } shouldBe "0"
-    }
-
-    @Test
-    fun `leser siste fullførte projeksjon mens en nyere projeksjon pågår`() {
-        val helper = TestDataHelper(dataSource)
-        val importRepo = HistoriskImportPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val førsteImport =
-            importRepo
-                .opprettImport(
-                    listOf(
-                        NyHistoriskTabellimport(
-                            InfotrygdTabeller.T_STONAD,
-                            0,
-                            listOf("STONAD_ID"),
-                        ),
-                    ),
-                ).also { importRepo.fullførImport(it.id) }
-        val andreImport =
-            importRepo
-                .opprettImport(
-                    listOf(
-                        NyHistoriskTabellimport(
-                            InfotrygdTabeller.T_STONAD,
-                            0,
-                            listOf("STONAD_ID"),
-                        ),
-                    ),
-                ).also { importRepo.fullførImport(it.id) }
-
-        val vedtakId = HistoriskVedtakId(40L)
-        val førsteVedtak = vedtak(
-            id = vedtakId.value,
-            stønadId = 20L,
-            periode = periode("2020-01-01", "2020-01-31"),
-            registrert = "2020-01-10T10:00:00",
-            resultat = HistoriskResultat.INNVILGET,
-            sats = "15010",
-            fradrag = "0",
-        )
-        val andreVedtak = vedtak(
-            id = vedtakId.value,
-            stønadId = 21L,
-            periode = periode("2020-01-01", "2020-01-31"),
-            registrert = "2020-01-10T10:00:00",
-            resultat = HistoriskResultat.INNVILGET,
-            sats = "16000",
-            fradrag = "1000",
-        )
-        val førsteProjeksjonId = repo.startProjeksjon(førsteImport.id)
-        repo.lagreBatch(
-            førsteProjeksjonId,
-            førsteImport.id,
-            listOf(stønad(20L, "12345678910").copy(vedtak = listOf(førsteVedtak))),
-        )
-        repo.fullførProjeksjon(førsteProjeksjonId, 1)
-        val andreProjeksjonId = repo.startProjeksjon(andreImport.id)
-        repo.lagreBatch(
-            andreProjeksjonId,
-            andreImport.id,
-            listOf(stønad(21L, "10987654321").copy(vedtak = listOf(andreVedtak))),
-        )
-
-        repo.harSak("12345678910") shouldBe true
-        repo.harSak("10987654321") shouldBe false
-        repo.hentMånedsbeløpForVedtak(vedtakId).månedsbeløp.single().sats shouldBe BigDecimal("15010")
-
-        repo.fullførProjeksjon(andreProjeksjonId, 1)
-
+        repo.markerFeilet(import.id, startet, feilmelding)
+        repo.fullførProjeksjon(import.id, nyStart, 0)
         repo.harSak("12345678910") shouldBe false
-        repo.harSak("10987654321") shouldBe true
-        repo.hentMånedsbeløpForVedtak(vedtakId).månedsbeløp.single().sats shouldBe BigDecimal("16000")
-    }
-
-    @Test
-    fun `beholder dry-run med deldata uten å gjøre den gjeldende for oppslag`() {
-        val helper = TestDataHelper(dataSource)
-        val importRepo = HistoriskImportPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val import =
-            importRepo
-                .opprettImport(
-                    listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID"))),
-                ).also { importRepo.fullførImport(it.id) }
-
-        val ordinærProjeksjonId = repo.startProjeksjon(import.id)
-        repo.lagreBatch(ordinærProjeksjonId, import.id, listOf(stønad(20L, "12345678910")))
-        repo.fullførProjeksjon(ordinærProjeksjonId, 1)
-
-        val dryRunId = repo.startProjeksjon(import.id, dryRun = true, maksAntallStønader = 1)
-        repo.lagreBatch(dryRunId, import.id, listOf(stønad(21L, "10987654321")))
-        repo.fullførProjeksjon(
-            projeksjonId = dryRunId,
-            antallStønader = 1,
-            avviksoppsummering = mapOf("UgyldigDato" to 2),
-            forbehold = setOf("FAKTISK_UTBETALING_MÅ_EVENTUELT_HENTES_FRA_OS_ELLER_UR"),
-        )
-
-        repo.harSak("12345678910") shouldBe true
-        repo.harSak("10987654321") shouldBe false
-        repo.hentProjeksjoner(import.id).first().also {
-            it.id shouldBe dryRunId
-            it.antallStønader shouldBe 1
-            it.avviksoppsummering shouldBe mapOf("UgyldigDato" to 2)
-            it.forbehold shouldBe setOf("FAKTISK_UTBETALING_MÅ_EVENTUELT_HENTES_FRA_OS_ELLER_UR")
-        }
-        helper.sessionFactory.withSession { session ->
-            """
-            SELECT
-                dry_run::text AS dry_run,
-                maks_antall_stonader::text AS maks_antall_stonader,
-                antall_stonader::text AS antall_stonader,
-                status
-            FROM historisk_alder_projeksjon
-            WHERE id = :id
-            """.trimIndent().hent(mapOf("id" to dryRunId), session) {
-                listOf(
-                    it.string("dry_run"),
-                    it.string("maks_antall_stonader"),
-                    it.string("antall_stonader"),
-                    it.string("status"),
-                )
-            }
-        } shouldBe listOf("true", "1", "1", "FULLFØRT")
-        helper.sessionFactory.withSession { session ->
-            """
-            SELECT COUNT(*)::text AS antall
-            FROM historisk_alder_projeksjon
-            WHERE import_id = :import_id
-            """.trimIndent().hent(mapOf("import_id" to import.id), session) {
-                it.string("antall")
-            }
-        } shouldBe "2"
     }
 
     @Test
@@ -478,7 +350,7 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                     listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID"))),
                 ).also { importRepo.fullførImport(it.id) }
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val projeksjonId = repo.startProjeksjon(import.id)
+        val startet = repo.startProjeksjon(import.id)
         val førsteStønadId = 20L
         val andreStønadId = 21L
         val førsteVedtak =
@@ -511,38 +383,20 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                 ),
             )
         repo.lagreBatch(
-            projeksjonId,
             import.id,
+            startet,
             stønader,
         )
 
-        repo.fullførProjeksjon(projeksjonId, stønader.size)
+        repo.fullførProjeksjon(import.id, startet, stønader.size)
 
-        helper.sessionFactory.withSession { session ->
-            val status =
-                """
-                SELECT status
-                FROM historisk_alder_projeksjon
-                WHERE id = :projeksjon_id
-                """.trimIndent().hent(mapOf("projeksjon_id" to projeksjonId), session) {
-                    it.string("status")
-                }
-            val antallMånedsbeløp =
-                """
-                SELECT COUNT(*) AS antall
-                FROM historisk_alder_manedsbelop
-                WHERE projeksjon_id = :projeksjon_id
-                """.trimIndent().hent(mapOf("projeksjon_id" to projeksjonId), session) {
-                    it.long("antall")
-                }
-
-            status shouldBe HistoriskAlderProjeksjonStatus.FULLFØRT.name
-            antallMånedsbeløp shouldBe stønader.sumOf { it.vedtak.sumOf { vedtak -> vedtak.beregning.månedsbeløp.size } }.toLong()
-        }
+        repo.hentProjeksjon(import.id)?.status shouldBe HistoriskAlderProjeksjonStatus.FULLFØRT
+        repo.hentMånedsbeløpForVedtak(førsteVedtak.vedtakId).månedsbeløp.single().sats shouldBe BigDecimal("15010")
+        repo.hentMånedsbeløpForVedtak(andreVedtak.vedtakId).månedsbeløp.single().sats shouldBe BigDecimal("16000")
     }
 
     @Test
-    fun `sletter kun valgt ferdig projeksjon med tilhørende data`() {
+    fun `krever eksplisitt sletting før ny projeksjon og bevarer råimporten`() {
         val helper = TestDataHelper(dataSource)
         val importRepo = HistoriskImportPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val import =
@@ -565,29 +419,53 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
         val rådataLeser = HistoriskRådataPostgresLeser(helper.sessionFactory, helper.dbMetrics)
         val rådataFørSletting = rådataLeser.hentReferansetabell(import.id, InfotrygdTabeller.T_STONAD)
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val førsteProjeksjonId = repo.startProjeksjon(import.id)
-        repo.lagreBatch(førsteProjeksjonId, import.id, listOf(stønad(20L, "12345678910")))
-        repo.fullførProjeksjon(førsteProjeksjonId, 1)
-        val andreProjeksjonId = repo.startProjeksjon(import.id)
-        repo.lagreBatch(andreProjeksjonId, import.id, listOf(stønad(21L, "10987654321")))
-        repo.fullførProjeksjon(andreProjeksjonId, 1)
+        val startet = repo.startProjeksjon(import.id)
+        val personident = "12345678910"
+        repo.lagreBatch(import.id, startet, listOf(stønad(20L, personident)))
+        repo.fullførProjeksjon(import.id, startet, 1)
 
-        repo.slettProjeksjon(import.id, førsteProjeksjonId) shouldBe
-            SlettHistoriskAlderProjeksjonResultat.SLETTET
+        val annenImport = importRepo.opprettImport(
+            listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID"))),
+        )
+        importRepo.fullførImport(annenImport.id)
+        assertThrows<HistoriskAlderProjeksjonFinnesException> { repo.startProjeksjon(annenImport.id) }
+        importRepo.slettImport(import.id) shouldBe SlettImportResultat.HAR_PROJEKSJON
+        rådataLeser.hentReferansetabell(import.id, InfotrygdTabeller.T_STONAD) shouldBe rådataFørSletting
 
-        repo.hentProjeksjoner(import.id).map { it.id } shouldBe listOf(andreProjeksjonId)
+        repo.slettProjeksjon(import.id) shouldBe SlettHistoriskAlderProjeksjonResultat.SLETTET
+        repo.harSak(personident) shouldBe false
         importRepo.hentAlleImporter().single { it.id == import.id } shouldBe importFørSletting
         rådataLeser.hentReferansetabell(import.id, InfotrygdTabeller.T_STONAD) shouldBe rådataFørSletting
-        helper.sessionFactory.withSession { session ->
-            """
-            SELECT COUNT(*)::text AS antall
-            FROM historisk_alder_stonad
-            WHERE projeksjon_id = :projeksjon_id
-            """.trimIndent().hent(mapOf("projeksjon_id" to førsteProjeksjonId), session) {
-                it.string("antall")
+
+        val nyStart = repo.startProjeksjon(annenImport.id)
+        repo.fullførProjeksjon(annenImport.id, nyStart, 0)
+        repo.hentProjeksjon(annenImport.id)?.status shouldBe HistoriskAlderProjeksjonStatus.FULLFØRT
+    }
+
+    @Test
+    fun `databasen avviser en andre projeksjon selv for en annen import`() {
+        val helper = TestDataHelper(dataSource)
+        val importRepo = HistoriskImportPostgresRepo(helper.sessionFactory, helper.dbMetrics)
+        val tabeller = listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID")))
+        val førsteImport = importRepo.opprettImport(tabeller).also { importRepo.fullførImport(it.id) }
+        val andreImport = importRepo.opprettImport(tabeller).also { importRepo.fullførImport(it.id) }
+        val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
+        val startet = repo.startProjeksjon(førsteImport.id)
+        repo.fullførProjeksjon(førsteImport.id, startet, 0)
+
+        val avvistInnsetting = assertThrows<PSQLException> {
+            helper.sessionFactory.withTransaction { tx ->
+                """
+                INSERT INTO historisk_alder_projeksjon (import_id, status)
+                VALUES (:import_id, :status)
+                """.trimIndent().insert(
+                    mapOf("import_id" to andreImport.id, "status" to HistoriskAlderProjeksjonStatus.PÅGÅR.name),
+                    tx,
+                )
             }
-        } shouldBe "0"
-        repo.harSak("10987654321") shouldBe true
+        }
+        avvistInnsetting.sqlState shouldBe PSQLState.UNIQUE_VIOLATION.state
+        avvistInnsetting.serverErrorMessage?.constraint shouldBe "historisk_alder_projeksjon_kun_en"
     }
 
     @Test
@@ -600,19 +478,19 @@ internal class HistoriskAlderProjeksjonPostgresRepoTest(
                     listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID"))),
                 ).also { importRepo.fullførImport(it.id) }
         val repo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val projeksjonId = repo.startProjeksjon(import.id)
-        repo.lagreBatch(projeksjonId, import.id, listOf(stønad(20L, "12345678910")))
+        val startet = repo.startProjeksjon(import.id)
+        repo.lagreBatch(import.id, startet, listOf(stønad(20L, "12345678910")))
 
-        repo.hentProjeksjoner(import.id).single().also {
+        requireNotNull(repo.hentProjeksjon(import.id)).also {
             it.status shouldBe HistoriskAlderProjeksjonStatus.PÅGÅR
             it.antallStønader shouldBe 1
         }
 
-        repo.slettProjeksjon(import.id, projeksjonId) shouldBe
+        repo.slettProjeksjon(import.id) shouldBe
             SlettHistoriskAlderProjeksjonResultat.PÅGÅR
-        repo.slettProjeksjon(UUID.randomUUID(), projeksjonId) shouldBe
+        repo.slettProjeksjon(UUID.randomUUID()) shouldBe
             SlettHistoriskAlderProjeksjonResultat.IKKE_FUNNET
-        repo.hentProjeksjoner(import.id).map { it.id } shouldBe listOf(projeksjonId)
+        repo.hentProjeksjon(import.id)?.importId shouldBe import.id
     }
 
     private fun stønad(stønadId: Long, personident: String): HistoriskAldersstønad {

@@ -315,7 +315,7 @@ Kilde og fradragsopplysninger følger samme variant av `kilde`. For ytelse fra I
 ```json
 {
   "type": "INFOTRYGD",
-  "projeksjonId": "00000000-0000-0000-0000-000000000001",
+  "importId": "00000000-0000-0000-0000-000000000001",
   "fradragskoder": ["ARBM"]
 }
 ```
@@ -342,7 +342,7 @@ For ytelse fra et tidligere historisk revurderingsvedtak i SU-appen:
 og eventuell utenlandsk inntekt. `samletFradrag` er trekket etter fradragsreglene, ikke nødvendigvis summen
 av alle registrerte inntekter.
 
-For `INGEN_YTELSE` inneholder `kilde` bare `type` og den tilhørende `projeksjonId` eller `vedtakId`.
+For `INGEN_YTELSE` inneholder `kilde` bare `type` og den tilhørende `importId` eller `vedtakId`.
 `opprinneligStønadId` og `opprinneligVedtakId` viser fortsatt til Infotrygd, også når gjeldende kilde er
 et historisk revurderingsvedtak i SU-appen. De identifiserer ikke SU-appvedtaket.
 
@@ -459,80 +459,57 @@ kunstig moderne `VedtakSomKanRevurderes`, fordi dagens UUID-er, vilkår og grunn
 Den separate historiske revurderingstjenesten bruker oppslagene til å bygge originaltidslinjen for personen og
 perioden som skal revurderes.
 
-Modellen, rådatakonverteringen, persisteringen og oppslagsflatene er implementert. Konverteringen oppretter en
-importversjonert projeksjon, lagrer normaliserte stønader, vedtak og månedsbeløp batchvis og markerer deretter
-projeksjonen `FULLFØRT`. En projeksjon med status `PÅGÅR` eller `FEILET` er ikke
-synlig for personoppslag. Driftsruten oppretter projeksjonen før den starter konverteringen asynkront på
-`Dispatchers.IO`. HTTP 202-responsen inneholder projeksjons-ID-en:
-
-```json
-{"projeksjonId":"00000000-0000-0000-0000-000000000000"}
-```
-
-En ordinær konvertering startes med:
+Det kan finnes flere råimporter, men bare én aldersprojeksjon. Projeksjonen bruker `importId` som nøkkel. Drift
+kan starte konvertering av en fullført råimport. Driftsruten oppretter projeksjonen før den starter konverteringen
+asynkront og svarer HTTP 202. Projeksjonen blir tilgjengelig for oppslag først når den er `FULLFØRT`.
 
 ```text
 POST /drift/supstonadhistorisk/import/{importId}/konverter
 ```
 
-En avgrenset dry-run startes med:
+Ruten tar ikke imot spørringsparametere. Den konverterer hele importen.
 
-```text
-POST /drift/supstonadhistorisk/import/{importId}/konverter?maksAntallStonader=100
-```
-
-Grensen gjelder antall rader fra `T_STONAD`. Hver rad konverteres sammen med alle tilhørende vedtak og øvrige
-vedtaksdata. Lesingen stopper når grensen er nådd; resten av importen leses ikke. Hver kjøring får egen
-projeksjons-ID, og `historisk_alder_projeksjon` lagrer `dry_run`, `maks_antall_stonader`, faktisk
-`antall_stonader`, status og tidspunkter. Deldataene fra dry-run beholdes i de samme normaliserte tabellene med
-egen projeksjons-ID. Ordinære personoppslag ignorerer dry-runs og velger bare siste fullførte projeksjon med
-`dry_run = false`.
+Repoet sjekker om det finnes en projeksjon før det prøver å opprette en ny. Oppslaget tar ingen lås på
+projeksjonen. To samtidige starter kan derfor begge se en tom tabell. PostgreSQL håndhever grensen med den
+unike indeksen `historisk_alder_projeksjon_kun_en` på uttrykket `((true))`: Alle rader får samme indeksnøkkel,
+så tabellen kan ha høyst én rad uansett import og status. Hvis en annen start rekker å opprette raden først,
+returnerer `INSERT ... ON CONFLICT DO NOTHING` ingen rad, og repoet melder at det allerede finnes en projeksjon.
+Radlåsen på råimporten har en annen oppgave: Den hindrer at importen begynner å bli slettet mens konverteringen starter.
 
 Konverteringer av mer enn 500 stønader bruker fire parallelle workers. Én sekvensiell produsent leser
 rådatasider med maksimalt 500 stønader og sender dem til en begrenset kanal. Første ledige worker tar neste side,
-konverterer den og lagrer i batcher på 50. Dry-runs med høyst 500 stønader kjøres sekvensielt. Hver worker samler
+konverterer den og lagrer i batcher på 50. Konverteringer med høyst 500 stønader kjøres sekvensielt. Hver worker samler
 egne avvik; disse slås sammen før projeksjonen fullføres.
 
 Migreringene V295–V297 bygger indekser på `historisk_import_rad` med vanlig `CREATE INDEX` og kjører `ANALYZE`.
 De er allerede kjørt i utviklingsmiljøet og skal ikke endres. Før første produksjonsdeploy må ingen historisk
 import skrive til tabellen, fordi indeksbyggingen blokkerer slike skriv til migreringene er ferdige.
 
-Frontend og andre driftsklienter kan hente alle kjøringer for importen, inkludert dry-runs, med:
+Driftsbildet henter konverteringsstatus for importen. Svaret er et objekt, eller `null` hvis importen ikke har en projeksjon:
 
 ```text
-GET /drift/supstonadhistorisk/import/{importId}/konverteringer
+GET /drift/supstonadhistorisk/import/{importId}/konvertering
 ```
 
-Listen er sortert nyeste først. Hver kjøring viser projeksjons-ID, `PÅGÅR`, `FULLFØRT` eller `FEILET`, dry-run-flagg,
-grense, antall stønader som hittil er lagret, antall avvik gruppert per avvikstype, forbehold, tidspunkter og
-eventuell feilbeskrivelse. Antallet oppdateres i samme transaksjon som hver lagrede batch og er derfor også
-tilgjengelig hvis kjøringen feiler. Fullført resultat og avviksoppsummering logges med projeksjons-ID; uventede feil
-logges med stacktrace og lagres som feilbeskrivelse på kjøringen. Frontend finner kjøringen ved å matche
-projeksjons-ID-en fra HTTP 202-responsen mot `id` i listen.
+Objektet viser status (`PÅGÅR`, `FULLFØRT` eller `FEILET`), antall lagrede stønader, avvik, forbehold,
+tidspunkter og eventuell feilbeskrivelse. Antallet oppdateres i samme transaksjon som hver batch.
+
+Før du starter en ny konvertering, må du slette den eksisterende projeksjonen i driftsbildet eller med:
 
 ```text
-Frontend                         Backend
-   |                                |
-   | POST .../konverter[?maksAntallStonader=100] |
-   |------------------------------->|
-   | 202 { projeksjonId }           |
-   |<-------------------------------|
-   |                                |
-   | GET .../konverteringer         |
-   |------------------------------->|
-   | liste: finn id, status=PÅGÅR   |
-   |<-------------------------------|
-   |          poller                |
-   | GET .../konverteringer         |
-   |------------------------------->|
-   | finn id: FULLFØRT / FEILET     |
-   |<-------------------------------|
+DELETE /drift/supstonadhistorisk/import/{importId}/konvertering
 ```
 
-En fullført ordinær projeksjon blir automatisk gjeldende for personoppslag dersom den er den nyeste fullførte
-ordinære projeksjonen. Dette bestemmes ved oppslagstidspunktet av
-`siste_fullførte_historiske_alder_projeksjon()`. Det finnes derfor ingen egen aktiveringsoperasjon. En dry-run har
-`dry_run = true` og filtreres alltid bort, også etter at den er fullført.
+Driftsruten avviser sletting hvis konverteringen pågår eller en historisk revurdering bruker projeksjonen.
+Hvis det finnes vedtak, skal grunnlaget ikke slettes eller flyttes automatisk. Sletting av råimporten
+avvises også så lenge projeksjonen bruker den. Når en ubrukt projeksjon slettes, beholdes råimporten, men
+historiske oppslag mangler grunnlag fram til neste konvertering er fullført.
+
+V316 sletter ingen projeksjoner eller råimporter. Før migreringen må pågående konvertering og importsletting
+være ferdig, og gamle backend-instanser må tas ut av trafikk. Hvis det finnes flere projeksjoner, slett de
+ubrukte manuelt. Behold den som brukes i personoppslag, og ikke slett en projeksjon som har revurderinger.
+V316 stopper hvis det gjenstår flere projeksjoner, en pågående konvertering eller en prøvekjøring.
+Rull ut backend og frontend koordinert før drift bruker konvertering igjen.
 
 `hentVedtaksperioder(personident)` henter alle vedtaksperioder for personen direkte fra
 `historisk_alder_vedtak`. Vedtakene er allerede lagret sammen med hver konverterte batch. `fullførProjeksjon`
@@ -799,7 +776,7 @@ Følgende oppslag er implementert uten data fra Oppdrag eller UR:
 |---------|--------------|-----------|
 | `harSak(personident)` | `T_LOPENR_FNR` og `T_STONAD` | Personen har minst én historisk SU-stønad, uavhengig av om alle måneder ga ytelse |
 | `hentVedtaksperioder(personident)` | `T_STONAD`, `T_VEDTAK`, nivå 02 i `T_STONADSKLASSE` og `T_SU` | Alle historiske vedtak med koder, periode, bosituasjon og årlig ytelsesbeløp |
-| `hentMånedsbeløpForVedtak(vedtakId)` | Utledede MS-/FM-beløpsperioder i `historisk_alder_manedsbelop` | Beløpsperiodene for vedtaket i siste fullførte ordinære projeksjon |
+| `hentMånedsbeløpForVedtak(vedtakId)` | Utledede MS-/FM-beløpsperioder i `historisk_alder_manedsbelop` | Beløpsperiodene for vedtaket i den fullførte projeksjonen |
 | `hentTidslinje(personident, periode)` | Vedtaks- og månedsbeløpsperioder | Månedlig tidslinje med `Ytelse`/`IngenYtelse`, kildevedtak, bosituasjon, årlig ytelsesbeløp, sats, fradrag og utledet beløp |
 | `harYtelsePåDato(personident, dato)` | Utledet tidslinje | Datoens måned er `Ytelse` |
 | `harYtelseIMinstÉnMåned(personident, periode)` | Utledet tidslinje | Minst én måned i perioden er `Ytelse` |
@@ -810,12 +787,15 @@ gjør denne forskjellen eksplisitt.
 
 Projeksjonen persisteres i:
 
-- `historisk_alder_projeksjon`, som styrer kjørings-ID, importversjon, dry-run-grense, behandlet antall og status,
+- `historisk_alder_projeksjon`, med import-ID, antall behandlede stønader og status,
 - `historisk_alder_stonad`, med stønad-ID, personkobling, startdato og opphørsdato,
 - `historisk_alder_vedtak`, med vedtak-ID, rå og tolket behandlingstype/resultat, virkningsperiode,
   registreringstidspunkt, bosituasjon og årlig ytelsesbeløp,
 - `historisk_alder_manedsbelop`, med periode, sats, fradrag, rå fradragskoder og eventuell linje-ID fra
   konverteringen.
+
+Månedsbeløpet peker på vedtaket, vedtaket på stønaden og stønaden på projeksjonen. Bare projeksjonen peker
+direkte på råimporten. Vedtak og månedsbeløp lagrer derfor ikke `import_id`.
 
 Stønadstabellen lagrer også rå og tolket opphørskode samt `OPPDRAG_ID`. Vedtakstabellen lagrer saksreferanse,
 endringskoder, rå `REVURDERING_DATO` og statusfeltene for utveksling med Oppdragssystemet.
@@ -825,16 +805,15 @@ V301. Månedsbeløpsperioder leses direkte fra `historisk_alder_manedsbelop`.
 
 Frontend henter månedsbeløpsperiodene med `POST /historisk/alderssak/manedsbelop` og body
 `{"vedtakId":"<vedtak-id>"}`. Responsen er en liste med `linjeId`, `fraOgMed`, `tilOgMed`, `sats`, `fradrag`,
-`fradragskoder` og utledet `beløp`. Import-ID, projeksjons-ID og personident eksponeres ikke. Endepunktet har
+`fradragskoder` og utledet `beløp`. Import-ID og personident eksponeres ikke. Endepunktet har
 rollebasert tilgang, men personkontroll og audit er ikke implementert ennå.
 
 Øvrige roller, detaljerte inntektsgrunnlag, klassifiseringer og beslutningsdata persisteres ikke her. Ved behov må
 de leses fra råimporten eller få egne normaliserte tabeller. Konverteringsavvik og forbehold lagres som
 oppsummeringer på projeksjonen.
 
-Oppslag leser alltid siste fullførte ordinære projeksjon. Dersom en nyere projeksjon pågår, feiler eller er en
-dry-run, fortsetter tjenesten å lese forrige fullførte ordinære versjon. Indekser dekker personoppslag og
-vedtakskoblinger.
+Oppslag leser bare en fullført projeksjon. Dersom det ikke finnes en fullført projeksjon, gir oppslaget
+ingen historiske treff. Indekser dekker personoppslag og vedtakskoblinger.
 
 Frontend bruker følgende personruter med request-body `{"fnr":"<fødselsnummer>"}`:
 

@@ -21,9 +21,8 @@ fun withMigratedDb(
 
 // TODO: se over bruken av denne.
 @TestOnly
-fun migratedDb(): DataSource {
-    return createNewDatabase()
-}
+fun migratedDb(version: Int? = null): DataSource =
+    createNewDb(PreparedDbProvider.forPreparer(CustomFlywayPreparer(version = version)))
 
 private fun ensureRoleExists(conn: Connection, role: String) {
     conn.prepareStatement(
@@ -67,12 +66,13 @@ private fun createNewDatabase(): DataSource {
 
 private class CustomFlywayPreparer(
     val role: String = "postgres",
+    val version: Int? = null,
 ) : DatabasePreparer {
     override fun prepare(ds: DataSource) {
         ds.connection.use { connection ->
             ensureRoleExists(connection, role)
             ensureExtensions(connection)
-            Flyway(ds, role).migrate()
+            Flyway(ds, role).migrate(version)
         }
     }
 
@@ -82,13 +82,14 @@ private class CustomFlywayPreparer(
 
         other as CustomFlywayPreparer
 
-        if (role != other.role) return false
+        if (role != other.role || version != other.version) return false
 
         return true
     }
 
     override fun hashCode(): Int {
         var result = role.hashCode()
+        result = 31 * result + version.hashCode()
         result *= 31
         return result
     }

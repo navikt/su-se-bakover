@@ -32,7 +32,7 @@ object HistoriskInfotrygdOppdragTestdata {
     val januar = januar(år)
     val februar = februar(år)
     val periode: Periode = januar..februar
-    val projeksjonId: UUID = UUID.randomUUID()
+    val importId: UUID = UUID.randomUUID()
     val sakId: UUID = UUID.randomUUID()
     val stønadId = HistoriskStønadId(1)
     val vedtakId = HistoriskVedtakId(2)
@@ -116,7 +116,7 @@ object HistoriskInfotrygdOppdragTestdata {
         )
 
     fun original() = OriginalHistoriskInfotrygdYtelsestidslinje(
-        projeksjonId = projeksjonId,
+        importId = importId,
         periode = periode,
         måneder = periode.måneder().associateWith { måned ->
             HistoriskInfotrygdYtelseForMåned.Ytelse(
@@ -133,10 +133,10 @@ object HistoriskInfotrygdOppdragTestdata {
     )
 
     fun gjeldende(
-        kilde: HistoriskInfotrygdMånedskilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+        kilde: HistoriskInfotrygdMånedskilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
         periode: Periode = HistoriskInfotrygdOppdragTestdata.periode,
     ) = GjeldendeHistoriskInfotrygdVedtaksdata(
-        projeksjonId = projeksjonId,
+        importId = importId,
         periode = periode,
         tidslinje = periode.måneder().associateWith { måned ->
             GjeldendeHistoriskInfotrygdMånedsdata.Ytelse(
@@ -194,7 +194,7 @@ object HistoriskInfotrygdOppdragTestdata {
         beregning: HistoriskInfotrygdBeregning = beregning(periode = gjeldende.periode),
     ): HistoriskInfotrygdRevurdering = HistoriskInfotrygdRevurdering.opprett(
         sakId = sakId,
-        projeksjonId = projeksjonId,
+        importId = importId,
         periode = gjeldende.periode,
         saksbehandler = saksbehandler,
         tidspunkt = tidspunkt,

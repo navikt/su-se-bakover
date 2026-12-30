@@ -652,7 +652,7 @@ internal class BeregnHistoriskInfotrygdRevurderingTest {
     }
 
     private fun gjeldende() = GjeldendeHistoriskInfotrygdVedtaksdata(
-        projeksjonId = UUID.randomUUID(),
+        importId = UUID.randomUUID(),
         periode = Periode.create(januar.fraOgMed, februar.tilOgMed),
         tidslinje = linkedMapOf(
             januar to gammelYtelse(januar),
@@ -661,7 +661,7 @@ internal class BeregnHistoriskInfotrygdRevurderingTest {
     )
 
     private fun gjeldendeFor(vararg måneder: Måned) = GjeldendeHistoriskInfotrygdVedtaksdata(
-        projeksjonId = UUID.randomUUID(),
+        importId = UUID.randomUUID(),
         periode = Periode.create(måneder.first().fraOgMed, måneder.last().tilOgMed),
         tidslinje = måneder.associateTo(linkedMapOf()) { it to gammelYtelse(it) },
     )

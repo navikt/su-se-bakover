@@ -22,6 +22,7 @@ import no.nav.su.se.bakover.client.historisk.SupstonadHistoriskClient
 import no.nav.su.se.bakover.client.historisk.UttrekkResponse
 import no.nav.su.se.bakover.common.domain.client.ClientError
 import no.nav.su.se.bakover.common.sikkerLogg
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.historisk.HistoriskImport
 import no.nav.su.se.bakover.domain.historisk.HistoriskImportOversikt
 import no.nav.su.se.bakover.domain.historisk.HistoriskImportRepo
@@ -30,10 +31,11 @@ import no.nav.su.se.bakover.domain.historisk.HistoriskRådataSide
 import no.nav.su.se.bakover.domain.historisk.InfotrygdTabeller
 import no.nav.su.se.bakover.domain.historisk.NyHistoriskTabellimport
 import no.nav.su.se.bakover.domain.historisk.SlettImportResultat
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonFinnesException
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonOversikt
-import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonPågårException
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonRepo
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskImportIkkeFunnetException
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskImportIkkeKlarException
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskMånedsbeløpForVedtak
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtaksperiode
@@ -65,8 +67,8 @@ private data class HistoriskKonverteringsWorkerResultat(
 internal class SupstonadHistoriskServiceMedKonfigurasjon(
     private val supstonadHistoriskClient: SupstonadHistoriskClient,
     private val historiskImportRepo: HistoriskImportRepo,
-    private val historiskRådataLeser: HistoriskRådataLeser?,
-    private val historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo?,
+    private val historiskRådataLeser: HistoriskRådataLeser,
+    private val historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo,
     private val konverteringskonfigurasjon: HistoriskKonverteringskonfigurasjon,
 ) : SupstonadHistoriskService {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -97,27 +99,19 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
 
     override fun opprettAldersprojeksjon(
         importId: UUID,
-        maksAntallStønader: Int?,
-    ): Either<KunneIkkeKonvertereHistoriskeData, UUID> {
-        if (maksAntallStønader != null && maksAntallStønader <= 0) {
-            return KunneIkkeKonvertereHistoriskeData.UgyldigMaksAntallStønader(maksAntallStønader).left()
-        }
-        if (historiskRådataLeser == null) {
-            return KunneIkkeKonvertereHistoriskeData.LeserIkkeKonfigurert.left()
-        }
-        val projeksjonRepo = historiskAlderProjeksjonRepo
-            ?: return KunneIkkeKonvertereHistoriskeData.ProjeksjonslagerIkkeKonfigurert.left()
-        val dryRun = maksAntallStønader != null
+    ): Either<KunneIkkeKonvertereHistoriskeData, Tidspunkt> {
         return runCatching {
-            projeksjonRepo.startProjeksjon(importId, dryRun, maksAntallStønader)
+            historiskAlderProjeksjonRepo.startProjeksjon(importId)
         }.fold(
             onSuccess = { it.right() },
             onFailure = { feil ->
                 when (feil) {
                     is HistoriskImportIkkeFunnetException ->
                         KunneIkkeKonvertereHistoriskeData.ImportIkkeFunnet(feil.importId).left()
-                    is HistoriskAlderProjeksjonPågårException ->
-                        KunneIkkeKonvertereHistoriskeData.ProjeksjonPågår(feil.projeksjonId).left()
+                    is HistoriskImportIkkeKlarException ->
+                        KunneIkkeKonvertereHistoriskeData.ImportIkkeKlar.left()
+                    is HistoriskAlderProjeksjonFinnesException ->
+                        KunneIkkeKonvertereHistoriskeData.ProjeksjonFinnes.left()
                     else -> {
                         log.error("Kunne ikke opprette historisk aldersprojeksjon for import {}", importId, feil)
                         KunneIkkeKonvertereHistoriskeData.UventetFeil(
@@ -130,28 +124,17 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
     }
 
     override suspend fun konverterAldersstønader(
-        projeksjonId: UUID,
         importId: UUID,
-        maksAntallStønader: Int?,
+        kjøringStartet: Tidspunkt,
     ): Either<KunneIkkeKonvertereHistoriskeData, HistoriskAlderProjeksjonsresultat> {
-        val leser = historiskRådataLeser
-            ?: return KunneIkkeKonvertereHistoriskeData.LeserIkkeKonfigurert.left()
-        val projeksjonRepo = historiskAlderProjeksjonRepo
-            ?: return KunneIkkeKonvertereHistoriskeData.ProjeksjonslagerIkkeKonfigurert.left()
-        val dryRun = maksAntallStønader != null
         val startet = TimeSource.Monotonic.markNow()
         log.info(
-            "Historisk konvertering {}: starter for import {}, dryRun={}, maksAntallStønader={}",
-            projeksjonId,
+            "Historisk konvertering for import {}",
             importId,
-            dryRun,
-            maksAntallStønader,
         )
         return runCatching {
-            val konvertering = HistoriskAlderDataConverter().startInfotrygdKonvertering(importId, leser)
-            val antallTilgjengeligeStønader = leser.hentAntallStønader(importId)
-            val antallStønaderSomSkalKonverteres =
-                minOf(maksAntallStønader ?: antallTilgjengeligeStønader, antallTilgjengeligeStønader)
+            val konvertering = HistoriskAlderDataConverter().startInfotrygdKonvertering(importId, historiskRådataLeser)
+            val antallStønaderSomSkalKonverteres = historiskRådataLeser.hentAntallStønader(importId)
             val maksimaltAntallWorkers =
                 if (antallStønaderSomSkalKonverteres <= konverteringskonfigurasjon.parallelliseringsgrense) {
                     1
@@ -182,9 +165,8 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
             val antallFerdigbehandledeRåstønader = AtomicInteger(0)
             val antallLagredeStønaderTotalt = AtomicInteger(0)
             log.info(
-                "Historisk konvertering {} for import {}: planlagt {} råstønader fordelt på {} sider, " +
+                "Historisk konvertering for import {}: planlagt {} råstønader fordelt på {} sider, " +
                     "{} konverteringsbatcher og {} workers. Rådatasidestørrelse={}, konverteringsbatchstørrelse={}",
-                projeksjonId,
                 importId,
                 antallStønaderSomSkalKonverteres,
                 antallRådatasider,
@@ -197,9 +179,7 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                 val rådatasider = Channel<List<Map<String, String?>>>(capacity = 1)
                 launch(Dispatchers.IO) {
                     produserRådatasider(
-                        leser = leser,
                         rådatasider = rådatasider,
-                        projeksjonId = projeksjonId,
                         importId = importId,
                         antallStønader = antallStønaderSomSkalKonverteres,
                         antallRådatasider = antallRådatasider,
@@ -210,9 +190,8 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                         konverterRådatasider(
                             rådatasider = rådatasider,
                             konvertering = konvertering,
-                            projeksjonRepo = projeksjonRepo,
-                            projeksjonId = projeksjonId,
                             importId = importId,
+                            kjøringStartet = kjøringStartet,
                             workerId = workerIndex + 1,
                             totaltAntallKonverteringsbatcher = totaltAntallKonverteringsbatcher,
                             nesteBatchnummer = nesteBatchnummer,
@@ -231,8 +210,9 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                 .groupingBy { it.javaClass.simpleName }
                 .eachCount()
                 .toSortedMap()
-            projeksjonRepo.fullførProjeksjon(
-                projeksjonId = projeksjonId,
+            historiskAlderProjeksjonRepo.fullførProjeksjon(
+                importId = importId,
+                startet = kjøringStartet,
                 antallStønader = resultat.antallStønader,
                 avviksoppsummering = avviksoppsummering,
                 forbehold = resultat.forbehold.map { it.name }.toSet(),
@@ -247,24 +227,20 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                     .toSortedMap()
                 if (ukjenteKoder.isNotEmpty()) {
                     log.info(
-                        "Historisk konvertering {} for import {} fant {} ukjente koder. Se sikkerlogg for detaljer.",
-                        projeksjonId,
+                        "Historisk konvertering for import {} fant {} ukjente koder. Se sikkerlogg for detaljer.",
                         importId,
                         ukjenteKoder.values.sum(),
                     )
                     sikkerLogg.info(
-                        "Historisk konvertering {} for import {} fant ukjente koder: {}",
-                        projeksjonId,
+                        "Historisk konvertering for import {} fant ukjente koder: {}",
                         importId,
                         ukjenteKoder,
                     )
                 }
                 log.info(
-                    "Historisk konvertering {} fullført for import {}: dryRun={}, {} stønader, {} avvik, " +
+                    "Historisk konvertering for import {}: {} stønader, {} avvik, " +
                         "tidBrukt={}. Avvik={}",
-                    projeksjonId,
                     importId,
-                    dryRun,
                     resultat.antallStønader,
                     resultat.avvik.size,
                     startet.elapsedNow(),
@@ -275,18 +251,17 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
             onFailure = { e ->
                 if (e is CancellationException) {
                     log.warn(
-                        "Historisk konvertering {} ble avbrutt for import {} etter {}",
-                        projeksjonId,
+                        "Historisk konvertering ble avbrutt for import {} etter {}",
                         importId,
                         startet.elapsedNow(),
                     )
                     withContext(NonCancellable + Dispatchers.IO) {
                         runCatching {
-                            projeksjonRepo.markerFeilet(projeksjonId, "Konverteringen ble avbrutt")
+                            historiskAlderProjeksjonRepo.markerFeilet(importId, kjøringStartet, "Konverteringen ble avbrutt")
                         }.onFailure { markeringsfeil ->
                             log.error(
                                 "Kunne ikke markere avbrutt historisk aldersprojeksjon {} som feilet",
-                                projeksjonId,
+                                importId,
                                 markeringsfeil,
                             )
                         }
@@ -294,16 +269,15 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                     throw e
                 }
                 log.error(
-                    "Historisk konvertering {} feilet for import {} etter {}",
-                    projeksjonId,
+                    "Historisk konvertering feilet for import {} etter {}",
                     importId,
                     startet.elapsedNow(),
                     e,
                 )
                 runCatching {
-                    projeksjonRepo.markerFeilet(projeksjonId, e.message ?: e.javaClass.simpleName)
+                    historiskAlderProjeksjonRepo.markerFeilet(importId, kjøringStartet, e.message ?: e.javaClass.simpleName)
                 }.onFailure { markeringsfeil ->
-                    log.error("Kunne ikke markere historisk aldersprojeksjon {} som feilet", projeksjonId, markeringsfeil)
+                    log.error("Kunne ikke markere historisk aldersprojeksjon {} som feilet", importId, markeringsfeil)
                 }
                 KunneIkkeKonvertereHistoriskeData.UventetFeil(e.message ?: e.javaClass.simpleName).left()
             },
@@ -318,16 +292,14 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
      * sidene er sendt, eller med feilårsaken dersom lesingen feiler.
      */
     private suspend fun produserRådatasider(
-        leser: HistoriskRådataLeser,
         rådatasider: SendChannel<List<Map<String, String?>>>,
-        projeksjonId: UUID,
         importId: UUID,
         antallStønader: Int,
         antallRådatasider: Int,
     ) {
         try {
             if (antallStønader == 0) return
-            val iterator = leser.hentStønaderBatchvis(
+            val iterator = historiskRådataLeser.hentStønaderBatchvis(
                 importId = importId,
                 batchSize = konverteringskonfigurasjon.rådatasideStørrelse,
                 maksAntallRader = antallStønader,
@@ -338,8 +310,7 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                 val rådataside = iterator.next()
                 sideindeks++
                 log.info(
-                    "Historisk konvertering {} for import {}: hentet rådataside {} av {} med {} råstønader",
-                    projeksjonId,
+                    "Historisk konvertering for import {}: hentet rådataside {} av {} med {} råstønader",
                     importId,
                     sideindeks,
                     antallRådatasider,
@@ -358,9 +329,8 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
     private suspend fun konverterRådatasider(
         rådatasider: ReceiveChannel<List<Map<String, String?>>>,
         konvertering: HistoriskAlderDataConverter.InfotrygdBatchkonvertering,
-        projeksjonRepo: HistoriskAlderProjeksjonRepo,
-        projeksjonId: UUID,
         importId: UUID,
+        kjøringStartet: Tidspunkt,
         workerId: Int,
         totaltAntallKonverteringsbatcher: Int,
         nesteBatchnummer: AtomicInteger,
@@ -375,9 +345,8 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                     currentCoroutineContext().ensureActive()
                     val batchnummer = nesteBatchnummer.incrementAndGet()
                     log.info(
-                        "Historisk konvertering {} for import {}: worker {} starter " +
+                        "Historisk konvertering for import {}: worker {} starter " +
                             "konverteringsbatch {} av {} med {} råstønader",
-                        projeksjonId,
                         importId,
                         workerId,
                         batchnummer,
@@ -389,10 +358,9 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                     val antallFerdigbehandletTotalt =
                         antallFerdigbehandledeRåstønader.addAndGet(rådataBatch.size)
                     log.info(
-                        "Historisk konvertering {} for import {}: worker {} fullførte " +
+                        "Historisk konvertering for import {}: worker {} fullførte " +
                             "konverteringsbatch {} av {} på {}. {} råstønader ga {} " +
                             "konverterte stønader, {} råstønader ferdigbehandlet totalt",
-                        projeksjonId,
                         importId,
                         workerId,
                         batchnummer,
@@ -405,22 +373,20 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                     if (konvertertBatch.isNotEmpty()) {
                         val lagringStartet = TimeSource.Monotonic.markNow()
                         log.info(
-                            "Historisk konvertering {} for import {}: worker {} starter lagring " +
+                            "Historisk konvertering for import {}: worker {} starter lagring " +
                                 "av {} konverterte stønader, {} lagret av workeren fra før",
-                            projeksjonId,
                             importId,
                             workerId,
                             konvertertBatch.size,
                             antallLagredeStønader,
                         )
-                        projeksjonRepo.lagreBatch(projeksjonId, importId, konvertertBatch)
+                        historiskAlderProjeksjonRepo.lagreBatch(importId, kjøringStartet, konvertertBatch)
                         antallLagredeStønader += konvertertBatch.size
                         val antallLagretTotalt =
                             antallLagredeStønaderTotalt.addAndGet(konvertertBatch.size)
                         log.info(
-                            "Historisk konvertering {} for import {}: worker {} lagret {} " +
+                            "Historisk konvertering for import {}: worker {} lagret {} " +
                                 "stønader på {}, {} lagret av workeren og {} lagret totalt",
-                            projeksjonId,
                             importId,
                             workerId,
                             konvertertBatch.size,
@@ -432,8 +398,7 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
                 }
         }
         log.info(
-            "Historisk konvertering {} for import {}: worker {} fullført med {} lagrede stønader",
-            projeksjonId,
+            "Historisk konvertering for import {}: worker {} fullført med {} lagrede stønader",
             importId,
             workerId,
             antallLagredeStønader,
@@ -444,51 +409,43 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
         )
     }
 
-    override fun hentAldersprojeksjoner(importId: UUID): List<HistoriskAlderProjeksjonOversikt> =
-        checkNotNull(historiskAlderProjeksjonRepo) {
-            "Historisk aldersprojeksjonslager er ikke konfigurert"
-        }.hentProjeksjoner(importId)
+    override fun hentAldersprojeksjon(importId: UUID): HistoriskAlderProjeksjonOversikt? =
+        historiskAlderProjeksjonRepo.hentProjeksjon(importId)
 
     override fun slettAldersprojeksjon(
         importId: UUID,
-        projeksjonId: UUID,
     ): Either<KunneIkkeSletteHistoriskAlderProjeksjon, Unit> {
-        val repo = historiskAlderProjeksjonRepo
-            ?: return KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonslagerIkkeKonfigurert.left()
-        log.info("Historisk aldersprojeksjon: sletter projeksjon {} for import {}", projeksjonId, importId)
-        return when (repo.slettProjeksjon(importId, projeksjonId)) {
+        log.info("Historisk aldersprojeksjon: sletter projeksjon for import {}", importId)
+        return when (historiskAlderProjeksjonRepo.slettProjeksjon(importId)) {
             SlettHistoriskAlderProjeksjonResultat.SLETTET -> {
-                log.info("Historisk aldersprojeksjon: projeksjon {} for import {} slettet", projeksjonId, importId)
+                log.info("Historisk aldersprojeksjon: projeksjon for import {} slettet", importId)
                 Unit.right()
             }
             SlettHistoriskAlderProjeksjonResultat.IKKE_FUNNET ->
                 KunneIkkeSletteHistoriskAlderProjeksjon.IkkeFunnet.left()
             SlettHistoriskAlderProjeksjonResultat.PÅGÅR ->
                 KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonPågår.left()
+            SlettHistoriskAlderProjeksjonResultat.I_BRUK ->
+                KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonIBruk.left()
         }
     }
 
     override fun harHistoriskAlderssak(personident: String): Boolean =
-        krevHistoriskAlderProjeksjonRepo().harSak(personident)
+        historiskAlderProjeksjonRepo.harSak(personident)
 
     override fun hentHistoriskeAldersvedtaksperioder(personident: String): List<HistoriskVedtaksperiode> =
-        krevHistoriskAlderProjeksjonRepo().hentVedtaksperioder(personident).sortedByDescending { it.tilOgMed }
+        historiskAlderProjeksjonRepo.hentVedtaksperioder(personident).sortedByDescending { it.tilOgMed }
 
     override fun hentHistoriskeAldersmånedsbeløp(
         vedtakId: HistoriskVedtakId,
     ): HistoriskMånedsbeløpForVedtak? {
-        val månedsbeløp = krevHistoriskAlderProjeksjonRepo().hentMånedsbeløpForVedtak(vedtakId)
+        val månedsbeløp = historiskAlderProjeksjonRepo.hentMånedsbeløpForVedtak(vedtakId)
         return if (månedsbeløp.månedsbeløp.isEmpty()) {
             null
         } else {
             månedsbeløp
         }
     }
-
-    private fun krevHistoriskAlderProjeksjonRepo(): HistoriskAlderProjeksjonRepo =
-        checkNotNull(historiskAlderProjeksjonRepo) {
-            "Historisk aldersprojeksjonslager er ikke konfigurert"
-        }
 
     override fun slettImport(importId: UUID): Either<KunneIkkeSletteImport, Unit> {
         log.info("Historisk import: sletter import {}", importId)
@@ -499,6 +456,7 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
             }
             SlettImportResultat.IKKE_FUNNET -> KunneIkkeSletteImport.IkkeFunnet.left()
             SlettImportResultat.PÅGÅR -> KunneIkkeSletteImport.ImportPågår.left()
+            SlettImportResultat.HAR_PROJEKSJON -> KunneIkkeSletteImport.HarProjeksjon.left()
         }
     }
 
@@ -802,6 +760,13 @@ internal class SupstonadHistoriskServiceMedKonfigurasjon(
         historiskImportRepo.markerFeilet(pågående.id, "Applikasjonen restartet mens importen pågikk")
     }
 
+    override fun ryddOppPågåendeProjeksjonVedOppstart(oppstart: Tidspunkt) {
+        historiskAlderProjeksjonRepo.markerPågåendeProjeksjonFeilet(
+            oppstart,
+            "Applikasjonen startet på nytt mens konverteringen pågikk",
+        )
+    }
+
     private fun markerFeilet(
         import: HistoriskImport,
         feil: KunneIkkeImportereHistoriskeData,
@@ -985,19 +950,18 @@ sealed interface KunneIkkeImportereHistoriskeData {
 sealed interface KunneIkkeSletteImport {
     data object IkkeFunnet : KunneIkkeSletteImport
     data object ImportPågår : KunneIkkeSletteImport
+    data object HarProjeksjon : KunneIkkeSletteImport
 }
 
 sealed interface KunneIkkeSletteHistoriskAlderProjeksjon {
     data object IkkeFunnet : KunneIkkeSletteHistoriskAlderProjeksjon
     data object ProjeksjonPågår : KunneIkkeSletteHistoriskAlderProjeksjon
-    data object ProjeksjonslagerIkkeKonfigurert : KunneIkkeSletteHistoriskAlderProjeksjon
+    data object ProjeksjonIBruk : KunneIkkeSletteHistoriskAlderProjeksjon
 }
 
 sealed interface KunneIkkeKonvertereHistoriskeData {
-    data object LeserIkkeKonfigurert : KunneIkkeKonvertereHistoriskeData
-    data object ProjeksjonslagerIkkeKonfigurert : KunneIkkeKonvertereHistoriskeData
-    data class UgyldigMaksAntallStønader(val antall: Int) : KunneIkkeKonvertereHistoriskeData
     data class ImportIkkeFunnet(val importId: UUID) : KunneIkkeKonvertereHistoriskeData
-    data class ProjeksjonPågår(val projeksjonId: UUID) : KunneIkkeKonvertereHistoriskeData
+    data object ImportIkkeKlar : KunneIkkeKonvertereHistoriskeData
+    data object ProjeksjonFinnes : KunneIkkeKonvertereHistoriskeData
     data class UventetFeil(val melding: String) : KunneIkkeKonvertereHistoriskeData
 }

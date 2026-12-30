@@ -7,48 +7,43 @@ import java.time.LocalDate
 import java.util.UUID
 
 interface HistoriskAlderProjeksjonRepo {
-    fun startProjeksjon(
-        importId: UUID,
-        dryRun: Boolean = false,
-        maksAntallStønader: Int? = null,
-    ): UUID
+    fun startProjeksjon(importId: UUID): Tidspunkt
 
-    fun lagreBatch(projeksjonId: UUID, importId: UUID, stønader: List<HistoriskAldersstønad>)
+    fun lagreBatch(importId: UUID, startet: Tidspunkt, stønader: List<HistoriskAldersstønad>)
 
     fun fullførProjeksjon(
-        projeksjonId: UUID,
+        importId: UUID,
+        startet: Tidspunkt,
         antallStønader: Int,
         avviksoppsummering: Map<String, Int> = emptyMap(),
         forbehold: Set<String> = emptySet(),
     )
 
-    fun markerFeilet(projeksjonId: UUID, beskrivelse: String)
+    fun markerFeilet(importId: UUID, startet: Tidspunkt, beskrivelse: String)
 
-    fun hentProjeksjoner(importId: UUID): List<HistoriskAlderProjeksjonOversikt>
+    fun markerPågåendeProjeksjonFeilet(eldreEnn: Tidspunkt, beskrivelse: String)
 
-    fun slettProjeksjon(importId: UUID, projeksjonId: UUID): SlettHistoriskAlderProjeksjonResultat
+    fun hentProjeksjon(importId: UUID): HistoriskAlderProjeksjonOversikt?
+
+    fun slettProjeksjon(importId: UUID): SlettHistoriskAlderProjeksjonResultat
 
     fun harSak(personident: String): Boolean
 
     /**
-     * Henter alle vedtaksperioder for personen direkte fra vedtakene som ble lagret batchvis i siste fullførte
-     * ordinære projeksjon. Periodene materialiseres ikke som en egen tidslinje når projeksjonen fullføres.
+     * Henter personens vedtaksperioder direkte fra vedtakene i den fullførte projeksjonen.
      */
     fun hentVedtaksperioder(personident: String): List<HistoriskVedtaksperiode>
 
     /**
-     * Henter vedtaket og dets lagrede månedsbeløpsperioder fra siste fullførte ordinære projeksjon.
+     * Henter vedtaket og dets lagrede månedsbeløpsperioder fra den fullførte projeksjonen.
      * Personidenten brukes til tilgangskontroll og skal ikke eksponeres i API-responsen.
      */
     fun hentMånedsbeløpForVedtak(vedtakId: HistoriskVedtakId): HistoriskMånedsbeløpForVedtak
 }
 
 data class HistoriskAlderProjeksjonOversikt(
-    val id: UUID,
     val importId: UUID,
     val status: HistoriskAlderProjeksjonStatus,
-    val dryRun: Boolean,
-    val maksAntallStønader: Int?,
     val antallStønader: Int,
     val avviksoppsummering: Map<String, Int>,
     val forbehold: Set<String>,
@@ -67,15 +62,16 @@ enum class SlettHistoriskAlderProjeksjonResultat {
     SLETTET,
     IKKE_FUNNET,
     PÅGÅR,
+    I_BRUK,
 }
 
 class HistoriskImportIkkeFunnetException(
     val importId: UUID,
 ) : IllegalStateException("Fant ikke historisk import $importId")
 
-class HistoriskAlderProjeksjonPågårException(
-    val projeksjonId: UUID,
-) : IllegalStateException("Historisk aldersprojeksjon $projeksjonId pågår allerede")
+class HistoriskImportIkkeKlarException : IllegalStateException("Importen må være fullført og ikke under sletting")
+
+class HistoriskAlderProjeksjonFinnesException : IllegalStateException("Eksisterende historisk aldersprojeksjon må slettes før ny konvertering")
 
 data class HistoriskVedtaksperiode(
     val stønadId: HistoriskStønadId,

@@ -8,8 +8,8 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksj
 class SupstonadHistoriskServiceImpl(
     supstonadHistoriskClient: SupstonadHistoriskClient,
     historiskImportRepo: HistoriskImportRepo,
-    historiskRådataLeser: HistoriskRådataLeser? = null,
-    historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo? = null,
+    historiskRådataLeser: HistoriskRådataLeser,
+    historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo,
 ) : SupstonadHistoriskService by SupstonadHistoriskServiceMedKonfigurasjon(
     supstonadHistoriskClient = supstonadHistoriskClient,
     historiskImportRepo = historiskImportRepo,

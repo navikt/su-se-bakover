@@ -36,7 +36,7 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         )
 
         val tidslinje = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             grunnlag = listOf(eldreVedtak, nyereVedtak, høyereVedtakId),
         )
@@ -63,7 +63,7 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         )
 
         val tidslinje = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             grunnlag = listOf(ytelsesvedtak, annullertVedtak, uendretVedtak),
         )
@@ -87,7 +87,7 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         )
 
         val tidslinje = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             grunnlag = listOf(grunnlag),
         )
@@ -126,7 +126,7 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         )
 
         val tidslinje = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             grunnlag = listOf(grunnlag),
         )
@@ -157,7 +157,7 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         )
 
         val tidslinje = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             grunnlag = listOf(vedtak),
         )
@@ -188,7 +188,7 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         )
 
         val tidslinje = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             grunnlag = listOf(ytelsesvedtak, opphørsvedtak),
         )
@@ -253,6 +253,6 @@ internal class OriginalHistoriskInfotrygdYtelsestidslinjeTest {
         val sats = 10_000
         val fradrag = BigDecimal(1_000)
         val fradragskoder = listOf("ARBM")
-        val projeksjonId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
+        val importId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
     }
 }
