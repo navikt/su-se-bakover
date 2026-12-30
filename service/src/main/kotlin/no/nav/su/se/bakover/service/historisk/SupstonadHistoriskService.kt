@@ -4,6 +4,7 @@ import arrow.core.Either
 import no.nav.su.se.bakover.client.historisk.CountResponse
 import no.nav.su.se.bakover.client.historisk.UttrekkResponse
 import no.nav.su.se.bakover.common.domain.client.ClientError
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.historisk.HistoriskImportOversikt
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskAlderProjeksjonOversikt
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskMånedsbeløpForVedtak
@@ -20,23 +21,16 @@ interface SupstonadHistoriskService {
 
     fun hentAlleImporter(): List<HistoriskImportOversikt>
 
-    fun opprettAldersprojeksjon(
-        importId: UUID,
-        maksAntallStønader: Int? = null,
-    ): Either<KunneIkkeKonvertereHistoriskeData, UUID>
+    fun opprettAldersprojeksjon(importId: UUID): Either<KunneIkkeKonvertereHistoriskeData, Tidspunkt>
 
     suspend fun konverterAldersstønader(
-        projeksjonId: UUID,
         importId: UUID,
-        maksAntallStønader: Int? = null,
+        kjøringStartet: Tidspunkt,
     ): Either<KunneIkkeKonvertereHistoriskeData, HistoriskAlderProjeksjonsresultat>
 
-    fun hentAldersprojeksjoner(importId: UUID): List<HistoriskAlderProjeksjonOversikt>
+    fun hentAldersprojeksjon(importId: UUID): HistoriskAlderProjeksjonOversikt?
 
-    fun slettAldersprojeksjon(
-        importId: UUID,
-        projeksjonId: UUID,
-    ): Either<KunneIkkeSletteHistoriskAlderProjeksjon, Unit>
+    fun slettAldersprojeksjon(importId: UUID): Either<KunneIkkeSletteHistoriskAlderProjeksjon, Unit>
 
     fun harHistoriskAlderssak(personident: String): Boolean
 
@@ -58,6 +52,8 @@ interface SupstonadHistoriskService {
     ): Either<KunneIkkeImportereHistoriskeData, HistoriskImportresultat>
 
     fun ryddOppPågåendeImportVedOppstart()
+
+    fun ryddOppPågåendeProjeksjonVedOppstart(oppstart: Tidspunkt)
 
     companion object {
         const val STANDARD_ANTALL_RADER_PER_SIDE = 20_000L

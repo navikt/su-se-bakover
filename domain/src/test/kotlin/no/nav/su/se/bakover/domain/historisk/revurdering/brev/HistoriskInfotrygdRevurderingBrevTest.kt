@@ -154,7 +154,7 @@ internal class HistoriskInfotrygdRevurderingBrevTest {
     ) = HistoriskInfotrygdRevurdering(
         id = HistoriskInfotrygdRevurderingId.generer(),
         sakId = sak.sakId,
-        projeksjonId = UUID.randomUUID(),
+        importId = UUID.randomUUID(),
         periode = måned,
         status = HistoriskInfotrygdRevurderingStatus.BEREGNET,
         saksbehandler = NavIdentBruker.Saksbehandler("S123456"),

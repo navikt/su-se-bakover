@@ -26,6 +26,7 @@ import no.nav.su.se.bakover.common.tid.periode.januar
 import no.nav.su.se.bakover.common.tid.periode.juli
 import no.nav.su.se.bakover.common.tid.periode.juni
 import no.nav.su.se.bakover.domain.brev.command.RevurderingForhåndsvarselBrevCommand
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.FullførtHistoriskAlderProjeksjon
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskBosituasjon
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdBeløpsperiode
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdTidslinjeRepo
@@ -184,7 +185,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             on { publishRequest(melding) } doReturn melding.right()
         }
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(historiskGrunnlag)),
             revurderingRepo = repo,
             simuleringClient = simuleringClient,
             utbetalingRepo = utbetalingRepo,
@@ -278,7 +279,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             on { publishRequest(melding) } doReturn melding.right()
         }
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = repo,
             simuleringClient = klient,
             utbetalingRepo = utbetalingRepo,
@@ -312,7 +313,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     fun `forklarer automatisk opphør ved blandet resultat uten å lagre beregningen`() {
         val repo = HistoriskInfotrygdRevurderingRepoFake()
         val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = repo,
         )
         val opprettet = service.opprett(command()).shouldBeRight()
@@ -358,7 +359,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             respons.right()
         }
         val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = repo,
             simuleringClient = klient,
             sessionFactory = sessionFactory,
@@ -394,7 +395,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val repo = HistoriskInfotrygdRevurderingRepoFake()
         val klient = mock<HistoriskSimuleringClient>()
         val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = repo,
             simuleringClient = klient,
         )
@@ -424,7 +425,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     @Test
     fun `ny beregning ugyldiggjør simulering selv ved samme beløp`() {
         val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            TidslinjeRepoFake(importId, listOf(grunnlag())),
             simuleringClient = HistoriskSimuleringClient {
                 HistoriskInfotrygdOppdragTestdata.simuleringsrespons(fnr, periode).right()
             },
@@ -445,7 +446,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val repo = spy(HistoriskInfotrygdRevurderingRepoFake())
         val klient = mock<HistoriskSimuleringClient>()
         val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = repo,
             simuleringClient = klient,
         )
@@ -475,7 +476,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             on { hentOversendteUtbetalinger(sakId) } doReturn utbetalinger
         }
         val service = service(
-            TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            TidslinjeRepoFake(importId, listOf(grunnlag())),
             vedtakServiceForInfotrygd = VedtakServiceForInfotrygd { januar(2025) },
             utbetalingRepo = utbetalingRepo,
             simuleringClient = HistoriskSimuleringClient {
@@ -493,7 +494,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     @Test
     fun `oppretter behandling med fastlåste vedtaksreferanser`() {
         val projeksjonRepo = TidslinjeRepoFake(
-            projeksjonId = projeksjonId,
+            importId = importId,
             grunnlag = listOf(grunnlag()),
         )
         val revurderingRepo = HistoriskInfotrygdRevurderingRepoFake()
@@ -501,7 +502,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         val opprettet = service.opprett(command()).shouldBeRight()
 
-        opprettet.projeksjonId shouldBe projeksjonId
+        opprettet.importId shouldBe importId
         opprettet.periode shouldBe periode
         opprettet.vedtakSomRevurderesMånedsvis.keys.toList() shouldBe periode.måneder()
         revurderingRepo.hent(opprettet.id) shouldBe opprettet
@@ -525,7 +526,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
                 stønadsavgrensning = grunnlag.stønadsavgrensning.copy(fraOgMed = stønadsstart),
             )
         }
-        val service = service(TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)))
+        val service = service(TidslinjeRepoFake(importId, listOf(historiskGrunnlag)))
         val opprettet = service.opprett(command()).shouldBeRight()
 
         val måneder = service.hentMånedsgrunnlag(opprettet.id)!!.vedtaksgrunnlagSomRevurderes
@@ -534,7 +535,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
                 it.stønadsstart shouldBe stønadsstart
                 it.kreverKontrollAvHistoriskForsørgingstillegg shouldBe kreverKontroll
                 it.ytelsesbeløp shouldBe historiskBeløp
-                it.kilde shouldBe HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId)
+                it.kilde shouldBe HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId)
                 it.fradragsgrunnlag shouldBe HistoriskInfotrygdFradragsgrunnlag.OriginaleKoder(
                     historiskGrunnlag.månedsbeløp.single().fradragskoder,
                 )
@@ -559,7 +560,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
             fraOgMed = revurderingsperiode.fraOgMed,
             tilOgMed = revurderingsperiode.tilOgMed,
         )
-        val service = service(TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)))
+        val service = service(TidslinjeRepoFake(importId, listOf(historiskGrunnlag)))
         val opprettet = service.opprett(command(revurderingsperiode)).shouldBeRight()
 
         val resultat = service.beregn(opprettet.id, beregningskommando(revurderingsperiode), saksbehandler)
@@ -588,7 +589,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
                 månedsbeløp = if (opphørt) emptyList() else it.månedsbeløp,
             )
         }
-        val tidslinjeRepo = spy(TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)))
+        val tidslinjeRepo = spy(TidslinjeRepoFake(importId, listOf(historiskGrunnlag)))
         val service = service(tidslinjeRepo)
         val opprettet = service.opprett(command(revurderingsperiode)).shouldBeRight()
         val attestant = NavIdentBruker.Attestant("A123456")
@@ -605,7 +606,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         }
         service.beregn(opprettet.id, beregningskommando(revurderingsperiode), saksbehandler).shouldBeLeft() shouldBe
             KunneIkkeBeregneHistoriskInfotrygdRevurderingService.UgyldigGrunnlag(forsørgingstilleggSperre)
-        verify(tidslinjeRepo, times(1)).hentOriginalTidslinjegrunnlag(projeksjonId, fnr.value, revurderingsperiode)
+        verify(tidslinjeRepo, times(1)).hentOriginalTidslinjegrunnlag(importId, fnr.value, revurderingsperiode)
         service.hent(opprettet.id) shouldBe opprettet
         requireNotNull(service.hentMånedsgrunnlag(opprettet.id)).revurdering shouldBe opprettet
 
@@ -628,7 +629,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val sessionFactory = mock<SessionFactory>()
         val utbetalingRepo = mock<UtbetalingRepo>()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(historiskGrunnlag)),
             revurderingRepo = revurderingRepo,
             simuleringClient = simuleringClient,
             brevService = brevService,
@@ -639,7 +640,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val opprettet = service.opprett(command(revurderingsperiode)).shouldBeRight()
         val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata.bygg(
             original = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = revurderingsperiode,
                 grunnlag = listOf(historiskGrunnlag),
             ),
@@ -667,10 +668,10 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val valgtPeriode = if (helOverlapp) februar else periode
         val feil = KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak(februar)
         val revurderingRepo = mock<HistoriskInfotrygdRevurderingRepo> {
-            on { opprett(argThat { periode == valgtPeriode }) } doReturn feil.left()
+            on { opprett(argThat { periode == valgtPeriode }, any()) } doReturn feil.left()
         }
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = revurderingRepo,
         )
         service.opprett(command(valgtPeriode)).shouldBeLeft() shouldBe
@@ -689,7 +690,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         }
         val sessionFactory = spy(TestSessionFactory())
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = revurderingRepo,
             brevService = brevService,
             mottakerService = mottakerService,
@@ -789,7 +790,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val sessionFactory = mock<SessionFactory>()
         val mottakerService = mock<MottakerService>()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = revurderingRepo,
             brevService = brevService,
             mottakerService = mottakerService,
@@ -821,7 +822,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         }
         val revurderingRepo = HistoriskInfotrygdRevurderingRepoFake()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = revurderingRepo,
             brevService = brevService,
             mottakerService = mottakerService,
@@ -865,7 +866,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val førsteSuAppMåned = juli(år)
         val revurderingRepo = HistoriskInfotrygdRevurderingRepoFake()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag(tilOgMed = sisteHistoriskeMåned.tilOgMed))),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag(tilOgMed = sisteHistoriskeMåned.tilOgMed))),
             revurderingRepo = revurderingRepo,
             vedtakServiceForInfotrygd = VedtakServiceForInfotrygd { førsteSuAppMåned },
         )
@@ -900,7 +901,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val revurderingRepo = mock<HistoriskInfotrygdRevurderingRepo>()
         val service = service(
             projeksjonRepo = TidslinjeRepoFake(
-                projeksjonId = projeksjonId,
+                importId = importId,
                 grunnlag = listOf(grunnlag(tilOgMed = januar.tilOgMed)),
             ),
             sakRepo = sakRepo,
@@ -924,7 +925,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         val sakRepo = mock<SakRepo>()
         val revurderingRepo = mock<HistoriskInfotrygdRevurderingRepo>()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(historiskGrunnlag)),
             revurderingRepo = revurderingRepo,
             sakRepo = sakRepo,
         )
@@ -950,7 +951,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
         }
         val revurderingRepo = HistoriskInfotrygdRevurderingRepoFake()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(historiskGrunnlag)),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(historiskGrunnlag)),
             revurderingRepo = revurderingRepo,
         )
 
@@ -981,7 +982,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     fun `avslutter behandling`() {
         val revurderingRepo = HistoriskInfotrygdRevurderingRepoFake()
         val service = service(
-            projeksjonRepo = TidslinjeRepoFake(projeksjonId, listOf(grunnlag())),
+            projeksjonRepo = TidslinjeRepoFake(importId, listOf(grunnlag())),
             revurderingRepo = revurderingRepo,
         )
         val opprettet = service.opprett(command()).shouldBeRight()
@@ -1054,6 +1055,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
 
         override fun opprett(
             revurdering: HistoriskInfotrygdRevurdering,
+            projeksjonFullført: Tidspunkt,
         ): Either<KunneIkkeOppretteHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> {
             behandlinger[revurdering.id] = revurdering
             return revurdering.right()
@@ -1153,13 +1155,14 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     }
 
     private class TidslinjeRepoFake(
-        private val projeksjonId: UUID,
+        private val importId: UUID,
         private val grunnlag: List<HistoriskInfotrygdTidslinjegrunnlag>,
     ) : HistoriskInfotrygdTidslinjeRepo {
-        override fun hentSisteFullførteProjeksjonIdForPerson(personident: String): UUID = projeksjonId
+        override fun hentFullførtProjeksjonForPerson(personident: String) =
+            FullførtHistoriskAlderProjeksjon(importId, Tidspunkt.EPOCH)
 
         override fun hentOriginalTidslinjegrunnlag(
-            projeksjonId: UUID,
+            importId: UUID,
             personident: String,
             periode: Periode,
         ): List<HistoriskInfotrygdTidslinjegrunnlag> = grunnlag
@@ -1168,7 +1171,7 @@ internal class HistoriskInfotrygdRevurderingServiceTest {
     private companion object {
         val fnr: Fnr = Fnr.generer()
         val sakId: UUID = UUID.randomUUID()
-        val projeksjonId: UUID = UUID.randomUUID()
+        val importId: UUID = UUID.randomUUID()
         val år = 2020
         val januar = januar(år)
         val februar = februar(år)

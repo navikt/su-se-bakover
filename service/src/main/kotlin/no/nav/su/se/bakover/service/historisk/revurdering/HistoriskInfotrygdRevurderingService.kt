@@ -117,18 +117,19 @@ class HistoriskInfotrygdRevurderingService(
                 .left()
         }
 
-        val projeksjonId = tidslinjeRepo
-            .hentSisteFullførteProjeksjonIdForPerson(command.fnr.value)
+        val projeksjon = tidslinjeRepo
+            .hentFullførtProjeksjonForPerson(command.fnr.value)
             ?: return KunneIkkeOppretteHistoriskInfotrygdRevurderingService
                 .FantIngenFullførtHistoriskProjeksjon
                 .left()
+        val importId = projeksjon.importId
         val grunnlag = tidslinjeRepo.hentOriginalTidslinjegrunnlag(
-            projeksjonId = projeksjonId,
+            importId = importId,
             personident = command.fnr.value,
             periode = command.periode,
         )
         val original = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = command.periode,
             grunnlag = grunnlag,
         )
@@ -152,7 +153,7 @@ class HistoriskInfotrygdRevurderingService(
         val sak = eksisterendeSak ?: hentEllerOpprettAlderssak(command.fnr)
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sak.sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = command.periode,
             saksbehandler = command.saksbehandler,
             tidspunkt = Tidspunkt.now(clock),
@@ -161,7 +162,7 @@ class HistoriskInfotrygdRevurderingService(
             return KunneIkkeOppretteHistoriskInfotrygdRevurderingService.UgyldigHistoriskGrunnlag(it.toString()).left()
         }
 
-        return revurderingRepo.opprett(revurdering).mapLeft {
+        return revurderingRepo.opprett(revurdering, projeksjon.fullført).mapLeft {
             KunneIkkeOppretteHistoriskInfotrygdRevurderingService.LagringFeilet(it)
         }
     }
@@ -194,12 +195,12 @@ class HistoriskInfotrygdRevurderingService(
     ): HistoriskInfotrygdMånedsgrunnlag? {
         val (sakInfo, revurdering) = hentMedSakInfo(id) ?: return null
         val grunnlag = tidslinjeRepo.hentOriginalTidslinjegrunnlag(
-            projeksjonId = revurdering.projeksjonId,
+            importId = revurdering.importId,
             personident = sakInfo.fnr.value,
             periode = revurdering.periode,
         )
         val original = OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = revurdering.projeksjonId,
+            importId = revurdering.importId,
             periode = revurdering.periode,
             grunnlag = grunnlag,
         )
@@ -856,12 +857,12 @@ class HistoriskInfotrygdRevurderingService(
         fnr: Fnr,
     ): OriginalHistoriskInfotrygdYtelsestidslinje {
         val grunnlag = tidslinjeRepo.hentOriginalTidslinjegrunnlag(
-            projeksjonId = revurdering.projeksjonId,
+            importId = revurdering.importId,
             personident = fnr.value,
             periode = revurdering.periode,
         )
         return OriginalHistoriskInfotrygdYtelsestidslinje.bygg(
-            projeksjonId = revurdering.projeksjonId,
+            importId = revurdering.importId,
             periode = revurdering.periode,
             grunnlag = grunnlag,
         )

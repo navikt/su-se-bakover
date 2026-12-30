@@ -25,7 +25,7 @@ class HistoriskInfotrygdOppdragsgrunnlag private constructor(
             revurdering: HistoriskInfotrygdRevurdering,
             gjeldende: GjeldendeHistoriskInfotrygdVedtaksdata,
         ): Either<KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag, HistoriskInfotrygdOppdragsgrunnlag> {
-            if (revurdering.projeksjonId != gjeldende.projeksjonId) {
+            if (revurdering.importId != gjeldende.importId) {
                 return KunneIkkeByggeHistoriskInfotrygdOppdragsgrunnlag.FeilProjeksjon.left()
             }
             val beregning = revurdering.beregning

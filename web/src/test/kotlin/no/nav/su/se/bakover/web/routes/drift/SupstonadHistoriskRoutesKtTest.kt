@@ -28,6 +28,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.timeout
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyBlocking
@@ -243,10 +244,10 @@ internal class SupstonadHistoriskRoutesKtTest {
     @Test
     fun `konvertering startes asynkront og svarer accepted`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
+        val startet = Tidspunkt.EPOCH
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { opprettAldersprojeksjon(importId, null) } doReturn projeksjonId.right()
-            onBlocking { konverterAldersstønader(projeksjonId, importId, null) } doReturn
+            on { opprettAldersprojeksjon(importId) } doReturn startet.right()
+            onBlocking { konverterAldersstønader(importId, startet) } doReturn
                 KunneIkkeKonvertereHistoriskeData.UventetFeil("test").left()
         }
         testApplication {
@@ -264,29 +265,20 @@ internal class SupstonadHistoriskRoutesKtTest {
                 roller = listOf(Brukerrolle.Drift),
             ).apply {
                 status shouldBe HttpStatusCode.Accepted
-                JSONAssert.assertEquals(
-                    """{"projeksjonId":"$projeksjonId"}""",
-                    bodyAsText(),
-                    true,
-                )
+                JSONAssert.assertEquals("""{"status":"Accepted"}""", bodyAsText(), true)
             }
 
-            verify(supstonadHistoriskService).opprettAldersprojeksjon(importId, null)
+            verify(supstonadHistoriskService).opprettAldersprojeksjon(importId)
             verifyBlocking(supstonadHistoriskService, timeout(1_000)) {
-                konverterAldersstønader(projeksjonId, importId, null)
+                konverterAldersstønader(importId, startet)
             }
         }
     }
 
     @Test
-    fun `dry-run sender maks antall stønader til den asynkrone konverteringen`() {
+    fun `avviser spørringsparametere uten å starte konvertering`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
-        val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { opprettAldersprojeksjon(importId, 25) } doReturn projeksjonId.right()
-            onBlocking { konverterAldersstønader(projeksjonId, importId, 25) } doReturn
-                KunneIkkeKonvertereHistoriskeData.UventetFeil("test").left()
-        }
+        val supstonadHistoriskService = mock<SupstonadHistoriskService>()
         testApplication {
             application {
                 testSusebakoverWithMockedDb(
@@ -298,39 +290,31 @@ internal class SupstonadHistoriskRoutesKtTest {
 
             defaultRequest(
                 method = HttpMethod.Post,
-                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverter?maksAntallStonader=25",
+                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverter?ukjent=25",
                 roller = listOf(Brukerrolle.Drift),
             ).apply {
-                status shouldBe HttpStatusCode.Accepted
+                status shouldBe HttpStatusCode.BadRequest
             }
 
-            verify(supstonadHistoriskService).opprettAldersprojeksjon(importId, 25)
-            verifyBlocking(supstonadHistoriskService, timeout(1_000)) {
-                konverterAldersstønader(projeksjonId, importId, 25)
-            }
+            verify(supstonadHistoriskService, never()).opprettAldersprojeksjon(any())
         }
     }
 
     @Test
     fun `henter konverteringsstatus for en import`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { hentAldersprojeksjoner(importId) } doReturn listOf(
+            on { hentAldersprojeksjon(importId) } doReturn
                 HistoriskAlderProjeksjonOversikt(
-                    id = projeksjonId,
                     importId = importId,
                     status = HistoriskAlderProjeksjonStatus.PÅGÅR,
-                    dryRun = false,
-                    maksAntallStønader = null,
                     antallStønader = 42,
                     avviksoppsummering = emptyMap(),
                     forbehold = emptySet(),
                     opprettet = Tidspunkt.EPOCH,
                     fullført = null,
                     feilbeskrivelse = null,
-                ),
-            )
+                )
         }
         testApplication {
             application {
@@ -343,12 +327,12 @@ internal class SupstonadHistoriskRoutesKtTest {
 
             defaultRequest(
                 method = HttpMethod.Get,
-                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverteringer",
+                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konvertering",
                 roller = listOf(Brukerrolle.Drift),
             ).apply {
                 status shouldBe HttpStatusCode.OK
                 JSONAssert.assertEquals(
-                    """[{"id":"$projeksjonId","status":"PÅGÅR","antallStønader":42}]""",
+                    """{"importId":"$importId","status":"PÅGÅR","antallStønader":42}""",
                     bodyAsText(),
                     false,
                 )
@@ -357,11 +341,32 @@ internal class SupstonadHistoriskRoutesKtTest {
     }
 
     @Test
+    fun `svarer null når importen ikke har en projeksjon`() {
+        val importId = UUID.randomUUID()
+        val supstonadHistoriskService = mock<SupstonadHistoriskService>()
+        testApplication {
+            application {
+                testSusebakoverWithMockedDb(
+                    services = TestServicesBuilder.services(supstonadHistoriskService = supstonadHistoriskService),
+                )
+            }
+
+            defaultRequest(
+                method = HttpMethod.Get,
+                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konvertering",
+                roller = listOf(Brukerrolle.Drift),
+            ).apply {
+                status shouldBe HttpStatusCode.OK
+                bodyAsText() shouldBe "null"
+            }
+        }
+    }
+
+    @Test
     fun `drift kan slette en ferdig konvertering`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { slettAldersprojeksjon(importId, projeksjonId) } doReturn Unit.right()
+            on { slettAldersprojeksjon(importId) } doReturn Unit.right()
         }
         testApplication {
             application {
@@ -374,20 +379,19 @@ internal class SupstonadHistoriskRoutesKtTest {
 
             defaultRequest(
                 method = HttpMethod.Delete,
-                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverteringer/$projeksjonId",
+                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konvertering",
                 roller = listOf(Brukerrolle.Drift),
             ).apply {
                 status shouldBe HttpStatusCode.NoContent
             }
         }
 
-        verify(supstonadHistoriskService).slettAldersprojeksjon(importId, projeksjonId)
+        verify(supstonadHistoriskService).slettAldersprojeksjon(importId)
     }
 
     @Test
     fun `kun drift kan slette en konvertering`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
         Brukerrolle.entries.filterNot { it == Brukerrolle.Drift }.forEach { rolle ->
             testApplication {
                 application {
@@ -396,7 +400,7 @@ internal class SupstonadHistoriskRoutesKtTest {
 
                 defaultRequest(
                     method = HttpMethod.Delete,
-                    uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverteringer/$projeksjonId",
+                    uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konvertering",
                     roller = listOf(rolle),
                 ).apply {
                     status shouldBe HttpStatusCode.Forbidden
@@ -408,9 +412,8 @@ internal class SupstonadHistoriskRoutesKtTest {
     @Test
     fun `slett konvertering gir not found når den ikke tilhører importen`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { slettAldersprojeksjon(importId, projeksjonId) } doReturn
+            on { slettAldersprojeksjon(importId) } doReturn
                 KunneIkkeSletteHistoriskAlderProjeksjon.IkkeFunnet.left()
         }
         testApplication {
@@ -424,7 +427,7 @@ internal class SupstonadHistoriskRoutesKtTest {
 
             defaultRequest(
                 method = HttpMethod.Delete,
-                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverteringer/$projeksjonId",
+                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konvertering",
                 roller = listOf(Brukerrolle.Drift),
             ).apply {
                 status shouldBe HttpStatusCode.NotFound
@@ -435,9 +438,8 @@ internal class SupstonadHistoriskRoutesKtTest {
     @Test
     fun `slett konvertering avviser pågående konvertering`() {
         val importId = UUID.randomUUID()
-        val projeksjonId = UUID.randomUUID()
         val supstonadHistoriskService = mock<SupstonadHistoriskService> {
-            on { slettAldersprojeksjon(importId, projeksjonId) } doReturn
+            on { slettAldersprojeksjon(importId) } doReturn
                 KunneIkkeSletteHistoriskAlderProjeksjon.ProjeksjonPågår.left()
         }
         testApplication {
@@ -451,38 +453,10 @@ internal class SupstonadHistoriskRoutesKtTest {
 
             defaultRequest(
                 method = HttpMethod.Delete,
-                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverteringer/$projeksjonId",
+                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konvertering",
                 roller = listOf(Brukerrolle.Drift),
             ).apply {
                 status shouldBe HttpStatusCode.Conflict
-            }
-        }
-    }
-
-    @Test
-    fun `dry-run avviser ugyldig maks antall stønader`() {
-        val importId = UUID.randomUUID()
-        testApplication {
-            application {
-                testSusebakoverWithMockedDb(services = TestServicesBuilder.services())
-            }
-
-            defaultRequest(
-                method = HttpMethod.Post,
-                uri = "$DRIFT_PATH/supstonadhistorisk/import/$importId/konverter?maksAntallStonader=0",
-                roller = listOf(Brukerrolle.Drift),
-            ).apply {
-                status shouldBe HttpStatusCode.BadRequest
-                JSONAssert.assertEquals(
-                    """
-                    {
-                      "message": "maksAntallStonader må være et heltall større enn 0",
-                      "code": "ugyldig_maks_antall_stonader"
-                    }
-                    """.trimIndent(),
-                    bodyAsText(),
-                    true,
-                )
             }
         }
     }

@@ -16,15 +16,16 @@ object LokalHistoriskImportSeed {
     ) {
         val importId = seedImporter(historiskImportRepo)
         val stønader = LokalHistoriskAlderSeedData.stønader
-        val projeksjonId = historiskAlderProjeksjonRepo.startProjeksjon(importId)
+        val startet = historiskAlderProjeksjonRepo.startProjeksjon(importId)
 
         historiskAlderProjeksjonRepo.lagreBatch(
-            projeksjonId = projeksjonId,
             importId = importId,
+            startet = startet,
             stønader = stønader,
         )
         historiskAlderProjeksjonRepo.fullførProjeksjon(
-            projeksjonId = projeksjonId,
+            importId = importId,
+            startet = startet,
             antallStønader = stønader.size,
         )
     }

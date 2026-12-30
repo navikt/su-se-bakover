@@ -11,7 +11,7 @@ class Flyway(
     private val dataSource: DataSource,
     private val role: String? = null,
 ) {
-    fun migrate(): MigrateResult = runMigration(dataSource, null)
+    fun migrate(version: Int? = null): MigrateResult = runMigration(dataSource, version)
 
     private fun runMigration(dataSource: DataSource, version: Int?): MigrateResult =
         Flyway.configure()

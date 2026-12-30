@@ -22,7 +22,7 @@ value class HistoriskInfotrygdRevurderingId(val value: UUID) {
 data class HistoriskInfotrygdRevurdering(
     val id: HistoriskInfotrygdRevurderingId,
     val sakId: UUID,
-    val projeksjonId: UUID,
+    val importId: UUID,
     val periode: Periode,
     val status: HistoriskInfotrygdRevurderingStatus,
     val saksbehandler: NavIdentBruker.Saksbehandler,
@@ -292,13 +292,13 @@ data class HistoriskInfotrygdRevurdering(
         fun opprett(
             id: HistoriskInfotrygdRevurderingId = HistoriskInfotrygdRevurderingId.generer(),
             sakId: UUID,
-            projeksjonId: UUID,
+            importId: UUID,
             periode: Periode,
             saksbehandler: NavIdentBruker.Saksbehandler,
             tidspunkt: Tidspunkt,
             gjeldendeVedtaksdata: GjeldendeHistoriskInfotrygdVedtaksdata,
         ): Either<KunneIkkeOppretteHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> {
-            if (gjeldendeVedtaksdata.projeksjonId != projeksjonId) {
+            if (gjeldendeVedtaksdata.importId != importId) {
                 return KunneIkkeOppretteHistoriskInfotrygdRevurdering.FeilProjeksjon.left()
             }
             val vedtakSomRevurderes = gjeldendeVedtaksdata
@@ -307,7 +307,7 @@ data class HistoriskInfotrygdRevurdering(
             return HistoriskInfotrygdRevurdering(
                 id = id,
                 sakId = sakId,
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = periode,
                 status = HistoriskInfotrygdRevurderingStatus.OPPRETTET,
                 saksbehandler = saksbehandler,
@@ -465,6 +465,7 @@ private fun GjeldendeHistoriskInfotrygdMånedsdata.tilVedtakSomRevurderes(): His
     }
 
 sealed interface KunneIkkeOppretteHistoriskInfotrygdRevurdering {
+    data object ProjeksjonEndret : KunneIkkeOppretteHistoriskInfotrygdRevurdering
     data object FeilProjeksjon : KunneIkkeOppretteHistoriskInfotrygdRevurdering
     data object BlandedeKildetyper : KunneIkkeOppretteHistoriskInfotrygdRevurdering
     data class ManglerGjeldendeData(val måned: Måned) : KunneIkkeOppretteHistoriskInfotrygdRevurdering

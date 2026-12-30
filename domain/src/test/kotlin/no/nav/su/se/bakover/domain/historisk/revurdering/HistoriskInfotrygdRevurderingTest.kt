@@ -36,7 +36,7 @@ internal class HistoriskInfotrygdRevurderingTest {
         val januarVedtakId = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID())
         val februarVedtakId = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID())
         val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             tidslinje = linkedMapOf(
                 januar to gammelYtelse(januar).copy(
@@ -57,12 +57,12 @@ internal class HistoriskInfotrygdRevurderingTest {
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
     fun `avviser blandede kildetyper uavhengig av rekkefølge og ytelsesresultat`(førsteMånedErInfotrygd: Boolean) {
-        val infotrygdKilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId)
+        val infotrygdKilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId)
         val suKilde = HistoriskInfotrygdMånedskilde.Revurderingsvedtak(
             HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID()),
         )
         val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             tidslinje = linkedMapOf(
                 januar to gammelYtelse(januar).copy(
@@ -159,7 +159,7 @@ internal class HistoriskInfotrygdRevurderingTest {
         val opprettet = opprettet()
         val nyttVedtak = HistoriskInfotrygdRevurderingsvedtakId(UUID.randomUUID())
         val endretVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             tidslinje = linkedMapOf(
                 januar to gammelYtelse(januar),
@@ -182,7 +182,7 @@ internal class HistoriskInfotrygdRevurderingTest {
     @Test
     fun `oppdager at vedtakene har endret seg selv om kildetypen er lik`() {
         val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             tidslinje = linkedMapOf(
                 januar to gammelYtelse(januar).copy(opprinneligVedtakId = HistoriskVedtakId(3)),
@@ -196,7 +196,7 @@ internal class HistoriskInfotrygdRevurderingTest {
 
     private fun opprett(gjeldende: GjeldendeHistoriskInfotrygdVedtaksdata) = HistoriskInfotrygdRevurdering.opprett(
         sakId = UUID.randomUUID(),
-        projeksjonId = projeksjonId,
+        importId = importId,
         periode = periode,
         saksbehandler = saksbehandler,
         tidspunkt = tidspunkt,
@@ -205,7 +205,7 @@ internal class HistoriskInfotrygdRevurderingTest {
 
     private fun opprettet() = opprett(
         GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             tidslinje = linkedMapOf(
                 januar to gammelYtelse(januar),
@@ -217,7 +217,7 @@ internal class HistoriskInfotrygdRevurderingTest {
     private fun gammelYtelse(måned: no.nav.su.se.bakover.common.tid.periode.Måned) =
         GjeldendeHistoriskInfotrygdMånedsdata.Ytelse(
             måned = måned,
-            kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+            kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
             opprinneligStønadId = stønadId,
             opprinneligVedtakId = vedtakId,
             oppdragId = oppdragId,
@@ -240,7 +240,7 @@ internal class HistoriskInfotrygdRevurderingTest {
         )
 
     private companion object {
-        val projeksjonId: UUID = UUID.randomUUID()
+        val importId: UUID = UUID.randomUUID()
         val år = 2020
         val januar = januar(år)
         val februar = februar(år)

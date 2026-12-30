@@ -1217,7 +1217,7 @@ internal class MottakerServiceTest {
         return HistoriskInfotrygdRevurdering(
             id = HistoriskInfotrygdRevurderingId(id),
             sakId = sakId,
-            projeksjonId = UUID.randomUUID(),
+            importId = UUID.randomUUID(),
             periode = måned,
             status = HistoriskInfotrygdRevurderingStatus.BEREGNET,
             saksbehandler = historiskSaksbehandler,

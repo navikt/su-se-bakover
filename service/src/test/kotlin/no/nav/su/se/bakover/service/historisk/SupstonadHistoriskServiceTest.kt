@@ -14,6 +14,7 @@ import no.nav.su.se.bakover.client.historisk.SchemaDto
 import no.nav.su.se.bakover.client.historisk.SupstonadHistoriskClient
 import no.nav.su.se.bakover.client.historisk.SupstonadHistoriskClientStub
 import no.nav.su.se.bakover.client.historisk.UttrekkResponse
+import no.nav.su.se.bakover.common.tid.Tidspunkt
 import no.nav.su.se.bakover.domain.historisk.HistoriskImport
 import no.nav.su.se.bakover.domain.historisk.HistoriskImportOversikt
 import no.nav.su.se.bakover.domain.historisk.HistoriskImportRepo
@@ -32,6 +33,12 @@ import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtaksperiod
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.SlettHistoriskAlderProjeksjonResultat
 import no.nav.su.se.bakover.test.fixedTidspunkt
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -42,8 +49,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class SupstonadHistoriskServiceTestImpl(
     supstonadHistoriskClient: SupstonadHistoriskClient,
     historiskImportRepo: HistoriskImportRepo,
-    historiskRådataLeser: HistoriskRådataLeser? = null,
-    historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo? = null,
+    historiskRådataLeser: HistoriskRådataLeser = mock(),
+    historiskAlderProjeksjonRepo: HistoriskAlderProjeksjonRepo = mock(),
     konverteringskonfigurasjon: HistoriskKonverteringskonfigurasjon = HistoriskKonverteringskonfigurasjon(),
 ) : SupstonadHistoriskService by SupstonadHistoriskServiceMedKonfigurasjon(
     supstonadHistoriskClient = supstonadHistoriskClient,
@@ -56,10 +63,27 @@ internal class SupstonadHistoriskServiceTestImpl(
 internal class SupstonadHistoriskServiceTest {
 
     @Test
+    fun `oppstartsopprydding kan bare markere konverteringer eldre enn én time som feilet`() {
+        val projeksjonRepo = mock<HistoriskAlderProjeksjonRepo>()
+        val service = SupstonadHistoriskServiceTestImpl(
+            supstonadHistoriskClient = mock(),
+            historiskImportRepo = mock(),
+            historiskAlderProjeksjonRepo = projeksjonRepo,
+        )
+        val oppstart = Tidspunkt.parse("2026-01-01T00:30:00Z")
+
+        service.ryddOppPågåendeProjeksjonVedOppstart(oppstart)
+
+        verify(projeksjonRepo).markerPågåendeProjeksjonFeilet(
+            eldreEnn = eq(Tidspunkt.parse("2025-12-31T23:30:00Z")),
+            beskrivelse = any(),
+        )
+    }
+
+    @Test
     fun `leser sider sekvensielt og fordeler dem mellom workers`() {
         runBlocking {
             val importId = UUID.fromString("a1b2c3d4-0000-0000-0000-000000000003")
-            val projeksjonId = UUID.fromString("a1b2c3d4-0000-0000-0000-000000000004")
             val leser = FordelendeHistoriskRådataLeser(antallStønader = 21)
             val projeksjonRepo = FordelendeHistoriskAlderProjeksjonRepo()
             val service = SupstonadHistoriskServiceTestImpl(
@@ -80,9 +104,8 @@ internal class SupstonadHistoriskServiceTest {
             )
 
             service.konverterAldersstønader(
-                projeksjonId = projeksjonId,
                 importId = importId,
-                maksAntallStønader = 21,
+                kjøringStartet = Tidspunkt.EPOCH,
             ).shouldBeRight().antallStønader shouldBe 21
 
             leser.sideforespørsler.shouldContainExactlyInAnyOrder(Sideforespørsel(0, 21))
@@ -99,7 +122,6 @@ internal class SupstonadHistoriskServiceTest {
     fun `markerer projeksjonen som feilet og viderefører kansellering`() {
         runBlocking {
             val importId = UUID.fromString("a1b2c3d4-0000-0000-0000-000000000003")
-            val projeksjonId = UUID.fromString("a1b2c3d4-0000-0000-0000-000000000004")
             val projeksjonRepo = FordelendeHistoriskAlderProjeksjonRepo()
             val service = SupstonadHistoriskServiceTestImpl(
                 supstonadHistoriskClient = SupstonadHistoriskClientStub(
@@ -117,9 +139,8 @@ internal class SupstonadHistoriskServiceTest {
 
             shouldThrow<CancellationException> {
                 service.konverterAldersstønader(
-                    projeksjonId = projeksjonId,
                     importId = importId,
-                    maksAntallStønader = 1,
+                    kjøringStartet = Tidspunkt.EPOCH,
                 )
             }
 
@@ -149,14 +170,24 @@ internal class SupstonadHistoriskServiceTest {
     @Test
     fun `lokal seed lagrer ferdig mappede aldersdata uten konvertering`() {
         val importRepo = MultiImportRepoFake()
-        val projeksjonRepo = LokalHistoriskAlderProjeksjonRepoFake()
+        val startet = Tidspunkt.EPOCH
+        val forventetAntallStønader = 4
+        val projeksjonRepo = mock<HistoriskAlderProjeksjonRepo> {
+            on { startProjeksjon(any()) } doReturn startet
+        }
 
         LokalHistoriskImportSeed.seed(importRepo, projeksjonRepo)
 
-        projeksjonRepo.fullførtAntall shouldBe 4
-        projeksjonRepo.stønader.sumOf { it.vedtak.size } shouldBe 9
+        val importId = importRepo.hentAlleImporter().single { it.status == HistoriskImport.Status.FULLFØRT }.id
+        val lagredeStønader = argumentCaptor<List<HistoriskAldersstønad>>()
+        verify(projeksjonRepo).startProjeksjon(importId)
+        verify(projeksjonRepo).lagreBatch(eq(importId), eq(startet), lagredeStønader.capture())
+        verify(projeksjonRepo).fullførProjeksjon(importId, startet, forventetAntallStønader)
+        val stønader = lagredeStønader.firstValue
+        stønader.size shouldBe forventetAntallStønader
+        stønader.sumOf { it.vedtak.size } shouldBe 9
 
-        val stønad = projeksjonRepo.stønader.single { it.stønadId.value == 2364368L }
+        val stønad = stønader.single { it.stønadId.value == 2364368L }
         stønad.oppdragId shouldBe "TEST-OPPDRAG-1"
 
         val vedtak = stønad.vedtak.single { it.vedtakId.value == 4655362L }
@@ -232,10 +263,10 @@ internal class SupstonadHistoriskServiceTest {
         var fullførtAntall: Int? = null
         var feilbeskrivelse: String? = null
 
-        override fun startProjeksjon(importId: UUID, dryRun: Boolean, maksAntallStønader: Int?): UUID =
+        override fun startProjeksjon(importId: UUID): Tidspunkt =
             throw UnsupportedOperationException()
 
-        override fun lagreBatch(projeksjonId: UUID, importId: UUID, stønader: List<HistoriskAldersstønad>) {
+        override fun lagreBatch(importId: UUID, startet: Tidspunkt, stønader: List<HistoriskAldersstønad>) {
             ventPåToWorkers.countDown()
             check(ventPåToWorkers.await(5, TimeUnit.SECONDS)) {
                 "Forventet at minst to workers lagret samtidig"
@@ -246,7 +277,8 @@ internal class SupstonadHistoriskServiceTest {
         }
 
         override fun fullførProjeksjon(
-            projeksjonId: UUID,
+            importId: UUID,
+            startet: Tidspunkt,
             antallStønader: Int,
             avviksoppsummering: Map<String, Int>,
             forbehold: Set<String>,
@@ -254,59 +286,17 @@ internal class SupstonadHistoriskServiceTest {
             fullførtAntall = antallStønader
         }
 
-        override fun markerFeilet(projeksjonId: UUID, beskrivelse: String) {
+        override fun markerFeilet(importId: UUID, startet: Tidspunkt, beskrivelse: String) {
             feilbeskrivelse = beskrivelse
         }
 
-        override fun hentProjeksjoner(importId: UUID): List<HistoriskAlderProjeksjonOversikt> =
+        override fun markerPågåendeProjeksjonFeilet(eldreEnn: Tidspunkt, beskrivelse: String) =
             throw UnsupportedOperationException()
 
-        override fun slettProjeksjon(
-            importId: UUID,
-            projeksjonId: UUID,
-        ): SlettHistoriskAlderProjeksjonResultat = throw UnsupportedOperationException()
-
-        override fun harSak(personident: String): Boolean = throw UnsupportedOperationException()
-
-        override fun hentVedtaksperioder(personident: String): List<HistoriskVedtaksperiode> =
+        override fun hentProjeksjon(importId: UUID): HistoriskAlderProjeksjonOversikt? =
             throw UnsupportedOperationException()
 
-        override fun hentMånedsbeløpForVedtak(vedtakId: HistoriskVedtakId): HistoriskMånedsbeløpForVedtak =
-            throw UnsupportedOperationException()
-    }
-
-    private class LokalHistoriskAlderProjeksjonRepoFake : HistoriskAlderProjeksjonRepo {
-        private val projeksjonId = UUID.randomUUID()
-        var stønader: List<HistoriskAldersstønad> = emptyList()
-        var fullførtAntall: Int? = null
-
-        override fun startProjeksjon(importId: UUID, dryRun: Boolean, maksAntallStønader: Int?): UUID =
-            projeksjonId
-
-        override fun lagreBatch(projeksjonId: UUID, importId: UUID, stønader: List<HistoriskAldersstønad>) {
-            check(projeksjonId == this.projeksjonId)
-            this.stønader = stønader
-        }
-
-        override fun fullførProjeksjon(
-            projeksjonId: UUID,
-            antallStønader: Int,
-            avviksoppsummering: Map<String, Int>,
-            forbehold: Set<String>,
-        ) {
-            check(projeksjonId == this.projeksjonId)
-            fullførtAntall = antallStønader
-        }
-
-        override fun markerFeilet(projeksjonId: UUID, beskrivelse: String) = throw UnsupportedOperationException()
-
-        override fun hentProjeksjoner(importId: UUID): List<HistoriskAlderProjeksjonOversikt> =
-            throw UnsupportedOperationException()
-
-        override fun slettProjeksjon(
-            importId: UUID,
-            projeksjonId: UUID,
-        ): SlettHistoriskAlderProjeksjonResultat = throw UnsupportedOperationException()
+        override fun slettProjeksjon(importId: UUID): SlettHistoriskAlderProjeksjonResultat = throw UnsupportedOperationException()
 
         override fun harSak(personident: String): Boolean = throw UnsupportedOperationException()
 

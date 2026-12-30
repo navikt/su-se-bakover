@@ -78,7 +78,7 @@ internal class GjeldendeHistoriskInfotrygdVedtaksdataTest {
     )
 
     private fun original() = OriginalHistoriskInfotrygdYtelsestidslinje(
-        projeksjonId = projeksjonId,
+        importId = importId,
         periode = Periode.create(januar.fraOgMed, februar.tilOgMed),
         måneder = linkedMapOf(
             januar to originalYtelse(januar),
@@ -135,7 +135,7 @@ internal class GjeldendeHistoriskInfotrygdVedtaksdataTest {
         val februar = februar(år)
         val oppdragId = "oppdrag-1"
         val fradragsbeløp = 1_000
-        val projeksjonId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
+        val importId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
         val stønadId = HistoriskStønadId(1)
         val opprinneligVedtakId = HistoriskVedtakId(2)
     }

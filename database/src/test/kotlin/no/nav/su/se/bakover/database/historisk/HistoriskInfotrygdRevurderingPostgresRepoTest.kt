@@ -22,6 +22,7 @@ import no.nav.su.se.bakover.domain.historisk.InfotrygdTabeller
 import no.nav.su.se.bakover.domain.historisk.NyHistoriskTabellimport
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskStønadId
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskVedtakId
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.SlettHistoriskAlderProjeksjonResultat
 import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdMånedsdata
 import no.nav.su.se.bakover.domain.historisk.revurdering.GjeldendeHistoriskInfotrygdVedtaksdata
 import no.nav.su.se.bakover.domain.historisk.revurdering.HistoriskInfotrygdAttestering
@@ -82,30 +83,39 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val sakId = UUID.randomUUID()
         val fnr = Fnr.generer()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = fnr, type = Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val gjeldendeVedtaksdata = gjeldendeVedtaksdata(projeksjonId)
+        val gjeldendeVedtaksdata = gjeldendeVedtaksdata(importId)
         val første = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
             gjeldendeVedtaksdata = gjeldendeVedtaksdata,
         ).shouldBeRight()
 
-        repo.opprett(første).shouldBeRight()
+        val projeksjonRepo = HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
+        projeksjonRepo.slettProjeksjon(importId) shouldBe SlettHistoriskAlderProjeksjonResultat.SLETTET
+        val nyKjøring = projeksjonRepo.startProjeksjon(importId)
+        projeksjonRepo.fullførProjeksjon(importId, nyKjøring, antallStønader = 0)
+        val nyFullført = requireNotNull(projeksjonRepo.hentProjeksjon(importId)?.fullført)
+
+        repo.opprett(første, projeksjonFullført).shouldBeLeft() shouldBe
+            KunneIkkeOppretteHistoriskInfotrygdRevurdering.ProjeksjonEndret
+        repo.opprett(første, nyFullført).shouldBeRight()
+        projeksjonRepo.slettProjeksjon(importId) shouldBe SlettHistoriskAlderProjeksjonResultat.I_BRUK
         repo.hent(første.id) shouldBe første
 
         val overlappende = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = januar,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
             gjeldendeVedtaksdata = gjeldendeVedtaksdata,
         ).shouldBeRight()
-        repo.opprett(overlappende).shouldBeLeft() shouldBe
+        repo.opprett(overlappende, nyFullført).shouldBeLeft() shouldBe
             KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperÅpenBehandling(
                 eksisterendeRevurderingId = første.id,
                 sakId = første.sakId,
@@ -119,7 +129,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         repo.lagre(avsluttet)
         repo.hent(første.id) shouldBe avsluttet
 
-        repo.opprett(overlappende).shouldBeRight()
+        repo.opprett(overlappende, nyFullført).shouldBeRight()
         repo.hent(overlappende.id) shouldBe overlappende
     }
 
@@ -129,18 +139,18 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = Fnr.generer(), type = Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val gjeldende = gjeldendeVedtaksdata(projeksjonId)
+        val gjeldende = gjeldendeVedtaksdata(importId)
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
             gjeldendeVedtaksdata = gjeldende,
         ).shouldBeRight()
-        repo.opprett(revurdering).shouldBeRight()
+        repo.opprett(revurdering, projeksjonFullført).shouldBeRight()
 
         val beregning = gjeldende.beregnRevurdering(
             periode.måneder().map { måned ->
@@ -176,9 +186,9 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val sakId = UUID.randomUUID()
         val fnr = Fnr.generer()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = fnr, type = Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        val gjeldende = gjeldendeVedtaksdata(projeksjonId)
+        val gjeldende = gjeldendeVedtaksdata(importId)
         val beregning = gjeldende.beregnRevurdering(
             periode.måneder().map { måned ->
                 HistoriskInfotrygdBeregningsgrunnlagForMåned(
@@ -190,7 +200,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         ).shouldBeRight()
         val beregnet = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
@@ -215,9 +225,9 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         ).shouldBeRight()
 
         if (lagreVedOpprettelse) {
-            repo.opprett(medSimulering).shouldBeRight()
+            repo.opprett(medSimulering, projeksjonFullført).shouldBeRight()
         } else {
-            repo.opprett(beregnet).shouldBeRight()
+            repo.opprett(beregnet, projeksjonFullført).shouldBeRight()
             repo.hent(beregnet.id) shouldBe beregnet
             repo.lagre(medSimulering)
         }
@@ -257,8 +267,8 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val sakId = UUID.randomUUID()
         val fnr = Fnr.generer()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = fnr, type = Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
-        val gjeldende = gjeldendeVedtaksdata(projeksjonId)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
+        val gjeldende = gjeldendeVedtaksdata(importId)
         val data = HistoriskInfotrygdOppdragTestdata
         val beregning = gjeldende.beregnRevurdering(
             periode.måneder().map {
@@ -271,7 +281,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         ).shouldBeRight()
         val beregnet = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
@@ -290,7 +300,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
             opprettet,
         ).shouldBeRight()
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
-        repo.opprett(simulert).shouldBeRight()
+        repo.opprett(simulert, projeksjonFullført).shouldBeRight()
         val hentet = requireNotNull(repo.hent(simulert.id))
         val utenSimulering = hentet.oppdaterGrunnlag(beregning, saksbehandler, opprettet.plusUnits(1)).shouldBeRight()
         repo.lagre(utenSimulering)
@@ -317,26 +327,26 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
                 type = Sakstype.ALDER,
             ),
         )
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val tjuetjue = 2020
         val januar = januar(tjuetjue)
         val februar = februar(tjuetjue)
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = januar,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
             gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = januar,
                 tidslinje = linkedMapOf(
-                    januar to ingenYtelse(projeksjonId, januar),
+                    januar to ingenYtelse(importId, januar),
                 ),
             ),
         ).shouldBeRight()
-        repo.opprett(revurdering).shouldBeRight()
+        repo.opprett(revurdering, projeksjonFullført).shouldBeRight()
         val førsteOpphørslinje = UUID30.randomUUID()
         val sisteOpphørslinje = UUID30.randomUUID()
         val vedtak = HistoriskInfotrygdRevurderingsvedtak(
@@ -473,23 +483,23 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
 
         fun nyRevurdering(valgtPeriode: Periode) = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = valgtPeriode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
             gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = valgtPeriode,
-                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(projeksjonId, it) },
+                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(importId, it) },
             ),
         ).shouldBeRight()
 
         val konflikt = KunneIkkeOppretteHistoriskInfotrygdRevurdering.OverlapperIverksattHistoriskVedtak(januar)
         val delvisOverlapp = Periode.create(januar.fraOgMed, februar.tilOgMed)
-        repo.opprett(nyRevurdering(januar)).shouldBeLeft() shouldBe konflikt
-        repo.opprett(nyRevurdering(delvisOverlapp)).shouldBeLeft() shouldBe konflikt
+        repo.opprett(nyRevurdering(januar), projeksjonFullført).shouldBeLeft() shouldBe konflikt
+        repo.opprett(nyRevurdering(delvisOverlapp), projeksjonFullført).shouldBeLeft() shouldBe konflikt
         repo.hentForSak(sakId).map { it.id } shouldBe listOf(revurdering.id)
-        repo.opprett(nyRevurdering(februar)).shouldBeRight()
+        repo.opprett(nyRevurdering(februar), projeksjonFullført).shouldBeRight()
 
         val uknyttetKvittering = råUtbetalingskvitteringhendelse(utbetalingId = vedtak.utbetalingId)
         helper.utbetalingskvitteringrepo.lagreRåKvitteringHendelse(uknyttetKvittering, jmsHendelseMetadata())
@@ -537,7 +547,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = Fnr.generer(), type = Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val måned = januar(2021)
         val tidspunkt = Tidspunkt.create(Instant.parse("2021-02-01T10:00:00Z"))
@@ -546,19 +556,19 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val sats = satser.ordinærAlder(måned).satsForMåned
         val epsFribeløp = satser.ordinærUføre(måned).satsForMåned
         val gjeldende = GjeldendeHistoriskInfotrygdVedtaksdata(
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = måned,
-            tidslinje = linkedMapOf(måned to ingenYtelse(projeksjonId, måned)),
+            tidslinje = linkedMapOf(måned to ingenYtelse(importId, måned)),
         )
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = måned,
             saksbehandler = saksbehandler,
             tidspunkt = tidspunkt,
             gjeldendeVedtaksdata = gjeldende,
         ).shouldBeRight()
-        repo.opprett(revurdering).shouldBeRight()
+        repo.opprett(revurdering, projeksjonFullført).shouldBeRight()
         val beregning = gjeldende.beregnRevurdering(
             grunnlag = listOf(
                 HistoriskInfotrygdBeregningsgrunnlagForMåned(
@@ -629,17 +639,17 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
         helper.sakRepo.opprettSak(SakInfoNy(sakId, Fnr.generer(), Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val revurdering = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = periode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
-            gjeldendeVedtaksdata = gjeldendeVedtaksdata(projeksjonId),
+            gjeldendeVedtaksdata = gjeldendeVedtaksdata(importId),
         ).shouldBeRight()
-        repo.opprett(revurdering).shouldBeRight()
+        repo.opprett(revurdering, projeksjonFullført).shouldBeRight()
         val dokumentRepo = helper.databaseRepos.dokumentRepo
         val metadata = Dokument.Metadata(
             sakId = sakId,
@@ -685,7 +695,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         val helper = TestDataHelper(dataSource)
         val sakId = UUID.randomUUID()
         helper.sakRepo.opprettSak(SakInfoNy(sakId = sakId, fnr = Fnr.generer(), type = Sakstype.ALDER))
-        val projeksjonId = fullførtProjeksjon(helper)
+        val (importId, projeksjonFullført) = fullførtProjeksjon(helper)
         val repo = HistoriskInfotrygdRevurderingPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val attestant = NavIdentBruker.Attestant("A123456")
         val attestering = HistoriskInfotrygdAttestering.Godkjent(attestant, opprettet.plusUnits(1))
@@ -694,16 +704,16 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
 
         fun opprettBehandling(valgtPeriode: Periode) = HistoriskInfotrygdRevurdering.opprett(
             sakId = sakId,
-            projeksjonId = projeksjonId,
+            importId = importId,
             periode = valgtPeriode,
             saksbehandler = saksbehandler,
             tidspunkt = opprettet,
             gjeldendeVedtaksdata = GjeldendeHistoriskInfotrygdVedtaksdata(
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = valgtPeriode,
-                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(projeksjonId, it) },
+                tidslinje = valgtPeriode.måneder().associateWith { ingenYtelse(importId, it) },
             ),
-        ).shouldBeRight().let { repo.opprett(it).shouldBeRight() }
+        ).shouldBeRight().let { repo.opprett(it, projeksjonFullført).shouldBeRight() }
 
         fun lagreVedtak(
             behandling: HistoriskInfotrygdRevurdering,
@@ -771,7 +781,7 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         repo.hentVedtaksoppsummering(eldreVedtak.id) shouldBe eldreOppsummering
     }
 
-    private fun fullførtProjeksjon(helper: TestDataHelper): UUID {
+    private fun fullførtProjeksjon(helper: TestDataHelper): Pair<UUID, Tidspunkt> {
         val importRepo = HistoriskImportPostgresRepo(helper.sessionFactory, helper.dbMetrics)
         val historiskImport = importRepo.opprettImport(
             listOf(NyHistoriskTabellimport(InfotrygdTabeller.T_STONAD, 0, listOf("STONAD_ID"))),
@@ -779,27 +789,27 @@ internal class HistoriskInfotrygdRevurderingPostgresRepoTest(
         importRepo.fullførImport(historiskImport.id)
         return HistoriskAlderProjeksjonPostgresRepo(helper.sessionFactory, helper.dbMetrics)
             .let { repo ->
-                repo.startProjeksjon(historiskImport.id).also {
-                    repo.fullførProjeksjon(it, antallStønader = 0)
-                }
+                val startet = repo.startProjeksjon(historiskImport.id)
+                repo.fullførProjeksjon(historiskImport.id, startet, antallStønader = 0)
+                historiskImport.id to requireNotNull(repo.hentProjeksjon(historiskImport.id)?.fullført)
             }
     }
 
-    private fun gjeldendeVedtaksdata(projeksjonId: UUID) = GjeldendeHistoriskInfotrygdVedtaksdata(
-        projeksjonId = projeksjonId,
+    private fun gjeldendeVedtaksdata(importId: UUID) = GjeldendeHistoriskInfotrygdVedtaksdata(
+        importId = importId,
         periode = periode,
         tidslinje = linkedMapOf(
-            januar to ingenYtelse(projeksjonId, januar),
-            februar to ingenYtelse(projeksjonId, februar),
+            januar to ingenYtelse(importId, januar),
+            februar to ingenYtelse(importId, februar),
         ),
     )
 
     private fun ingenYtelse(
-        projeksjonId: UUID,
+        importId: UUID,
         måned: no.nav.su.se.bakover.common.tid.periode.Måned,
     ) = GjeldendeHistoriskInfotrygdMånedsdata.IngenYtelse(
         måned = måned,
-        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
         opprinneligStønadId = stønadId,
         opprinneligVedtakId = vedtakId,
     )

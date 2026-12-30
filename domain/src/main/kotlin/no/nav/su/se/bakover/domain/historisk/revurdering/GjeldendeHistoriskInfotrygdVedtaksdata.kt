@@ -28,7 +28,7 @@ value class HistoriskInfotrygdRevurderingsvedtakId(val value: UUID)
  * historiske revurderingsvedtak. De skal ikke blandes med ordinær GjeldendeVedtaksdata.
  */
 data class GjeldendeHistoriskInfotrygdVedtaksdata(
-    val projeksjonId: UUID,
+    val importId: UUID,
     val periode: Periode,
     val tidslinje: Map<Måned, GjeldendeHistoriskInfotrygdMånedsdata>,
 ) {
@@ -46,7 +46,7 @@ data class GjeldendeHistoriskInfotrygdVedtaksdata(
             iverksatteMånedsresultater: List<IverksatteMånedsresultater>,
         ): GjeldendeHistoriskInfotrygdVedtaksdata {
             val måneder = original.måneder.mapValuesTo(linkedMapOf()) { (_, resultat) ->
-                resultat.tilGjeldende(original.projeksjonId)
+                resultat.tilGjeldende(original.importId)
             }
 
             iverksatteMånedsresultater
@@ -61,7 +61,7 @@ data class GjeldendeHistoriskInfotrygdVedtaksdata(
                 }
 
             return GjeldendeHistoriskInfotrygdVedtaksdata(
-                projeksjonId = original.projeksjonId,
+                importId = original.importId,
                 periode = original.periode,
                 tidslinje = måneder,
             )
@@ -172,7 +172,7 @@ sealed interface GjeldendeHistoriskInfotrygdMånedsdata {
 }
 
 sealed interface HistoriskInfotrygdMånedskilde {
-    data class OriginalProjeksjon(val projeksjonId: UUID) : HistoriskInfotrygdMånedskilde
+    data class OriginalProjeksjon(val importId: UUID) : HistoriskInfotrygdMånedskilde
     data class Revurderingsvedtak(
         val vedtakId: HistoriskInfotrygdRevurderingsvedtakId,
     ) : HistoriskInfotrygdMånedskilde
@@ -184,11 +184,11 @@ sealed interface HistoriskInfotrygdFradragsgrunnlag {
 }
 
 private fun HistoriskInfotrygdYtelseForMåned.tilGjeldende(
-    projeksjonId: UUID,
+    importId: UUID,
 ): GjeldendeHistoriskInfotrygdMånedsdata = when (this) {
     is HistoriskInfotrygdYtelseForMåned.Ytelse -> GjeldendeHistoriskInfotrygdMånedsdata.Ytelse(
         måned = måned,
-        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
         opprinneligStønadId = stønadId,
         opprinneligVedtakId = vedtakId,
         oppdragId = oppdragId,
@@ -200,7 +200,7 @@ private fun HistoriskInfotrygdYtelseForMåned.tilGjeldende(
 
     is HistoriskInfotrygdYtelseForMåned.IngenYtelse -> GjeldendeHistoriskInfotrygdMånedsdata.IngenYtelse(
         måned = måned,
-        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(projeksjonId),
+        kilde = HistoriskInfotrygdMånedskilde.OriginalProjeksjon(importId),
         opprinneligStønadId = stønadId,
         opprinneligVedtakId = vedtakId,
         oppdragId = oppdragId,

@@ -5,7 +5,9 @@ import no.nav.su.se.bakover.common.infrastructure.persistence.DbMetrics
 import no.nav.su.se.bakover.common.infrastructure.persistence.PostgresSessionFactory
 import no.nav.su.se.bakover.common.infrastructure.persistence.hent
 import no.nav.su.se.bakover.common.infrastructure.persistence.hentListe
+import no.nav.su.se.bakover.common.infrastructure.persistence.tidspunkt
 import no.nav.su.se.bakover.common.tid.periode.Periode
+import no.nav.su.se.bakover.domain.historisk.aldersvedtak.FullførtHistoriskAlderProjeksjon
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskBosituasjon
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdBeløpsperiode
 import no.nav.su.se.bakover.domain.historisk.aldersvedtak.HistoriskInfotrygdTidslinjeRepo
@@ -22,19 +24,19 @@ class HistoriskInfotrygdTidslinjePostgresRepo(
     private val dbMetrics: DbMetrics,
 ) : HistoriskInfotrygdTidslinjeRepo {
 
-    override fun hentSisteFullførteProjeksjonIdForPerson(personident: String): UUID? =
+    override fun hentFullførtProjeksjonForPerson(personident: String): FullførtHistoriskAlderProjeksjon? =
         dbMetrics.timeQuery("hentSisteHistoriskeAlderProjeksjonForPerson") {
             sessionFactory.withSession { session ->
                 """
-                SELECT p.id
+                SELECT p.import_id, p.fullført
                 FROM historisk_alder_projeksjon p
-                JOIN historisk_alder_stonad s ON s.projeksjon_id = p.id
+                JOIN historisk_alder_stonad s ON s.import_id = p.import_id
                 WHERE p.status = 'FULLFØRT'
-                  AND p.dry_run = FALSE
                   AND s.personident = :personident
-                ORDER BY p.fullført DESC, p.opprettet DESC, p.id DESC
                 LIMIT 1
-                """.trimIndent().hent(mapOf("personident" to personident), session) { it.uuid("id") }
+                """.trimIndent().hent(mapOf("personident" to personident), session) {
+                    FullførtHistoriskAlderProjeksjon(it.uuid("import_id"), it.tidspunkt("fullført"))
+                }
             }
         }
 
@@ -43,7 +45,7 @@ class HistoriskInfotrygdTidslinjePostgresRepo(
      * uten beløp (LEFT JOIN), slik at tidslinjen kan vise at måneden mangler beløp.
      */
     override fun hentOriginalTidslinjegrunnlag(
-        projeksjonId: UUID,
+        importId: UUID,
         personident: String,
         periode: Periode,
     ): List<HistoriskInfotrygdTidslinjegrunnlag> =
@@ -58,23 +60,21 @@ class HistoriskInfotrygdTidslinjePostgresRepo(
                     b.fra_og_med AS belop_fra_og_med, b.til_og_med AS belop_til_og_med,
                     b.sats, b.fradrag, b.fradragskoder
                 FROM historisk_alder_projeksjon p
-                JOIN historisk_alder_stonad s ON s.projeksjon_id = p.id
-                JOIN historisk_alder_vedtak v ON v.projeksjon_id = s.projeksjon_id AND v.stonad_id = s.stonad_id
+                JOIN historisk_alder_stonad s ON s.import_id = p.import_id
+                JOIN historisk_alder_vedtak v ON v.stonad_id = s.stonad_id
                 LEFT JOIN historisk_alder_manedsbelop b
-                  ON b.projeksjon_id = v.projeksjon_id
-                 AND b.vedtak_id = v.vedtak_id
+                  ON b.vedtak_id = v.vedtak_id
                  AND b.fra_og_med <= :til_og_med
                  AND (b.til_og_med IS NULL OR b.til_og_med >= :fra_og_med)
-                WHERE p.id = :projeksjon_id
+                WHERE p.import_id = :import_id
                   AND p.status = 'FULLFØRT'
-                  AND p.dry_run = FALSE
                   AND s.personident = :personident
                   AND v.fra_og_med <= :til_og_med
                   AND v.til_og_med >= :fra_og_med
                 ORDER BY v.vedtak_id, b.fra_og_med, b.id
                 """.trimIndent().hentListe(
                     mapOf(
-                        "projeksjon_id" to projeksjonId,
+                        "import_id" to importId,
                         "personident" to personident,
                         "fra_og_med" to periode.fraOgMed,
                         "til_og_med" to periode.tilOgMed,

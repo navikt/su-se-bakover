@@ -11,6 +11,7 @@ import java.util.UUID
 interface HistoriskInfotrygdRevurderingRepo {
     fun opprett(
         revurdering: HistoriskInfotrygdRevurdering,
+        projeksjonFullført: Tidspunkt,
     ): Either<KunneIkkeOppretteHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering>
 
     fun lagre(

@@ -131,6 +131,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
                     WHERE revurdering_id IN (SELECT id FROM historisk_infotrygd_revurdering)
                 """.trimIndent().oppdatering(emptyMap(), tx)
                 "DELETE FROM historisk_infotrygd_revurdering WHERE id IS NOT NULL".oppdatering(emptyMap(), tx)
+                "DELETE FROM historisk_alder_projeksjon WHERE import_id IS NOT NULL".oppdatering(emptyMap(), tx)
                 "DELETE FROM historisk_import WHERE id IS NOT NULL".oppdatering(emptyMap(), tx)
                 true
             }
@@ -161,10 +162,20 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
 
     override fun opprett(
         revurdering: HistoriskInfotrygdRevurdering,
+        projeksjonFullført: Tidspunkt,
     ): Either<KunneIkkeOppretteHistoriskInfotrygdRevurdering, HistoriskInfotrygdRevurdering> =
         dbMetrics.timeQuery("opprettHistoriskInfotrygdRevurdering") {
             sessionFactory.withTransaction { tx ->
                 låsSak(revurdering.sakId, tx)
+                val fullført = """
+                    SELECT fullført
+                    FROM historisk_alder_projeksjon
+                    WHERE import_id = :import_id AND status = 'FULLFØRT'
+                    FOR KEY SHARE
+                """.trimIndent().hent(mapOf("import_id" to revurdering.importId), tx) { it.tidspunkt("fullført") }
+                if (fullført != projeksjonFullført) {
+                    return@withTransaction KunneIkkeOppretteHistoriskInfotrygdRevurdering.ProjeksjonEndret.left()
+                }
                 finnFørsteMånedMedIverksattHistoriskVedtak(revurdering, tx)?.let { måned ->
                     return@withTransaction KunneIkkeOppretteHistoriskInfotrygdRevurdering
                         .OverlapperIverksattHistoriskVedtak(måned).left()
@@ -562,12 +573,12 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     private fun lagreNyBehandling(revurdering: HistoriskInfotrygdRevurdering, session: Session) {
         """
             INSERT INTO historisk_infotrygd_revurdering (
-                id, sak_id, projeksjon_id, fra_og_med, til_og_med, status, saksbehandler,
+                id, sak_id, import_id, fra_og_med, til_og_med, status, saksbehandler,
                 opprettet, oppdatert, vedtak_som_revurderes_maanedsvis,
                 beregning, attesteringer, vedtaksbrevvalg, vedtaksbrev_fritekst,
                 forhandsvarsel, simulering
             ) VALUES (
-                :id, :sak_id, :projeksjon_id, :fra_og_med, :til_og_med, :status, :saksbehandler,
+                :id, :sak_id, :import_id, :fra_og_med, :til_og_med, :status, :saksbehandler,
                 :opprettet, :oppdatert,
                 CAST(:vedtak_som_revurderes_maanedsvis AS JSONB), CAST(:historisk_beregning_json AS JSONB),
                 CAST(:attesteringer AS JSONB), :vedtaksbrevvalg, :vedtaksbrev_fritekst,
@@ -577,7 +588,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             mapOf(
                 "id" to revurdering.id.value,
                 "sak_id" to revurdering.sakId,
-                "projeksjon_id" to revurdering.projeksjonId,
+                "import_id" to revurdering.importId,
                 "fra_og_med" to revurdering.periode.fraOgMed,
                 "til_og_med" to revurdering.periode.tilOgMed,
                 "status" to revurdering.status.name,
@@ -655,7 +666,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     private fun Row.tilBehandlingRad() = BehandlingRad(
         id = HistoriskInfotrygdRevurderingId(uuid("id")),
         sakId = uuid("sak_id"),
-        projeksjonId = uuid("projeksjon_id"),
+        importId = uuid("import_id"),
         periode = Periode.create(localDate("fra_og_med"), localDate("til_og_med")),
         status = HistoriskInfotrygdRevurderingStatus.valueOf(string("status")),
         saksbehandler = NavIdentBruker.Saksbehandler(string("saksbehandler")),
@@ -680,7 +691,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
     private data class BehandlingRad(
         val id: HistoriskInfotrygdRevurderingId,
         val sakId: UUID,
-        val projeksjonId: UUID,
+        val importId: UUID,
         val periode: Periode,
         val status: HistoriskInfotrygdRevurderingStatus,
         val saksbehandler: NavIdentBruker.Saksbehandler,
@@ -699,7 +710,7 @@ class HistoriskInfotrygdRevurderingPostgresRepo(
             HistoriskInfotrygdRevurdering(
                 id = id,
                 sakId = sakId,
-                projeksjonId = projeksjonId,
+                importId = importId,
                 periode = periode,
                 status = status,
                 saksbehandler = saksbehandler,
